@@ -1,0 +1,474 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Your cart | Franklin's Wine and Spirits</title>
+  <meta name="description" content="Your cart at Franklin's Wine and Spirits, Lebanon, TN.">
+  <meta name="robots" content="noindex, follow">
+  <meta name="theme-color" content="#5A192C">
+  <link rel="icon" href="assets/img/favicon-32.png" sizes="32x32" type="image/png">
+  <link rel="apple-touch-icon" href="assets/img/apple-touch-icon.png">
+  <link rel="preload" href="assets/fonts/inter-latin-var.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="assets/css/styles.css">
+  <script src="assets/js/boot.js"></script>
+  <script src="assets/js/main.js" defer></script>
+  <script src="assets/js/order.js" defer></script>
+</head>
+<body>
+  <svg class="icon-sprite" aria-hidden="true" focusable="false">
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></symbol>
+    <symbol id="i-arrow-right" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+    <symbol id="i-chevron-left" viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></symbol>
+    <symbol id="i-chevron-right" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></symbol>
+    <symbol id="i-user" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 20c1.5-4 4.5-6 8-6s6.5 2 8 6"/></symbol>
+    <symbol id="i-bag" viewBox="0 0 24 24"><path d="M6 7h12l-1 13H7L6 7z"/><path d="M9 7a3 3 0 0 1 6 0"/></symbol>
+    <symbol id="i-cart-plus" viewBox="0 0 24 24"><path d="M3 4h2l2.4 11.2a2 2 0 0 0 2 1.6h7.7a2 2 0 0 0 2-1.5L21 8H6"/><circle cx="10" cy="20.5" r="1.3"/><circle cx="17" cy="20.5" r="1.3"/><path d="M13.5 9.5v4.5M11.2 11.8h4.6"/></symbol>
+    <symbol id="i-phone" viewBox="0 0 24 24"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 0 0 5 5L15 13l5 2v4a1 1 0 0 1-1 1A16 16 0 0 1 4 5a1 1 0 0 1 1-1z"/></symbol>
+    <symbol id="i-pin" viewBox="0 0 24 24"><path d="M12 21s7-6.2 7-11a7 7 0 1 0-14 0c0 4.8 7 11 7 11z"/><circle cx="12" cy="10" r="2.5"/></symbol>
+    <symbol id="i-chat" viewBox="0 0 24 24"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></symbol>
+    <symbol id="i-send" viewBox="0 0 24 24"><path d="M22 2L11 13"/><path d="M22 2l-7 20-4-9-9-4 20-7z"/></symbol>
+    <symbol id="i-navigation" viewBox="0 0 24 24"><path d="M3 11l18-8-8 18-2-8-8-2z"/></symbol>
+    <symbol id="i-truck" viewBox="0 0 24 24"><path d="M3 6h11v10H3z"/><path d="M14 9h4l3 3v4h-7z"/><circle cx="7.5" cy="17.5" r="1.8"/><circle cx="17.5" cy="17.5" r="1.8"/></symbol>
+    <symbol id="i-cash" viewBox="0 0 24 24"><rect x="3" y="6" width="18" height="12" rx="2"/><circle cx="12" cy="12" r="2.5"/></symbol>
+    <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+    <symbol id="i-chevron-down" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></symbol>
+    <symbol id="i-filter" viewBox="0 0 24 24"><path d="M4 6h16M7 12h10M10 18h4"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="M5 12l5 5 9-10"/></symbol>
+    <symbol id="i-grid" viewBox="0 0 24 24"><rect x="4" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5"/></symbol>
+  </svg>
+
+  <a class="skip-link" href="#main">Skip to main content</a>
+
+  <header class="site-header">
+  <!-- Top bar -->
+  <div class="topbar">
+    <div class="container topbar__inner">
+      <div class="topbar__left">
+        <!-- "Open" badge: main.js shows it only during store hours, in the store's time zone.
+             Hours use 24-hour "HH:MM"; keep them in sync with the hours shown in the Visit section. -->
+        <p class="store-status" data-store-status data-timezone="America/Chicago"
+           data-hours='{"mon":["09:00","21:00"],"tue":["09:00","21:00"],"wed":["09:00","21:00"],"thu":["09:00","21:00"],"fri":["09:00","22:00"],"sat":["09:00","22:00"],"sun":["10:00","19:00"]}' hidden>
+          <span class="store-status__dot" aria-hidden="true"></span>
+          <span>Open<span class="visually-hidden" data-store-status-detail> now</span></span>
+        </p>
+        <a class="topbar__promo" href="index.html#sms">
+          <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-chat"></use></svg>
+          <span>Get discounts by text. <span class="topbar__promo-cta">Sign up</span></span>
+        </a>
+      </div>
+      <div class="topbar__right">
+        <nav class="topbar__links" aria-label="Store">
+          <a href="/deals">Our Deals</a>
+          <a href="index.html#events">Tasting &amp; Events</a>
+          <a href="index.html#visit">Store Info</a>
+        </nav>
+        <a class="topbar__contact" href="tel:+16157844023">
+          <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-phone"></use></svg>
+          <span class="nowrap">(615) 784-4023</span>
+        </a>
+        <a class="topbar__contact topbar__address" href="index.html#visit">
+          <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-pin"></use></svg>
+          <span>3961 Lebanon Road, Lebanon, TN</span>
+        </a>
+      </div>
+    </div>
+  </div>
+
+  <!-- Header row: logo, search, account, cart -->
+  <div class="site-header__main">
+    <div class="container site-header__inner">
+      <button class="icon-btn site-header__menu" type="button" aria-controls="mobile-menu" aria-expanded="false" data-menu-open>
+        <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-menu"></use></svg>
+        <span class="visually-hidden">Open menu</span>
+      </button>
+
+      <a class="site-header__logo" href="index.html">
+        <img src="assets/img/logo.webp" alt="Franklin's Wine and Spirits home" width="917" height="322">
+      </a>
+
+      <form class="search" role="search" action="/search" method="get">
+        <label class="visually-hidden" for="site-search">Search products</label>
+        <svg class="icon search__icon" aria-hidden="true" focusable="false"><use href="#i-search"></use></svg>
+        <input class="search__input" id="site-search" name="q" type="search" placeholder="Search wine, spirits, beer" autocomplete="off" enterkeyhint="search">
+        <button class="search__submit" type="submit">
+          <span class="search__submit-label">Search</span>
+          <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-arrow-right"></use></svg>
+        </button>
+      </form>
+
+      <div class="site-header__actions">
+        <a class="header-action" href="/account">
+          <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-user"></use></svg>
+          <span class="header-action__label">Account</span>
+        </a>
+        <a class="header-action" href="cart.html">
+          <span class="header-action__icon">
+            <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-bag"></use></svg>
+            <span class="cart-badge" data-cart-count>0</span>
+          </span>
+          <span class="header-action__label">Cart<span class="visually-hidden">, <span data-cart-count>0</span> items</span></span>
+        </a>
+      </div>
+    </div>
+  </div>
+  </header>
+
+  <nav class="cat-nav" aria-label="Categories">
+    <ul class="container cat-nav__list" role="list">
+      <li>
+        <a class="cat-link" href="shop-wine.html">
+          <span class="cat-link__ring"><img src="assets/img/categories/wine.webp" alt="" width="200" height="200" decoding="async"></span>
+          <span class="cat-link__label">Wine</span>
+        </a>
+      </li>
+      <li>
+        <a class="cat-link" href="whiskey.html">
+          <span class="cat-link__ring"><img src="assets/img/categories/whiskey.webp" alt="" width="200" height="200" decoding="async"></span>
+          <span class="cat-link__label">Whiskey</span>
+        </a>
+      </li>
+      <li>
+        <a class="cat-link" href="/shop/spirits/vodka">
+          <span class="cat-link__ring"><img src="assets/img/categories/vodka.webp" alt="" width="200" height="200" decoding="async"></span>
+          <span class="cat-link__label">Vodka</span>
+        </a>
+      </li>
+      <li>
+        <a class="cat-link" href="/shop/spirits/tequila">
+          <span class="cat-link__ring"><img src="assets/img/categories/tequila.webp" alt="" width="200" height="200" decoding="async"></span>
+          <span class="cat-link__label">Tequila</span>
+        </a>
+      </li>
+      <li>
+        <a class="cat-link" href="/shop/spirits/rum">
+          <span class="cat-link__ring"><img src="assets/img/categories/rum.webp" alt="" width="200" height="200" decoding="async"></span>
+          <span class="cat-link__label">Rum</span>
+        </a>
+      </li>
+      <li>
+        <a class="cat-link" href="/shop/spirits/gin">
+          <span class="cat-link__ring"><img src="assets/img/categories/gin.webp" alt="" width="200" height="200" decoding="async"></span>
+          <span class="cat-link__label">Gin</span>
+        </a>
+      </li>
+      <li>
+        <a class="cat-link" href="/shop/spirits/brandy">
+          <span class="cat-link__ring"><img src="assets/img/categories/brandy.webp" alt="" width="200" height="200" decoding="async"></span>
+          <span class="cat-link__label">Brandy</span>
+        </a>
+      </li>
+      <li>
+        <a class="cat-link" href="/shop/spirits/liqueur">
+          <span class="cat-link__ring"><img src="assets/img/categories/liqueur.webp" alt="" width="200" height="200" decoding="async"></span>
+          <span class="cat-link__label">Liqueur</span>
+        </a>
+      </li>
+      <li>
+        <a class="cat-link" href="shop-beer.html">
+          <span class="cat-link__ring"><img src="assets/img/categories/beer.webp" alt="" width="200" height="200" decoding="async"></span>
+          <span class="cat-link__label">Beer</span>
+        </a>
+      </li>
+      <li>
+        <a class="cat-link" href="shop-thc.html">
+          <span class="cat-link__ring"><img src="assets/img/categories/thc.webp" alt="" width="200" height="200" decoding="async"></span>
+          <span class="cat-link__label">THC</span>
+        </a>
+      </li>
+      <li>
+        <a class="cat-link" href="shop-extras.html">
+          <span class="cat-link__ring"><img src="assets/img/categories/extras.webp" alt="" width="200" height="200" decoding="async"></span>
+          <span class="cat-link__label">Extras</span>
+        </a>
+      </li>
+      <li>
+        <a class="cat-link" href="/on-sale">
+          <span class="cat-link__ring"><img src="assets/img/categories/on-sale.webp" alt="" width="200" height="200" decoding="async"></span>
+          <span class="cat-link__label">On Sale</span>
+        </a>
+      </li>
+      <li>
+        <a class="cat-link" href="/new-arrivals">
+          <span class="cat-link__ring"><img src="assets/img/categories/new-arrivals.webp" alt="" width="200" height="200" decoding="async"></span>
+          <span class="cat-link__label">New Arrivals</span>
+        </a>
+      </li>
+    </ul>
+  </nav>
+
+  <main id="main" class="container cart-page" data-cart data-free-over="100" data-delivery-fee="5" data-delivery-min="40" data-threshold-basis="before-discount" data-tax-rate="0.0975" data-pickup-ready="15">
+    <!-- Preview only: ?demo=oos adds a sold-out item, ?demo=empty shows the empty cart. -->
+    <h1 class="page-title cart-page__title">Your cart</h1>
+
+    <div class="cart-empty" data-cart-empty hidden>
+      <p class="cart-empty__text">Your cart is empty.</p>
+      <a class="btn btn--primary btn--lg" href="shop-wine.html"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-arrow-right"></use></svg><span>Start shopping</span></a>
+    </div>
+
+    <div class="cart-layout" data-cart-body>
+      <section class="cart-items" aria-labelledby="items-title">
+        <h2 class="visually-hidden" id="items-title">Items</h2>
+        <ul class="cart-list" role="list" data-cart-list>
+      <li class="cart-item" data-cart-item data-id="1" data-price="29.99" data-name="[Product name]" data-meta="750ml · Bourbon" data-img="bourbon">
+        <a class="cart-item__img" href="product-spirit.html" tabindex="-1" aria-hidden="true">
+          <img src="assets/img/products/bourbon-400.webp" srcset="assets/img/products/bourbon-200.webp 200w, assets/img/products/bourbon-400.webp 400w, assets/img/products/bourbon-800.webp 800w" sizes="(min-width: 640px) 180px, 170px" alt="" width="800" height="800" loading="lazy">
+        </a>
+        <div class="cart-item__info">
+          <h3 class="cart-item__name"><a href="product-spirit.html">[Product name]</a></h3>
+          <p class="cart-item__meta">750ml · Bourbon</p>
+          <p class="cart-item__unit">$29.99 each</p>
+        </div>
+        <div class="cart-item__controls">
+          <div class="qty qty--sm">
+            <button class="qty__btn" type="button" data-qty-step="-1">
+              <svg class="icon" aria-hidden="true" focusable="false" viewBox="0 0 24 24"><path d="M5 12h14"/></svg>
+              <span class="visually-hidden">Decrease quantity</span>
+            </button>
+            <label class="visually-hidden" for="qty-1">Quantity</label>
+            <input class="qty__input" id="qty-1" type="number" inputmode="numeric" min="1" max="12" value="1" data-qty>
+            <button class="qty__btn" type="button" data-qty-step="1">
+              <svg class="icon" aria-hidden="true" focusable="false" viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></svg>
+              <span class="visually-hidden">Increase quantity</span>
+            </button>
+          </div>
+          <p class="cart-item__total" data-line-total>$29.99</p>
+          <button class="icon-btn cart-item__remove" type="button" data-remove><svg class="icon" aria-hidden="true" focusable="false" viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg><span class="visually-hidden">Remove [Product name], 750ml · Bourbon</span></button>
+        </div>
+      </li>
+      <li class="cart-item" data-cart-item data-id="2" data-price="18.99" data-name="[Product name]" data-meta="750ml · Cabernet Sauvignon" data-img="red-wine">
+        <a class="cart-item__img" href="product-wine.html" tabindex="-1" aria-hidden="true">
+          <img src="assets/img/products/red-wine-400.webp" srcset="assets/img/products/red-wine-200.webp 200w, assets/img/products/red-wine-400.webp 400w, assets/img/products/red-wine-800.webp 800w" sizes="(min-width: 640px) 180px, 170px" alt="" width="800" height="800" loading="lazy">
+        </a>
+        <div class="cart-item__info">
+          <h3 class="cart-item__name"><a href="product-wine.html">[Product name]</a></h3>
+          <p class="cart-item__meta">750ml · Cabernet Sauvignon</p>
+          <p class="cart-item__unit">$18.99 each</p>
+        </div>
+        <div class="cart-item__controls">
+          <div class="qty qty--sm">
+            <button class="qty__btn" type="button" data-qty-step="-1">
+              <svg class="icon" aria-hidden="true" focusable="false" viewBox="0 0 24 24"><path d="M5 12h14"/></svg>
+              <span class="visually-hidden">Decrease quantity</span>
+            </button>
+            <label class="visually-hidden" for="qty-2">Quantity</label>
+            <input class="qty__input" id="qty-2" type="number" inputmode="numeric" min="1" max="12" value="2" data-qty>
+            <button class="qty__btn" type="button" data-qty-step="1">
+              <svg class="icon" aria-hidden="true" focusable="false" viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></svg>
+              <span class="visually-hidden">Increase quantity</span>
+            </button>
+          </div>
+          <p class="cart-item__total" data-line-total>$37.98</p>
+          <button class="icon-btn cart-item__remove" type="button" data-remove><svg class="icon" aria-hidden="true" focusable="false" viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg><span class="visually-hidden">Remove [Product name], 750ml · Cabernet Sauvignon</span></button>
+        </div>
+      </li>
+      <li class="cart-item" data-cart-item data-id="3" data-price="11.49" data-name="[Product name]" data-meta="6-pack · IPA" data-img="beer">
+        <a class="cart-item__img" href="product-beer.html" tabindex="-1" aria-hidden="true">
+          <img src="assets/img/products/beer-400.webp" srcset="assets/img/products/beer-200.webp 200w, assets/img/products/beer-400.webp 400w, assets/img/products/beer-800.webp 800w" sizes="(min-width: 640px) 180px, 170px" alt="" width="800" height="800" loading="lazy">
+        </a>
+        <div class="cart-item__info">
+          <h3 class="cart-item__name"><a href="product-beer.html">[Product name]</a></h3>
+          <p class="cart-item__meta">6-pack · IPA</p>
+          <p class="cart-item__unit">$11.49 each</p>
+        </div>
+        <div class="cart-item__controls">
+          <div class="qty qty--sm">
+            <button class="qty__btn" type="button" data-qty-step="-1">
+              <svg class="icon" aria-hidden="true" focusable="false" viewBox="0 0 24 24"><path d="M5 12h14"/></svg>
+              <span class="visually-hidden">Decrease quantity</span>
+            </button>
+            <label class="visually-hidden" for="qty-3">Quantity</label>
+            <input class="qty__input" id="qty-3" type="number" inputmode="numeric" min="1" max="12" value="1" data-qty>
+            <button class="qty__btn" type="button" data-qty-step="1">
+              <svg class="icon" aria-hidden="true" focusable="false" viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></svg>
+              <span class="visually-hidden">Increase quantity</span>
+            </button>
+          </div>
+          <p class="cart-item__total" data-line-total>$11.49</p>
+          <button class="icon-btn cart-item__remove" type="button" data-remove><svg class="icon" aria-hidden="true" focusable="false" viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg><span class="visually-hidden">Remove [Product name], 6-pack · IPA</span></button>
+        </div>
+      </li>
+      <li class="cart-item is-oos" data-cart-item data-id="4" data-price="44.99" data-name="[Product name]" data-meta="1.75L · Tequila" data-img="tequila" data-oos hidden data-demo-oos>
+        <a class="cart-item__img" href="product-spirit.html" tabindex="-1" aria-hidden="true">
+          <img src="assets/img/products/tequila-400.webp" srcset="assets/img/products/tequila-200.webp 200w, assets/img/products/tequila-400.webp 400w, assets/img/products/tequila-800.webp 800w" sizes="(min-width: 640px) 180px, 170px" alt="" width="800" height="800" loading="lazy">
+        </a>
+        <div class="cart-item__info">
+          <h3 class="cart-item__name"><a href="product-spirit.html">[Product name]</a></h3>
+          <p class="cart-item__meta">1.75L · Tequila</p>
+          <p class="cart-item__unit">$44.99 each</p>
+          <p class="cart-item__oos">This item just sold out. Remove it to check out.</p>
+        </div>
+        <div class="cart-item__controls">
+          <div class="qty qty--sm">
+            <button class="qty__btn" type="button" data-qty-step="-1" disabled>
+              <svg class="icon" aria-hidden="true" focusable="false" viewBox="0 0 24 24"><path d="M5 12h14"/></svg>
+              <span class="visually-hidden">Decrease quantity</span>
+            </button>
+            <label class="visually-hidden" for="qty-4">Quantity</label>
+            <input class="qty__input" id="qty-4" type="number" inputmode="numeric" min="1" max="12" value="1" data-qty disabled>
+            <button class="qty__btn" type="button" data-qty-step="1" disabled>
+              <svg class="icon" aria-hidden="true" focusable="false" viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></svg>
+              <span class="visually-hidden">Increase quantity</span>
+            </button>
+          </div>
+          <p class="cart-item__total" data-line-total>$44.99</p>
+          <button class="icon-btn cart-item__remove" type="button" data-remove><svg class="icon" aria-hidden="true" focusable="false" viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg><span class="visually-hidden">Remove [Product name], 1.75L · Tequila</span></button>
+        </div>
+      </li>
+        </ul>
+        <a class="link-icon cart-items__continue" href="shop-wine.html"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-chevron-left"></use></svg><span>Continue shopping</span></a>
+      </section>
+
+      <aside class="panel summary" aria-labelledby="summary-title">
+        <h2 class="summary__title" id="summary-title">Order summary</h2>
+
+        <fieldset class="modes">
+          <legend class="modes__legend">How would you like it?</legend>
+          <label class="mode">
+            <input type="radio" name="mode" value="pickup" checked data-mode>
+            <span class="mode__box"><svg class="icon" aria-hidden="true" focusable="false" viewBox="0 0 24 24"><path d="M6 8h12l-1 12H7L6 8z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></svg><span><strong>Store pickup</strong><span class="mode__text">Ready in about 15 minutes · Free</span></span></span>
+          </label>
+          <label class="mode">
+            <input type="radio" name="mode" value="delivery" data-mode>
+            <span class="mode__box"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-truck"></use></svg><span><strong>Delivery</strong><span class="mode__text">Within 1 hour · $5, free over $100</span></span></span>
+          </label>
+        </fieldset>
+
+        <div class="free-bar" data-free-bar hidden>
+          <p class="free-bar__text" data-free-text></p>
+          <div class="free-bar__track" aria-hidden="true"><span class="free-bar__fill" data-free-fill></span></div>
+        </div>
+
+        <div class="promo" data-promo>
+          <details class="promo__details" data-promo-details>
+            <summary class="promo__toggle"><svg class="icon" aria-hidden="true" focusable="false" viewBox="0 0 24 24"><path d="M3 12V4a1 1 0 0 1 1-1h8l9 9-9 9z"/><circle cx="7.5" cy="7.5" r="1.5"/></svg><span>Add a promo code</span></summary>
+            <div class="promo__row">
+              <label class="visually-hidden" for="promo-code">Promo code</label>
+              <input class="field promo__input" id="promo-code" type="text" autocomplete="off" autocapitalize="characters" spellcheck="false" enterkeyhint="done" placeholder="Promo code" aria-describedby="promo-error" data-promo-input>
+              <button class="btn btn--outline btn--compact promo__apply" type="button" data-promo-apply>Apply</button>
+            </div>
+            <p class="field-wrap__error promo__error" id="promo-error" data-promo-error hidden></p>
+          </details>
+          <div class="promo__applied" data-promo-applied hidden>
+            <svg class="icon" aria-hidden="true" focusable="false" viewBox="0 0 24 24"><path d="M3 12V4a1 1 0 0 1 1-1h8l9 9-9 9z"/><circle cx="7.5" cy="7.5" r="1.5"/></svg>
+            <p class="promo__applied-text"><strong data-promo-name></strong> <span data-promo-detail></span></p>
+            <button class="text-btn promo__remove" type="button" data-promo-remove>Remove<span class="visually-hidden"> promo code</span></button>
+          </div>
+          <p class="visually-hidden" role="status" data-promo-status></p>
+        </div>
+
+          <dl class="totals">
+            <div><dt>Subtotal <span class="totals__count" data-item-count></span></dt><dd data-subtotal></dd></div>
+            <div class="totals__discount" data-discount-row hidden><dt>Promo <span data-discount-code></span></dt><dd data-discount></dd></div>
+            <div><dt>Delivery</dt><dd data-fee-cell></dd></div>
+            <div><dt>Estimated tax</dt><dd data-tax></dd></div>
+            <div class="totals__total"><dt>Total</dt><dd data-total></dd></div>
+          </dl>
+
+        <p class="summary__alert" role="alert" data-cart-alert hidden></p>
+
+        <a class="btn btn--primary btn--lg btn--block" href="checkout.html" data-checkout-link><svg class="icon" aria-hidden="true" focusable="false" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg><span>Check out</span></a>
+        <ul class="summary__notes" role="list">
+          <li><svg class="icon" aria-hidden="true" focusable="false" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 10h18M7 15h4"/></svg><span>Pay online by card, or pay at pickup or to the driver with cash or card.</span></li>
+          <li><svg class="icon" aria-hidden="true" focusable="false" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="11" r="2"/><path d="M6 16c.6-1.6 1.7-2.4 3-2.4s2.4.8 3 2.4M14 10h4M14 14h3"/></svg><span>21+ only. We check ID at pickup and at the door.</span></li>
+        </ul>
+        <p class="summary__fine">Delivery to Lebanon, Mount Juliet and Gallatin. $40 minimum for delivery. Tax shown is an estimate; the final amount is on your receipt.</p>
+      </aside>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      <div class="site-footer__grid">
+        <div class="site-footer__store">
+          <p class="site-footer__name">Franklin's Wine and Spirits</p>
+          <address>3961 Lebanon Road<br>Lebanon, TN 37087</address>
+          <a class="nowrap" href="tel:+16157844023">(615) 784-4023</a>
+          <a class="site-footer__email" href="mailto:franklinswineandspirits@gmail.com">franklinswineandspirits@gmail.com</a>
+        </div>
+        <nav aria-labelledby="footer-shop">
+          <h2 class="site-footer__title" id="footer-shop">Shop</h2>
+          <ul role="list">
+            <li><a href="shop-wine.html">Wine</a></li>
+            <li><a href="shop-spirits.html">Spirits</a></li>
+            <li><a href="shop-beer.html">Beer</a></li>
+            <li><a href="shop-thc.html">THC &amp; Hemp</a></li>
+            <li><a href="shop-extras.html">Extras</a></li>
+            <li><a href="/new-arrivals">New Arrivals</a></li>
+            <li><a href="/deals">Deals</a></li>
+          </ul>
+        </nav>
+        <nav aria-labelledby="footer-account">
+          <h2 class="site-footer__title" id="footer-account">Your account</h2>
+          <ul role="list">
+            <li><a href="/login">Sign in</a></li>
+            <li><a href="/account/orders">Order history</a></li>
+            <li><a href="/account/notifications">Notifications</a></li>
+          </ul>
+        </nav>
+        <nav aria-labelledby="footer-info">
+          <h2 class="site-footer__title" id="footer-info">Store info</h2>
+          <ul role="list">
+            <li><a href="index.html#visit">Location &amp; hours</a></li>
+            <li><a href="index.html#events">Tastings &amp; events</a></li>
+            <li><a href="party-orders.html">Weddings and parties</a></li>
+            <li><a href="/policies/delivery-and-pickup">Delivery and pickup policy</a></li>
+            <li><a href="/policies/returns">Returns and refunds</a></li>
+          </ul>
+        </nav>
+      </div>
+      <div class="site-footer__bottom">
+        <p>You must be 21 or older to order. Valid ID is checked at pickup and delivery.</p>
+        <ul class="site-footer__legal" role="list">
+          <li><a href="/terms">Terms</a></li>
+          <li><a href="/privacy">Privacy</a></li>
+          <li><a href="/accessibility">Accessibility</a></li>
+        </ul>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Mobile menu (phones and tablets) -->
+  <dialog class="drawer" id="mobile-menu" aria-labelledby="drawer-title" data-menu>
+    <div class="drawer__head">
+      <p class="drawer__title" id="drawer-title">Menu</p>
+      <button class="icon-btn" type="button" data-menu-close>
+        <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-close"></use></svg>
+        <span class="visually-hidden">Close menu</span>
+      </button>
+    </div>
+    <nav aria-label="Main">
+      <ul class="drawer__list" role="list">
+        <li><a href="shop-wine.html">Wine</a></li>
+        <li><a href="shop-spirits.html">Spirits</a></li>
+        <li><a href="shop-beer.html">Beer</a></li>
+        <li><a href="shop-thc.html">THC &amp; Hemp</a></li>
+        <li><a href="shop-extras.html">Extras</a></li>
+        <li><a href="/new-arrivals">New Arrivals</a></li>
+        <li><a href="/on-sale">On Sale</a></li>
+        <li><a href="/deals">Our Deals</a></li>
+        <li><a href="index.html#events">Tasting &amp; Events</a></li>
+        <li><a href="party-orders.html">Weddings &amp; Parties</a></li>
+        <li><a href="index.html#visit">Store Info</a></li>
+      </ul>
+      <ul class="drawer__list drawer__list--secondary" role="list">
+        <li><a href="/account">Account</a></li>
+        <li><a href="/account/orders">Order history</a></li>
+      </ul>
+    </nav>
+    <div class="drawer__contact">
+      <a href="tel:+16157844023">
+        <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-phone"></use></svg>
+        <span class="nowrap">(615) 784-4023</span>
+      </a>
+      <a href="index.html#visit">
+        <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-pin"></use></svg>
+        <span>3961 Lebanon Road, Lebanon, TN</span>
+      </a>
+    </div>
+  </dialog>
+
+  <div class="toast" role="status" aria-live="polite" data-toast></div>
+</body>
+</html>
