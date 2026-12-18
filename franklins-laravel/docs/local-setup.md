@@ -50,4 +50,4 @@ php artisan test
 php artisan serve
 ```
 
-Open http://localhost:8000. You should see Laravel's welcome page. Franklin's own pages come in Phase 4.
+Open http://localhost:8000. You should see a plain placeholder page titled "Franklin's Wine and Spirits". The real website pages come in Phase 4.
