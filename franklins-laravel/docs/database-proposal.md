@@ -1,7 +1,7 @@
 # Database Proposal (Phase 3)
 
-Status: **PROPOSAL, waiting for approval** (tracker P028–P045). No migrations exist yet. Nothing here is built
-until the owner approves it, and anything marked *Decision* stays open until answered.
+Status: **APPROVED 2026-12-18** with the recommendations below, plus the DoorDash tables (§4.6–4.8). Migrations are in
+`database/migrations/2026_12_18_*` (tracker P046). D033 (party enquiries) is still open, so it has no table.
 
 Sources:
 
