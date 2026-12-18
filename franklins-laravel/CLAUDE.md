@@ -11,7 +11,7 @@ The new Laravel project must be developed separately from the original static we
 - New Laravel project folder: `G:\downloades\franklins-laravel`
 - Framework: Laravel 13
 - PHP: 8.3+
-- Frontend: Blade templates, HTML, CSS, JavaScript and Vite
+- Frontend: Blade templates, HTML, CSS and JavaScript (no Node.js, npm or Vite)
 - Database: MySQL 8.4
 - Development environment: Windows with WAMP
 
@@ -145,7 +145,7 @@ Requirements:
 - Convert repeated header, footer, navigation and other common sections into Blade components or partials.
 - Use Blade layouts for shared page structures.
 - Keep CSS and JavaScript organized.
-- Use Vite for asset management.
+- Serve CSS, JavaScript, fonts and images as plain static files from `public/`, referenced with `asset()`. Do not use Node.js, npm or Vite.
 - Do not duplicate the same layout across multiple pages.
 - Do not replace existing frontend functionality without checking its behaviour first.
 

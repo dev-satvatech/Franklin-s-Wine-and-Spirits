@@ -42,7 +42,7 @@ Do not mark a task completed until it has been implemented and tested.
 - [/] P016 — Configure `.env`. Note: `.env.example` sets the app name and MySQL settings; each developer copies it to `.env` and runs `php artisan key:generate`. `.env` is never committed.
 - [/] P017 — Configure MySQL database connection. Note: `.env.example` uses `DB_CONNECTION=mysql`, database `franklins_laravel`, user `root`, empty password (WAMP default). Tests keep using in-memory SQLite (`phpunit.xml`).
 - [!] P018 — Verify database connectivity. Blocked: needs `php artisan migrate` run against MySQL 8.4 on the WAMP machine.
-- [ ] P019 — Configure Vite.
+- [x] P019 — Configure Vite. Changed 2026-12-18 (owner decision): no Node.js, npm or Vite. Removed `package.json`, `vite.config.js`, `resources/css` and `resources/js`; npm steps removed from `composer setup`; `composer dev` runs `php artisan serve`. Assets are plain files in `public/assets/` linked with `asset()`. Verified: `HomePageTest` checks no `package.json`, `vite.config.js` or `public/build` exist.
 - [x] P020 — Establish frontend and backend directory structure. Note: `app/Http/Controllers/Frontend` (HomeController) and `Backend`, `resources/views/frontend` and `backend`. `Requests/` and `Services/` folders are created with their first class, not empty. Verified: `php artisan test` 6/6 passed (2026-12-18).
 - [x] P021 — Establish frontend route organization. Note: `routes/frontend.php` registered as the web routes in `bootstrap/app.php`; `routes/web.php` removed. `/` is named `home` and served by `Frontend\HomeController` with a placeholder view until P057. Verified: `HomePageTest` (named route, view, 200) and `RouteSeparationTest` (web middleware, no API routes).
 - [x] P022 — Establish backend route organization. Note: `routes/backend.php` registered in `bootstrap/app.php` with the `web` middleware, `/admin` prefix and `admin.` name prefix. It has no routes until admin requirements are approved. Verified: `/admin` returns 404 in `RouteSeparationTest`.
@@ -76,9 +76,9 @@ Do not mark a task completed until it has been implemented and tested.
 
 # Phase 4 — Frontend Blade Conversion
 
-- [ ] P047 — Configure frontend asset loading.
-- [ ] P048 — Integrate existing fonts.
-- [ ] P049 — Integrate existing logo and favicon.
+- [x] P047 — Configure frontend asset loading. Note: `html templates/assets/css/styles.css` copied unchanged to `public/assets/css/styles.css`; `boot.js` to `public/assets/js/`. Page scripts are copied when each page is converted (their PREVIEW ONLY code is removed then). Verified: `php artisan serve` returned 200 for the stylesheet, font, `boot.js` and logo; `HomePageTest` passed.
+- [x] P048 — Integrate existing fonts. Note: Inter variable font and OFL licence copied to `public/assets/fonts/`; preloaded on the placeholder home page. Verified: font served with 200.
+- [/] P049 — Integrate existing logo and favicon. Note: all images copied to `public/assets/img/` (sample drawings included until real photos exist); favicon and apple-touch icon linked on the placeholder home page. Header logo comes with the header conversion (P051).
 - [ ] P050 — Convert common HTML layout to Blade.
 - [ ] P051 — Convert header.
 - [ ] P052 — Convert desktop navigation.
@@ -360,7 +360,7 @@ Use this section to record important technical decisions made during development
 | December 2026 | Cache | Application caching disabled initially; use one feature flag. |
 | December 2026 | API | API-ready architecture, but no active APIs initially. |
 | 2026-12-18 | Repository | Laravel app and project docs live in the top-level `franklins-laravel/` folder; `html templates/` stays unchanged. This file is the master tracker; the copy inside `html templates/` is frozen. |
-| 2026-12-18 | Frontend assets | The skeleton's `package.json` still lists Tailwind CSS; it will be removed in the Vite step (P019) because the site keeps its own `styles.css`. |
+| 2026-12-18 | Frontend assets | Owner decision: no Node.js, npm or Vite. Blade templates with plain static CSS/JS/fonts/images in `public/assets/`, linked with `asset()`. CLAUDE.md and README.md updated to match. Browser cache-busting for changed CSS/JS (for example a version query string) is an open item for Phase 4. |
 
 # Development Activity Log
 
@@ -371,6 +371,7 @@ Add a new entry whenever a meaningful development task is completed.
 | 2026-12-18 | P001–P013 | Discovery: inspected repository and docs, listed pages, assets, routes, filters, conflicts and missing decisions; created `franklins-laravel/` with the four docs and `docs/discovery.md` | Read-only review; `git diff main -- "html templates"` empty |
 | 2026-12-18 | P014–P017 | Created the Laravel 13 skeleton in `franklins-laravel/` and set `.env.example` for MySQL | `php artisan --version` = 13.48.0; `php artisan test` 2/2 passed; `pint --test` passed |
 | 2026-12-18 | P020–P022 | Split routes into `routes/frontend.php` and `routes/backend.php` (`/admin`, `admin.`), added Frontend/Backend controller and view folders, placeholder home page | `php artisan test` 6/6 passed; `pint --test` passed; `php artisan serve` showed the placeholder and `/admin` 404 |
+| 2026-12-18 | P019, P047–P049 | Removed Node.js/npm/Vite tooling; copied `styles.css`, `boot.js`, the Inter font and images to `public/assets/`; placeholder home page uses them | `php artisan test` 9/9 passed; `pint --test` passed; `php artisan serve` returned 200 for `/` and each asset |
 
 # Instructions for Maintaining This Tracker
 
