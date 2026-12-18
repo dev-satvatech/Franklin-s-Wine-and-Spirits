@@ -361,6 +361,7 @@ Use this section to record important technical decisions made during development
 | December 2026 | API | API-ready architecture, but no active APIs initially. |
 | 2026-12-18 | Repository | Laravel app and project docs live in the top-level `franklins-laravel/` folder; `html templates/` stays unchanged. This file is the master tracker; the copy inside `html templates/` is frozen. |
 | 2026-12-18 | Frontend assets | Owner decision: no Node.js, npm or Vite. Blade templates with plain static CSS/JS/fonts/images in `public/assets/`, linked with `asset()`. CLAUDE.md and README.md updated to match. Browser cache-busting for changed CSS/JS (for example a version query string) is an open item for Phase 4. |
+| 2026-12-18 | Database | Owner request: `config/database.php` sets `'engine' => env('DB_ENGINE', 'InnoDB')` for the mysql and mariadb connections, so tables are always InnoDB (transactions and foreign keys) even if the server default differs. |
 
 # Development Activity Log
 
