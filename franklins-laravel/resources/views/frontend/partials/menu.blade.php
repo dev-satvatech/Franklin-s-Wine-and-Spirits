@@ -1,0 +1,39 @@
+{{-- Mobile menu (phones and tablets), a native <dialog>. --}}
+<dialog class="drawer" id="mobile-menu" aria-labelledby="drawer-title" data-menu>
+  <div class="drawer__head">
+    <p class="drawer__title" id="drawer-title">Menu</p>
+    <button class="icon-btn" type="button" data-menu-close>
+      <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-close"></use></svg>
+      <span class="visually-hidden">Close menu</span>
+    </button>
+  </div>
+  <nav aria-label="Main">
+    <ul class="drawer__list" role="list">
+      <li><a href="{{ route('shop.department', 'wine') }}">Wine</a></li>
+      <li><a href="{{ route('shop.department', 'spirits') }}">Spirits</a></li>
+      <li><a href="{{ route('shop.department', 'beer') }}">Beer</a></li>
+      <li><a href="{{ route('shop.department', 'thc') }}">THC &amp; Hemp</a></li>
+      <li><a href="{{ route('shop.department', 'extras') }}">Extras</a></li>
+      <li><a href="{{ url('/new-arrivals') }}">New Arrivals</a></li>
+      <li><a href="{{ url('/on-sale') }}">On Sale</a></li>
+      <li><a href="{{ url('/deals') }}">Our Deals</a></li>
+      <li><a href="{{ route('home') }}#events">Tasting &amp; Events</a></li>
+      <li><a href="{{ route('party') }}">Weddings &amp; Parties</a></li>
+      <li><a href="{{ route('home') }}#visit">Store Info</a></li>
+    </ul>
+    <ul class="drawer__list drawer__list--secondary" role="list">
+      <li><a href="{{ url('/account') }}">Account</a></li>
+      <li><a href="{{ url('/account/orders') }}">Order history</a></li>
+    </ul>
+  </nav>
+  <div class="drawer__contact">
+    <a href="tel:+16157844023">
+      <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-phone"></use></svg>
+      <span class="nowrap">(615) 784-4023</span>
+    </a>
+    <a href="{{ route('home') }}#visit">
+      <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-pin"></use></svg>
+      <span>3961 Lebanon Road, Lebanon, TN</span>
+    </a>
+  </div>
+</dialog>
