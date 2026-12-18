@@ -54,24 +54,24 @@ Do not mark a task completed until it has been implemented and tested.
 
 # Phase 3 — Database and Architecture Planning
 
-- [ ] P028 — Identify customer and authentication entities.
-- [ ] P029 — Identify brand entities.
-- [ ] P030 — Identify category entities.
-- [ ] P031 — Define product family structure.
-- [ ] P032 — Define product item structure.
-- [ ] P033 — Define product attributes.
-- [ ] P034 — Define product image relationships.
-- [ ] P035 — Define BottlePOS mapping structure.
-- [ ] P036 — Define third-party catalog mapping structure.
-- [ ] P037 — Define UPC/GTIN matching rules.
-- [ ] P038 — Define synchronization log structure.
-- [ ] P039 — Define cart structure.
-- [ ] P040 — Define order structure.
-- [ ] P041 — Define order item snapshots.
-- [ ] P042 — Define payment structure for COD and future methods.
-- [ ] P043 — Prepare database relationship diagram.
-- [ ] P044 — Review foreign keys and indexes.
-- [ ] P045 — Review database proposal and obtain approval.
+- [/] P028 — Identify customer and authentication entities. Note: proposed in `docs/database-proposal.md` §4.1; waiting for approval (P045).
+- [/] P029 — Identify brand entities. Note: proposed in `docs/database-proposal.md` §3.2; waiting for approval (P045).
+- [/] P030 — Identify category entities. Note: proposed in `docs/database-proposal.md` §3.3; waiting for approval (P045).
+- [/] P031 — Define product family structure. Note: proposed in `docs/database-proposal.md` §3.4; waiting for approval (P045).
+- [/] P032 — Define product item structure. Note: proposed in `docs/database-proposal.md` §3.5; waiting for approval (P045).
+- [/] P033 — Define product attributes. Note: proposed in `docs/database-proposal.md` §3.5 (D031); waiting for approval (P045).
+- [/] P034 — Define product image relationships. Note: proposed in `docs/database-proposal.md` §5 (deferred to image phase); waiting for approval (P045).
+- [/] P035 — Define BottlePOS mapping structure. Note: proposed in `docs/database-proposal.md` §3.7–3.8; waiting for approval (P045).
+- [/] P036 — Define third-party catalog mapping structure. Note: proposed in `docs/database-proposal.md` §5 (deferred, D002); waiting for approval (P045).
+- [/] P037 — Define UPC/GTIN matching rules. Note: proposed in `docs/database-proposal.md` §3.6; waiting for approval (P045).
+- [/] P038 — Define synchronization log structure. Note: proposed in `docs/database-proposal.md` §3.9–3.10; waiting for approval (P045).
+- [/] P039 — Define cart structure. Note: proposed in `docs/database-proposal.md` §4.2; waiting for approval (P045).
+- [/] P040 — Define order structure. Note: proposed in `docs/database-proposal.md` §4.3; waiting for approval (P045).
+- [/] P041 — Define order item snapshots. Note: proposed in `docs/database-proposal.md` §4.4; waiting for approval (P045).
+- [/] P042 — Define payment structure for COD and future methods. Note: proposed in `docs/database-proposal.md` §4.5; waiting for approval (P045).
+- [/] P043 — Prepare database relationship diagram. Note: proposed in `docs/database-proposal.md` §7; waiting for approval (P045).
+- [/] P044 — Review foreign keys and indexes. Note: proposed in `docs/database-proposal.md` §3–4; waiting for approval (P045).
+- [?] P045 — Review database proposal and obtain approval. Note: `docs/database-proposal.md` sent for review on 2026-12-18; open choices D020, D017, D021, D031–D033.
 - [ ] P046 — Create approved database migrations.
 
 # Phase 4 — Frontend Blade Conversion
@@ -344,6 +344,9 @@ Keep this section updated as decisions are made.
 | D028 | How web orders reach the till (store process) | [?] |
 | D029 | Scope of linked but undesigned pages: search, deals, events, brands, store info, policies, account | [?] |
 | D030 | Multi-store support (`stores` table for J&L Liquors later) | [?] |
+| D031 | Product filter attributes as fixed columns on `product_items` (recommended) or a generic attribute/value table; confirm the `content` filter maps to `container` | [?] |
+| D032 | Carts stored in the database (recommended) or only in the session | [?] |
+| D033 | Weddings and parties enquiries: store in a table or only email the store | [?] |
 
 # Implementation Notes
 
@@ -376,6 +379,7 @@ Add a new entry whenever a meaningful development task is completed.
 | 2026-12-18 | P020–P022 | Split routes into `routes/frontend.php` and `routes/backend.php` (`/admin`, `admin.`), added Frontend/Backend controller and view folders, placeholder home page | `php artisan test` 6/6 passed; `pint --test` passed; `php artisan serve` showed the placeholder and `/admin` 404 |
 | 2026-12-18 | P019, P047–P049 | Removed Node.js/npm/Vite tooling; copied `styles.css`, `boot.js`, the Inter font and images to `public/assets/`; placeholder home page uses them | `php artisan test` 9/9 passed; `pint --test` passed; `php artisan serve` returned 200 for `/` and each asset |
 | 2026-12-18 | P049–P062, P065, P066 | Converted all static HTML pages to Blade: two layouts, shared partials, a product-card component, one shop listing template and one product template driven by PREVIEW config, and frontend controllers and routes | `php artisan test` 17/17 passed; `pint --test` passed; every rendered page compared token by token with its original HTML file, with no differences apart from the intended URL changes |
+| 2026-12-18 | P028–P044 | Wrote the database proposal `docs/database-proposal.md`: tables, keys, indexes, field owners, deferred tables, ERD; added D031–D033 | Document review only; no migrations created |
 
 # Instructions for Maintaining This Tracker
 
