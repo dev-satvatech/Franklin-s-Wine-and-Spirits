@@ -347,6 +347,7 @@ Keep this section updated as decisions are made.
 | D031 | Product filter attributes as fixed columns on `product_items` (recommended) or a generic attribute/value table; confirm the `content` filter maps to `container` | [?] |
 | D032 | Carts stored in the database (recommended) or only in the session | [?] |
 | D033 | Weddings and parties enquiries: store in a table or only email the store | [?] |
+| D034 | DoorDash delivery integration (owner chose DoorDash as delivery partner on 2026-12-18; tables proposed in `docs/database-proposal.md` §4.6–4.8): DoorDash Drive account and API access, when a delivery is requested, who pays the fee, alcohol ID check process, delivery area and hours. API integration needs separate approval | [?] |
 
 # Implementation Notes
 
@@ -367,6 +368,7 @@ Use this section to record important technical decisions made during development
 | 2026-12-18 | Repository | Laravel app and project docs live in the top-level `franklins-laravel/` folder; `html templates/` stays unchanged. This file is the master tracker; the copy inside `html templates/` is frozen. |
 | 2026-12-18 | Frontend assets | Owner decision: no Node.js, npm or Vite. Blade templates with plain static CSS/JS/fonts/images in `public/assets/`, linked with `asset()`. CLAUDE.md and README.md updated to match. Browser cache-busting for changed CSS/JS (for example a version query string) is an open item for Phase 4. |
 | 2026-12-18 | Database | Owner request: `config/database.php` sets `'engine' => env('DB_ENGINE', 'InnoDB')` for the mysql and mariadb connections, so tables are always InnoDB (transactions and foreign keys) even if the server default differs. |
+| 2026-12-18 | Delivery | Owner decision: DoorDash is the delivery partner. Proposal adds `deliveries`, `delivery_items` (links to `order_items`) and `delivery_events`, connected to `orders`. No DoorDash API calls until D034 is answered and the integration is approved. |
 
 # Development Activity Log
 

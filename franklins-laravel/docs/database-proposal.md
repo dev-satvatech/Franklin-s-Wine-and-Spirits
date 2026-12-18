@@ -20,7 +20,7 @@ There are three kinds of data, and each one has its own tables:
    attributes. Staff edit it.
 2. **Till data (BottlePOS).** BottlePOS owns it: price, sale price, stock, active flag, POS name and department.
    Laravel only *copies* it with a read-only sync and never edits it by hand.
-3. **Shopping data.** Customers create it: carts, orders and COD payment records.
+3. **Shopping data.** Customers create it: carts, orders, COD payment records and DoorDash deliveries.
 
 The **UPC/GTIN** connects 1 and 2. A BottlePOS item is linked to a website product item only when its barcode
 matches exactly. There is never a name-based guess.
@@ -298,6 +298,58 @@ later are just more rows with another `method`.
 
 Index: `(order_id)`, `(status)`.
 
+### 4.6 `deliveries` (DoorDash)
+The owner has decided that **DoorDash is the delivery partner** (2026-12-18). Each delivery order gets a row here
+when a courier is booked. Pickup orders have none. The table has a `provider` column, so another partner later is
+just another value.
+
+| Column | Type | Notes |
+|---|---|---|
+| order_id | FK → orders | an order can have more than one row if a delivery is cancelled and booked again |
+| provider | string | `doordash` |
+| external_delivery_id | string | the ID we send to DoorDash for this delivery; `unique(provider, external_delivery_id)` |
+| provider_delivery_id | string, nullable | DoorDash's own ID, if it returns one |
+| status | string | our own simple status: `requested` / `assigned` / `picked_up` / `delivered` / `cancelled` / `failed` |
+| provider_status | string, nullable | DoorDash's status text exactly as received, so nothing is lost while the mapping is checked |
+| tracking_url | string, nullable | customer tracking link, if DoorDash supplies one |
+| fee_quoted | decimal(10,2), nullable | what DoorDash quoted the **store**. This is different from `orders.delivery_fee`, which is what the customer pays |
+| fee_charged | decimal(10,2), nullable | what DoorDash finally charged |
+| pickup_eta, dropoff_eta | timestamp, nullable | estimates |
+| picked_up_at, delivered_at, cancelled_at | timestamp, nullable | |
+| cancel_reason | string, nullable | |
+
+Indexes: `unique(provider, external_delivery_id)`; `order_id`; `(status, created_at)`.
+
+### 4.7 `delivery_items`
+This table connects a delivery to the order lines it carries. It answers "which bottles went in which DoorDash
+trip", and it allows a split or a re-sent delivery later.
+
+| Column | Type | Notes |
+|---|---|---|
+| delivery_id | FK → deliveries, cascade delete | |
+| order_item_id | FK → order_items | `unique(delivery_id, order_item_id)` |
+| quantity | int | usually the full line quantity |
+
+### 4.8 `delivery_events`
+A log of every status update from DoorDash, newest last. It is useful for support ("where is my order?") and
+for checking the status mapping.
+
+| Column | Type | Notes |
+|---|---|---|
+| delivery_id | FK → deliveries, cascade delete | |
+| provider_status | string | |
+| payload | JSON | the update as received, with personal data removed before saving (see below) |
+| occurred_at | timestamp | |
+
+**What these tables do *not* do yet:** they don't call DoorDash. Connecting to the DoorDash API is a third-party
+integration, so it needs its own approval and the details in *Decision D034*: account and API access, how a
+delivery is requested and when, who pays the fee, how alcohol ID checks work with DoorDash, and which delivery
+area and hours apply. The columns above use only general delivery ideas. They will be checked against DoorDash's
+documentation before the migration is written, and adjusted if needed.
+
+**Privacy:** courier names and phone numbers are not stored in their own columns. If DoorDash sends them, they are
+left out of `delivery_events.payload`.
+
 ---
 
 ## 5. Deliberately *not* in this first set
@@ -348,14 +400,25 @@ erDiagram
     stores ||--o{ orders : fulfils
     orders ||--o{ order_items : "snapshot lines"
     orders ||--o{ payments : "paid by"
+    orders ||--o{ deliveries : "delivered by (DoorDash)"
+    deliveries ||--o{ delivery_items : carries
+    order_items ||--o{ delivery_items : "carried in"
+    deliveries ||--o{ delivery_events : logs
 ```
 
 ---
 
+DoorDash's Drive API documents a merchant-chosen `external_delivery_id`, status webhooks and item details on a
+delivery ([Drive API](https://developer.doordash.com/api/drive),
+[webhooks](https://developer.doordash.com/docs/drive/reference/webhooks),
+[item details](https://developer.doordash.com/docs/drive/how_to/include_item_details)). The delivery tables are
+shaped to fit that, but nothing calls the API yet.
+
 ## 8. After approval
 
 1. Write the migrations in the order: stores, brands, categories, families, items, barcodes, store items, map,
-   sync runs, sync issues, user columns, carts, orders, order items, payments.
+   sync runs, sync issues, user columns, carts, orders, order items, payments, deliveries, delivery items,
+   delivery events.
 2. Add the models with their relationships, plus factories for tests.
 3. Write the tests CLAUDE.md §19 lists for this layer:
    - family ↔ item ↔ barcode ↔ store item relationships
