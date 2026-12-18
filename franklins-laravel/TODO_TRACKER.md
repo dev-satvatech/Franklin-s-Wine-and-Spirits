@@ -37,11 +37,11 @@ Do not mark a task completed until it has been implemented and tested.
 
 # Phase 2 — Laravel 13 Foundation
 
-- [ ] P014 — Create Laravel 13 project in `G:\downloades\franklins-laravel`.
-- [ ] P015 — Verify Laravel and PHP versions.
-- [ ] P016 — Configure `.env`.
-- [ ] P017 — Configure MySQL database connection.
-- [ ] P018 — Verify database connectivity.
+- [x] P014 — Create Laravel 13 project in `G:\downloades\franklins-laravel`. Note: fresh `laravel/laravel` 13 skeleton (framework 13.48.0) created in the repository folder `franklins-laravel/`; clone or pull it into `G:\downloades\franklins-laravel` locally. Skeleton files removed: its `README.md`, `CLAUDE.md`, `AGENTS.md`, `CHANGELOG.md`, `.github/` and `.styleci.yml` (Laravel's own maintainer files; our docs win). Verified: `php artisan --version`, default tests 2/2 passed, `pint --test` passed (2026-12-18).
+- [/] P015 — Verify Laravel and PHP versions. Note: Laravel 13.48.0 on PHP 8.3.6 verified in the cloud workspace; still to confirm on WAMP (PHP 8.3.28) with `php artisan --version` and `php -v`.
+- [/] P016 — Configure `.env`. Note: `.env.example` sets the app name and MySQL settings; each developer copies it to `.env` and runs `php artisan key:generate`. `.env` is never committed.
+- [/] P017 — Configure MySQL database connection. Note: `.env.example` uses `DB_CONNECTION=mysql`, database `franklins_laravel`, user `root`, empty password (WAMP default). Tests keep using in-memory SQLite (`phpunit.xml`).
+- [!] P018 — Verify database connectivity. Blocked: needs `php artisan migrate` run against MySQL 8.4 on the WAMP machine.
 - [ ] P019 — Configure Vite.
 - [ ] P020 — Establish frontend and backend directory structure.
 - [ ] P021 — Establish frontend route organization.
@@ -360,6 +360,7 @@ Use this section to record important technical decisions made during development
 | December 2026 | Cache | Application caching disabled initially; use one feature flag. |
 | December 2026 | API | API-ready architecture, but no active APIs initially. |
 | 2026-12-18 | Repository | Laravel app and project docs live in the top-level `franklins-laravel/` folder; `html templates/` stays unchanged. This file is the master tracker; the copy inside `html templates/` is frozen. |
+| 2026-12-18 | Frontend assets | The skeleton's `package.json` still lists Tailwind CSS; it will be removed in the Vite step (P019) because the site keeps its own `styles.css`. |
 
 # Development Activity Log
 
@@ -368,6 +369,7 @@ Add a new entry whenever a meaningful development task is completed.
 | Date | Task ID | Work completed | Verification |
 |---|---|---|---|
 | 2026-12-18 | P001–P013 | Discovery: inspected repository and docs, listed pages, assets, routes, filters, conflicts and missing decisions; created `franklins-laravel/` with the four docs and `docs/discovery.md` | Read-only review; `git diff main -- "html templates"` empty |
+| 2026-12-18 | P014–P017 | Created the Laravel 13 skeleton in `franklins-laravel/` and set `.env.example` for MySQL | `php artisan --version` = 13.48.0; `php artisan test` 2/2 passed; `pint --test` passed |
 
 # Instructions for Maintaining This Tracker
 
