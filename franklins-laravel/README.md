@@ -14,7 +14,7 @@ The goal is to preserve the current customer-facing website design while introdu
 | PHP | 8.3+ |
 | Database | MySQL 8.4 |
 | Frontend | Blade, HTML, CSS, JavaScript |
-| Asset management | Vite |
+| Asset management | Plain static files in `public/`, linked with `asset()` (no Node.js, npm or Vite) |
 | Architecture | Modular monolith |
 | Development environment | Windows / WAMP |
 
@@ -78,7 +78,7 @@ Read these files before development:
 - Create the Laravel 13 project.
 - Configure the local environment.
 - Configure MySQL.
-- Configure Vite.
+- Set up static asset serving from `public/` (no Node.js, npm or Vite).
 - Organize the frontend and backend architecture.
 - Configure route separation.
 - Establish coding and testing conventions.
