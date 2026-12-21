@@ -216,6 +216,7 @@ Read these files before development:
 | `docs/conventions.md` | Naming and coding conventions |
 | `docs/database-schema-v2.md` | Approved database schema |
 | `docs/authentication.md` | How customer accounts, sign-in and password reset work |
+| `docs/product-content.md` | Who may change product content, and the validation rules |
 
 ## 5. Main Project Goals
 
