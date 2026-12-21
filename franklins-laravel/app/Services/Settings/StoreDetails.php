@@ -3,7 +3,8 @@
 namespace App\Services\Settings;
 
 /**
- * The store's name, address, phone and email for the site footer (and anywhere else that needs them).
+ * The store's name, address, phone, email, map and directions link for the top bar, the footer and the
+ * home page's Visit section (and anywhere else that needs them). Hours and holidays: StoreHours.
  *
  * Kept in the options table (OptionSeeder: store_name, store_address_line_1, ..., store_phone, store_email)
  * and read through OptionService, so APP_FEATURE_CACHE caches them and changing an option through
@@ -16,14 +17,36 @@ class StoreDetails
     public const KEYS = [
         'store_name', 'store_address_line_1', 'store_address_line_2', 'store_city', 'store_state',
         'store_postal_code', 'store_phone', 'store_email',
+        'store_opening_hours', 'store_delivery_hours', 'store_holiday_dates', 'store_map_embed_url', 'store_directions_url',
+        'topbar_promo_text', 'topbar_promo_cta',
     ];
 
+    /** Google Maps hosts an embedded map may come from. Anything else is not shown. */
+    private const MAP_HOSTS = ['www.google.com', 'google.com', 'maps.google.com'];
+
     private const REQUEST_KEY = 'store_details';
+
+    private const RAW_KEY = 'store_options';
 
     public function __construct(private readonly OptionService $options) {}
 
     /**
-     * @return array{name: string, line_1: string, line_2: string, city_line: string, phone: string, phone_href: string, email: string}
+     * Every store option as stored (null when not set), read once per request in one query (none when cached).
+     *
+     * @return array<string, mixed>
+     */
+    public function raw(): array
+    {
+        $request = request();
+        if (! $request->attributes->has(self::RAW_KEY)) {
+            $request->attributes->set(self::RAW_KEY, $this->options->many(self::KEYS));
+        }
+
+        return $request->attributes->get(self::RAW_KEY);
+    }
+
+    /**
+     * @return array{name: string, line_1: string, line_2: string, city_line: string, short_address: string, phone: string, phone_href: string, email: string, map_embed_url: string, directions_url: string, promo_text: string, promo_cta: string}
      */
     public function all(): array
     {
@@ -32,7 +55,7 @@ class StoreDetails
             return $request->attributes->get(self::REQUEST_KEY);
         }
 
-        $o = array_map(fn ($v) => is_scalar($v) ? trim((string) $v) : '', $this->options->many(self::KEYS, ''));
+        $o = array_map(fn ($v) => is_scalar($v) ? trim((string) $v) : '', $this->raw());
 
         $cityLine = trim(implode(', ', array_filter([$o['store_city'], trim($o['store_state'].' '.$o['store_postal_code'])])));
         $phone = $o['store_phone'] !== '' ? $o['store_phone'] : (string) config('store.phone');
@@ -44,11 +67,48 @@ class StoreDetails
             'city_line' => $o['store_address_line_1'] !== '' ? $cityLine : '',
             'phone' => self::displayPhone($phone),
             'phone_href' => self::phoneHref($phone),
+            'short_address' => $o['store_address_line_1'] !== ''
+                ? implode(', ', array_filter([$o['store_address_line_1'], $o['store_city'], $o['store_state']]))
+                : (string) config('store.address'),
             'email' => filter_var($o['store_email'], FILTER_VALIDATE_EMAIL) ? $o['store_email'] : '',
+            'map_embed_url' => self::mapEmbedUrl($o['store_map_embed_url']),
+            'directions_url' => self::webUrl($o['store_directions_url']) ?? (string) config('store.directions_url'),
+            'promo_text' => $o['topbar_promo_text'],
+            'promo_cta' => $o['topbar_promo_cta'],
         ];
         $request->attributes->set(self::REQUEST_KEY, $details);
 
         return $details;
+    }
+
+    /**
+     * The Google Maps embed address to put in the page's own iframe, or '' when there is none. The setting may
+     * hold the address itself or the whole <iframe> code copied from Google Maps ("Share > Embed a map"); only
+     * the src address is used, and only an https Google Maps address, so no stored HTML reaches the page.
+     */
+    public static function mapEmbedUrl(string $value): string
+    {
+        if (preg_match('/<iframe\b[^>]*\bsrc\s*=\s*(["\'])(.*?)\1/is', $value, $m)) {
+            $value = html_entity_decode($m[2], ENT_QUOTES | ENT_HTML5);
+        }
+        $url = self::webUrl($value);
+        if ($url === null) {
+            return '';
+        }
+        $parts = parse_url($url);
+
+        return ($parts['scheme'] ?? '') === 'https'
+            && in_array(strtolower($parts['host'] ?? ''), self::MAP_HOSTS, true)
+            && str_starts_with($parts['path'] ?? '', '/maps')
+            ? $url : '';
+    }
+
+    /** An http(s) address, or null (so a "javascript:" or broken value never becomes a link). */
+    public static function webUrl(string $value): ?string
+    {
+        $value = trim($value);
+
+        return $value !== '' && filter_var($value, FILTER_VALIDATE_URL) && preg_match('#^https?://#i', $value) ? $value : null;
     }
 
     /** "+1-615-784-4023" or "6157844023" -> "(615) 784-4023". Other formats are shown as stored. */

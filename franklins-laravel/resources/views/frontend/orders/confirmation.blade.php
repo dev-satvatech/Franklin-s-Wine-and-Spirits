@@ -42,7 +42,7 @@
         <p class="confirm-card__big">{{ $o['when'] }}</p>
         <p>{{ $o['where'] }}</p>
         @unless ($o['delivery'])
-          <a class="link-arrow" href="{{ config('store.directions_url') }}"><span>Get directions</span><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-arrow-right"></use></svg></a>
+          <a class="link-arrow" href="{{ $store['directions_url'] }}"><span>Get directions</span><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-arrow-right"></use></svg></a>
         @endunless
       </section>
 

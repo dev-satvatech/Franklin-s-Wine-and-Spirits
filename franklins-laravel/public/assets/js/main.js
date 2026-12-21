@@ -271,11 +271,14 @@
 
   /* ---------- 5. "Open" badge ----------
      Shows the badge only while the store is open, using the store's own time zone,
-     so a visitor in another time zone still sees the right status. Checks again every minute. */
+     so a visitor in another time zone still sees the right status. Never on a holiday
+     (data-holidays, "YYYY-MM-DD" dates). Checks again every minute. */
   function initStoreStatus(el) {
     var hours;
+    var holidays;
     try {
       hours = JSON.parse(el.getAttribute('data-hours'));
+      holidays = JSON.parse(el.getAttribute('data-holidays') || '[]');
     } catch {
       return; // bad data: leave the badge hidden rather than show a wrong status
     }
@@ -284,7 +287,8 @@
     var formatter;
     try {
       formatter = new Intl.DateTimeFormat('en-US', {
-        timeZone: timeZone, weekday: 'short', hour: '2-digit', minute: '2-digit', hourCycle: 'h23'
+        timeZone: timeZone, weekday: 'short', year: 'numeric', month: '2-digit', day: '2-digit',
+        hour: '2-digit', minute: '2-digit', hourCycle: 'h23'
       });
     } catch {
       return;
@@ -309,7 +313,8 @@
       formatter.formatToParts(new Date()).forEach(function (p) { parts[p.type] = p.value; });
       var day = String(parts.weekday).slice(0, 3).toLowerCase();
       var now = (parseInt(parts.hour, 10) % 24) * 60 + parseInt(parts.minute, 10);
-      var today = hours[day];
+      var date = parts.year + '-' + parts.month + '-' + parts.day;
+      var today = Array.isArray(holidays) && holidays.indexOf(date) !== -1 ? null : hours[day];
       var open = Boolean(today) && now >= toMinutes(today[0]) && now < toMinutes(today[1]);
       el.hidden = !open;
       if (open && detail) detail.textContent = ' now, closes at ' + toLabel(today[1]);

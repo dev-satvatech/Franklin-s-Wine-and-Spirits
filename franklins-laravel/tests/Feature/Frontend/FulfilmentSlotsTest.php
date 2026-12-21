@@ -4,13 +4,17 @@ namespace Tests\Feature\Frontend;
 
 use App\Services\Orders\FulfilmentSlots;
 use Carbon\CarbonImmutable;
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
 /**
- * Pickup and delivery times are built on the server in store time (America/Chicago), from config/store.php.
+ * Pickup and delivery times are built on the server in store time (America/Chicago), from the hours in the
+ * options table, or config/store.php while those are not set (as here).
  */
 class FulfilmentSlotsTest extends TestCase
 {
+    use RefreshDatabase;
+
     private function at(string $chicagoTime): CarbonImmutable
     {
         // Monday 21 December 2026 in the store's time zone.

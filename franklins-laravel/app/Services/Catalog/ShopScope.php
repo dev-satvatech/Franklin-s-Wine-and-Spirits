@@ -6,7 +6,7 @@ use App\Models\Department;
 
 /**
  * Which products a shop listing starts from, before the shopper's filters: a department (and category),
- * a brand, a collection tag, a search, or any mix of them. Every listing page uses the same query and the
+ * a brand, a collection tag, a search, the sale, or any mix of them. Every listing page uses the same query and the
  * same template (D047); only the scope differs.
  */
 final class ShopScope
@@ -15,6 +15,7 @@ final class ShopScope
      * @param  list<int>|null  $categoryIds  a category and the categories below it
      * @param  string|null  $tag  product tag slug, e.g. "featured" (collections)
      * @param  string|null  $search  the shopper's search words
+     * @param  bool  $onSale  only sizes whose BottlePOS sale price is below the regular price
      */
     public function __construct(
         public readonly ?Department $department = null,
@@ -22,5 +23,6 @@ final class ShopScope
         public readonly ?int $brandId = null,
         public readonly ?string $tag = null,
         public readonly ?string $search = null,
+        public readonly bool $onSale = false,
     ) {}
 }

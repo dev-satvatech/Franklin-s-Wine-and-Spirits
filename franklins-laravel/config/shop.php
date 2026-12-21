@@ -26,8 +26,20 @@ return [
     'collections' => [
         'featured' => ['tag' => 'featured', 'title' => 'Featured', 'description' => "Featured wine, spirits and beer at Franklin's Wine and Spirits in Lebanon, TN."],
         'best-sellers' => ['tag' => 'best-seller', 'title' => 'Best Sellers', 'description' => "Best-selling wine, spirits and beer at Franklin's Wine and Spirits in Lebanon, TN."],
-        'new-arrivals' => ['tag' => 'new-arrival', 'title' => 'New Arrivals', 'description' => "New wine, spirits and beer at Franklin's Wine and Spirits in Lebanon, TN."],
+        // Also the header's "New Arrivals" page at /new-arrivals, newest first unless the shopper sorts.
+        'new-arrivals' => ['tag' => 'new-arrival', 'title' => 'New Arrivals', 'path' => '/new-arrivals', 'sort' => 'newest', 'description' => "New wine, spirits and beer at Franklin's Wine and Spirits in Lebanon, TN."],
     ],
+
+    /*
+    | Header pages that use the collection template without being a home page tab.
+    | "On Sale" (/on-sale): sizes with a BottlePOS sale price below the regular price, no tag needed.
+    */
+    'pages' => [
+        'on-sale' => ['on_sale' => true, 'title' => 'On Sale', 'path' => '/on-sale', 'description' => "Wine, spirits and beer on sale at Franklin's Wine and Spirits in Lebanon, TN."],
+    ],
+
+    // /shop: every department's products on one listing.
+    'all' => ['title' => 'Shop all', 'description' => "Shop wine, spirits, beer and more at Franklin's Wine and Spirits in Lebanon, TN."],
 
     // Filters on pages that mix departments: collections, brand pages and search results.
     'mixed_filters' => ['subtype', 'brands', 'country', 'size', 'price_range'],
@@ -45,6 +57,7 @@ return [
         ['price-asc', 'Price: low to high'],
         ['price-desc', 'Price: high to low'],
         ['name-asc', 'Name: A to Z'],
+        ['name-desc', 'Name: Z to A'],
         ['newest', 'Newest'],
     ],
 

@@ -2,6 +2,7 @@
 
 namespace App\Services\Orders;
 
+use App\Services\Settings\StoreHours;
 use Carbon\CarbonImmutable;
 
 /**
@@ -11,10 +12,11 @@ use Carbon\CarbonImmutable;
  *
  * Pickup: every 15 minutes, at least 15 minutes from now, the last one 15 minutes before closing.
  * Delivery: 1-hour windows that end by closing time, starting at least an hour from now (on the half hour).
+ * Hours and holiday closures come from StoreHours, so checkout offers the same hours the home page shows.
  */
 class FulfilmentSlots
 {
-    private const DAY_KEYS = ['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'];
+    public function __construct(private readonly StoreHours $hours) {}
 
     /**
      * @return list<array{value: string, label: string, times: list<array{value: string, label: string}>}>
@@ -79,8 +81,8 @@ class FulfilmentSlots
     /** @return list<array{value: string, label: string}> */
     private function times(string $kind, CarbonImmutable $date, CarbonImmutable $now): array
     {
-        $hours = config($kind === 'delivery' ? 'store.delivery_hours' : 'store.store_hours');
-        $range = $hours[self::DAY_KEYS[$date->dayOfWeek]] ?? null;
+        // Store or delivery hours from the options table (config/store.php until set); none on a holiday.
+        $range = $this->hours->on($kind === 'delivery' ? 'delivery' : 'store', $date);
         if (! $range) {
             return [];
         }

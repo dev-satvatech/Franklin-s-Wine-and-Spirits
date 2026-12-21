@@ -68,13 +68,13 @@
       </a>
     </li>
     <li>
-      <a class="cat-link" href="{{ url('/on-sale') }}">
+      <a class="cat-link" href="{{ route('on-sale') }}"@if (request()->routeIs('on-sale')) aria-current="page"@endif>
         <span class="cat-link__ring"><img src="{{ asset('assets/img/categories/on-sale.webp') }}" alt="" width="200" height="200" decoding="async"></span>
         <span class="cat-link__label">On Sale</span>
       </a>
     </li>
     <li>
-      <a class="cat-link" href="{{ url('/new-arrivals') }}">
+      <a class="cat-link" href="{{ route('new-arrivals') }}"@if (request()->routeIs('new-arrivals')) aria-current="page"@endif>
         <span class="cat-link__ring"><img src="{{ asset('assets/img/categories/new-arrivals.webp') }}" alt="" width="200" height="200" decoding="async"></span>
         <span class="cat-link__label">New Arrivals</span>
       </a>

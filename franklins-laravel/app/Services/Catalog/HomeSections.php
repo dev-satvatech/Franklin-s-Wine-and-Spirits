@@ -36,11 +36,11 @@ class HomeSections
         $tabs = [];
 
         foreach (config('shop.collections') as $slug => $collection) {
-            $ids = $this->query->familyIds(new ShopScope(tag: $collection['tag']), $limit);
+            $ids = $this->query->familyIds(new ShopScope(tag: $collection['tag']), $limit, $collection['sort'] ?? 'featured');
             $tabs[] = [
                 'slug' => $slug,
                 'title' => $collection['title'],
-                'url' => route('collections.show', $slug),
+                'url' => isset($collection['path']) ? url($collection['path']) : route('collections.show', $slug),
                 'cards' => $this->cards->forFamilies($ids),
             ];
         }

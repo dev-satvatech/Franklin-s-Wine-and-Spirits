@@ -376,49 +376,8 @@
     </div>
   </section>
 
-  {{-- Hours, delivery and map --}}
-  <section class="section section--last" id="visit" aria-labelledby="visit-title">
-    <div class="container">
-      <h2 class="section-title" id="visit-title">Visit us or get it delivered</h2>
-      <div class="visit-grid">
-        <div class="info-card">
-          <h3 class="info-card__title">Store hours</h3>
-          <dl class="hours">
-            <dt>Mon to Thu</dt><dd>9:00 AM to 9:00 PM</dd>
-            <dt>Fri and Sat</dt><dd>9:00 AM to 10:00 PM</dd>
-            <dt>Sunday</dt><dd>10:00 AM to 7:00 PM</dd>
-          </dl>
-          <a class="link-icon" href="tel:+16157844023">
-            <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-phone"></use></svg>
-            <span>Call <span class="nowrap">(615) 784-4023</span></span>
-          </a>
-        </div>
-        <div class="info-card">
-          <h3 class="info-card__title">Delivery hours</h3>
-          <dl class="hours">
-            <dt>Mon to Thu</dt><dd>9:30 AM to 9:00 PM</dd>
-            <dt>Fri and Sat</dt><dd>9:30 AM to 10:00 PM</dd>
-            <dt>Sunday</dt><dd>10:00 AM to 7:00 PM</dd>
-          </dl>
-          <p class="info-card__note">We deliver to Lebanon, Mount Juliet and Gallatin.</p>
-          <a class="link-icon" href="{{ url('/delivery') }}">
-            <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-pin"></use></svg>
-            <span>Check your address</span>
-          </a>
-        </div>
-        <div class="info-card info-card--map">
-          <div class="ph ph--map">[MAP]</div>
-          <div class="info-card__footer">
-            <address>3961 Lebanon Road<br>Lebanon, TN 37087</address>
-            <a class="btn btn--outline" href="https://www.google.com/maps/dir/?api=1&amp;destination=3961+Lebanon+Road+Lebanon+TN+37087" target="_blank" rel="noopener">
-              <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-navigation"></use></svg>
-              <span>Get directions<span class="visually-hidden"> (opens in a new tab)</span></span>
-            </a>
-          </div>
-        </div>
-      </div>
-    </div>
-  </section>
+  {{-- Hours, delivery and map (options table) --}}
+  @include('frontend.partials.home.visit')
 
   {{-- SMS sign-up --}}
   <section class="sms" id="sms" aria-labelledby="sms-title">

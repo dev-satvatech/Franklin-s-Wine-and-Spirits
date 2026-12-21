@@ -35,6 +35,7 @@ use Illuminate\Support\Facades\Route;
 
 Route::get('/', HomeController::class)->name('home');
 
+Route::get('/shop', [ShopController::class, 'index'])->name('shop');
 Route::get('/shop/{department}', [ShopController::class, 'department'])->name('shop.department');
 Route::get('/shop/{department}/{category}', [ShopController::class, 'category'])->name('shop.category');
 
@@ -46,6 +47,8 @@ Route::get('/product/{slug}', [ProductController::class, 'show'])->name('product
 | there is no public API (CLAUDE.md §16).
 */
 Route::get('/collections/{slug}', [CollectionController::class, 'show'])->name('collections.show');
+Route::get('/new-arrivals', [CollectionController::class, 'show'])->defaults('slug', 'new-arrivals')->name('new-arrivals');
+Route::get('/on-sale', [CollectionController::class, 'show'])->defaults('slug', 'on-sale')->name('on-sale');
 Route::get('/brands/{slug}', [BrandController::class, 'show'])->name('brands.show');
 Route::get('/search', [SearchController::class, 'index'])->name('search');
 Route::get('/search/suggest', [SearchController::class, 'suggest'])->middleware('throttle:60,1')->name('search.suggest');

@@ -8,6 +8,7 @@ use App\Models\User;
 use App\Rules\NotCommonPassword;
 use App\Services\Cart\CartService;
 use App\Services\Settings\StoreDetails;
+use App\Services\Settings\StoreHours;
 use Illuminate\Auth\Events\Login;
 use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Support\Facades\Event;
@@ -49,9 +50,34 @@ class AppServiceProvider extends ServiceProvider
             }
         });
 
-        // Store name, address, phone and email from the options table for both footers.
-        View::composer(['frontend.partials.footer', 'frontend.partials.checkout-footer'], function ($view) {
+        // Store details from the options table for the top bar, the mobile menu, both footers and the home
+        // page's Visit section. StoreDetails reads every store option once per request (one query, or none
+        // when APP_FEATURE_CACHE is on), however many of these views a page uses.
+        View::composer([
+            'frontend.partials.header', 'frontend.partials.menu', 'frontend.partials.footer',
+            'frontend.partials.checkout-footer', 'frontend.partials.home.visit', 'frontend.orders.confirmation',
+        ], function ($view) {
             $view->with('store', app(StoreDetails::class)->all());
+        });
+
+        // The top bar's "Open" badge: opening hours and holiday dates, checked in the browser in store time.
+        View::composer('frontend.partials.header', function ($view) {
+            $hours = app(StoreHours::class);
+            $view->with('storeStatus', [
+                'timezone' => $hours->timezone(),
+                'hours' => $hours->badgeHours(),
+                'holidays' => $hours->holidays(),
+            ]);
+        });
+
+        // Visit section: store and delivery hours by day, and the holidays coming up.
+        View::composer('frontend.partials.home.visit', function ($view) {
+            $hours = app(StoreHours::class);
+            $view->with('visit', [
+                'store' => $hours->rows('store'),
+                'delivery' => $hours->rows('delivery'),
+                'holidays' => $hours->upcomingHolidays(),
+            ]);
         });
 
         // The cart count in the header (one query per page).

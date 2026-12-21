@@ -13,6 +13,16 @@ class ShopController extends Controller
     public function __construct(private readonly ShopListing $listing) {}
 
     /**
+     * /shop: every product on the website, with the departments as pills.
+     */
+    public function index(Request $request): View
+    {
+        $filters = ShopFilters::fromQueryString($request->server('QUERY_STRING'), array_column(config('shop.sort_options'), 0));
+
+        return view('frontend.shop.listing', $this->listing->buildAll($filters));
+    }
+
+    /**
      * Department page, e.g. /shop/wine.
      */
     public function department(Request $request, string $department): View

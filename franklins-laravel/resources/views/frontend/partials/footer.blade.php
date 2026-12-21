@@ -19,7 +19,7 @@
           <li><a href="{{ route('shop.department', 'beer') }}">Beer</a></li>
           <li><a href="{{ route('shop.department', 'thc') }}">THC &amp; Hemp</a></li>
           <li><a href="{{ route('shop.department', 'extras') }}">Extras</a></li>
-          <li><a href="{{ url('/new-arrivals') }}">New Arrivals</a></li>
+          <li><a href="{{ route('new-arrivals') }}">New Arrivals</a></li>
           <li><a href="{{ url('/deals') }}">Deals</a></li>
         </ul>
       </nav>

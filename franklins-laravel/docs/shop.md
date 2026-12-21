@@ -45,7 +45,7 @@ A product is listed only when the family **and** at least one of its items are `
 | `age` | `product_item_age_years` | `?age=12%20years` |
 | `price_range` | effective price in a `config/shop.php` range | `?price_range=Under%20%2415` |
 | `min_price`, `max_price` | effective price | `?min_price=10&max_price=30` |
-| `sort` | `featured` (default), `price-asc`, `price-desc`, `name-asc`, `newest` | |
+| `sort` | `featured` (default), `price-asc`, `price-desc`, `name-asc`, `name-desc` (Z to A), `newest` | New Arrivals defaults to `newest` |
 | `page` | page number, 24 per page | |
 
 - Several values of one filter mean **or**; different filters mean **and**.
@@ -58,6 +58,20 @@ A product is listed only when the family **and** at least one of its items are `
 - On desktop, ticking a box or changing the sort reloads the page with the new filters (`category.js`,
   `data-update="reload"`). In the phone drawer the page reloads when the drawer is closed with "Show results".
 - Filtered or re-sorted pages carry `noindex, follow`; the canonical URL is the plain listing.
+
+## Listing pages
+
+| Address | Lists |
+|---|---|
+| `/shop` | Every published product of every active department, departments as pills |
+| `/shop/{department}`, `/shop/{department}/{category}` | One department or category |
+| `/on-sale` | Sizes with a BottlePOS sale price below the regular price; cards show the sale size's price and the regular price |
+| `/new-arrivals` | Products tagged New Arrival (D052), newest first unless the shopper sorts |
+| `/collections/featured`, `/collections/best-sellers` | Tagged products (D052) |
+| `/brands/{slug}`, `/search?q=` | One brand; search results |
+
+All use `resources/views/frontend/shop/listing.blade.php` and `ShopQuery::listingIn()` with a `ShopScope`.
+`/collections/new-arrivals` and `/collections/on-sale` redirect to the short addresses.
 
 ## Product page
 
