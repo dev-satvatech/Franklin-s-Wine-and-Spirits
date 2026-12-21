@@ -3,6 +3,7 @@
 namespace Tests\Feature\Database;
 
 use App\Enums\AddressType;
+use App\Enums\CouponDiscountType;
 use App\Enums\DeliveryStatus;
 use App\Enums\Fulfilment;
 use App\Enums\OrderStatus;
@@ -173,7 +174,7 @@ class OrderSchemaTest extends TestCase
         OrderAppliedCoupon::create([
             'order_id' => $order->order_id,
             'order_applied_coupon_code' => 'SAVE10',
-            'order_applied_coupon_discount_type' => 'percent',
+            'order_applied_coupon_discount_type' => CouponDiscountType::Percentage,
             'order_applied_coupon_discount_value' => '10.00',
             'order_applied_coupon_discount_amount' => '4.20',
             'order_applied_coupon_snapshot' => ['min_subtotal' => 0],

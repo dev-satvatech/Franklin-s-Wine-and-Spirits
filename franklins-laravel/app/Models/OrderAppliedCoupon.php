@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\CouponDiscountType;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -15,6 +16,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
     'order_applied_coupon_code',
     'order_applied_coupon_description',
     'order_applied_coupon_discount_type',
+    'order_applied_coupon_free_delivery',
     'order_applied_coupon_discount_value',
     'order_applied_coupon_discount_amount',
     'order_applied_coupon_snapshot',
@@ -33,7 +35,9 @@ class OrderAppliedCoupon extends Model
     protected function casts(): array
     {
         return [
+            'order_applied_coupon_discount_type' => CouponDiscountType::class,
             'order_applied_coupon_discount_value' => 'decimal:2',
+            'order_applied_coupon_free_delivery' => 'boolean',
             'order_applied_coupon_discount_amount' => 'decimal:2',
             'order_applied_coupon_snapshot' => 'array',
         ];
@@ -43,5 +47,11 @@ class OrderAppliedCoupon extends Model
     public function order(): BelongsTo
     {
         return $this->belongsTo(Order::class, 'order_id', 'order_id');
+    }
+
+    /** @return BelongsTo<Coupon, $this> */
+    public function coupon(): BelongsTo
+    {
+        return $this->belongsTo(Coupon::class, 'coupon_id', 'coupon_id');
     }
 }
