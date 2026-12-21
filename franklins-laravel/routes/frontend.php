@@ -61,6 +61,9 @@ Route::post('/cart', [CartController::class, 'store'])->middleware('throttle:60,
 Route::patch('/cart/items/{item}', [CartController::class, 'update'])->whereNumber('item')->name('cart.update');
 Route::delete('/cart/items/{item}', [CartController::class, 'destroy'])->whereNumber('item')->name('cart.remove');
 Route::post('/cart/mode', [CartController::class, 'mode'])->name('cart.mode');
+// Promo codes (handover: POST/DELETE /cart/promo). Rate limited so codes can't be guessed by trying many.
+Route::post('/cart/promo', [CartController::class, 'applyPromo'])->middleware('throttle:10,1')->name('cart.promo.apply');
+Route::delete('/cart/promo', [CartController::class, 'removePromo'])->name('cart.promo.remove');
 
 Route::get('/checkout', [CheckoutController::class, 'index'])->name('checkout');
 Route::post('/checkout', [CheckoutController::class, 'store'])->middleware('throttle:10,1')->name('checkout.store');

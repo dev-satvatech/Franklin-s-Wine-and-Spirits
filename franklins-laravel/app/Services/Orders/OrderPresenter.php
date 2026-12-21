@@ -61,6 +61,8 @@ class OrderPresenter
             ])->all(),
             'itemCount' => (int) $order->items->sum('order_item_quantity'),
             'subtotal' => Money::format(Money::toCents($order->order_subtotal)),
+            'discount' => Money::toCents($order->order_discount_total) > 0 ? '−'.Money::format(Money::toCents($order->order_discount_total)) : null,
+            'promoCode' => $order->appliedCoupons->first()?->order_applied_coupon_code,
             'fee' => Money::toCents($order->order_delivery_fee) === 0 ? 'Free' : Money::format(Money::toCents($order->order_delivery_fee)),
             'tax' => Money::format(Money::toCents($order->order_tax_total)),
             'taxRate' => $this->rateLabel($order),

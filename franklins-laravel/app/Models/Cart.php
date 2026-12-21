@@ -8,11 +8,12 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
- * A shopping cart (guest by session, or a customer's). Holds no prices.
+ * A shopping cart (guest by session, or a customer's). Holds no prices; coupon_id is the promo code applied, if any.
  */
 #[Fillable([
     'user_id',
     'cart_session_id',
+    'coupon_id',
 ])]
 class Cart extends Model
 {
@@ -26,6 +27,12 @@ class Cart extends Model
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class, 'user_id', 'id');
+    }
+
+    /** @return BelongsTo<Coupon, $this> */
+    public function coupon(): BelongsTo
+    {
+        return $this->belongsTo(Coupon::class, 'coupon_id', 'coupon_id');
     }
 
     /** @return HasMany<CartItem, $this> */

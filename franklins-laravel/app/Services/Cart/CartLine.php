@@ -4,7 +4,10 @@ namespace App\Services\Cart;
 
 use App\Support\Money;
 
-/** One cart line with today's BottlePOS price and stock, worked out by CartService::summary(). */
+/**
+ * One cart line with today's BottlePOS price and stock, worked out by CartService::summary(). Tax is on the
+ * line after its share of any promo discount (lineCents − discountCents).
+ */
 final readonly class CartLine
 {
     public function __construct(
@@ -23,7 +26,19 @@ final readonly class CartLine
         public float $taxRate,
         public int $taxCents,
         public ?string $problem,    // why this line blocks checkout, or null
+        public ?string $departmentSlug = null,
+        public int $discountCents = 0,  // this line's share of the promo code discount
     ) {}
+
+    /** The same line with a promo discount and the tax worked out again on the price after the discount. */
+    public function withDiscount(int $discountCents, int $taxCents): self
+    {
+        $values = get_object_vars($this);
+        $values['discountCents'] = $discountCents;
+        $values['taxCents'] = $taxCents;
+
+        return new self(...$values);
+    }
 
     public function onSale(): bool
     {

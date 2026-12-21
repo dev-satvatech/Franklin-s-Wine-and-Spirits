@@ -5,9 +5,11 @@ namespace App\Services\Cart;
 use App\Enums\ProductStatus;
 use App\Models\Cart;
 use App\Models\CartItem;
+use App\Models\Coupon;
 use App\Models\PosItem;
 use App\Models\ProductItem;
 use App\Models\User;
+use App\Services\Coupons\CouponCalculator;
 use App\Services\Orders\TaxCalculator;
 use App\Services\Products\ProductImageResolver;
 use App\Support\Money;
@@ -32,6 +34,7 @@ class CartService
     public function __construct(
         private readonly TaxCalculator $tax,
         private readonly ProductImageResolver $images,
+        private readonly CouponCalculator $coupons,
     ) {}
 
     /** The current shopper's cart; with $create, one is made when there is none. */
@@ -133,6 +136,55 @@ class CartService
     public function clear(Cart $cart): void
     {
         $cart->items()->delete();
+        $cart->update(['coupon_id' => null]);
+    }
+
+    /**
+     * Apply a promo code to the current cart (one code per order). The code is kept only when it gives
+     * something for this cart now; otherwise the answer says why.
+     */
+    public function applyCoupon(?string $code): CartChange
+    {
+        $code = CouponCalculator::normalize($code);
+        if ($code === '') {
+            return new CartChange(false, 0, 'Enter a promo code.');
+        }
+
+        $cart = $this->current();
+        if ($cart === null || ! $cart->items()->exists()) {
+            return new CartChange(false, 0, 'Add something to your cart before using a promo code.');
+        }
+
+        $coupon = $this->coupons->find($code);
+        if ($coupon === null) {
+            return new CartChange(false, 0, CouponCalculator::NOT_FOUND);
+        }
+
+        $applied = $cart->coupon()->first();
+        if ($applied !== null && $applied->getKey() !== $coupon->getKey()) {
+            return new CartChange(false, 0, "Remove {$applied->coupon_code} to use a different code.");
+        }
+
+        $summary = $this->summary($cart, coupon: $coupon);
+        if ($summary->couponProblem !== null) {
+            return new CartChange(false, 0, $summary->couponProblem);
+        }
+
+        $cart->update(['coupon_id' => $coupon->getKey()]);
+
+        return new CartChange(true, 0, "Promo code {$coupon->coupon_code} applied: {$summary->couponLabel}.");
+    }
+
+    public function removeCoupon(): CartChange
+    {
+        $cart = $this->current();
+        if ($cart === null || $cart->coupon_id === null) {
+            return new CartChange(true, 0, 'No promo code to remove.');
+        }
+
+        $cart->update(['coupon_id' => null]);
+
+        return new CartChange(true, 0, 'Promo code removed.');
     }
 
     /**
@@ -157,6 +209,9 @@ class CartService
 
                 return;
             }
+            if ($account->coupon_id === null && $guest->coupon_id !== null) {
+                $account->update(['coupon_id' => $guest->coupon_id]);
+            }
 
             foreach ($guest->items as $item) {
                 $line = $account->items()->firstOrNew(['pos_item_id' => $item->pos_item_id]);
@@ -170,9 +225,11 @@ class CartService
     }
 
     /**
-     * The cart worked out with today's prices and stock. A fixed number of queries, however many lines.
+     * The cart worked out with today's prices and stock, and the promo code applied to it (or $coupon, to try
+     * one before it is applied). A fixed number of queries, however many lines. $email is the checkout email,
+     * so a guest's earlier orders count towards a code's once-per-customer limit.
      */
-    public function summary(?Cart $cart = null, ?string $mode = null): CartSummary
+    public function summary(?Cart $cart = null, ?string $mode = null, ?Coupon $coupon = null, ?string $email = null): CartSummary
     {
         $cart ??= $this->current();
         $mode = $mode === 'delivery' || ($mode === null && $this->mode() === 'delivery') ? 'delivery' : 'pickup';
@@ -207,13 +264,30 @@ class CartService
             }
         }
 
+        // Promo code: the discount comes off the lines it applies to, and tax is worked out again on the price
+        // after the discount. The delivery minimum and free-delivery line still use the subtotal before it.
+        $trying = $coupon !== null;
+        $coupon ??= $cart?->coupon_id ? $cart->coupon()->first() : null;
+        $result = $coupon && $lines !== [] ? $this->coupons->evaluate($coupon, $lines, $subtotal, $cart?->user, $email) : null;
+        $discount = 0;
+        if ($result?->applies() && $result->discountCents > 0) {
+            $tax = 0;
+            foreach ($lines as $i => $line) {
+                $off = min($line->lineCents, $result->lineDiscounts[$line->cartItemId] ?? 0);
+                $lines[$i] = $line->withDiscount($off, $this->tax->lineTax($line->lineCents - $off, $line->taxRate > 0));
+                $discount += $off;
+                $tax += $lines[$i]->taxCents;
+            }
+        }
+        $couponFreeDelivery = $result?->applies() && $result->freeDelivery;
+
         $fee = 0;
         $freeRemaining = null;
         if ($mode === 'delivery' && $lines !== []) {
             $freeOver = Money::toCents(config('store.delivery.free_over'));
             $minimum = Money::toCents(config('store.delivery.minimum'));
-            $fee = $subtotal >= $freeOver ? 0 : Money::toCents(config('store.delivery.fee'));
-            $freeRemaining = max(0, $freeOver - $subtotal);
+            $fee = $subtotal >= $freeOver || $couponFreeDelivery ? 0 : Money::toCents(config('store.delivery.fee'));
+            $freeRemaining = $couponFreeDelivery ? 0 : max(0, $freeOver - $subtotal);
             if ($subtotal < $minimum) {
                 $blockers[] = 'Delivery needs an order of '.Money::format($minimum).' or more. Add '.Money::format($minimum - $subtotal).' more, or choose pickup.';
             }
@@ -227,10 +301,17 @@ class CartService
             subtotalCents: $subtotal,
             deliveryFeeCents: $fee,
             taxCents: $tax,
-            totalCents: $subtotal + $fee + $tax,
+            totalCents: $subtotal - $discount + $fee + $tax,
             blockers: $blockers,
             taxRateLabel: $this->tax->rateLabel(),
             freeDeliveryRemainingCents: $freeRemaining,
+            discountCents: $discount,
+            couponCode: $coupon && $lines !== [] ? $coupon->coupon_code : null,
+            couponLabel: $coupon ? $this->coupons->label($coupon) : null,
+            couponProblem: ! $trying && $result?->problem === CouponCalculator::NOT_FOUND
+                ? 'This code has expired or is no longer available. Remove it, or try another code.'
+                : $result?->problem,
+            freeDeliveryByCoupon: $couponFreeDelivery && $mode === 'delivery' && $subtotal < Money::toCents(config('store.delivery.free_over')),
         );
     }
 
@@ -277,6 +358,7 @@ class CartService
             taxRate: $taxable ? $this->tax->rate() : 0.0,
             taxCents: $this->tax->lineTax($lineCents, $taxable),
             problem: $problem,
+            departmentSlug: $family?->department?->department_slug,
         );
     }
 

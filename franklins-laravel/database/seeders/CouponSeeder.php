@@ -13,8 +13,8 @@ use Illuminate\Support\Facades\DB;
 /**
  * Eight test coupons, one per scenario. Codes start with "TEST" so they are easy to spot and
  * remove. Product lists hold product item IDs and product type lists hold department slugs;
- * both are provisional until decision D044 is answered. Coupon checkout rules are not built yet
- * (D019), so these only exercise the table and the Coupon model helpers.
+ * both are provisional until decision D044 is answered. They work in the cart's promo code box
+ * (CouponCalculator).
  */
 class CouponSeeder extends Seeder
 {

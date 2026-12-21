@@ -4,8 +4,8 @@
  *
  * The server owns the cart, prices, stock, tax and every rule (Laravel: CartService, CheckoutRequest,
  * OrderPlacer). This script only makes the pages quicker to use:
- *   Cart:     quantity, remove and pickup/delivery are sent in the background; the server's answer replaces
- *             the cart body and updates the header count (no page reload).
+ *   Cart:     quantity, remove, pickup/delivery and the promo code are sent in the background; the server's
+ *             answer replaces the cart body and updates the header count (no page reload).
  *   Checkout: shows the pickup or delivery panel, swaps the totals from data-totals, fills the day and time
  *             lists from data-slots (built on the server in store time), and checks the form with the same
  *             messages as the server before it is sent. Without JavaScript every form still works.
@@ -55,6 +55,7 @@
 
     // Where focus should land after the body is replaced: the same control of the same line, if it is still there.
     function focusKey(el) {
+      if (el && el.closest('[data-promo]')) return { promo: true };
       var item = el && el.closest('[data-line-id]');
       if (!item) return el && el.matches('[data-mode]') ? { mode: el.value } : null;
       return { line: item.getAttribute('data-line-id'), control: el.matches('[data-qty]') ? 'qty' : el.getAttribute('data-qty-step') || (el.matches('[data-remove]') ? 'remove' : 'qty') };
@@ -62,7 +63,10 @@
 
     function restoreFocus(key) {
       var target = null;
-      if (key && key.mode) {
+      if (key && key.promo) {
+        // A refused code: back to the box. Applied: its Remove button. Removed: the "Add a promo code" toggle.
+        target = region.querySelector('[data-promo-input][aria-invalid="true"]') || region.querySelector('[data-promo-remove]') || region.querySelector('.promo__toggle');
+      } else if (key && key.mode) {
         target = region.querySelector('[data-mode][value="' + key.mode + '"]');
       } else if (key && key.line) {
         var item = region.querySelector('[data-line-id="' + key.line + '"]');
@@ -155,7 +159,7 @@
 
     region.addEventListener('submit', function (event) {
       var form = event.target;
-      if (!form.matches('[data-qty-form], [data-remove-form], [data-mode-form]')) return;
+      if (!form.matches('[data-qty-form], [data-remove-form], [data-mode-form], [data-promo-form], [data-promo-remove-form]')) return;
       event.preventDefault();
       send(form, event.submitter || null);
     });

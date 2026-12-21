@@ -15,8 +15,8 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * A coupon customers can enter at checkout.
  *
  * The helpers below answer the simple yes/no checks a coupon validator needs (status, expiry,
- * spend range, usage limits, product lists). The checkout rules that combine them, and what the
- * product and product-type lists refer to, are still to be approved (D019, D044).
+ * spend range, usage limits, product lists). App\Services\Coupons\CouponCalculator combines them for the
+ * cart; what the product and product-type lists refer to is still to be confirmed (D044).
  * Usage limits of 0 mean "no limit".
  */
 #[Fillable([
@@ -114,6 +114,30 @@ class Coupon extends Model
     {
         return $this->appliedCoupons()
             ->whereHas('order', fn ($order) => $order->where('user_id', $user->id))
+            ->count();
+    }
+
+    /**
+     * How many orders a customer has placed with this coupon: orders on their account, or (for guests) orders
+     * placed with their email address.
+     */
+    public function timesUsedByCustomer(?User $user, ?string $email = null): int
+    {
+        if ($user === null && ($email === null || $email === '')) {
+            return 0;
+        }
+
+        return $this->appliedCoupons()
+            ->whereHas('order', function ($order) use ($user, $email) {
+                $order->where(function ($q) use ($user, $email) {
+                    if ($user !== null) {
+                        $q->orWhere('user_id', $user->getKey());
+                    }
+                    if ($email !== null && $email !== '') {
+                        $q->orWhereRaw('LOWER(order_email) = ?', [mb_strtolower($email)]);
+                    }
+                });
+            })
             ->count();
     }
 

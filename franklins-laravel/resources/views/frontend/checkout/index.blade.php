@@ -227,6 +227,9 @@
       <a class="link-icon summary__edit" href="{{ route('cart') }}">Edit cart</a>
       <dl class="totals">
         <div><dt>Subtotal <span class="totals__count" data-item-count>({{ $summary->itemCount }} {{ $summary->itemCount === 1 ? 'item' : 'items' }})</span></dt><dd data-subtotal>{{ $summary->subtotal() }}</dd></div>
+        @if ($summary->hasDiscount())
+          <div class="totals__discount" data-discount-row><dt>Promo <span data-discount-code>({{ $summary->couponCode }})</span></dt><dd data-discount>{{ $summary->discount() }}</dd></div>
+        @endif
         <div><dt>Delivery</dt><dd data-fee-cell>{{ $summary->deliveryFee() }}</dd></div>
         <div><dt>Tax ({{ $summary->taxRateLabel }})</dt><dd data-tax>{{ $summary->tax() }}</dd></div>
         <div class="totals__total"><dt>Total</dt><dd data-total>{{ $summary->total() }}</dd></div>
