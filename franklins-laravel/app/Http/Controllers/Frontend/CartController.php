@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Frontend;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Frontend\Cart\AddToCartRequest;
 use App\Http\Requests\Frontend\Cart\UpdateCartItemRequest;
+use App\Models\CartItem;
 use App\Models\ProductItem;
 use App\Services\Cart\CartService;
 use Illuminate\Contracts\View\View;
@@ -36,28 +37,77 @@ class CartController extends Controller
         return back()->with($change->ok ? 'status' : 'error', $change->message);
     }
 
-    public function update(UpdateCartItemRequest $request, int $item): RedirectResponse
+    /** Change a line's quantity. JSON for the cart page script, a redirect without JavaScript. */
+    public function update(UpdateCartItemRequest $request, int $item): JsonResponse|RedirectResponse
     {
-        $line = $this->cart->findLine($item) ?? abort(404);
+        $line = $this->findLine($request, $item);
+        if ($line instanceof JsonResponse) {
+            return $line;
+        }
         $change = $this->cart->update($line, $request->integer('quantity'));
 
-        return redirect()->route('cart')->with($change->ok ? 'status' : 'error', $change->message);
+        return $this->answer($request, $change->ok, $change->message);
     }
 
-    public function destroy(int $item): RedirectResponse
+    public function destroy(Request $request, int $item): JsonResponse|RedirectResponse
     {
-        $line = $this->cart->findLine($item) ?? abort(404);
+        $line = $this->findLine($request, $item);
+        if ($line instanceof JsonResponse) {
+            return $line;
+        }
+        $name = $line->posItem?->productItem?->family?->product_family_name;
         $this->cart->remove($line);
 
-        return redirect()->route('cart')->with('status', 'Item removed.');
+        return $this->answer($request, true, $name ? "{$name} removed from your cart." : 'Item removed.');
     }
 
     /** Pickup or delivery, remembered for the cart totals and the checkout page. */
-    public function mode(Request $request): RedirectResponse
+    public function mode(Request $request): JsonResponse|RedirectResponse
     {
         $request->validate(['mode' => ['required', Rule::in(['pickup', 'delivery'])]]);
         $this->cart->setMode($request->string('mode'));
 
-        return redirect()->route('cart');
+        return $this->answer($request, true, $this->cart->mode() === 'delivery' ? 'Delivery chosen. Totals updated.' : 'Store pickup chosen. Totals updated.', flash: false);
+    }
+
+    /** A line of this shopper's cart; anyone else's (or a removed one) is "not found". */
+    private function findLine(Request $request, int $item): CartItem|JsonResponse
+    {
+        $line = $this->cart->findLine($item);
+        if ($line !== null) {
+            return $line;
+        }
+        if ($request->expectsJson()) {
+            return $this->json(false, 'That item is no longer in your cart.', 404);
+        }
+        abort(404);
+    }
+
+    private function answer(Request $request, bool $ok, string $message, bool $flash = true): JsonResponse|RedirectResponse
+    {
+        if ($request->expectsJson()) {
+            return $this->json($ok, $message, $ok ? 200 : 422);
+        }
+
+        $redirect = redirect()->route('cart');
+
+        return $flash ? $redirect->with($ok ? 'status' : 'error', $message) : $redirect;
+    }
+
+    /**
+     * The structured answer for the cart page script: the message, the header count, the cart as data, and
+     * the new cart body (the same Blade partial as the page) to swap in.
+     */
+    private function json(bool $ok, string $message, int $status): JsonResponse
+    {
+        $summary = $this->cart->summary();
+
+        return response()->json([
+            'ok' => $ok,
+            'message' => $message,
+            'count' => $summary->itemCount,
+            'cart' => $summary->toArray(),
+            'html' => view('frontend.cart.partials.body', ['summary' => $summary])->render(),
+        ], $status);
     }
 }

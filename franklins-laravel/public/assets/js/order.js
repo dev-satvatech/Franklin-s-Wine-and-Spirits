@@ -4,7 +4,8 @@
  *
  * The server owns the cart, prices, stock, tax and every rule (Laravel: CartService, CheckoutRequest,
  * OrderPlacer). This script only makes the pages quicker to use:
- *   Cart:     the quantity − / + buttons and the pickup/delivery choice submit their small forms.
+ *   Cart:     quantity, remove and pickup/delivery are sent in the background; the server's answer replaces
+ *             the cart body and updates the header count (no page reload).
  *   Checkout: shows the pickup or delivery panel, swaps the totals from data-totals, fills the day and time
  *             lists from data-slots (built on the server in store time), and checks the form with the same
  *             messages as the server before it is sent. Without JavaScript every form still works.
@@ -22,26 +23,157 @@
 
   /* =====================================================================
      CART PAGE
+     Quantity, remove and pickup/delivery are small forms. With JavaScript they are sent in the background
+     (fetch, CSRF token from the form) and the server answers with JSON: a message, the header count, the
+     cart as data and the new cart body, which replaces the old one. One change at a time: while a request
+     runs, the cart is marked busy and its controls are locked. If anything goes wrong the message says so
+     and the cart shows what the server has. Without JavaScript the forms post and the page reloads.
      ===================================================================== */
   function initCart() {
+    var region = root.querySelector('[data-cart-region]');
+    var status = root.querySelector('[data-cart-status]');
+    if (!region || !window.fetch || !window.FormData) {
+      initCartWithoutFetch();
+      return;
+    }
+    var busy = false;
+
+    function say(message) {
+      if (!message) return;
+      if (window.FWS_CART) window.FWS_CART.toast(message);
+      if (status) {
+        status.textContent = '';
+        window.setTimeout(function () { status.textContent = message; }, 50);
+      }
+    }
+
+    function setBusy(on) {
+      busy = on;
+      region.setAttribute('aria-busy', on ? 'true' : 'false');
+      region.classList.toggle('is-busy', on);
+    }
+
+    // Where focus should land after the body is replaced: the same control of the same line, if it is still there.
+    function focusKey(el) {
+      var item = el && el.closest('[data-line-id]');
+      if (!item) return el && el.matches('[data-mode]') ? { mode: el.value } : null;
+      return { line: item.getAttribute('data-line-id'), control: el.matches('[data-qty]') ? 'qty' : el.getAttribute('data-qty-step') || (el.matches('[data-remove]') ? 'remove' : 'qty') };
+    }
+
+    function restoreFocus(key) {
+      var target = null;
+      if (key && key.mode) {
+        target = region.querySelector('[data-mode][value="' + key.mode + '"]');
+      } else if (key && key.line) {
+        var item = region.querySelector('[data-line-id="' + key.line + '"]');
+        if (item) {
+          target = key.control === 'qty' ? item.querySelector('[data-qty]')
+            : key.control === 'remove' ? item.querySelector('[data-remove]')
+            : item.querySelector('[data-qty-step="' + key.control + '"]');
+          if (target && target.disabled) target = item.querySelector('[data-qty]');
+        }
+      }
+      // A removed line: go to the next line's name, else the summary title, else the page title.
+      if (!target) target = region.querySelector('.cart-item__name a') || region.querySelector('#summary-title') || document.querySelector('.cart-page__title');
+      if (target) {
+        if (!target.matches('a, button, input, select, textarea')) target.setAttribute('tabindex', '-1');
+        target.focus({ preventScroll: true });
+      }
+    }
+
+    function send(form, trigger) {
+      if (busy) return;
+      var key = focusKey(trigger || document.activeElement);
+      setBusy(true);
+      fetch(form.action, {
+        method: 'POST', // Laravel reads PATCH or DELETE from the form's _method field
+        body: new FormData(form),
+        credentials: 'same-origin',
+        headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' }
+      }).then(function (response) {
+        return response.json().catch(function () { return {}; }).then(function (data) {
+          if (typeof data.html === 'string') {
+            region.innerHTML = data.html;
+            restoreFocus(key);
+          } else if (response.status === 419) {
+            data.message = 'Your session expired. The page will reload.';
+            window.setTimeout(function () { window.location.reload(); }, 1200);
+          } else {
+            resetInputs();
+          }
+          if (window.FWS_CART && typeof data.count === 'number') window.FWS_CART.setCount(data.count);
+          say(data.message || (response.ok ? 'Cart updated.' : 'Sorry, that could not be changed. Please try again.'));
+        });
+      }).catch(function () {
+        resetInputs();
+        say('Sorry, that could not be changed. Check your connection and try again.');
+      }).then(function () { setBusy(false); });
+    }
+
+    // Put quantity boxes back to their last saved value (after a failed change).
+    function resetInputs() {
+      region.querySelectorAll('[data-qty]').forEach(function (input) { input.value = input.defaultValue; });
+      region.querySelectorAll('[data-qty-form]').forEach(updateSteppers);
+    }
+
+    function updateSteppers(form) {
+      var input = form.querySelector('[data-qty]');
+      var value = parseInt(input.value, 10) || 1;
+      var down = form.querySelector('[data-qty-step="-1"]');
+      var up = form.querySelector('[data-qty-step="1"]');
+      if (down) down.disabled = value <= 1;
+      if (up) up.disabled = value >= (parseInt(input.max, 10) || 12);
+    }
+
+    // Every control is found through the region, so it keeps working after the body is replaced.
+    region.addEventListener('click', function (event) {
+      var step = event.target.closest('[data-qty-step]');
+      if (!step || busy) return;
+      var form = step.closest('[data-qty-form]');
+      var input = form.querySelector('[data-qty]');
+      var max = parseInt(input.max, 10) || 12;
+      var next = Math.min(max, Math.max(1, (parseInt(input.value, 10) || 1) + parseInt(step.getAttribute('data-qty-step'), 10)));
+      if (String(next) === input.value) return;
+      input.value = String(next);
+      send(form, step);
+    });
+
+    region.addEventListener('change', function (event) {
+      var input = event.target;
+      if (input.matches('[data-qty]')) {
+        if (input.value === input.defaultValue) return;
+        if (!(parseInt(input.value, 10) >= 1)) {
+          input.value = input.defaultValue;
+          say('Enter a quantity of 1 or more.');
+          return;
+        }
+        send(input.form, input);
+      } else if (input.matches('[data-mode]')) {
+        send(input.form, input);
+      }
+    });
+
+    region.addEventListener('submit', function (event) {
+      var form = event.target;
+      if (!form.matches('[data-qty-form], [data-remove-form], [data-mode-form]')) return;
+      event.preventDefault();
+      send(form, event.submitter || null);
+    });
+  }
+
+  // Older browsers: the − / + buttons and the pickup/delivery choice submit their forms the normal way.
+  function initCartWithoutFetch() {
     root.querySelectorAll('[data-qty-form]').forEach(function (form) {
       var input = form.querySelector('[data-qty]');
-      var start = input.value;
       form.querySelectorAll('[data-qty-step]').forEach(function (button) {
         button.addEventListener('click', function () {
           var max = parseInt(input.max, 10) || 12;
-          var next = Math.min(max, Math.max(1, (parseInt(input.value, 10) || 1) + parseInt(button.getAttribute('data-qty-step'), 10)));
-          if (String(next) === input.value) return;
-          input.value = String(next);
-          form.querySelectorAll('[data-qty-step]').forEach(function (b) { b.disabled = true; });
+          input.value = String(Math.min(max, Math.max(1, (parseInt(input.value, 10) || 1) + parseInt(button.getAttribute('data-qty-step'), 10))));
           submit(form);
         });
       });
-      input.addEventListener('change', function () {
-        if (input.value !== start && parseInt(input.value, 10) >= 1) submit(form);
-      });
+      input.addEventListener('change', function () { submit(form); });
     });
-
     var modeForm = root.querySelector('[data-mode-form]');
     if (modeForm) {
       modeForm.querySelectorAll('[data-mode]').forEach(function (radio) {

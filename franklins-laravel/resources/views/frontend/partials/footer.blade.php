@@ -3,10 +3,13 @@
   <div class="container">
     <div class="site-footer__grid">
       <div class="site-footer__store">
-        <p class="site-footer__name">Franklin's Wine and Spirits</p>
-        <address>3961 Lebanon Road<br>Lebanon, TN 37087</address>
-        <a class="nowrap" href="tel:+16157844023">(615) 784-4023</a>
-        <a class="site-footer__email" href="mailto:franklinswineandspirits@gmail.com">franklinswineandspirits@gmail.com</a>
+        {{-- Widget 1: store details from the options table (App\Services\Settings\StoreDetails). --}}
+        <p class="site-footer__name">{{ $store['name'] }}</p>
+        <address>{!! collect([$store['line_1'], $store['line_2'], $store['city_line']])->filter()->map(fn ($line) => e($line))->implode('<br>') !!}</address>
+        <a class="nowrap" href="tel:{{ $store['phone_href'] }}">{{ $store['phone'] }}</a>
+        @if ($store['email'])
+          <a class="site-footer__email" href="mailto:{{ $store['email'] }}">{{ $store['email'] }}</a>
+        @endif
       </div>
       <nav aria-labelledby="footer-shop">
         <h2 class="site-footer__title" id="footer-shop">Shop</h2>

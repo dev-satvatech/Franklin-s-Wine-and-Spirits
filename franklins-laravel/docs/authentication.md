@@ -105,3 +105,10 @@ Tests: `tests/Feature/Auth/*` (registration, login, password reset, email verifi
 
 Not built yet: phone verification (optional, waits for an SMS provider), account pages beyond the placeholder,
 "create an account" after guest checkout, and admin sign-in rules (D012, D013).
+
+## Page design (Phase 10c)
+
+Sign in and Create account show the form beside a brand panel (`auth/partials/aside`, styles in
+`public/assets/css/auth.css`); on phones the panel sits under the form. Password fields have a Show/Hide button
+(`<x-frontend.field ... :reveal="true">`), added by the page script and hidden without JavaScript; the field is
+switched back to a password field before the form is sent.

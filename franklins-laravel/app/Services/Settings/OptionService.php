@@ -35,16 +35,43 @@ class OptionService
     }
 
     /**
-     * Several values at once: ['key' => value]. Missing keys get $default.
+     * Several values at once: ['key' => value]. Missing keys get $default. One database query for all the
+     * keys that are not cached (with caching on, each key is cached on its own, as get() does).
      *
      * @param  list<string>  $keys
      * @return array<string, mixed>
      */
     public function many(array $keys, mixed $default = null): array
     {
+        $found = [];
+        $missing = $keys;
+
+        if ($this->cacheEnabled() && $keys !== []) {
+            $cached = Cache::many(array_map(fn ($key) => self::CACHE_PREFIX.$key, $keys));
+            $missing = [];
+            foreach ($keys as $key) {
+                $hit = $cached[self::CACHE_PREFIX.$key] ?? null;
+                if (is_array($hit) && array_key_exists('exists', $hit)) {
+                    $found[$key] = $hit;
+                } else {
+                    $missing[] = $key;
+                }
+            }
+        }
+
+        if ($missing !== []) {
+            $rows = Option::whereIn('option_key', $missing)->get()->keyBy('option_key');
+            foreach ($missing as $key) {
+                $found[$key] = ['exists' => $rows->has($key), 'value' => $rows->get($key)?->option_value];
+                if ($this->cacheEnabled()) {
+                    Cache::forever(self::CACHE_PREFIX.$key, $found[$key]);
+                }
+            }
+        }
+
         $values = [];
         foreach ($keys as $key) {
-            $values[$key] = $this->get($key, $default);
+            $values[$key] = $found[$key]['exists'] ? $found[$key]['value'] : $default;
         }
 
         return $values;

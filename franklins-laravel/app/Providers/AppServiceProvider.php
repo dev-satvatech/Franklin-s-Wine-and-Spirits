@@ -7,6 +7,7 @@ use App\Models\ProductItem;
 use App\Models\User;
 use App\Rules\NotCommonPassword;
 use App\Services\Cart\CartService;
+use App\Services\Settings\StoreDetails;
 use Illuminate\Auth\Events\Login;
 use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Support\Facades\Event;
@@ -46,6 +47,11 @@ class AppServiceProvider extends ServiceProvider
             if ($event->user instanceof User) {
                 app(CartService::class)->mergeGuestCart($event->user);
             }
+        });
+
+        // Store name, address, phone and email from the options table for both footers.
+        View::composer(['frontend.partials.footer', 'frontend.partials.checkout-footer'], function ($view) {
+            $view->with('store', app(StoreDetails::class)->all());
         });
 
         // The cart count in the header (one query per page).

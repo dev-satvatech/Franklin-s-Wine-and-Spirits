@@ -43,6 +43,13 @@ Every store rule is in `config/store.php`. The server enforces them; the pages a
 Routes (`routes/frontend.php`): `GET /cart`, `POST /cart` (add; JSON for scripts, redirect without JavaScript),
 `PATCH /cart/items/{id}`, `DELETE /cart/items/{id}`, `POST /cart/mode`.
 
+On the cart page `order.js` sends quantity, remove and pickup/delivery changes in the background (one at a time,
+with the form's CSRF token). With `Accept: application/json` the controller answers
+`{ok, message, count, cart, html}`: `cart` is `CartSummary::toArray()` (amounts in cents and as text, each line's
+quantity, limit, totals and problem) and `html` is the `cart/partials/body` partial, which replaces the cart body.
+Errors come back the same way (422 with the message, 404 when the line is gone). Without JavaScript the forms
+post and redirect to `/cart` as before.
+
 ## How an order is placed
 
 1. `GET /checkout` shows the form, the server-built time slots (`FulfilmentSlots`) and a signature of the cart
