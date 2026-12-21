@@ -209,7 +209,7 @@ Do not mark a task completed until it has been implemented and tested.
 
 # Phase 10 — Cart and COD Checkout
 
-- [ ] P154 — Decide guest checkout and customer-account rules.
+- [?] P154 — Decide guest checkout and customer-account rules. Proposed in `docs/phase-10-checkout-plan.md` (D048): guest checkout allowed, account optional.
 - [ ] P155 — Implement add-to-cart functionality.
 - [ ] P156 — Implement cart quantity updates.
 - [ ] P157 — Implement cart item removal.
@@ -226,7 +226,7 @@ Do not mark a task completed until it has been implemented and tested.
 - [ ] P168 — Implement payment method and payment status fields.
 - [ ] P169 — Implement order confirmation page.
 - [ ] P170 — Test the complete COD checkout workflow.
-- [ ] P171 — Confirm cancellation and stock reservation rules.
+- [?] P171 — Confirm cancellation and stock reservation rules. Proposed in D048: no stock reservation (checked at add-to-cart and again at order placement), no online cancellation (call the store).
 
 # Phase 11 — Admin Panel Planning
 
@@ -367,6 +367,7 @@ Keep this section updated as decisions are made.
 | D045 | Customer auth build approach. Approved 2026-12-21: Laravel's built-in auth with our own controllers (no packages); local common-password check instead of an outside API; SMTP via the client's business email | [x] |
 | D046 | Product images (P089). Approved 2026-12-21: Spatie Media Library | [x] |
 | D047 | Phase 9 shop plan (`docs/phase-9-shop-plan.md`): database-driven listings and product pages; sold-out shown last (D027), no "Best sellers" sort until orders exist, "Featured" = Featured tag first, wine pills become filters, unpriced items hidden, placeholder for missing photos | [x] Approved 2026-12-21 ("Approve as recommended"); built in Phase 9 |
+| D048 | Phase 10 cart and COD checkout plan (`docs/phase-10-checkout-plan.md`): answers D007, D008, D009, D010, D011 (handover values), D017 (COD only, card hidden), D018 (no tax line), D019 (promo codes hidden), D028 (orders by email), and delivery arranged by the store until D034 | [?] |
 
 # Implementation Notes
 
