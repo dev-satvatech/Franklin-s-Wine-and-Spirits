@@ -204,6 +204,21 @@ This table holds global website settings and other dynamic key/value data. Use
 (existing keys only), `set` (create or replace) and `delete`. Values are cached only when `APP_FEATURE_CACHE` is on,
 and it is off by default.
 
+### D.8 Product tags (added 2026-12-21, owner request, tracker P244)
+
+| Table (prefix) | Columns | Keys and indexes |
+|---|---|---|
+| `product_tags` (`product_tag_`) | id, name (191), slug (191), icon, bg_color (50), text_color (50), is_active (default 1), timestamps | slug unique; is_active index |
+| `product_tag_map` (`product_tag_map_`) | id, product_item_id (FK, cascade), product_tag_id (FK, cascade), timestamps | unique(product_item_id, product_tag_id), which also serves lookups by item; index on product_tag_id |
+
+The requested names were mapped to the prefix convention: `tag_id` became `product_tag_id`, `name` became
+`product_tag_name`, `active` became `product_tag_is_active`, `map_id` became `product_tag_map_id`, and so on.
+
+- In code: `$item->tags` returns every tag and `$item->activeTags` only the ones for the website (eager-load with
+  `ProductItem::with('activeTags')`). `$tag->productItems` and `ProductTag::active()` work the other way round.
+- `$tag->badgeStyle()` returns safe inline CSS for the badge. A slug is filled from the name when left empty.
+- Deactivating a tag hides it and keeps its mappings.
+
 ## E. Relationships
 
 ```mermaid
@@ -214,6 +229,8 @@ erDiagram
     brands ||--o{ product_families : makes
     product_families ||--o{ product_items : "sizes / formats"
     product_items ||--o{ product_item_meta : "extra info"
+    product_items ||--o{ product_tag_map : tagged
+    product_tags ||--o{ product_tag_map : "applied to"
     product_items ||--o{ product_barcodes : "identified by"
     product_items ||--o{ pos_items : "matched by GTIN"
     sync_runs ||--o{ sync_issues : raises
