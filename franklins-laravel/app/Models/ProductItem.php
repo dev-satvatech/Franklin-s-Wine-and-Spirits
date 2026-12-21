@@ -49,4 +49,32 @@ class ProductItem extends Model
     {
         return $this->hasMany(StoreItem::class);
     }
+
+    /** @return HasMany<ProductItemMeta, $this> */
+    public function meta(): HasMany
+    {
+        return $this->hasMany(ProductItemMeta::class);
+    }
+
+    /**
+     * Read one meta value by key, or $default when it isn't set.
+     * Uses the loaded relation when present, so eager-loaded listings make no extra query.
+     */
+    public function metaValue(string $key, mixed $default = null): mixed
+    {
+        $row = $this->relationLoaded('meta')
+            ? $this->meta->firstWhere('key', $key)
+            : $this->meta()->where('key', $key)->first();
+
+        return $row ? $row->value : $default;
+    }
+
+    /** Create or update one meta value. */
+    public function setMeta(string $key, mixed $value): ProductItemMeta
+    {
+        $row = $this->meta()->updateOrCreate(['key' => $key], ['value' => $value]);
+        $this->unsetRelation('meta');
+
+        return $row;
+    }
 }

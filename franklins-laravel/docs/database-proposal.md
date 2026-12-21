@@ -139,6 +139,20 @@ attribute/value table (flexible, but slower and harder to filter). I recommend f
 in CLAUDE.md §11 is known and fixed, and a new attribute is then one small migration. The `content` filter
 (for example "can / bottle") maps to `container`; please confirm that.
 
+### 3.5a `product_item_meta` (added 2026-12-21, owner request)
+Extra key/value information for one product item, such as awards, serving tips or supplier notes. It is
+PIM-owned, and the sync never writes here.
+
+| Column | Type | Notes |
+|---|---|---|
+| product_item_id | FK → product_items, cascade delete | the request said "the product table"; in this schema that is `product_items` (the spec's `products`) |
+| key | string(100) | `unique(product_item_id, key)` |
+| value | JSON, nullable | holds a string (including long text), number, true/false, array or object, and returns the same type |
+
+There are no timestamps; the table has exactly the requested columns plus the link. Shop filter attributes stay
+fixed columns on `product_items` (D031), because filtering inside JSON is slow. In code:
+`$item->setMeta('awards', [...])`, `$item->metaValue('awards')`.
+
 ### 3.6 `product_barcodes`
 Every code that points to a product item.
 
@@ -392,6 +406,7 @@ erDiagram
     categories ||--o{ product_families : groups
     product_families ||--o{ product_items : "sizes / formats"
     product_items ||--o{ product_barcodes : "identified by"
+    product_items ||--o{ product_item_meta : "extra info"
     product_items ||--o{ store_items : "matched by GTIN"
     users ||--o{ carts : owns
     carts ||--o{ cart_items : contains

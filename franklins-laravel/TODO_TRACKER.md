@@ -73,6 +73,7 @@ Do not mark a task completed until it has been implemented and tested.
 - [x] P044 — Review foreign keys and indexes. Note: `docs/database-proposal.md` §3–4. Approved 2026-12-18; built in P046.
 - [x] P045 — Review database proposal and obtain approval. Note: owner approved on 2026-12-18 with the recommendations and an added change (DoorDash delivery tables).
 - [x] P046 — Create approved database migrations. Note: 16 migrations (`database/migrations/2026_12_18_*`) for stores, brands, categories, product families/items/barcodes, store items, department map, sync runs/issues, user customer fields, carts, orders, order items, payments and DoorDash deliveries/items/events; 17 models with relationships, status enums in `app/Enums`, factories, and `App\Services\Catalog\GtinNormalizer`. Verified: `php artisan test` 52/52 passed (new `CatalogSchemaTest`, `OrderSchemaTest`, `GtinNormalizerTest`), `pint --test` passed; `migrate`, `migrate:rollback` and `migrate` again ran cleanly on SQLite and on MySQL 8.0 (all tables InnoDB), and the schema tests also passed against MySQL.
+- [x] P240 — Add `product_item_meta` key/value table (owner request 2026-12-21). Note: linked to `product_items` (the "product" table in this schema) with cascade delete; `key` unique per item; `value` is JSON (strings, numbers, booleans, arrays, objects); `ProductItem::meta()`, `metaValue()` and `setMeta()`. Verified: `ProductItemMetaTest` 6/6 on SQLite and MySQL 8.0; full suite 58/58; `pint --test` passed.
 
 # Phase 4 — Frontend Blade Conversion
 
@@ -383,6 +384,7 @@ Add a new entry whenever a meaningful development task is completed.
 | 2026-12-18 | P049–P062, P065, P066 | Converted all static HTML pages to Blade: two layouts, shared partials, a product-card component, one shop listing template and one product template driven by PREVIEW config, and frontend controllers and routes | `php artisan test` 17/17 passed; `pint --test` passed; every rendered page compared token by token with its original HTML file, with no differences apart from the intended URL changes |
 | 2026-12-18 | P028–P044 | Wrote the database proposal `docs/database-proposal.md`: tables, keys, indexes, field owners, deferred tables, ERD; added D031–D033 | Document review only; no migrations created |
 | 2026-12-18 | P045, P046 | Owner approved the database proposal (with DoorDash tables); created migrations, models, enums, factories and the GTIN normaliser | `php artisan test` 52/52 passed; `pint --test` passed; migrations up/down/up on SQLite and MySQL 8.0; schema tests passed on MySQL |
+| 2026-12-21 | P240 | Added `product_item_meta` table, model and helpers | `php artisan test` 58/58 passed; schema and meta tests passed on MySQL 8.0; `pint --test` passed |
 
 # Instructions for Maintaining This Tracker
 
