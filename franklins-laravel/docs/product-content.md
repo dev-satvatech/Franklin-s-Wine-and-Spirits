@@ -35,3 +35,22 @@ same rules instead of writing their own. Highlights:
 - ABV 0–100, pack count 1 or more, age 0–200 years.
 
 All 162 seeded test families and 216 items pass these rules (`ProductContentTest`).
+
+## Product images (P089, D046: Spatie Media Library)
+
+- Package: `spatie/laravel-medialibrary` 11.x (supports Laravel 13). Its table is `media`, keeping the package's
+  own column names. `model_type` stores `product_family` or `product_item` (morph map in `AppServiceProvider`).
+- Both `ProductFamily` and `ProductItem` have an `images` collection (`App\Models\Concerns\HasProductImages`):
+  JPEG, PNG or WebP, at most 10 MB, stored on the `public` disk (`MEDIA_DISK`).
+- Each upload gets three WebP copies: `thumb` 200 px, `card` 400 px and `large` 800 px (longest side), the
+  same sizes the site already uses. They are made during the upload (no queue worker needed).
+- Order: the first image is the main image (`mainImage()`); reorder with `Media::setNewOrder()`.
+- Alt text: custom property `alt` (falls back to the product name).
+- Which image a page shows: `App\Services\Products\ProductImageResolver` picks the family image, then an
+  item image, then an `image` path in item meta (the seeded test products), then the department placeholder.
+  Eager load `media`, `items.media`, `items.meta` and `department` in listings and it runs no extra queries.
+- Only approved images are added; third-party images are not attached automatically (CLAUDE.md §9).
+- Server needs: PHP `exif`, `fileinfo` and `gd`, and `php artisan storage:link` once.
+
+Not built yet: uploading from the admin (waits for the admin requirements, D012) and turning the seeded `image`
+meta paths into Media Library images.

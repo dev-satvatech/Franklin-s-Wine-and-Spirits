@@ -1,0 +1,82 @@
+<?php
+
+namespace App\Services\Products;
+
+use App\Models\ProductFamily;
+use App\Models\ProductItem;
+use InvalidArgumentException;
+use Spatie\MediaLibrary\MediaCollections\Models\Media;
+
+/**
+ * Picks the image to show for a product, in this order:
+ *  1. the family's main approved image (Media Library);
+ *  2. the main approved image of its first item that has one;
+ *  3. an "image" path stored in item meta (how the seeded test products carry their image);
+ *  4. the department's placeholder drawing, then a general one.
+ *
+ * For listings, eager load first so this runs no extra queries:
+ * ProductFamily::with(['media', 'items.media', 'items.meta', 'department']).
+ */
+class ProductImageResolver
+{
+    public const FALLBACK = 'assets/img/placeholders/spirits.svg';
+
+    public function url(ProductFamily $family, string $size = 'card'): string
+    {
+        if (! array_key_exists($size, ProductFamily::IMAGE_SIZES)) {
+            throw new InvalidArgumentException("Unknown image size [{$size}]. Use one of: ".implode(', ', array_keys(ProductFamily::IMAGE_SIZES)));
+        }
+
+        if ($media = $this->approvedImage($family)) {
+            return $media->getAvailableUrl([$size]);
+        }
+
+        foreach ($this->items($family) as $item) {
+            $path = $item->metaValue('image');
+            if (is_string($path) && $path !== '' && is_file(public_path($path))) {
+                return asset($path);
+            }
+        }
+
+        return asset($this->placeholder($family));
+    }
+
+    /** Alt text: the image's own alt text, or the product name. */
+    public function alt(ProductFamily $family): string
+    {
+        $alt = $this->approvedImage($family)?->getCustomProperty('alt');
+
+        return is_string($alt) && $alt !== '' ? $alt : $family->product_family_name;
+    }
+
+    private function approvedImage(ProductFamily $family): ?Media
+    {
+        if ($media = $family->mainImage()) {
+            return $media;
+        }
+
+        foreach ($this->items($family) as $item) {
+            if ($media = $item->mainImage()) {
+                return $media;
+            }
+        }
+
+        return null;
+    }
+
+    /** @return iterable<ProductItem> */
+    private function items(ProductFamily $family): iterable
+    {
+        return $family->relationLoaded('items')
+            ? $family->items->sortBy('product_item_sort_order')
+            : $family->items()->orderBy('product_item_sort_order')->get();
+    }
+
+    private function placeholder(ProductFamily $family): string
+    {
+        $slug = $family->department?->department_slug;
+        $path = "assets/img/placeholders/{$slug}.svg";
+
+        return $slug && is_file(public_path($path)) ? $path : self::FALLBACK;
+    }
+}
