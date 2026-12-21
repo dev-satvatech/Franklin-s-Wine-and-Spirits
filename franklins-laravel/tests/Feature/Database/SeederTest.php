@@ -84,7 +84,7 @@ class SeederTest extends TestCase
         $this->seed(DatabaseSeeder::class);
 
         $perDepartment = Department::withCount('categories')->pluck('categories_count', 'department_slug')->all();
-        $this->assertSame(['beer' => 9, 'wine' => 0, 'thc' => 0, 'extras' => 7, 'spirits' => 9], $perDepartment);
+        $this->assertSame(['wine' => 0, 'spirits' => 9, 'beer' => 9, 'thc' => 0, 'extras' => 7], $perDepartment);
 
         foreach (Category::all() as $category) {
             $this->assertFileExists(public_path($category->category_thumbnail));

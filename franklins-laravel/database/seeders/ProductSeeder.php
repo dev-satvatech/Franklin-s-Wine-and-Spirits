@@ -106,6 +106,20 @@ class ProductSeeder extends Seeder
         'thc' => ['image' => 'assets/img/products/thc-400.webp', 'container' => 'can', 'volume' => 12, 'unit' => 'oz', 'pack' => 4, 'abv' => null, 'thc_mg' => 5, 'price' => 19.99, 'country' => 'US'],
     ];
 
+    /**
+     * Wine type and grape by position in the wine group, so the shop's Type and Varietal filters have
+     * values to test with. Positions 1 to 5 are the real wines above, typed from their names; position 6
+     * is the made-up sample, shown with the white wine photo.
+     */
+    private const WINE_TYPES = [
+        1 => ['Red', 'Cabernet Sauvignon'],
+        2 => ['Red', 'Shiraz'],
+        3 => ['Red', 'Cabernet Sauvignon'],
+        4 => ['Rosé', 'Zinfandel'],
+        5 => ['Red', 'Cabernet Sauvignon'],
+        6 => ['White', null],
+    ];
+
     /** Made-up flavour words for the sample products' meta. */
     private const FLAVORS = ['Citrus', 'Vanilla', 'Caramel', 'Berry', 'Oak', 'Spice', 'Honey', 'Herbal', 'Tropical', 'Floral'];
 
@@ -241,6 +255,8 @@ class ProductSeeder extends Seeder
                 'product_item_abv' => $abv,
                 'product_item_thc_mg' => $branded ? null : ($profile['thc_mg'] ?? null),
                 'product_item_country' => $branded ? null : $profile['country'],
+                'product_item_subtype' => $group['profile'] === 'wine' ? (self::WINE_TYPES[$position][0] ?? null) : null,
+                'product_item_varietal' => $group['profile'] === 'wine' ? (self::WINE_TYPES[$position][1] ?? null) : null,
                 'product_item_status' => ProductStatus::Published,
                 'product_item_sort_order' => $size * 10,
             ],

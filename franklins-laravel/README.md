@@ -126,7 +126,9 @@ Run the commands in a terminal such as PowerShell, Command Prompt or Git Bash.
    ```
 
    Open http://localhost:8000. The home page, `/shop/wine`, `/product/sample-bourbon`, `/cart` and `/checkout`
-   should all load. For now they show sample (preview) data.
+   should all load. Shop pages and product pages show what is in the database: with the test products seeded
+   (`SEED_DUMMY_DATA=true`, step 6) `/shop/wine` lists six wines. The home page, cart and checkout still show
+   sample (preview) data.
 
 Shortcut: `composer setup` runs steps 2, 3 and 5 in one go (not the seeders) (it creates `.env` only if it doesn't exist).
 `composer dev` runs `php artisan serve`.
@@ -229,6 +231,7 @@ Read these files before development:
 | `docs/database-schema-v2.md` | Approved database schema |
 | `docs/authentication.md` | How customer accounts, sign-in and password reset work |
 | `docs/product-content.md` | Who may change product content, validation rules and product images |
+| `docs/shop.md` | How shop listings, filters, sorting, pagination and product pages work |
 
 ## 5. Main Project Goals
 

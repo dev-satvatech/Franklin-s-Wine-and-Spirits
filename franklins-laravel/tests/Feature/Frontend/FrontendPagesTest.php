@@ -2,16 +2,27 @@
 
 namespace Tests\Feature\Frontend;
 
+use Database\Seeders\CategorySeeder;
+use Database\Seeders\DepartmentSeeder;
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
 /**
  * Phase 4: every static HTML page now renders through a Blade view.
  *
- * Shop and product content is PREVIEW data from config/shop.php and
- * config/catalog_preview.php until the catalog is built (Phase 6+).
+ * Shop listings come from the database since Phase 9 (see ShopTest). The five sample-*
+ * product pages are still PREVIEW data from config/catalog_preview.php.
  */
 class FrontendPagesTest extends TestCase
 {
+    use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->seed([DepartmentSeeder::class, CategorySeeder::class]);
+    }
+
     public function test_simple_pages_render_their_views(): void
     {
         $pages = [
@@ -27,17 +38,21 @@ class FrontendPagesTest extends TestCase
         }
     }
 
-    public function test_every_preview_listing_renders_with_the_one_shop_template(): void
+    public function test_every_department_and_category_renders_with_the_one_shop_template(): void
     {
-        foreach (array_keys(config('shop.listings')) as $key) {
-            $url = str_contains($key, '/')
-                ? route('shop.category', explode('/', $key))
-                : route('shop.department', $key);
+        foreach (CategorySeeder::CATEGORIES as $department => $categories) {
+            $this->get(route('shop.department', $department))->assertOk()->assertViewIs('frontend.shop.listing');
 
-            $this->get($url)
-                ->assertOk()
-                ->assertViewIs('frontend.shop.listing')
-                ->assertSee(config("shop.listings.{$key}.title"), false);
+            foreach (array_keys($categories) as $name) {
+                $this->get(route('shop.category', [$department, CategorySeeder::slug($name)]))
+                    ->assertOk()
+                    ->assertViewIs('frontend.shop.listing')
+                    ->assertSee('<h1 class="page-title">'.e($name).'</h1>', false);
+            }
+        }
+
+        foreach (['wine', 'thc'] as $department) {
+            $this->get(route('shop.department', $department))->assertOk()->assertViewIs('frontend.shop.listing');
         }
     }
 
@@ -46,7 +61,7 @@ class FrontendPagesTest extends TestCase
         foreach (array_keys(config('catalog_preview.products')) as $slug) {
             $this->get(route('product.show', $slug))
                 ->assertOk()
-                ->assertViewIs('frontend.products.show');
+                ->assertViewIs('frontend.products.preview');
         }
     }
 
