@@ -2,6 +2,7 @@
 
 namespace App\Services\Catalog;
 
+use App\Models\Brand;
 use App\Models\Category;
 use App\Models\Department;
 use Illuminate\Support\Str;
@@ -42,11 +43,10 @@ class ShopListing
 
         $title = $category?->category_name ?? $department->department_name;
         $path = '/shop/'.$department->department_slug.($category ? '/'.$category->category_slug : '');
-        [$one, $many] = $settings['count_noun'] ?? ['product', 'products'];
         $description = $category?->category_description ?? $department->department_description;
         $metaDescription = $category?->category_meta_description ?? $department->department_meta_description ?? $description;
 
-        return [
+        return $this->page($result, $filters, $filterNames, [
             'title' => $title,
             'path' => $path,
             'department' => $department,
@@ -59,16 +59,110 @@ class ShopListing
             'breadcrumbs' => $category
                 ? [['label' => $department->department_name, 'url' => '/shop/'.$department->department_slug]]
                 : [],
-            'count' => number_format($result->total).' '.($result->total === 1 ? $one : $many),
+            'countNoun' => $settings['count_noun'] ?? ['product', 'products'],
             'pillsTitle' => $settings['pills_title'] ?? 'Shop by type',
             'pills' => $category ? [] : $this->pills($department, $settings['pills'] ?? 'categories', $path),
+            'aboutTitle' => 'About our '.Str::lower($title).' selection',
+            'aboutText' => $description,
+        ]);
+    }
+
+    /** The collection settings for this slug (config/shop.php "collections"), or null. */
+    public function collection(string $slug): ?array
+    {
+        $collection = config('shop.collections.'.$slug);
+
+        return is_array($collection) ? $collection + ['slug' => $slug] : null;
+    }
+
+    /** /collections/{slug}: the products carrying the collection's tag, from every department. */
+    public function buildCollection(array $collection, ShopFilters $filters): array
+    {
+        $names = config('shop.mixed_filters');
+        $result = $this->query->listingIn(new ShopScope(tag: $collection['tag']), $filters, $names);
+
+        return $this->page($result, $filters, $names, [
+            'title' => $collection['title'],
+            'path' => '/collections/'.$collection['slug'],
+            'meta' => [
+                'title' => $collection['title']." | Franklin's Wine and Spirits",
+                'description' => $collection['description'],
+            ],
+            'resultsHeading' => $collection['title'].' products',
+            'emptyText' => 'There are no '.Str::lower($collection['title']).' products right now.',
+        ]);
+    }
+
+    /** The brand with this slug, or null. */
+    public function brand(string $slug): ?Brand
+    {
+        return Brand::where('brand_slug', $slug)->first();
+    }
+
+    /** /brands/{slug}: every product of the brand. */
+    public function buildBrand(Brand $brand, ShopFilters $filters): array
+    {
+        $names = array_values(array_diff(config('shop.mixed_filters'), ['brands']));
+        $result = $this->query->listingIn(new ShopScope(brandId: $brand->brand_id), $filters, $names);
+
+        return $this->page($result, $filters, $names, [
+            'title' => $brand->brand_name,
+            'path' => '/brands/'.$brand->brand_slug,
+            'meta' => [
+                'title' => $brand->brand_meta_title ?? $brand->brand_name." | Franklin's Wine and Spirits",
+                'description' => (string) ($brand->brand_meta_description ?? $brand->brand_short_description ?? 'Shop '.$brand->brand_name.' at Franklin\'s Wine and Spirits in Lebanon, TN.'),
+            ],
+            'resultsHeading' => $brand->brand_name.' products',
+            'emptyText' => 'There are no '.$brand->brand_name.' products on the website right now.',
+            'aboutTitle' => 'About '.$brand->brand_name,
+            'aboutText' => $brand->brand_description ?? $brand->brand_short_description,
+        ]);
+    }
+
+    /** /search?q=: products matching the words (name, brand, category) or a barcode. */
+    public function buildSearch(ShopFilters $filters): array
+    {
+        $names = config('shop.mixed_filters');
+        $term = $filters->search;
+        $result = $this->query->listingIn(new ShopScope(search: $term ?? ''), $filters, $names);
+        $title = $term !== null ? 'Results for “'.$term.'”' : 'Search';
+
+        return $this->page($result, $filters, $names, [
+            'title' => $title,
+            'path' => '/search',
+            'meta' => [
+                'title' => $title." | Franklin's Wine and Spirits",
+                'description' => "Search wine, spirits, beer and more at Franklin's Wine and Spirits.",
+            ],
+            'noindex' => true,
+            'resultsHeading' => 'Search results',
+            'emptyText' => $term !== null
+                ? 'No products match “'.$term.'”. Check the spelling, try fewer words, or browse the departments.'
+                : 'Type at least '.SearchTerms::MIN_LENGTH.' letters to search.',
+        ]);
+    }
+
+    /** Shared view data for every listing page. */
+    private function page(ShopResult $result, ShopFilters $filters, array $filterNames, array $page): array
+    {
+        [$one, $many] = $page['countNoun'] ?? ['product', 'products'];
+        unset($page['countNoun']);
+
+        return $page + [
+            'department' => null,
+            'category' => null,
+            'isCategory' => false,
+            'breadcrumbs' => [],
+            'count' => number_format($result->total).' '.($result->total === 1 ? $one : $many),
+            'pillsTitle' => 'Shop by type',
+            'pills' => [],
             'sidebar' => $this->sidebar(),
             'filters' => $this->filters($filterNames, $result->facets),
             'shopFilters' => $filters,
             'products' => $result->products,
             'total' => $result->total,
-            'aboutTitle' => 'About our '.Str::lower($title).' selection',
-            'aboutText' => $description,
+            'aboutTitle' => null,
+            'aboutText' => null,
         ];
     }
 

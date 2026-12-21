@@ -49,268 +49,39 @@
 
 @section('content')
 <main id="main">
-  {{-- Banner carousel. Each slide is one image with its text built in.
-       Desktop artwork: 1920 x 600. Mobile artwork: 800 x 960. --}}
-  <section class="hero" aria-roledescription="carousel" aria-label="Promotions" data-carousel>
-    <h1 class="visually-hidden">Franklin's Wine and Spirits: wine, spirits and beer for pickup or delivery in Lebanon, Tennessee</h1>
-    <div class="container">
-      <div class="hero__frame">
-        <div class="hero__track" data-carousel-track>
-          <div class="hero__slide" role="group" aria-roledescription="slide" aria-label="1 of 2">
-            <a class="hero__link" href="{{ url('/shop') }}">
-              <picture>
-                <source media="(max-width: 639px)" srcset="{{ asset('assets/img/banners/banner-1-mobile.webp') }}" width="800" height="960">
-                <img src="{{ asset('assets/img/banners/banner-1-desktop.webp') }}" width="1920" height="600" fetchpriority="high" alt="Pickup or delivery, from your neighborhood bottle shop. Order online. Pay online, or pay our driver with cash or card. Shop now.">
-              </picture>
-            </a>
-          </div>
-          <div class="hero__slide" role="group" aria-roledescription="slide" aria-label="2 of 2">
-            <a class="hero__link" href="{{ url('/shop?delivery=1') }}">
-              <picture>
-                <source media="(max-width: 639px)" srcset="{{ asset('assets/img/banners/banner-2-mobile.webp') }}" width="800" height="960">
-                <img src="{{ asset('assets/img/banners/banner-2-desktop.webp') }}" width="1920" height="600" loading="lazy" alt="Local delivery: delivered to your door within the hour. Lebanon, Mount Juliet and Gallatin. $5 delivery, free over $100. Order for delivery.">
-              </picture>
-            </a>
-          </div>
-        </div>
-        <button class="hero__arrow hero__arrow--prev" type="button" data-carousel-prev>
-          <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-chevron-left"></use></svg>
-          <span class="visually-hidden">Previous banner</span>
-        </button>
-        <button class="hero__arrow hero__arrow--next" type="button" data-carousel-next>
-          <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-chevron-right"></use></svg>
-          <span class="visually-hidden">Next banner</span>
-        </button>
-        <div class="hero__dots" data-carousel-dots>
-          <button class="hero__dot" type="button" aria-current="true"><span class="visually-hidden">Show banner 1</span></button>
-          <button class="hero__dot" type="button"><span class="visually-hidden">Show banner 2</span></button>
-        </div>
-      </div>
-    </div>
-  </section>
+  @include('frontend.partials.home.slider')
 
-  {{-- Featured / Best Sellers / New Arrivals --}}
+  {{-- Featured / Best Sellers / New Arrivals: products tagged by staff (D052). All three lists are in the
+       page; main.js switches the tabs. An empty list says so and links to the collection page. --}}
   <section class="section shelf" aria-labelledby="shelf-title">
     <div class="container">
       <h2 class="visually-hidden" id="shelf-title">Shop our picks</h2>
       <div class="shelf__head">
         <div class="tabs" role="tablist" aria-label="Product lists" data-tabs>
-          <button class="tabs__tab" type="button" role="tab" id="tab-featured" aria-controls="panel-featured" aria-selected="true" data-link-href="/collections/featured" data-link-text="View all featured products">Featured</button>
-          <button class="tabs__tab" type="button" role="tab" id="tab-best-sellers" aria-controls="panel-best-sellers" aria-selected="false" tabindex="-1" data-link-href="/collections/best-sellers" data-link-text="View all best sellers">Best Sellers</button>
-          <button class="tabs__tab" type="button" role="tab" id="tab-new-arrivals" aria-controls="panel-new-arrivals" aria-selected="false" tabindex="-1" data-link-href="/collections/new-arrivals" data-link-text="View all new arrivals">New Arrivals</button>
+          @foreach ($tabs as $tab)
+            <button class="tabs__tab" type="button" role="tab" id="tab-{{ $tab['slug'] }}" aria-controls="panel-{{ $tab['slug'] }}" aria-selected="{{ $loop->first ? 'true' : 'false' }}" @unless ($loop->first) tabindex="-1" @endunless data-link-href="{{ $tab['url'] }}" data-link-text="View all {{ \Illuminate\Support\Str::lower($tab['title']) }}{{ $tab['slug'] === 'featured' ? ' products' : '' }}">{{ $tab['title'] }}</button>
+          @endforeach
         </div>
-        <a class="link-arrow" href="{{ url('/collections/featured') }}" data-view-all>
-          <span data-view-all-text>View all featured products</span>
-          <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-arrow-right"></use></svg>
-        </a>
+        @if ($tabs !== [])
+          <a class="link-arrow" href="{{ $tabs[0]['url'] }}" data-view-all>
+            <span data-view-all-text>View all {{ \Illuminate\Support\Str::lower($tabs[0]['title']) }}{{ $tabs[0]['slug'] === 'featured' ? ' products' : '' }}</span>
+            <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-arrow-right"></use></svg>
+          </a>
+        @endif
       </div>
-      <div class="tabs__panel" role="tabpanel" id="panel-featured" aria-labelledby="tab-featured" tabindex="0">
-        <ul class="product-row" role="list">
-          <li>
-            <article class="product-card">
-              <a class="product-card__media" href="{{ route('product.show', 'sample-cabernet') }}" tabindex="-1" aria-hidden="true">
-                <img src="{{ asset('assets/img/products/white-wine-400.webp') }}" srcset="{{ asset('assets/img/products/white-wine-200.webp') }} 200w, {{ asset('assets/img/products/white-wine-400.webp') }} 400w, {{ asset('assets/img/products/white-wine-800.webp') }} 800w" sizes="(min-width: 640px) 180px, 170px" alt="" width="800" height="800" loading="lazy" decoding="async">
-              </a>
-              <h3 class="product-card__name"><a href="{{ route('product.show', 'sample-cabernet') }}">[Product name]</a></h3>
-              <p class="product-card__size">[Bottle size]</p>
-              <p class="product-card__price">[PRICE]</p>
-              <button class="btn btn--primary btn--block" type="button" data-add-to-cart data-product-name="[Product name]">
-                <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-cart-plus"></use></svg><span>Add to cart<span class="visually-hidden">: [Product name]</span></span>
-              </button>
-            </article>
-          </li>
-          <li>
-            <article class="product-card">
-              <a class="product-card__media" href="{{ route('product.show', 'sample-cabernet') }}" tabindex="-1" aria-hidden="true">
-                <img src="{{ asset('assets/img/products/red-wine-400.webp') }}" srcset="{{ asset('assets/img/products/red-wine-200.webp') }} 200w, {{ asset('assets/img/products/red-wine-400.webp') }} 400w, {{ asset('assets/img/products/red-wine-800.webp') }} 800w" sizes="(min-width: 640px) 180px, 170px" alt="" width="800" height="800" loading="lazy" decoding="async">
-              </a>
-              <h3 class="product-card__name"><a href="{{ route('product.show', 'sample-cabernet') }}">[Product name]</a></h3>
-              <p class="product-card__size">[Bottle size]</p>
-              <p class="product-card__price">[PRICE]</p>
-              <button class="btn btn--primary btn--block" type="button" data-add-to-cart data-product-name="[Product name]">
-                <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-cart-plus"></use></svg><span>Add to cart<span class="visually-hidden">: [Product name]</span></span>
-              </button>
-            </article>
-          </li>
-          <li>
-            <article class="product-card">
-              <a class="product-card__media" href="{{ route('product.show', 'sample-bourbon') }}" tabindex="-1" aria-hidden="true">
-                <img src="{{ asset('assets/img/products/tequila-400.webp') }}" srcset="{{ asset('assets/img/products/tequila-200.webp') }} 200w, {{ asset('assets/img/products/tequila-400.webp') }} 400w, {{ asset('assets/img/products/tequila-800.webp') }} 800w" sizes="(min-width: 640px) 180px, 170px" alt="" width="800" height="800" loading="lazy" decoding="async">
-              </a>
-              <h3 class="product-card__name"><a href="{{ route('product.show', 'sample-bourbon') }}">[Product name]</a></h3>
-              <p class="product-card__size">[Bottle size]</p>
-              <p class="product-card__price">[PRICE]</p>
-              <button class="btn btn--primary btn--block" type="button" data-add-to-cart data-product-name="[Product name]">
-                <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-cart-plus"></use></svg><span>Add to cart<span class="visually-hidden">: [Product name]</span></span>
-              </button>
-            </article>
-          </li>
-          <li>
-            <article class="product-card">
-              <a class="product-card__media" href="{{ route('product.show', 'sample-bourbon') }}" tabindex="-1" aria-hidden="true">
-                <img src="{{ asset('assets/img/products/bourbon-400.webp') }}" srcset="{{ asset('assets/img/products/bourbon-200.webp') }} 200w, {{ asset('assets/img/products/bourbon-400.webp') }} 400w, {{ asset('assets/img/products/bourbon-800.webp') }} 800w" sizes="(min-width: 640px) 180px, 170px" alt="" width="800" height="800" loading="lazy" decoding="async">
-              </a>
-              <h3 class="product-card__name"><a href="{{ route('product.show', 'sample-bourbon') }}">[Product name]</a></h3>
-              <p class="product-card__size">[Bottle size]</p>
-              <p class="product-card__price">[PRICE]</p>
-              <button class="btn btn--primary btn--block" type="button" data-add-to-cart data-product-name="[Product name]">
-                <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-cart-plus"></use></svg><span>Add to cart<span class="visually-hidden">: [Product name]</span></span>
-              </button>
-            </article>
-          </li>
-          <li>
-            <article class="product-card">
-              <a class="product-card__media" href="{{ route('product.show', 'sample-bourbon') }}" tabindex="-1" aria-hidden="true">
-                <img src="{{ asset('assets/img/products/vodka-400.webp') }}" srcset="{{ asset('assets/img/products/vodka-200.webp') }} 200w, {{ asset('assets/img/products/vodka-400.webp') }} 400w, {{ asset('assets/img/products/vodka-800.webp') }} 800w" sizes="(min-width: 640px) 180px, 170px" alt="" width="800" height="800" loading="lazy" decoding="async">
-              </a>
-              <h3 class="product-card__name"><a href="{{ route('product.show', 'sample-bourbon') }}">[Product name]</a></h3>
-              <p class="product-card__size">[Bottle size]</p>
-              <p class="product-card__price">[PRICE]</p>
-              <button class="btn btn--primary btn--block" type="button" data-add-to-cart data-product-name="[Product name]">
-                <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-cart-plus"></use></svg><span>Add to cart<span class="visually-hidden">: [Product name]</span></span>
-              </button>
-            </article>
-          </li>
-        </ul>
-      </div>
-      <div class="tabs__panel" role="tabpanel" id="panel-best-sellers" aria-labelledby="tab-best-sellers" tabindex="0" hidden>
-        <ul class="product-row" role="list">
-          <li>
-            <article class="product-card">
-              <a class="product-card__media" href="{{ route('product.show', 'sample-bourbon') }}" tabindex="-1" aria-hidden="true">
-                <img src="{{ asset('assets/img/products/bourbon-400.webp') }}" srcset="{{ asset('assets/img/products/bourbon-200.webp') }} 200w, {{ asset('assets/img/products/bourbon-400.webp') }} 400w, {{ asset('assets/img/products/bourbon-800.webp') }} 800w" sizes="(min-width: 640px) 180px, 170px" alt="" width="800" height="800" loading="lazy" decoding="async">
-              </a>
-              <h3 class="product-card__name"><a href="{{ route('product.show', 'sample-bourbon') }}">[Product name]</a></h3>
-              <p class="product-card__size">[Bottle size]</p>
-              <p class="product-card__price">[PRICE]</p>
-              <button class="btn btn--primary btn--block" type="button" data-add-to-cart data-product-name="[Product name]">
-                <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-cart-plus"></use></svg><span>Add to cart<span class="visually-hidden">: [Product name]</span></span>
-              </button>
-            </article>
-          </li>
-          <li>
-            <article class="product-card">
-              <a class="product-card__media" href="{{ route('product.show', 'sample-bourbon') }}" tabindex="-1" aria-hidden="true">
-                <img src="{{ asset('assets/img/products/vodka-400.webp') }}" srcset="{{ asset('assets/img/products/vodka-200.webp') }} 200w, {{ asset('assets/img/products/vodka-400.webp') }} 400w, {{ asset('assets/img/products/vodka-800.webp') }} 800w" sizes="(min-width: 640px) 180px, 170px" alt="" width="800" height="800" loading="lazy" decoding="async">
-              </a>
-              <h3 class="product-card__name"><a href="{{ route('product.show', 'sample-bourbon') }}">[Product name]</a></h3>
-              <p class="product-card__size">[Bottle size]</p>
-              <p class="product-card__price">[PRICE]</p>
-              <button class="btn btn--primary btn--block" type="button" data-add-to-cart data-product-name="[Product name]">
-                <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-cart-plus"></use></svg><span>Add to cart<span class="visually-hidden">: [Product name]</span></span>
-              </button>
-            </article>
-          </li>
-          <li>
-            <article class="product-card">
-              <a class="product-card__media" href="{{ route('product.show', 'sample-cabernet') }}" tabindex="-1" aria-hidden="true">
-                <img src="{{ asset('assets/img/products/white-wine-400.webp') }}" srcset="{{ asset('assets/img/products/white-wine-200.webp') }} 200w, {{ asset('assets/img/products/white-wine-400.webp') }} 400w, {{ asset('assets/img/products/white-wine-800.webp') }} 800w" sizes="(min-width: 640px) 180px, 170px" alt="" width="800" height="800" loading="lazy" decoding="async">
-              </a>
-              <h3 class="product-card__name"><a href="{{ route('product.show', 'sample-cabernet') }}">[Product name]</a></h3>
-              <p class="product-card__size">[Bottle size]</p>
-              <p class="product-card__price">[PRICE]</p>
-              <button class="btn btn--primary btn--block" type="button" data-add-to-cart data-product-name="[Product name]">
-                <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-cart-plus"></use></svg><span>Add to cart<span class="visually-hidden">: [Product name]</span></span>
-              </button>
-            </article>
-          </li>
-          <li>
-            <article class="product-card">
-              <a class="product-card__media" href="{{ route('product.show', 'sample-ipa') }}" tabindex="-1" aria-hidden="true">
-                <img src="{{ asset('assets/img/products/beer-400.webp') }}" srcset="{{ asset('assets/img/products/beer-200.webp') }} 200w, {{ asset('assets/img/products/beer-400.webp') }} 400w, {{ asset('assets/img/products/beer-800.webp') }} 800w" sizes="(min-width: 640px) 180px, 170px" alt="" width="800" height="800" loading="lazy" decoding="async">
-              </a>
-              <h3 class="product-card__name"><a href="{{ route('product.show', 'sample-ipa') }}">[Product name]</a></h3>
-              <p class="product-card__size">[Bottle size]</p>
-              <p class="product-card__price">[PRICE]</p>
-              <button class="btn btn--primary btn--block" type="button" data-add-to-cart data-product-name="[Product name]">
-                <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-cart-plus"></use></svg><span>Add to cart<span class="visually-hidden">: [Product name]</span></span>
-              </button>
-            </article>
-          </li>
-          <li>
-            <article class="product-card">
-              <a class="product-card__media" href="{{ route('product.show', 'sample-bourbon') }}" tabindex="-1" aria-hidden="true">
-                <img src="{{ asset('assets/img/products/tequila-400.webp') }}" srcset="{{ asset('assets/img/products/tequila-200.webp') }} 200w, {{ asset('assets/img/products/tequila-400.webp') }} 400w, {{ asset('assets/img/products/tequila-800.webp') }} 800w" sizes="(min-width: 640px) 180px, 170px" alt="" width="800" height="800" loading="lazy" decoding="async">
-              </a>
-              <h3 class="product-card__name"><a href="{{ route('product.show', 'sample-bourbon') }}">[Product name]</a></h3>
-              <p class="product-card__size">[Bottle size]</p>
-              <p class="product-card__price">[PRICE]</p>
-              <button class="btn btn--primary btn--block" type="button" data-add-to-cart data-product-name="[Product name]">
-                <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-cart-plus"></use></svg><span>Add to cart<span class="visually-hidden">: [Product name]</span></span>
-              </button>
-            </article>
-          </li>
-        </ul>
-      </div>
-      <div class="tabs__panel" role="tabpanel" id="panel-new-arrivals" aria-labelledby="tab-new-arrivals" tabindex="0" hidden>
-        <ul class="product-row" role="list">
-          <li>
-            <article class="product-card">
-              <a class="product-card__media" href="{{ route('product.show', 'sample-ipa') }}" tabindex="-1" aria-hidden="true">
-                <img src="{{ asset('assets/img/products/beer-400.webp') }}" srcset="{{ asset('assets/img/products/beer-200.webp') }} 200w, {{ asset('assets/img/products/beer-400.webp') }} 400w, {{ asset('assets/img/products/beer-800.webp') }} 800w" sizes="(min-width: 640px) 180px, 170px" alt="" width="800" height="800" loading="lazy" decoding="async">
-              </a>
-              <h3 class="product-card__name"><a href="{{ route('product.show', 'sample-ipa') }}">[Product name]</a></h3>
-              <p class="product-card__size">[Bottle size]</p>
-              <p class="product-card__price">[PRICE]</p>
-              <button class="btn btn--primary btn--block" type="button" data-add-to-cart data-product-name="[Product name]">
-                <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-cart-plus"></use></svg><span>Add to cart<span class="visually-hidden">: [Product name]</span></span>
-              </button>
-            </article>
-          </li>
-          <li>
-            <article class="product-card">
-              <a class="product-card__media" href="{{ route('product.show', 'sample-bourbon') }}" tabindex="-1" aria-hidden="true">
-                <img src="{{ asset('assets/img/products/tequila-400.webp') }}" srcset="{{ asset('assets/img/products/tequila-200.webp') }} 200w, {{ asset('assets/img/products/tequila-400.webp') }} 400w, {{ asset('assets/img/products/tequila-800.webp') }} 800w" sizes="(min-width: 640px) 180px, 170px" alt="" width="800" height="800" loading="lazy" decoding="async">
-              </a>
-              <h3 class="product-card__name"><a href="{{ route('product.show', 'sample-bourbon') }}">[Product name]</a></h3>
-              <p class="product-card__size">[Bottle size]</p>
-              <p class="product-card__price">[PRICE]</p>
-              <button class="btn btn--primary btn--block" type="button" data-add-to-cart data-product-name="[Product name]">
-                <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-cart-plus"></use></svg><span>Add to cart<span class="visually-hidden">: [Product name]</span></span>
-              </button>
-            </article>
-          </li>
-          <li>
-            <article class="product-card">
-              <a class="product-card__media" href="{{ route('product.show', 'sample-cabernet') }}" tabindex="-1" aria-hidden="true">
-                <img src="{{ asset('assets/img/products/red-wine-400.webp') }}" srcset="{{ asset('assets/img/products/red-wine-200.webp') }} 200w, {{ asset('assets/img/products/red-wine-400.webp') }} 400w, {{ asset('assets/img/products/red-wine-800.webp') }} 800w" sizes="(min-width: 640px) 180px, 170px" alt="" width="800" height="800" loading="lazy" decoding="async">
-              </a>
-              <h3 class="product-card__name"><a href="{{ route('product.show', 'sample-cabernet') }}">[Product name]</a></h3>
-              <p class="product-card__size">[Bottle size]</p>
-              <p class="product-card__price">[PRICE]</p>
-              <button class="btn btn--primary btn--block" type="button" data-add-to-cart data-product-name="[Product name]">
-                <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-cart-plus"></use></svg><span>Add to cart<span class="visually-hidden">: [Product name]</span></span>
-              </button>
-            </article>
-          </li>
-          <li>
-            <article class="product-card">
-              <a class="product-card__media" href="{{ route('product.show', 'sample-bourbon') }}" tabindex="-1" aria-hidden="true">
-                <img src="{{ asset('assets/img/products/vodka-400.webp') }}" srcset="{{ asset('assets/img/products/vodka-200.webp') }} 200w, {{ asset('assets/img/products/vodka-400.webp') }} 400w, {{ asset('assets/img/products/vodka-800.webp') }} 800w" sizes="(min-width: 640px) 180px, 170px" alt="" width="800" height="800" loading="lazy" decoding="async">
-              </a>
-              <h3 class="product-card__name"><a href="{{ route('product.show', 'sample-bourbon') }}">[Product name]</a></h3>
-              <p class="product-card__size">[Bottle size]</p>
-              <p class="product-card__price">[PRICE]</p>
-              <button class="btn btn--primary btn--block" type="button" data-add-to-cart data-product-name="[Product name]">
-                <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-cart-plus"></use></svg><span>Add to cart<span class="visually-hidden">: [Product name]</span></span>
-              </button>
-            </article>
-          </li>
-          <li>
-            <article class="product-card">
-              <a class="product-card__media" href="{{ route('product.show', 'sample-cabernet') }}" tabindex="-1" aria-hidden="true">
-                <img src="{{ asset('assets/img/products/white-wine-400.webp') }}" srcset="{{ asset('assets/img/products/white-wine-200.webp') }} 200w, {{ asset('assets/img/products/white-wine-400.webp') }} 400w, {{ asset('assets/img/products/white-wine-800.webp') }} 800w" sizes="(min-width: 640px) 180px, 170px" alt="" width="800" height="800" loading="lazy" decoding="async">
-              </a>
-              <h3 class="product-card__name"><a href="{{ route('product.show', 'sample-cabernet') }}">[Product name]</a></h3>
-              <p class="product-card__size">[Bottle size]</p>
-              <p class="product-card__price">[PRICE]</p>
-              <button class="btn btn--primary btn--block" type="button" data-add-to-cart data-product-name="[Product name]">
-                <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-cart-plus"></use></svg><span>Add to cart<span class="visually-hidden">: [Product name]</span></span>
-              </button>
-            </article>
-          </li>
-        </ul>
-      </div>
+      @foreach ($tabs as $tab)
+        <div class="tabs__panel" role="tabpanel" id="panel-{{ $tab['slug'] }}" aria-labelledby="tab-{{ $tab['slug'] }}" tabindex="0" @unless ($loop->first) hidden @endunless>
+          @if ($tab['cards'] === [])
+            <p class="shelf__empty">No {{ \Illuminate\Support\Str::lower($tab['title']) }} right now. <a href="{{ route('shop.department', 'wine') }}">Browse the shop</a>.</p>
+          @else
+            <ul class="product-row" role="list">
+              @foreach ($tab['cards'] as $card)
+                <li><x-frontend.product-card :card="$card" /></li>
+              @endforeach
+            </ul>
+          @endif
+        </div>
+      @endforeach
     </div>
   </section>
 
@@ -410,7 +181,9 @@
     </ul>
   </section>
 
-  {{-- Order again: render only for signed-in customers (Laravel: wrap in @auth ... @endauth). --}}
+  {{-- Order again: only for signed-in customers with past orders (handover section 7). The sizes they bought
+       in their three most recent orders, each once, with today's price and stock. --}}
+  @if ($orderAgain !== [])
   <section class="section" aria-labelledby="again-title">
     <div class="container">
       <div class="section-head">
@@ -421,69 +194,63 @@
         </a>
       </div>
       <ul class="again-list" role="list">
-        <li>
-          <article class="again-card">
-            <a class="again-card__media" href="{{ route('product.show', 'sample-ipa') }}" tabindex="-1" aria-hidden="true">
-              <img src="{{ asset('assets/img/products/beer-400.webp') }}" srcset="{{ asset('assets/img/products/beer-200.webp') }} 200w, {{ asset('assets/img/products/beer-400.webp') }} 400w, {{ asset('assets/img/products/beer-800.webp') }} 800w" sizes="(min-width: 640px) 180px, 170px" alt="" width="800" height="800" loading="lazy" decoding="async">
-            </a>
-            <div class="again-card__info">
-              <h3 class="again-card__name"><a href="{{ route('product.show', 'sample-ipa') }}">[Product name]</a></h3>
-              <p class="again-card__size">[Bottle size]</p>
-              <p class="again-card__price">[PRICE]</p>
-            </div>
-            <button class="btn btn--primary btn--compact" type="button" data-add-to-cart data-product-name="[Product name]">
-              <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-cart-plus"></use></svg><span>Add<span class="visually-hidden"> [Product name] to cart</span></span>
-            </button>
-          </article>
-        </li>
-        <li>
-          <article class="again-card">
-            <a class="again-card__media" href="{{ route('product.show', 'sample-cabernet') }}" tabindex="-1" aria-hidden="true">
-              <img src="{{ asset('assets/img/products/red-wine-400.webp') }}" srcset="{{ asset('assets/img/products/red-wine-200.webp') }} 200w, {{ asset('assets/img/products/red-wine-400.webp') }} 400w, {{ asset('assets/img/products/red-wine-800.webp') }} 800w" sizes="(min-width: 640px) 180px, 170px" alt="" width="800" height="800" loading="lazy" decoding="async">
-            </a>
-            <div class="again-card__info">
-              <h3 class="again-card__name"><a href="{{ route('product.show', 'sample-cabernet') }}">[Product name]</a></h3>
-              <p class="again-card__size">[Bottle size]</p>
-              <p class="again-card__price">[PRICE]</p>
-            </div>
-            <button class="btn btn--primary btn--compact" type="button" data-add-to-cart data-product-name="[Product name]">
-              <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-cart-plus"></use></svg><span>Add<span class="visually-hidden"> [Product name] to cart</span></span>
-            </button>
-          </article>
-        </li>
-        <li>
-          <article class="again-card">
-            <a class="again-card__media" href="{{ route('product.show', 'sample-bourbon') }}" tabindex="-1" aria-hidden="true">
-              <img src="{{ asset('assets/img/products/bourbon-400.webp') }}" srcset="{{ asset('assets/img/products/bourbon-200.webp') }} 200w, {{ asset('assets/img/products/bourbon-400.webp') }} 400w, {{ asset('assets/img/products/bourbon-800.webp') }} 800w" sizes="(min-width: 640px) 180px, 170px" alt="" width="800" height="800" loading="lazy" decoding="async">
-            </a>
-            <div class="again-card__info">
-              <h3 class="again-card__name"><a href="{{ route('product.show', 'sample-bourbon') }}">[Product name]</a></h3>
-              <p class="again-card__size">[Bottle size]</p>
-              <p class="again-card__price">[PRICE]</p>
-            </div>
-            <button class="btn btn--primary btn--compact" type="button" data-add-to-cart data-product-name="[Product name]">
-              <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-cart-plus"></use></svg><span>Add<span class="visually-hidden"> [Product name] to cart</span></span>
-            </button>
-          </article>
-        </li>
+        @foreach ($orderAgain as $item)
+          @php $url = route('product.show', $item['product']).'?size='.rawurlencode($item['size']); @endphp
+          <li>
+            <article class="again-card">
+              <a class="again-card__media" href="{{ $url }}" tabindex="-1" aria-hidden="true">
+                <img src="{{ $item['image'] }}" alt="" width="800" height="800" loading="lazy" decoding="async">
+              </a>
+              <div class="again-card__info">
+                <h3 class="again-card__name"><a href="{{ $url }}">{{ $item['name'] }}</a></h3>
+                <p class="again-card__size">{{ $item['size'] }}</p>
+                @if ($item['was'])
+                  <p class="again-card__price"><span class="visually-hidden">Sale price </span>{{ $item['price'] }} <s><span class="visually-hidden">Regular price </span>{{ $item['was'] }}</s></p>
+                @else
+                  <p class="again-card__price">{{ $item['price'] }}</p>
+                @endif
+              </div>
+              @if ($item['in_stock'])
+                <form action="{{ route('cart.add') }}" method="post">
+                  @csrf
+                  <input type="hidden" name="product_item_id" value="{{ $item['item_id'] }}">
+                  <button class="btn btn--primary btn--compact" type="submit" data-add-to-cart data-product-name="{{ $item['name'] }}" data-item-id="{{ $item['item_id'] }}">
+                    <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-cart-plus"></use></svg><span>Add<span class="visually-hidden"> {{ $item['name'] }} to cart</span></span>
+                  </button>
+                </form>
+              @else
+                <button class="btn btn--primary btn--compact" type="button" disabled><span>Sold out<span class="visually-hidden">: {{ $item['name'] }}</span></span></button>
+              @endif
+            </article>
+          </li>
+        @endforeach
       </ul>
     </div>
   </section>
+  @endif
 
-  {{-- Shop by brand --}}
+  {{-- Shop by brand: brands with products on the website, most products first. A logo when there is one,
+       otherwise the brand name in the same tile. --}}
+  @if ($brands !== [])
   <section class="section" aria-labelledby="brands-title">
     <div class="container">
       <h2 class="section-title" id="brands-title">Shop by brand</h2>
       <ul class="brand-grid" role="list">
-        <li><a class="ph ph--brand" href="{{ url('/brands') }}">[BRAND LOGO]</a></li>
-        <li><a class="ph ph--brand" href="{{ url('/brands') }}">[BRAND LOGO]</a></li>
-        <li><a class="ph ph--brand" href="{{ url('/brands') }}">[BRAND LOGO]</a></li>
-        <li><a class="ph ph--brand" href="{{ url('/brands') }}">[BRAND LOGO]</a></li>
-        <li><a class="ph ph--brand" href="{{ url('/brands') }}">[BRAND LOGO]</a></li>
-        <li><a class="ph ph--brand" href="{{ url('/brands') }}">[BRAND LOGO]</a></li>
+        @foreach ($brands as $brand)
+          <li>
+            <a class="ph ph--brand brand-tile" href="{{ $brand['url'] }}">
+              @if ($brand['logo'])
+                <img class="brand-tile__logo" src="{{ $brand['logo'] }}" alt="{{ $brand['name'] }}" loading="lazy" decoding="async">
+              @else
+                <span class="brand-tile__name">{{ $brand['name'] }}</span>
+              @endif
+            </a>
+          </li>
+        @endforeach
       </ul>
     </div>
   </section>
+  @endif
 
   {{-- Gift ideas --}}
   <section class="section" aria-labelledby="gifts-title">

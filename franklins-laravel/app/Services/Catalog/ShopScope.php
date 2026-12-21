@@ -1,0 +1,26 @@
+<?php
+
+namespace App\Services\Catalog;
+
+use App\Models\Department;
+
+/**
+ * Which products a shop listing starts from, before the shopper's filters: a department (and category),
+ * a brand, a collection tag, a search, or any mix of them. Every listing page uses the same query and the
+ * same template (D047); only the scope differs.
+ */
+final class ShopScope
+{
+    /**
+     * @param  list<int>|null  $categoryIds  a category and the categories below it
+     * @param  string|null  $tag  product tag slug, e.g. "featured" (collections)
+     * @param  string|null  $search  the shopper's search words
+     */
+    public function __construct(
+        public readonly ?Department $department = null,
+        public readonly ?array $categoryIds = null,
+        public readonly ?int $brandId = null,
+        public readonly ?string $tag = null,
+        public readonly ?string $search = null,
+    ) {}
+}

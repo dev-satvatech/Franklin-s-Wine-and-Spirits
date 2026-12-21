@@ -53,12 +53,26 @@ class ShopQuery
     public function __construct(private readonly ProductCardBuilder $cards) {}
 
     /**
+     * A department or category page.
+     *
      * @param  list<string>  $filterNames  the filters this page shows (config/shop.php)
      */
     public function listing(Department $department, ?Category $category, ShopFilters $filters, array $filterNames): ShopResult
     {
-        $categoryIds = $category ? $this->categoryAndDescendants($category) : null;
-        $base = fn () => $this->base($department, $categoryIds);
+        return $this->listingIn(new ShopScope(
+            department: $department,
+            categoryIds: $category ? $this->categoryAndDescendants($category) : null,
+        ), $filters, $filterNames);
+    }
+
+    /**
+     * Any listing: department, category, brand, collection or search results.
+     *
+     * @param  list<string>  $filterNames
+     */
+    public function listingIn(ShopScope $scope, ShopFilters $filters, array $filterNames): ShopResult
+    {
+        $base = fn () => $this->base($scope);
 
         $perPage = (int) config('shop.per_page', 24);
         $total = (int) $this->applyFilters($base(), $filters)
@@ -77,19 +91,88 @@ class ShopQuery
         return new ShopResult($paginator, $facets, $total);
     }
 
-    /** Every sellable item row of the department (and category) before filters. */
-    private function base(Department $department, ?array $categoryIds): Builder
+    /**
+     * The first few product families of a scope in the default shop order (in stock first, featured, name),
+     * or newest first. For home page rows and search suggestions: two queries plus the card queries.
+     *
+     * @return list<int>
+     */
+    public function familyIds(ShopScope $scope, int $limit, string $sort = 'featured'): array
     {
-        return DB::table('product_items as i')
+        return $this->pageIds($this->base($scope), $sort, 1, $limit);
+    }
+
+    /** Every sellable item row in the scope, before filters. */
+    private function base(ShopScope $scope): Builder
+    {
+        $query = DB::table('product_items as i')
             ->join('product_families as f', 'f.product_family_id', '=', 'i.product_family_id')
             ->join('pos_items as p', function ($join) {
                 $join->on('p.product_item_id', '=', 'i.product_item_id')->where('p.pos_item_is_active', true);
             })
             ->leftJoin('brands as b', 'b.brand_id', '=', 'f.brand_id')
-            ->where('f.department_id', $department->department_id)
-            ->when($categoryIds !== null, fn (Builder $q) => $q->whereIn('f.category_id', $categoryIds))
+            ->when($scope->department !== null, fn (Builder $q) => $q->where('f.department_id', $scope->department->department_id))
+            ->when($scope->categoryIds !== null, fn (Builder $q) => $q->whereIn('f.category_id', $scope->categoryIds))
+            ->when($scope->brandId !== null, fn (Builder $q) => $q->where('f.brand_id', $scope->brandId))
             ->where('f.product_family_status', ProductStatus::Published->value)
             ->where('i.product_item_status', ProductStatus::Published->value);
+
+        if ($scope->department === null) {
+            // Outside a department page, leave out products of departments that are switched off.
+            $query->whereExists(fn (Builder $q) => $q->from('departments as d')
+                ->whereColumn('d.department_id', 'f.department_id')
+                ->where('d.department_is_active', true));
+        }
+
+        if ($scope->tag !== null) {
+            // A collection: families with at least one item carrying the (active) tag.
+            $query->whereExists(fn (Builder $q) => $q->from('product_tag_map as tm2')
+                ->join('product_items as i2', 'i2.product_item_id', '=', 'tm2.product_item_id')
+                ->join('product_tags as t2', 't2.product_tag_id', '=', 'tm2.product_tag_id')
+                ->whereColumn('i2.product_family_id', 'f.product_family_id')
+                ->where('t2.product_tag_slug', $scope->tag)
+                ->where('t2.product_tag_is_active', true));
+        }
+
+        if ($scope->search !== null) {
+            $this->applySearch($query, $scope->search);
+        }
+
+        return $query;
+    }
+
+    /**
+     * Every word must appear in the product name, the brand or the category name. A barcode (8 to 14 digits)
+     * also finds the item with that GTIN, leading zeros kept.
+     */
+    private function applySearch(Builder $query, string $search): void
+    {
+        $words = SearchTerms::words($search);
+        $gtin = SearchTerms::gtin($search);
+
+        $query->where(function (Builder $outer) use ($words, $gtin) {
+            if ($words !== []) {
+                $outer->orWhere(function (Builder $all) use ($words) {
+                    foreach ($words as $word) {
+                        $like = SearchTerms::contains($word);
+                        $escape = " ESCAPE '".SearchTerms::LIKE_ESCAPE."'";
+                        $all->where(function (Builder $any) use ($like, $escape) {
+                            $any->whereRaw('f.product_family_name LIKE ?'.$escape, [$like])
+                                ->orWhereRaw('b.brand_name LIKE ?'.$escape, [$like])
+                                ->orWhereExists(fn (Builder $c) => $c->from('categories as c')
+                                    ->whereColumn('c.category_id', 'f.category_id')
+                                    ->whereRaw('c.category_name LIKE ?'.$escape, [$like]));
+                        });
+                    }
+                });
+            }
+            if ($gtin !== []) {
+                $outer->orWhereIn('i.product_item_gtin', $gtin);
+            }
+            if ($words === [] && $gtin === []) {
+                $outer->whereRaw('1 = 0');
+            }
+        });
     }
 
     private function applyFilters(Builder $query, ShopFilters $filters, ?string $except = null): Builder
