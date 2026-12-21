@@ -102,7 +102,7 @@ Do not mark a task completed until it has been implemented and tested.
 - [x] P064 — Verify frontend JavaScript interactions. Note: scripts are byte-identical copies (except the two `order.js` edits in P061). Verified with a headless Chromium click-through at 360 px: menu opens and closes with Escape, home tabs switch, filters dialog opens, a filter sets the badge and a chip, add to cart updates the count and shows the toast, cart and checkout summary show the same lines as the original HTML site run the same way; no script errors.
 - [x] P065 — Verify image and asset paths. Note: all asset links use `asset()`. Verified: `php artisan test` 17/17 passed (`FrontendPagesTest`), `pint --test` passed, and a token-by-token comparison of every rendered page against its original HTML file showed no differences apart from the intended URL changes.
 - [x] P066 — Verify page navigation and named routes. Note: all `*.html` links now use `route()` (`home`, `shop.department`, `shop.category`, `product.show`, `cart`, `checkout`, `order.confirmation`, `party`). Links to pages that don't exist yet (account, search, collections, info pages) are kept as in the HTML; see D025. Verified: `php artisan test` 17/17 passed (`FrontendPagesTest`), `pint --test` passed, and a token-by-token comparison of every rendered page against its original HTML file showed no differences apart from the intended URL changes.
-- [/] P238 — Remove PREVIEW ONLY code from `category.js`, `product.js` and `order.js` (sample promo codes, `?demo=`/`?stock=` switches, sessionStorage cart) once the server renders real product, cart and order data. Kept for now so the converted pages behave exactly like the HTML preview. Partly done 2026-12-21: shop filters now reload the page from the server (`data-update="reload"`); product.js preview switches run only on the `sample-*` preview pages (`data-preview`). The rest waits for the server cart (Phase 10).
+- [x] P238 — Remove PREVIEW ONLY code from `category.js`, `product.js` and `order.js` (sample promo codes, `?demo=`/`?stock=` switches, sessionStorage cart) once the server renders real product, cart and order data. Kept for now so the converted pages behave exactly like the HTML preview. Partly done 2026-12-21: shop filters now reload the page from the server (`data-update="reload"`); product.js preview switches run only on the `sample-*` preview pages (`data-preview`). The rest waits for the server cart (Phase 10). Finished 2026-12-21 in Phase 10: `order.js` rewritten for the server cart and checkout (no sessionStorage cart, promo codes or preview switches); add to cart posts to the server from `main.js`/`product.js`. Only the `sample-*` product preview switches remain, and they run only on those preview pages. Verified: `CartCheckoutTest` 25/25 and `FulfilmentSlotsTest` 5/5; full suite 212/212 on SQLite, Feature suite 194/194 on MySQL 8; `pint --test` passed; Chromium at 360 and 1280 px (add from card and product page, quantity, pickup/delivery switch, error summary, order placed, confirmation; no script errors).
 - [?] P239 — Browser cache-busting for changed CSS/JS without Vite (for example `?v=` from the file's modification time). Needs decision before go-live.
 
 # Phase 5 — Customer Authentication
@@ -209,24 +209,24 @@ Do not mark a task completed until it has been implemented and tested.
 
 # Phase 10 — Cart and COD Checkout
 
-- [ ] P154 — Decide guest checkout and customer-account rules.
-- [ ] P155 — Implement add-to-cart functionality.
-- [ ] P156 — Implement cart quantity updates.
-- [ ] P157 — Implement cart item removal.
-- [ ] P158 — Implement cart price calculations.
-- [ ] P159 — Implement availability validation.
-- [ ] P160 — Recheck price before checkout.
-- [ ] P161 — Recheck stock before order placement.
-- [ ] P162 — Implement customer checkout details.
-- [ ] P163 — Implement delivery address collection.
-- [ ] P164 — Implement COD payment selection.
-- [ ] P165 — Implement order creation.
-- [ ] P166 — Implement order item snapshots.
-- [ ] P167 — Implement order status structure.
-- [ ] P168 — Implement payment method and payment status fields.
-- [ ] P169 — Implement order confirmation page.
-- [ ] P170 — Test the complete COD checkout workflow.
-- [ ] P171 — Confirm cancellation and stock reservation rules.
+- [x] P154 — Decide guest checkout and customer-account rules. Note: D048 approved 2026-12-21: guest checkout allowed, account optional; a guest cart merges into the account cart on sign-in. Verified: `CartCheckoutTest` 25/25 and `FulfilmentSlotsTest` 5/5; full suite 212/212 on SQLite, Feature suite 194/194 on MySQL 8; `pint --test` passed; Chromium at 360 and 1280 px (add from card and product page, quantity, pickup/delivery switch, error summary, order placed, confirmation; no script errors).
+- [x] P155 — Implement add-to-cart functionality. Note: `CartService::add` via `POST /cart` (JSON for the page scripts, redirect without JavaScript) from product cards and product pages; the database cart (D032) is found by a session token for guests, by account for customers. Verified: `CartCheckoutTest` 25/25 and `FulfilmentSlotsTest` 5/5; full suite 212/212 on SQLite, Feature suite 194/194 on MySQL 8; `pint --test` passed; Chromium at 360 and 1280 px (add from card and product page, quantity, pickup/delivery switch, error summary, order placed, confirmation; no script errors).
+- [x] P156 — Implement cart quantity updates. Note: `PATCH /cart/items/{item}`; capped at 12 and at BottlePOS stock; only the shopper's own lines (others get 404). Verified: `CartCheckoutTest` 25/25 and `FulfilmentSlotsTest` 5/5; full suite 212/212 on SQLite, Feature suite 194/194 on MySQL 8; `pint --test` passed; Chromium at 360 and 1280 px (add from card and product page, quantity, pickup/delivery switch, error summary, order placed, confirmation; no script errors).
+- [x] P157 — Implement cart item removal. Note: `DELETE /cart/items/{item}`. Verified: `CartCheckoutTest` 25/25 and `FulfilmentSlotsTest` 5/5; full suite 212/212 on SQLite, Feature suite 194/194 on MySQL 8; `pint --test` passed; Chromium at 360 and 1280 px (add from card and product page, quantity, pickup/delivery switch, error summary, order placed, confirmation; no script errors).
+- [x] P158 — Implement cart price calculations. Note: integer cents (`App\Support\Money`); sale price when lower; 9.75% tax per line (D049); $5 delivery fee, free from $100, $40 delivery minimum; fee not taxed. Verified: `CartCheckoutTest` 25/25 and `FulfilmentSlotsTest` 5/5; full suite 212/212 on SQLite, Feature suite 194/194 on MySQL 8; `pint --test` passed; Chromium at 360 and 1280 px (add from card and product page, quantity, pickup/delivery switch, error summary, order placed, confirmation; no script errors).
+- [x] P159 — Implement availability validation. Note: only published items with an active BottlePOS record and stock can be added; the cart marks lines that are no longer available, sold out or over stock and blocks checkout until fixed. Verified: `CartCheckoutTest` 25/25 and `FulfilmentSlotsTest` 5/5; full suite 212/212 on SQLite, Feature suite 194/194 on MySQL 8; `pint --test` passed; Chromium at 360 and 1280 px (add from card and product page, quantity, pickup/delivery switch, error summary, order placed, confirmation; no script errors).
+- [x] P160 — Recheck price before checkout. Note: the checkout page sends a signature of every line's BottlePOS record, quantity and price; order placement works the cart out again and stops with a message if it differs. Verified: `CartCheckoutTest` 25/25 and `FulfilmentSlotsTest` 5/5; full suite 212/212 on SQLite, Feature suite 194/194 on MySQL 8; `pint --test` passed; Chromium at 360 and 1280 px (add from card and product page, quantity, pickup/delivery switch, error summary, order placed, confirmation; no script errors).
+- [x] P161 — Recheck stock before order placement. Note: inside the order transaction the BottlePOS rows are locked (`lockForUpdate`) and stock checked again; no stock is reserved or written back (D048). Verified: `CartCheckoutTest` 25/25 and `FulfilmentSlotsTest` 5/5; full suite 212/212 on SQLite, Feature suite 194/194 on MySQL 8; `pint --test` passed; Chromium at 360 and 1280 px (add from card and product page, quantity, pickup/delivery switch, error summary, order placed, confirmation; no script errors).
+- [x] P162 — Implement customer checkout details. Note: `CheckoutRequest`: name, email, 10-digit phone, date of birth 21+ (checked, not stored) and ID confirmation; same messages in `order.js` and on the server. Verified: `CartCheckoutTest` 25/25 and `FulfilmentSlotsTest` 5/5; full suite 212/212 on SQLite, Feature suite 194/194 on MySQL 8; `pint --test` passed; Chromium at 360 and 1280 px (add from card and product page, quantity, pickup/delivery switch, error summary, order placed, confirmation; no script errors).
+- [x] P163 — Implement delivery address collection. Note: street, apt, town (Lebanon, Mount Juliet, Gallatin), 5-digit ZIP, instructions; saved as the order's shipping address. Pickup and delivery times come from `FulfilmentSlots` (store time zone). Verified: `CartCheckoutTest` 25/25 and `FulfilmentSlotsTest` 5/5; full suite 212/212 on SQLite, Feature suite 194/194 on MySQL 8; `pint --test` passed; Chromium at 360 and 1280 px (add from card and product page, quantity, pickup/delivery switch, error summary, order placed, confirmation; no script errors).
+- [x] P164 — Implement COD payment selection. Note: one option, cash on delivery (pay at pickup or pay the driver); card payment hidden (D017). Verified: `CartCheckoutTest` 25/25 and `FulfilmentSlotsTest` 5/5; full suite 212/212 on SQLite, Feature suite 194/194 on MySQL 8; `pint --test` passed; Chromium at 360 and 1280 px (add from card and product page, quantity, pickup/delivery switch, error summary, order placed, confirmation; no script errors).
+- [x] P165 — Implement order creation. Note: `OrderPlacer` in one transaction; numbers from #100001 (D042); emails to the customer and, when `STORE_ORDER_EMAIL` is set, the store, after commit (log mailer until SMTP, P076). Verified: `CartCheckoutTest` 25/25 and `FulfilmentSlotsTest` 5/5; full suite 212/212 on SQLite, Feature suite 194/194 on MySQL 8; `pint --test` passed; Chromium at 360 and 1280 px (add from card and product page, quantity, pickup/delivery switch, error summary, order placed, confirmation; no script errors).
+- [x] P166 — Implement order item snapshots. Note: name, size, GTIN, BottlePOS ID, unit and regular price, quantity, line total, tax rate and tax amount (new columns `order_item_tax_rate`, `order_item_tax_amount`). Verified: `CartCheckoutTest` 25/25 and `FulfilmentSlotsTest` 5/5; full suite 212/212 on SQLite, Feature suite 194/194 on MySQL 8; `pint --test` passed; Chromium at 360 and 1280 px (add from card and product page, quantity, pickup/delivery switch, error summary, order placed, confirmation; no script errors).
+- [x] P167 — Implement order status structure. Note: `OrderStatus` received, being packed, ready for pickup, out for delivery, completed, cancelled (D048); new orders are received. Staff screens to change it come with the admin phase. Verified: `CartCheckoutTest` 25/25 and `FulfilmentSlotsTest` 5/5; full suite 212/212 on SQLite, Feature suite 194/194 on MySQL 8; `pint --test` passed; Chromium at 360 and 1280 px (add from card and product page, quantity, pickup/delivery switch, error summary, order placed, confirmation; no script errors).
+- [x] P168 — Implement payment method and payment status fields. Note: one `payments` row per order: method `cod`, status `pending`, amount = order total; never marked paid at placement. Verified: `CartCheckoutTest` 25/25 and `FulfilmentSlotsTest` 5/5; full suite 212/212 on SQLite, Feature suite 194/194 on MySQL 8; `pint --test` passed; Chromium at 360 and 1280 px (add from card and product page, quantity, pickup/delivery switch, error summary, order placed, confirmation; no script errors).
+- [x] P169 — Implement order confirmation page. Note: `/order/{number}`, shown only to the browser session that placed it or the owning account (404 otherwise); status steps, time, place, ID reminder, payment "Not paid yet", per-line tax. Verified: `CartCheckoutTest` 25/25 and `FulfilmentSlotsTest` 5/5; full suite 212/212 on SQLite, Feature suite 194/194 on MySQL 8; `pint --test` passed; Chromium at 360 and 1280 px (add from card and product page, quantity, pickup/delivery switch, error summary, order placed, confirmation; no script errors).
+- [x] P170 — Test the complete COD checkout workflow. Note: `tests/Feature/Frontend/CartCheckoutTest.php`, `FulfilmentSlotsTest.php`. Verified: `CartCheckoutTest` 25/25 and `FulfilmentSlotsTest` 5/5; full suite 212/212 on SQLite, Feature suite 194/194 on MySQL 8; `pint --test` passed; Chromium at 360 and 1280 px (add from card and product page, quantity, pickup/delivery switch, error summary, order placed, confirmation; no script errors).
+- [x] P171 — Confirm cancellation and stock reservation rules. Note: D048 approved: no stock reservation (checked at add-to-cart and again at placement); no online cancellation, customers call the store. Verified: `CartCheckoutTest` 25/25 and `FulfilmentSlotsTest` 5/5; full suite 212/212 on SQLite, Feature suite 194/194 on MySQL 8; `pint --test` passed; Chromium at 360 and 1280 px (add from card and product page, quantity, pickup/delivery switch, error summary, order placed, confirmation; no script errors).
 
 # Phase 11 — Admin Panel Planning
 
@@ -247,11 +247,11 @@ Do not mark a task completed until it has been implemented and tested.
 
 # Phase 12 — Tax and Future Payment Methods
 
-- [ ] P186 — Gather tax requirements.
-- [ ] P187 — Confirm applicable tax rules.
-- [ ] P188 — Define tax calculation requirements.
-- [ ] P189 — Define tax storage requirements.
-- [ ] P190 — Obtain approval before tax implementation.
+- [x] P186 — Gather tax requirements. Note: owner answers 2026-12-21 (D049): all items taxable at 9.75%, no exemptions yet; delivery fee not taxed; same rate for pickup and every delivery town; shelf prices before tax. Verified: recorded as given and covered by `CartCheckoutTest`.
+- [x] P187 — Confirm applicable tax rules. Note: confirmed by the owner 2026-12-21 (D049). Verified: owner message in the project thread.
+- [x] P188 — Define tax calculation requirements. Note: owner decision D049 (2026-12-21), written up in `docs/phase-10-checkout-plan.md` "Tax". Verified: recorded as given; implementation is tested in Phase 10.
+- [x] P189 — Define tax storage requirements. Note: `order_items.order_item_tax_rate` (decimal 6,4) and `order_item_tax_amount` (decimal 10,2) added by migration `2026_12_21_120000_add_tax_to_order_items_table`; `orders.order_tax_total` is the sum of line taxes. Verified: `CartCheckoutTest` 25/25 and `FulfilmentSlotsTest` 5/5; full suite 212/212 on SQLite, Feature suite 194/194 on MySQL 8; `pint --test` passed; Chromium at 360 and 1280 px (add from card and product page, quantity, pickup/delivery switch, error summary, order placed, confirmation; no script errors).
+- [x] P190 — Obtain approval before tax implementation. Note: owner approved the 9.75% itemised rule on 2026-12-21 (D049). Verified: owner message in the project thread.
 - [ ] P191 — Identify future payment methods.
 - [ ] P192 — Evaluate payment gateway requirements.
 - [ ] P193 — Obtain approval before online payment integration.
@@ -326,19 +326,19 @@ Keep this section updated as decisions are made.
 | D004 | Synchronization frequency | [?] |
 | D005 | Email delivery provider | [?] |
 | D006 | SMS provider | [?] |
-| D007 | Guest checkout policy | [?] |
-| D008 | Order status workflow | [?] |
-| D009 | Stock reservation rules | [?] |
-| D010 | Order cancellation rules | [?] |
-| D011 | Delivery and shipping rules | [?] |
+| D007 | Guest checkout policy | [x] D048: guest checkout allowed, account optional |
+| D008 | Order status workflow | [x] D048: received, being packed, ready for pickup / out for delivery, completed, cancelled |
+| D009 | Stock reservation rules | [x] D048: no reservation; stock checked at add-to-cart and again when the order is placed |
+| D010 | Order cancellation rules | [x] D048: no online cancellation; customers call the store |
+| D011 | Delivery and shipping rules | [x] D048: handover values in `config/store.php` (Lebanon, Mount Juliet, Gallatin; $5 fee, free from $100, $40 minimum; hours) |
 | D012 | Admin dashboard requirements | [?] |
 | D013 | Admin roles and permissions | [?] |
-| D014 | Tax requirements | [?] |
+| D014 | Tax requirements | [x] D049 |
 | D015 | Future payment methods | [?] |
 | D016 | Future API requirements | [?] |
 | D017 | Checkout payment options: HTML offers "Pay now by card"; initial scope is COD only. Proposal: show only pay at pickup / pay the driver. Approved 2026-12-18: payment method stored as `cod` for both pickup and delivery (`orders.fulfilment` says which). Whether the checkout keeps the "Pay now by card" option visually is still open | [/] |
-| D018 | Estimated tax line (9.75%) in cart, checkout and confirmation; tax is deferred. Remove the line or show "Tax is calculated at the store" | [?] |
-| D019 | Promo codes (incl. Tennessee minimum-markup cap needing BottlePOS cost): defer and hide the promo box? | [?] |
+| D018 | Estimated tax line (9.75%) in cart, checkout and confirmation; tax is deferred. Remove the line or show "Tax is calculated at the store" | [x] Superseded by D049: real 9.75% tax per item |
+| D019 | Promo codes (incl. Tennessee minimum-markup cap needing BottlePOS cost): defer and hide the promo box? | [x] D048: hidden for now |
 | D020 | Product table naming and shape: catalog spec (`products`, `store_items`, `product_barcodes`, `stores`, `web_categories`) vs KNOWLEDGE_BASE (`product_items`, `brands`, `categories`, `bottlepos_items`). Approved 2026-12-18: `product_families`, `product_items`, `product_barcodes`, `stores`, `store_items`, `categories`, `brands` | [x] |
 | D021 | Age check rules: date of birth 21+ and ID confirmation at checkout, logged with the order. Approved 2026-12-18: no date of birth stored; checkout keeps `orders.age_confirmed_at`. Exact age-check rules at checkout still to confirm Updated 2026-12-21: owner asked to store `users.user_dob` (hidden from serialisation); checkout age-check rules still to confirm | [/] |
 | D022 | Confirm handover values already answer D003, D004, D007 and D011 (GTIN-14 normalisation, nightly + 15-min sync, guest checkout default, delivery towns/fees/hours) | [?] |
@@ -347,7 +347,7 @@ Keep this section updated as decisions are made.
 | D025 | Routes: confirmation `/order/{number}` vs `/order-confirmation/{reference}`; keep `/weddings-and-parties` in scope; home beer links (craft/domestic/imported/malt) vs beer pills; THC `?mg=` vs `strength` | [?] |
 | D026 | Phone verification required at sign-up or optional. Approved 2026-12-21: phone optional, no phone verification for now; email verification required | [x] |
 | D027 | Show or hide sold-out items; show or hide items without an approved photo | [x] Resolved by D047: sold-out shown, marked and last; no photo shows the department placeholder |
-| D028 | How web orders reach the till (store process) | [?] |
+| D028 | How web orders reach the till (store process) | [/] D048: new-order email to the store (`STORE_ORDER_EMAIL`); the address is still needed |
 | D029 | Scope of linked but undesigned pages: search, deals, events, brands, store info, policies, account | [?] |
 | D030 | Multi-store support (`stores` table for J&L Liquors later). Resolved 2026-12-21: single store and single website only; `stores` removed | [x] |
 | D031 | Product filter attributes as fixed columns on `product_items` (recommended) or a generic attribute/value table; confirm the `content` filter maps to `container`. Approved 2026-12-18: filter attributes are fixed columns on `product_items`; `content` filter maps to `container` | [x] |
@@ -367,6 +367,10 @@ Keep this section updated as decisions are made.
 | D045 | Customer auth build approach. Approved 2026-12-21: Laravel's built-in auth with our own controllers (no packages); local common-password check instead of an outside API; SMTP via the client's business email | [x] |
 | D046 | Product images (P089). Approved 2026-12-21: Spatie Media Library | [x] |
 | D047 | Phase 9 shop plan (`docs/phase-9-shop-plan.md`): database-driven listings and product pages; sold-out shown last (D027), no "Best sellers" sort until orders exist, "Featured" = Featured tag first, wine pills become filters, unpriced items hidden, placeholder for missing photos | [x] Approved 2026-12-21 ("Approve as recommended"); built in Phase 9 |
+| D048 | Phase 10 cart and COD checkout plan (`docs/phase-10-checkout-plan.md`): answers D007, D008, D009, D010, D011 (handover values), D017 (COD only, card hidden), D018 (no tax line), D019 (promo codes hidden), D028 (orders by email), and delivery arranged by the store until D034 | [x] Approved 2026-12-21 (with D049 tax) |
+| D049 | Tax. Approved by the owner 2026-12-21: 9.75%, configurable (`STORE_TAX_RATE`, `config/store.php`); itemised per line (line subtotal × rate, rounded half up to the cent), `tax_total` = sum of line taxes; same calculation in cart, checkout and order creation. Answers: every item taxable (exemption lists by department/category kept, empty); delivery fee not taxed; same rate for every location incl. Mount Juliet and Gallatin; shelf prices shown before tax, tax shown in cart and checkout. Overrides CLAUDE.md §13 "defer tax" for this rate | [x] Implemented in Phase 10 |
+| D050 | "As soon as possible" orders placed while the store is closed: today they are accepted and say "Ready in about 15 minutes" / "Arriving within 1 hour". Hide ASAP outside opening hours (recommended), or keep it and let staff call | [?] |
+| D051 | Store email address for new-order emails (`STORE_ORDER_EMAIL`) | [?] |
 
 # Implementation Notes
 
@@ -413,6 +417,7 @@ Add a new entry whenever a meaningful development task is completed.
 | 2026-12-21 | P067, P069–P081 | Customer accounts: register, sign in/out, forgot and reset password, email verification, account placeholder, local common-password check, SMTP docs | `php artisan test` 151/151; Feature 133/133 on MySQL 8.0; `pint --test` passed; Chromium at 360/1280 px |
 | 2026-12-21 | P082–P088, P090–P094 | Phase 6: closed schema-backed items with evidence; added product content rules and the ownership-guarding content service; seeded units aligned with D039 | `php artisan test` 160/160; `pint --test` passed |
 | 2026-12-21 | P089 | Product images with Spatie Media Library: media table, image collections and WebP sizes on families and items, image resolver with fallbacks | `php artisan test` 167/167; Feature 149/149 on MySQL 8.0; `pint --test` passed |
+| 2026-12-21 | P154–P171, P186, P187, P189, P238 | Phase 10: database cart, 9.75% per-line tax (D049), cash-on-delivery checkout (pickup or delivery, server time slots, age check), order placement with price and stock recheck, confirmation page and order emails | `php artisan test` 212/212 on SQLite; Feature 194/194 on MySQL 8; `pint --test` passed; Chromium 360/1280 end-to-end order with no script errors |
 
 # Instructions for Maintaining This Tracker
 

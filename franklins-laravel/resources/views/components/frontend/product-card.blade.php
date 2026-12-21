@@ -46,9 +46,18 @@
   @elseif (! $preview && empty($card['item_id']))
     {{-- Several sizes: the shopper picks one on the product page. --}}
     <a class="btn btn--primary btn--block" href="{{ $url }}"><span>Choose size<span class="visually-hidden">: {{ $card['name'] }}</span></span></a>
-  @else
-    <button class="btn btn--primary btn--block" type="button" data-add-to-cart data-product-name="{{ $card['name'] }}"@if (! empty($card['item_id'])) data-item-id="{{ $card['item_id'] }}"@endif>
+  @elseif ($preview)
+    <button class="btn btn--primary btn--block" type="button" data-add-to-cart data-product-name="{{ $card['name'] }}">
       <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-cart-plus"></use></svg><span>Add to cart<span class="visually-hidden">: {{ $card['name'] }}</span></span>
     </button>
+  @else
+    {{-- Posts to the cart without JavaScript; main.js sends it in the background instead. --}}
+    <form class="product-card__buy" action="{{ route('cart.add') }}" method="post">
+      @csrf
+      <input type="hidden" name="product_item_id" value="{{ $card['item_id'] }}">
+      <button class="btn btn--primary btn--block" type="submit" data-add-to-cart data-product-name="{{ $card['name'] }}" data-item-id="{{ $card['item_id'] }}">
+        <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-cart-plus"></use></svg><span>Add to cart<span class="visually-hidden">: {{ $card['name'] }}</span></span>
+      </button>
+    </form>
   @endif
 </article>

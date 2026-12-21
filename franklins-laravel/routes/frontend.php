@@ -37,8 +37,17 @@ Route::get('/shop/{department}/{category}', [ShopController::class, 'category'])
 
 Route::get('/product/{slug}', [ProductController::class, 'show'])->name('product.show');
 
+/*
+| Cart and cash-on-delivery checkout (Phase 10, D048). Guests can check out; an account is optional.
+*/
 Route::get('/cart', [CartController::class, 'index'])->name('cart');
+Route::post('/cart', [CartController::class, 'store'])->middleware('throttle:60,1')->name('cart.add');
+Route::patch('/cart/items/{item}', [CartController::class, 'update'])->whereNumber('item')->name('cart.update');
+Route::delete('/cart/items/{item}', [CartController::class, 'destroy'])->whereNumber('item')->name('cart.remove');
+Route::post('/cart/mode', [CartController::class, 'mode'])->name('cart.mode');
+
 Route::get('/checkout', [CheckoutController::class, 'index'])->name('checkout');
+Route::post('/checkout', [CheckoutController::class, 'store'])->middleware('throttle:10,1')->name('checkout.store');
 Route::get('/order/{number}', [OrderController::class, 'confirmation'])->name('order.confirmation');
 
 Route::get('/weddings-and-parties', [PartyController::class, 'show'])->name('party');

@@ -1,0 +1,72 @@
+<?php
+
+/*
+|--------------------------------------------------------------------------
+| Store rules for the cart, checkout and orders
+|--------------------------------------------------------------------------
+|
+| Values from the design handover ("Store rules", html templates/docs/README.md)
+| and the owner's decisions D048 (cart and COD checkout) and D049 (tax).
+| The server enforces every rule here; the pages only display them.
+|
+*/
+
+return [
+    'name' => "Franklin's Wine and Spirits",
+    'phone' => '(615) 784-4023',
+    'phone_href' => '+16157844023',
+    'address' => '3961 Lebanon Road, Lebanon, TN',
+    'directions_url' => 'https://www.google.com/maps/search/?api=1&query=3961+Lebanon+Road+Lebanon+TN',
+
+    // Time zone for store hours, time slots and order times shown to shoppers and staff.
+    'timezone' => 'America/Chicago',
+
+    // New-order emails go here. Empty: no store email is sent (the customer still gets theirs).
+    'order_email' => env('STORE_ORDER_EMAIL'),
+
+    // Most of one item a shopper can have in the cart (the design's quantity limit), and never more than in stock.
+    'max_quantity' => 12,
+
+    'pickup' => [
+        'ready_minutes' => 15,   // "Ready in about 15 minutes"; also the earliest pickup slot
+        'slot_minutes' => 15,    // pickup times every 15 minutes, last one 15 minutes before closing
+    ],
+
+    'delivery' => [
+        'towns' => ['Lebanon', 'Mount Juliet', 'Gallatin'],
+        'state' => 'TN',
+        'fee' => 5.00,           // below free_over
+        'free_over' => 100.00,   // item subtotal from which delivery is free
+        'minimum' => 40.00,      // item subtotal needed for delivery; pickup has no minimum
+        'lead_minutes' => 60,    // "within 1 hour"; also the earliest delivery window
+        'window_minutes' => 60,  // chosen deliveries come in 1-hour windows
+    ],
+
+    // How many days ahead a shopper can choose (today included).
+    'schedule_days' => 7,
+
+    // Opening hours per day, 24-hour clock, store time zone. A missing day means closed.
+    'store_hours' => [
+        'mon' => ['09:00', '21:00'], 'tue' => ['09:00', '21:00'], 'wed' => ['09:00', '21:00'], 'thu' => ['09:00', '21:00'],
+        'fri' => ['09:00', '22:00'], 'sat' => ['09:00', '22:00'], 'sun' => ['10:00', '19:00'],
+    ],
+    'delivery_hours' => [
+        'mon' => ['09:30', '21:00'], 'tue' => ['09:30', '21:00'], 'wed' => ['09:30', '21:00'], 'thu' => ['09:30', '21:00'],
+        'fri' => ['09:30', '22:00'], 'sat' => ['09:30', '22:00'], 'sun' => ['10:00', '19:00'],
+    ],
+
+    /*
+    | Tax (D049, owner decision 2026-12-21): 9.75% on every item, worked out per cart line and rounded to the
+    | cent; the order's tax is the sum of the line taxes. The delivery fee is not taxed. The same rate applies
+    | to pickup and every delivery town. Shelf prices stay before tax.
+    |
+    | exempt_departments / exempt_categories: slugs of items that are not taxed. Empty for now, ready for
+    | future changes (a category exemption also covers its subcategories).
+    */
+    'tax' => [
+        'rate' => (float) env('STORE_TAX_RATE', 0.0975),
+        'exempt_departments' => [],
+        'exempt_categories' => [],
+        'delivery_fee_taxable' => false,
+    ],
+];

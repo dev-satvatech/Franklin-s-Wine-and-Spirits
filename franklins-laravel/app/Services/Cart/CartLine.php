@@ -1,0 +1,52 @@
+<?php
+
+namespace App\Services\Cart;
+
+use App\Support\Money;
+
+/** One cart line with today's BottlePOS price and stock, worked out by CartService::summary(). */
+final readonly class CartLine
+{
+    public function __construct(
+        public int $cartItemId,
+        public int $posItemId,
+        public ?int $productItemId,
+        public string $name,
+        public string $sizeLabel,
+        public ?string $url,
+        public string $image,
+        public int $unitCents,      // what the shopper pays for one: the sale price when lower
+        public int $regularCents,   // the normal price
+        public int $quantity,
+        public int $maxQuantity,    // the most this line may have: the store limit or what is in stock
+        public int $lineCents,      // unit × quantity
+        public float $taxRate,
+        public int $taxCents,
+        public ?string $problem,    // why this line blocks checkout, or null
+    ) {}
+
+    public function onSale(): bool
+    {
+        return $this->unitCents < $this->regularCents;
+    }
+
+    public function unit(): string
+    {
+        return Money::format($this->unitCents);
+    }
+
+    public function regular(): string
+    {
+        return Money::format($this->regularCents);
+    }
+
+    public function total(): string
+    {
+        return Money::format($this->lineCents);
+    }
+
+    public function tax(): string
+    {
+        return Money::format($this->taxCents);
+    }
+}

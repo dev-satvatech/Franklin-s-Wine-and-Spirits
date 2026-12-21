@@ -1,0 +1,74 @@
+# Cart, tax and cash-on-delivery checkout (Phase 10)
+
+Built 2026-12-21 from the approved plan `docs/phase-10-checkout-plan.md` (D048) and the owner's tax rule (D049).
+
+## The rules and where they live
+
+Every store rule is in `config/store.php`. The server enforces them; the pages and `order.js` only display them.
+
+| Rule | Value | Setting |
+|---|---|---|
+| Most of one item per cart | 12, and never more than BottlePOS stock | `store.max_quantity` |
+| Pickup | ready in about 15 minutes; chosen times every 15 minutes, last one 15 minutes before closing | `store.pickup` |
+| Delivery towns | Lebanon, Mount Juliet, Gallatin (TN) | `store.delivery.towns` |
+| Delivery fee | $5.00, free from a $100 item subtotal | `store.delivery.fee`, `free_over` |
+| Delivery minimum | $40 item subtotal; pickup has no minimum | `store.delivery.minimum` |
+| Delivery times | within 1 hour, or a chosen 1-hour window | `store.delivery.lead_minutes`, `window_minutes` |
+| Opening and delivery hours | per weekday, store time (America/Chicago) | `store.store_hours`, `store.delivery_hours` |
+| Tax | 9.75% on every item, per line | `STORE_TAX_RATE` → `store.tax.rate` |
+| Tax exemptions | none yet; lists of department and category slugs | `store.tax.exempt_departments`, `exempt_categories` |
+| Delivery fee taxed | no | `store.tax.delivery_fee_taxable` |
+| New-order email to the store | empty = none sent | `STORE_ORDER_EMAIL` → `store.order_email` |
+
+## Tax (D049)
+
+- Each cart line: `line subtotal × 9.75%`, rounded half up to the cent (`TaxCalculator::lineTax`, worked in whole cents).
+- Order tax = the sum of the line taxes. Example: 3 × $3.33 ($9.99 → $0.97) plus 1 × $3.33 ($0.32) = $1.29.
+- A category exemption also covers its subcategories.
+- Shelf prices (shop and product pages) are before tax. The cart, checkout, confirmation and emails show the
+  subtotal, the tax on each line, total tax and total.
+- Each order line stores its own rate and tax amount (`order_item_tax_rate`, `order_item_tax_amount`), so a later
+  rate change never alters past orders.
+
+## How a cart works
+
+- Stored in the database (`carts`, `cart_items`; D032). A guest's cart is found by a random token in the session
+  (`cart.token`); a signed-in customer's by their account. When a guest signs in, their cart is merged into the
+  account cart (quantities added, limits kept).
+- A cart line points at a BottlePOS record (`pos_items`). Prices and stock are never copied into the cart: every
+  page reads today's BottlePOS values (`CartService::summary`, a fixed number of queries).
+- Lines that are no longer available, sold out or over stock are marked and block checkout until fixed.
+- Pickup or delivery is remembered in the session (`cart.mode`) and changes the totals.
+
+Routes (`routes/frontend.php`): `GET /cart`, `POST /cart` (add; JSON for scripts, redirect without JavaScript),
+`PATCH /cart/items/{id}`, `DELETE /cart/items/{id}`, `POST /cart/mode`.
+
+## How an order is placed
+
+1. `GET /checkout` shows the form, the server-built time slots (`FulfilmentSlots`) and a signature of the cart
+   (each BottlePOS record, quantity and price).
+2. `POST /checkout` validates the form (`CheckoutRequest`): name, email, 10-digit phone, town and 5-digit ZIP for
+   delivery, an offered time slot when "later" is chosen, date of birth 21+ (checked, not stored) and the ID box.
+3. `OrderPlacer` opens a transaction, locks the BottlePOS rows, works the cart out again and stops if anything
+   changed (price or stock) or a rule fails. Then it saves the order (status *received*), the delivery address,
+   a snapshot of every line, and a `payments` row: method `cod`, status `pending`. The order is not paid yet.
+4. The cart is emptied. Nothing is written to BottlePOS and no stock is reserved (D048).
+5. After the transaction, `OrderPlaced` emails go to the customer and, if `STORE_ORDER_EMAIL` is set, to the store.
+   Until SMTP is set up (`MAIL_MAILER=log`, P076) they are written to `storage/logs/laravel.log`. A failed email
+   never undoes the order.
+6. `/order/{number}` shows the confirmation only to the browser session that placed it or the account that owns
+   it; anyone else gets 404.
+
+Customers cancel by calling the store; there is no online cancellation (D048).
+
+## Not built yet
+
+Online card payment, promo codes, staff order screens, DoorDash requests, SMS, writing orders or stock to BottlePOS.
+
+Open questions: D050 ("as soon as possible" orders while the store is closed) and D051 (the store's order email address).
+
+## Tests
+
+`tests/Feature/Frontend/CartCheckoutTest.php` (cart, limits, merge, tax rounding, exemptions, delivery fee and
+minimum, price and stock recheck, stored COD order, validation, confirmation access) and
+`tests/Feature/Frontend/FulfilmentSlotsTest.php` (time slots in store time).

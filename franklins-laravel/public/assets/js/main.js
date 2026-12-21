@@ -157,16 +157,19 @@
     });
   }
 
-  /* ---------- 4. Add to cart (front-end demo) ----------
-     Replace with a real request to the cart endpoint in Laravel. */
+  /* ---------- 4. Add to cart ----------
+     Card buttons with data-item-id post to the server cart (POST /cart) and update the header count from the
+     answer. window.FWS_CART.add() is shared with product.js. Sample (preview) cards have no item id: they say
+     so instead of pretending to add anything. A message flashed by the server (data-flash) shows in the toast. */
   function initCart() {
     var counters = document.querySelectorAll('[data-cart-count]');
     var toast = document.querySelector('[data-toast]');
-    var count = parseInt(counters.length ? counters[0].textContent : '0', 10) || 0;
+    var tokenMeta = document.querySelector('meta[name="csrf-token"]');
+    var cartMeta = document.querySelector('meta[name="cart-url"]');
     var hideTimer = null;
 
     function showToast(message) {
-      if (!toast) return;
+      if (!toast || !message) return;
       toast.textContent = message;
       toast.classList.add('is-visible');
       window.clearTimeout(hideTimer);
@@ -175,14 +178,49 @@
       }, 2600);
     }
 
+    function setCount(count) {
+      counters.forEach(function (el) { el.textContent = String(count); });
+    }
+
+    function add(itemId, quantity) {
+      var body = new FormData();
+      body.append('product_item_id', itemId);
+      body.append('quantity', String(quantity || 1));
+      return fetch(cartMeta ? cartMeta.content : '/cart', {
+        method: 'POST',
+        body: body,
+        credentials: 'same-origin',
+        headers: { 'Accept': 'application/json', 'X-CSRF-TOKEN': tokenMeta ? tokenMeta.content : '', 'X-Requested-With': 'XMLHttpRequest' }
+      }).then(function (response) {
+        return response.json().catch(function () { return {}; }).then(function (data) {
+          if (typeof data.count === 'number') setCount(data.count);
+          var message = data.message || (response.ok ? 'Added to your cart' : 'Sorry, that could not be added. Please try again.');
+          showToast(message);
+          return { ok: response.ok, message: message };
+        });
+      }).catch(function () {
+        showToast('Sorry, that could not be added. Check your connection and try again.');
+        return { ok: false };
+      });
+    }
+
+    window.FWS_CART = { add: add, toast: showToast, setCount: setCount };
+
     document.addEventListener('click', function (event) {
       var button = event.target.closest('[data-add-to-cart]');
       if (!button) return;
-      count += 1;
-      counters.forEach(function (el) { el.textContent = String(count); });
-      var name = button.getAttribute('data-product-name') || 'Item';
-      showToast(name + ' added to your cart');
+      var itemId = button.getAttribute('data-item-id');
+      event.preventDefault(); // card forms post in the background instead
+      if (!itemId) {
+        showToast('This is a sample product and can\'t be ordered yet.');
+        return;
+      }
+      button.disabled = true;
+      add(itemId, 1).then(function () { button.disabled = false; });
     });
+
+    var flash = document.querySelector('[data-flash]');
+    if (flash) showToast(flash.textContent.trim());
   }
 
   /* ---------- 5. "Open" badge ----------
