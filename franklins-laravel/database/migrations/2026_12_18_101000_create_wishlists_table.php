@@ -15,6 +15,7 @@ return new class extends Migration
             $table->id('wishlist_id');
             $table->foreignId('user_id')->constrained('users', 'id')->cascadeOnDelete();
             $table->foreignId('product_item_id')->constrained('product_items', 'product_item_id')->cascadeOnDelete();
+            $table->text('wishlist_url_params')->nullable()->comment('URL query parameters, JSON-encoded (object or string). TEXT keeps key order exactly; a MySQL JSON column would reorder keys');
             $table->timestamp('wishlist_created_at')->nullable();
             $table->timestamp('wishlist_updated_at')->nullable();
 

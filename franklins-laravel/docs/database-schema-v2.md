@@ -182,6 +182,14 @@ DoorDash until their integration is approved (D034).
 
 ---
 
+### D.6 Additions on 2026-12-21 (owner request, tracker P242)
+
+| Table (prefix) | Change |
+|---|---|
+| `wishlists` | **`wishlist_url_params`**, TEXT, nullable. It holds the URL query parameters JSON-encoded, either as an object such as `{"size":"750ml"}` or as a string such as `"size=750ml&gift=1"`. It is TEXT rather than JSON because MySQL's JSON type reorders object keys, so the original URL couldn't be rebuilt exactly. Helpers: `urlQuery()`, `urlParams()`, `urlWith($baseUrl)` |
+| `coupons` (`coupon_`) **new** | It follows the supplied SQL, with the `coupon_` prefix added to every column (for example `description` becomes `coupon_description` and `status` becomes `coupon_status`). It keeps `coupon_code` unique and the indexes on status, expiry date, discount type and (status, expiry date). `coupon_discount_type`: 1 = percentage, 2 = fixed. `coupon_status`: 1 = Active, 2 = Inactive, 3 = Expired. Usage limits of 0 mean no limit. Helpers: `isActive()`, `isExpired()`, `allowsSpend()`, `hasUsesLeft()`, `hasUsesLeftFor($user)`, `timesUsedBy($user)`, and the product and product-type lists |
+| `order_applied_coupons` | `coupon_id` is now a foreign key to `coupons` and becomes null if the coupon is deleted; the copied details stay. `order_applied_coupon_discount_type` uses the same 1/2 codes as coupons, `order_applied_coupon_free_delivery` was added, and the code and description lengths now match coupons |
+
 ## E. Relationships
 
 ```mermaid
@@ -205,6 +213,7 @@ erDiagram
     orders ||--o{ order_items : "snapshot lines"
     orders ||--o{ order_addresses : "ships / bills to"
     orders ||--o{ order_applied_coupons : "discounted by"
+    coupons ||--o{ order_applied_coupons : "applied as"
     orders ||--o{ payments : "paid by"
     orders ||--o{ deliveries : "delivered by"
     delivery_partners ||--o{ deliveries : carries

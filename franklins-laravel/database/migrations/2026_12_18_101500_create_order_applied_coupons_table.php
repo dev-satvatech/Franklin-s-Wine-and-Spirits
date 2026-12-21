@@ -5,8 +5,9 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
 /*
- * History of coupons applied to an order. coupon_id will point to a coupons table once promotions
- * are approved (D019); nothing calculates discounts yet.
+ * History of coupons applied to an order: the code, type, value and discount are copied at checkout,
+ * so later edits to the coupon never change an old order. coupon_id becomes null if the coupon is
+ * deleted; the copied details stay.
  */
 return new class extends Migration
 {
@@ -15,11 +16,12 @@ return new class extends Migration
         Schema::create('order_applied_coupons', function (Blueprint $table) {
             $table->id('order_applied_coupon_id');
             $table->foreignId('order_id')->constrained('orders', 'order_id')->cascadeOnDelete();
-            $table->unsignedBigInteger('coupon_id')->nullable()->index()->comment('Future coupons.coupon_id');
-            $table->string('order_applied_coupon_code', 50)->index();
-            $table->string('order_applied_coupon_description')->nullable();
-            $table->string('order_applied_coupon_discount_type', 20)->comment('percent, fixed or free_delivery');
-            $table->decimal('order_applied_coupon_discount_value', 10, 2);
+            $table->foreignId('coupon_id')->nullable()->constrained('coupons', 'coupon_id')->nullOnDelete();
+            $table->string('order_applied_coupon_code', 191)->index();
+            $table->string('order_applied_coupon_description', 500)->nullable();
+            $table->tinyInteger('order_applied_coupon_discount_type')->comment('1=percentage,2=fixed');
+            $table->decimal('order_applied_coupon_discount_value', 15, 2);
+            $table->boolean('order_applied_coupon_free_delivery')->default(false);
             $table->decimal('order_applied_coupon_discount_amount', 10, 2);
             $table->json('order_applied_coupon_snapshot')->nullable();
             $table->timestamp('order_applied_coupon_created_at')->nullable();
