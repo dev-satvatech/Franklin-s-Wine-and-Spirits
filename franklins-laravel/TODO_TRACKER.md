@@ -46,11 +46,11 @@ Do not mark a task completed until it has been implemented and tested.
 - [x] P020 — Establish frontend and backend directory structure. Note: `app/Http/Controllers/Frontend` (HomeController) and `Backend`, `resources/views/frontend` and `backend`. `Requests/` and `Services/` folders are created with their first class, not empty. Verified: `php artisan test` 6/6 passed (2026-12-18).
 - [x] P021 — Establish frontend route organization. Note: `routes/frontend.php` registered as the web routes in `bootstrap/app.php`; `routes/web.php` removed. `/` is named `home` and served by `Frontend\HomeController` with a placeholder view until P057. Verified: `HomePageTest` (named route, view, 200) and `RouteSeparationTest` (web middleware, no API routes).
 - [x] P022 — Establish backend route organization. Note: `routes/backend.php` registered in `bootstrap/app.php` with the `web` middleware, `/admin` prefix and `admin.` name prefix. It has no routes until admin requirements are approved. Verified: `/admin` returns 404 in `RouteSeparationTest`.
-- [ ] P023 — Create frontend base layout.
-- [ ] P024 — Create backend base layout placeholder.
-- [ ] P025 — Establish naming and coding conventions.
-- [ ] P026 — Configure automated testing.
-- [ ] P027 — Configure Laravel Pint.
+- [x] P023 — Create frontend base layout. Note: done in P050 (`frontend/layouts/app` and `frontend/layouts/checkout`). Verified: `FrontendPagesTest` renders every page through them.
+- [x] P024 — Create backend base layout placeholder. Note: `backend/layouts/app.blade.php`, a bare page with `noindex`, a skip link and a `<main>`; it does not load the customer CSS or scripts. No admin routes yet (D012, D013). Verified: `BackendLayoutTest` 2/2 (renders alone, `/admin` still 404).
+- [x] P025 — Establish naming and coding conventions. Note: `docs/conventions.md` (folders, PHP, database naming, Blade/assets, tests); database naming also in CLAUDE.md §18. Verified: matches the existing code; `pint --test` passed.
+- [x] P026 — Configure automated testing. Note: PHPUnit with Unit and Feature suites on in-memory SQLite (`phpunit.xml`); `composer test` / `php artisan test`. Verified: `php artisan test` 114/114 passed.
+- [x] P027 — Configure Laravel Pint. Note: Laravel preset; `composer lint` (check) and `composer format` (fix) added. Verified: `composer lint` passed.
 
 # Phase 3 — Database and Architecture Planning
 
@@ -98,8 +98,8 @@ Do not mark a task completed until it has been implemented and tested.
 - [x] P060 — Convert cart page. Note: `frontend/cart/index.blade.php`; the cart still lives in the browser (`order.js`, sessionStorage) until the server cart is built. Estimated tax line kept as in the HTML pending D018. Verified: `php artisan test` 17/17 passed (`FrontendPagesTest`), `pint --test` passed, and a token-by-token comparison of every rendered page against its original HTML file showed no differences apart from the intended URL changes.
 - [x] P061 — Convert checkout page. Note: `frontend/checkout/index.blade.php`. Card payment option and estimated tax kept as in the HTML pending D017 and D018; the form does not submit to the server yet. `order.js` now reads the confirmation URL from `data-confirmation-url` instead of a hard-coded `order-confirmation.html`, and loads product images from `/assets/img/products/`. Verified: `php artisan test` 17/17 passed (`FrontendPagesTest`), `pint --test` passed, and a token-by-token comparison of every rendered page against its original HTML file showed no differences apart from the intended URL changes.
 - [x] P062 — Convert order confirmation page. Note: `frontend/orders/confirmation.blade.php` at `/order/{number}`; `preview` is the placeholder number until orders exist. Route name pending D025. Also converted `/weddings-and-parties` (`frontend/pages/party.blade.php`). Verified: `php artisan test` 17/17 passed (`FrontendPagesTest`), `pint --test` passed, and a token-by-token comparison of every rendered page against its original HTML file showed no differences apart from the intended URL changes.
-- [ ] P063 — Verify responsive layouts.
-- [/] P064 — Verify frontend JavaScript interactions. Note: scripts are byte-identical copies (except the two `order.js` edits in P061) and load on the same pages as before; a headless Chromium pass over all eight page types showed no JavaScript errors and no failed requests. Still to do: click-through in a browser (menu, filters, tabs, product options, cart, checkout).
+- [x] P063 — Verify responsive layouts. Note: headless Chromium at 360, 768 and 1280 px on all 16 page URLs. Verified: no horizontal overflow, no failed requests or script errors; every control under 24 px is either a checkbox/radio inside a label at least 44 px tall or an inline text link (allowed by WCAG 2.2 target size). Screenshots checked by eye for wine listing at all three widths. Real-device check still welcome before launch.
+- [x] P064 — Verify frontend JavaScript interactions. Note: scripts are byte-identical copies (except the two `order.js` edits in P061). Verified with a headless Chromium click-through at 360 px: menu opens and closes with Escape, home tabs switch, filters dialog opens, a filter sets the badge and a chip, add to cart updates the count and shows the toast, cart and checkout summary show the same lines as the original HTML site run the same way; no script errors.
 - [x] P065 — Verify image and asset paths. Note: all asset links use `asset()`. Verified: `php artisan test` 17/17 passed (`FrontendPagesTest`), `pint --test` passed, and a token-by-token comparison of every rendered page against its original HTML file showed no differences apart from the intended URL changes.
 - [x] P066 — Verify page navigation and named routes. Note: all `*.html` links now use `route()` (`home`, `shop.department`, `shop.category`, `product.show`, `cart`, `checkout`, `order.confirmation`, `party`). Links to pages that don't exist yet (account, search, collections, info pages) are kept as in the HTML; see D025. Verified: `php artisan test` 17/17 passed (`FrontendPagesTest`), `pint --test` passed, and a token-by-token comparison of every rendered page against its original HTML file showed no differences apart from the intended URL changes.
 - [ ] P238 — Remove PREVIEW ONLY code from `category.js`, `product.js` and `order.js` (sample promo codes, `?demo=`/`?stock=` switches, sessionStorage cart) once the server renders real product, cart and order data. Kept for now so the converted pages behave exactly like the HTML preview.
@@ -107,8 +107,8 @@ Do not mark a task completed until it has been implemented and tested.
 
 # Phase 5 — Customer Authentication
 
-- [ ] P067 — Decide authentication implementation approach.
-- [ ] P068 — Evaluate Laravel Fortify.
+- [?] P067 — Decide authentication implementation approach. Note: plan in `docs/phase-5-auth-plan.md`; waiting on D045.
+- [x] P068 — Evaluate Laravel Fortify. Note: Fortify 1.45 supports Laravel 13 but adds two-factor and passkey libraries we don't need; Laravel's starter kits need Node.js, so they are out. Recommendation: Laravel's built-in auth (see `docs/phase-5-auth-plan.md`). Verified: Packagist metadata checked 2026-12-21.
 - [ ] P069 — Implement customer registration.
 - [ ] P070 — Implement customer login.
 - [ ] P071 — Implement logout.
@@ -364,6 +364,7 @@ Keep this section updated as decisions are made.
 | D042 | Order number: sequential from 100001 shown as #100001 (recommended), or a prefix such as FWS-. Approved 2026-12-21: sequential from 100001, shown as #100001 | [x] |
 | D043 | Delivery partners: separate `delivery_partners` + `deliveries` tables (recommended) vs partner fields on `orders`; Uber Direct and DoorDash Drive integrations need separate approval (extends D034). Approved 2026-12-21: `delivery_partners` + `deliveries` tables; partner APIs still need approval | [x] |
 | D044 | Coupons: what `coupon_products` / `coupon_exclude_products` hold (product item IDs, product family IDs or GTINs) and what `coupon_product_type` refers to (departments, categories or another type); confirm usage limits of 0 mean no limit; meaning of `coupon_usage_limit_product`. Coupon checkout rules still wait for D019. Seeded test coupons assume product item IDs and department slugs for now | [?] |
+| D045 | Customer auth build approach: Laravel's built-in auth with our own controllers (recommended, no packages) or Laravel Fortify. See `docs/phase-5-auth-plan.md`, which also asks about D024, D026, the email provider and the breached-password check | [?] |
 
 # Implementation Notes
 
@@ -406,6 +407,7 @@ Add a new entry whenever a meaningful development task is completed.
 | 2026-12-21 | P243, P194 | Added the options table, Option model and OptionService; added the central APP_FEATURE_CACHE flag (off) | `php artisan test` 90/90; `pint --test` passed; migration and tests on MySQL 8.0 |
 | 2026-12-21 | P244 | Added product tags and the product tag map with relationships | `php artisan test` 98/98; `pint --test` passed; migrations and tests on MySQL 8.0 |
 | 2026-12-21 | P245 | Added database seeders (reference data plus marked test data); product families now always have a department and may skip the category | `php artisan test` 112/112; `pint --test` passed; `migrate:fresh --seed` and a second `db:seed` on SQLite and MySQL 8.0 |
+| 2026-12-21 | P023–P027, P063, P064, P068 | Closed Phase 2 (backend layout placeholder, conventions doc, lint/format scripts); responsive and click-through checks in headless Chromium; Phase 5 auth plan written | `php artisan test` 114/114; `composer lint` passed; Chromium checks at 360/768/1280 px |
 
 # Instructions for Maintaining This Tracker
 
