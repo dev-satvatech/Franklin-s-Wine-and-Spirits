@@ -247,11 +247,11 @@ Do not mark a task completed until it has been implemented and tested.
 
 # Phase 12 — Tax and Future Payment Methods
 
-- [ ] P186 — Gather tax requirements.
+- [/] P186 — Gather tax requirements. Owner set 9.75% itemised tax on 2026-12-21 (D049); taxable/exempt items, delivery fee and local rates still open.
 - [ ] P187 — Confirm applicable tax rules.
-- [ ] P188 — Define tax calculation requirements.
-- [ ] P189 — Define tax storage requirements.
-- [ ] P190 — Obtain approval before tax implementation.
+- [x] P188 — Define tax calculation requirements. Note: owner decision D049 (2026-12-21), written up in `docs/phase-10-checkout-plan.md` "Tax". Verified: recorded as given; implementation is tested in Phase 10.
+- [/] P189 — Define tax storage requirements. Proposed in the Phase 10 plan: `order_items.order_item_tax_rate` and `order_item_tax_amount`, plus the existing `orders.order_tax_total`; waits for D048.
+- [x] P190 — Obtain approval before tax implementation. Note: owner approved the 9.75% itemised rule on 2026-12-21 (D049). Verified: owner message in the project thread.
 - [ ] P191 — Identify future payment methods.
 - [ ] P192 — Evaluate payment gateway requirements.
 - [ ] P193 — Obtain approval before online payment integration.
@@ -337,7 +337,7 @@ Keep this section updated as decisions are made.
 | D015 | Future payment methods | [?] |
 | D016 | Future API requirements | [?] |
 | D017 | Checkout payment options: HTML offers "Pay now by card"; initial scope is COD only. Proposal: show only pay at pickup / pay the driver. Approved 2026-12-18: payment method stored as `cod` for both pickup and delivery (`orders.fulfilment` says which). Whether the checkout keeps the "Pay now by card" option visually is still open | [/] |
-| D018 | Estimated tax line (9.75%) in cart, checkout and confirmation; tax is deferred. Remove the line or show "Tax is calculated at the store" | [?] |
+| D018 | Estimated tax line (9.75%) in cart, checkout and confirmation; tax is deferred. Remove the line or show "Tax is calculated at the store" | [x] Superseded by D049: real 9.75% tax per item |
 | D019 | Promo codes (incl. Tennessee minimum-markup cap needing BottlePOS cost): defer and hide the promo box? | [?] |
 | D020 | Product table naming and shape: catalog spec (`products`, `store_items`, `product_barcodes`, `stores`, `web_categories`) vs KNOWLEDGE_BASE (`product_items`, `brands`, `categories`, `bottlepos_items`). Approved 2026-12-18: `product_families`, `product_items`, `product_barcodes`, `stores`, `store_items`, `categories`, `brands` | [x] |
 | D021 | Age check rules: date of birth 21+ and ID confirmation at checkout, logged with the order. Approved 2026-12-18: no date of birth stored; checkout keeps `orders.age_confirmed_at`. Exact age-check rules at checkout still to confirm Updated 2026-12-21: owner asked to store `users.user_dob` (hidden from serialisation); checkout age-check rules still to confirm | [/] |
@@ -368,6 +368,7 @@ Keep this section updated as decisions are made.
 | D046 | Product images (P089). Approved 2026-12-21: Spatie Media Library | [x] |
 | D047 | Phase 9 shop plan (`docs/phase-9-shop-plan.md`): database-driven listings and product pages; sold-out shown last (D027), no "Best sellers" sort until orders exist, "Featured" = Featured tag first, wine pills become filters, unpriced items hidden, placeholder for missing photos | [x] Approved 2026-12-21 ("Approve as recommended"); built in Phase 9 |
 | D048 | Phase 10 cart and COD checkout plan (`docs/phase-10-checkout-plan.md`): answers D007, D008, D009, D010, D011 (handover values), D017 (COD only, card hidden), D018 (no tax line), D019 (promo codes hidden), D028 (orders by email), and delivery arranged by the store until D034 | [?] |
+| D049 | Tax. Approved by the owner 2026-12-21: default rate 9.75%, configurable (`config/store.php`); itemised per line (line subtotal × rate, rounded to 2 places), `tax_total` = sum of line taxes; same calculation in cart, checkout and order creation; subtotal, per-line tax and total tax shown separately. Overrides CLAUDE.md §13 "defer tax" for this rate. Still open: which items are not taxable, whether the delivery fee is taxed, whether the rate differs by town (plan T1–T4) | [/] |
 
 # Implementation Notes
 

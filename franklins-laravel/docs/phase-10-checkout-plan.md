@@ -1,6 +1,6 @@
 # Phase 10 plan: cart and cash-on-delivery checkout
 
-Status: **proposal, waiting for approval** (D048). Nothing in this plan is built yet.
+Status: **proposal, waiting for approval** (D048). Nothing in this plan is built yet. Updated 2026-12-21 with the owner's tax rule (D049).
 
 CLAUDE.md §12 asks to confirm order status, cancellation, stock reservation and delivery rules before building the
 checkout. Most answers are already in the design handover (`html templates/docs/README.md`, "Store rules", "Cart",
@@ -37,7 +37,7 @@ checkout. Most answers are already in the design handover (`html templates/docs/
 | 6 | Payment status | `pending` when placed. Nothing marks an order paid until staff record it (admin panel). Never assumed paid | CLAUDE.md §12 |
 | 7 | Stock reservation (D009, P171) | **No reservation.** Stock is checked when adding to the cart and again when placing the order; the website never changes BottlePOS stock. Staff call the customer if something sold out in the store meanwhile | CLAUDE.md §10.10 |
 | 8 | Cancellation (D010, P171) | **No online cancellation.** The confirmation page says to call the store, (615) 784-4023. Staff cancel in the admin panel later | Assumption, needs your OK |
-| 9 | Tax (D018) | **No tax line and no tax in totals.** Cart, checkout and confirmation say "Tax, if any, is added at the store." Order `tax_total` stays 0 | CLAUDE.md §13 |
+| 9 | Tax (D018, D049) | **9.75% per item, set by the owner 2026-12-21.** See "Tax" below | Owner, 2026-12-21 |
 | 10 | Promo codes (D019) | **Hidden for now.** The Tennessee minimum-markup rule needs each item's cost from BottlePOS, which we don't have yet | Handover "Promo codes" |
 | 11 | Age check (D021) | Date of birth must show 21 or older, plus the "I'll show a valid photo ID" box. Only the time of confirmation is saved with the order (`order_age_confirmed_at`), not the date of birth | D021 |
 | 12 | Order emails | Confirmation email to the customer and a new-order email to the store, sent through Laravel's mailer. Until the client's SMTP details arrive (P076) they go to the log, so nothing is lost or sent by mistake | D045, P076 |
@@ -46,7 +46,34 @@ checkout. Most answers are already in the design handover (`html templates/docs/
 Anything not covered here (time-slot length, store email address for new-order emails) uses the handover where it
 says something and is otherwise asked for before building that piece.
 
+## Tax (D049, owner decision 2026-12-21)
+
+The owner set a default tax rate of **9.75%** for now. This replaces the "defer tax" default for this rate.
+
+- **Itemised:** each cart line's tax is worked out on its own: `line tax = round(line subtotal × rate, 2)`, where
+  line subtotal = unit price × quantity. Rounding is half up to 2 decimal places, per line.
+- **Total tax** = the sum of the rounded line taxes. Order total = item subtotal + delivery fee + total tax.
+- **Configurable:** the rate lives in one place, `config/store.php` (`tax.rate`, from `.env` `STORE_TAX_RATE=0.0975`),
+  so changing it needs no code change. Each order line stores the rate and tax it was charged, so later rate
+  changes never alter past orders.
+- **One calculation everywhere:** a single `TaxCalculator` service is used by the cart, the checkout summary and order
+  creation, so all three always show the same numbers. Order creation recalculates from current prices; it never
+  trusts totals sent by the browser.
+- **Display:** cart, checkout and confirmation show the item subtotal, the tax for each line, the total tax and the
+  order total as separate lines.
+- **Schema change needed:** `order_items` gets `order_item_tax_rate` (decimal 6,4) and `order_item_tax_amount`
+  (decimal 10,2). `orders.order_tax_total` already exists. This is a new migration, not an edit to an old one.
+
+### Open tax questions (recommended defaults used until answered)
+
+| # | Question | Default until answered |
+|---|---|---|
+| T1 | Which items are **not** taxable (for example ice, juice, mixers, gift bags, cups, or anything else)? | Every item is taxable. A per-department/category "not taxable" list in `config/store.php` is ready to fill in |
+| T2 | Is the **delivery fee** taxed? | Not taxed |
+| T3 | Is 9.75% the rate for **every** order, or do pickup and delivery to Mount Juliet or Gallatin use a different local rate? | 9.75% for every order |
+| T4 | Should the price shoppers see on product pages and cards stay **before tax**? | Yes, before tax; tax appears in the cart and at checkout |
+
 ## Not in this phase
 
-Online card payment, tax calculation, promo codes, DoorDash or Uber API calls, SMS, staff order screens, writing
+Online card payment, promo codes, DoorDash or Uber API calls, SMS, staff order screens, writing
 orders or stock to BottlePOS.
