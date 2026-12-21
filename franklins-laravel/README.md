@@ -86,7 +86,32 @@ Run the commands in a terminal such as PowerShell, Command Prompt or Git Bash.
    php artisan migrate
    ```
 
-6. **Start the site.**
+6. **Add the starting data (optional but recommended).** This fills in departments, categories, brands, product
+   tags and store settings, plus test products, coupons, users and addresses so you have something to click through.
+
+   ```bash
+   php artisan db:seed
+   ```
+
+   Or rebuild everything from scratch in one go (this **deletes all data** in the database first):
+
+   ```bash
+   php artisan migrate:fresh --seed
+   ```
+
+   Good to know:
+   - Every seeder can be run again safely. It updates its own records and never deletes anything else.
+   - Test data is clearly marked: product slugs start with `test-`, descriptions start with `[Test data]`, barcodes
+     start with `20` (a range never given to real products), POS IDs start with `DUMMY-` and coupon codes start
+     with `TEST`.
+   - Test data is skipped when `APP_ENV=production`, unless you set `SEED_DUMMY_DATA=true` in `.env`.
+     `SEED_DUMMY_DATA=false` turns it off everywhere.
+   - Test accounts (`admin@example.com`, `manager@example.com`, `emily.carter@example.com` and others in
+     `database/seeders/UserSeeder.php`) use the password from `SEED_DUMMY_PASSWORD`, default `password`. Change it
+     before seeding a server other people can reach.
+   - To run just one seeder: `php artisan db:seed --class=BrandSeeder`.
+
+7. **Start the site.**
 
    ```bash
    php artisan serve
@@ -95,7 +120,7 @@ Run the commands in a terminal such as PowerShell, Command Prompt or Git Bash.
    Open http://localhost:8000. The home page, `/shop/wine`, `/product/sample-bourbon`, `/cart` and `/checkout`
    should all load. For now they show sample (preview) data.
 
-Shortcut: `composer setup` runs steps 2, 3 and 5 in one go (it creates `.env` only if it doesn't exist).
+Shortcut: `composer setup` runs steps 2, 3 and 5 in one go (not the seeders) (it creates `.env` only if it doesn't exist).
 `composer dev` runs `php artisan serve`.
 
 ### 2.3 Check the installation

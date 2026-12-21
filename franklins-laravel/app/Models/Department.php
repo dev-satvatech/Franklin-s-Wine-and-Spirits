@@ -51,4 +51,10 @@ class Department extends Model
     {
         return $this->hasMany(Category::class, 'department_id', 'department_id');
     }
+
+    /** @return HasMany<ProductFamily, $this> */
+    public function productFamilies(): HasMany
+    {
+        return $this->hasMany(ProductFamily::class, 'department_id', 'department_id');
+    }
 }

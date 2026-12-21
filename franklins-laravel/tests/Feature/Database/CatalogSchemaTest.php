@@ -89,6 +89,26 @@ class CatalogSchemaTest extends TestCase
         $this->assertTrue($family->items->first()->family->is($family));
     }
 
+    public function test_family_always_has_a_department_and_may_skip_the_category(): void
+    {
+        $department = Department::factory()->create();
+        $family = ProductFamily::factory()->create(['department_id' => $department->department_id, 'category_id' => null]);
+
+        $this->assertNull($family->category);
+        $this->assertTrue($family->department->is($department));
+        $this->assertTrue($department->productFamilies->contains($family));
+
+        // A family that is in a category gets that category's department from the factory.
+        $categorised = ProductFamily::factory()->create();
+        $this->assertSame($categorised->category->department_id, $categorised->department_id);
+    }
+
+    public function test_a_family_must_belong_to_a_department(): void
+    {
+        $this->expectException(QueryException::class);
+        ProductFamily::factory()->create(['department_id' => null, 'category_id' => null]);
+    }
+
     public function test_product_item_volumes_and_pack(): void
     {
         $bottle = ProductItem::factory()->create(['product_item_volume' => 750, 'product_item_volume_unit' => 'ml'])->fresh();
