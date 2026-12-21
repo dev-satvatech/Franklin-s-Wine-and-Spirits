@@ -29,7 +29,7 @@
 
       <section class="step" aria-labelledby="step-contact">
         <h2 class="step__title" id="step-contact"><span class="step__num" aria-hidden="true">1</span>Contact</h2>
-        <p class="step__aside">Have an account? <a href="{{ url('/login') }}">Sign in</a> for faster checkout.</p>
+        <p class="step__aside">Have an account? <a href="{{ route('login') }}">Sign in</a> for faster checkout.</p>
         <div class="field-grid">
         <div class="field-wrap field-wrap--half">
           <label class="field-wrap__label" for="first-name">First name</label>
