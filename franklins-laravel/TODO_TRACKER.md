@@ -41,7 +41,7 @@ Do not mark a task completed until it has been implemented and tested.
 - [/] P015 — Verify Laravel and PHP versions. Note: Laravel 13.48.0 on PHP 8.3.6 verified in the cloud workspace; still to confirm on WAMP (PHP 8.3.28) with `php artisan --version` and `php -v`.
 - [/] P016 — Configure `.env`. Note: `.env.example` sets the app name and MySQL settings; each developer copies it to `.env` and runs `php artisan key:generate`. `.env` is never committed.
 - [/] P017 — Configure MySQL database connection. Note: `.env.example` uses `DB_CONNECTION=mysql`, database `franklins_laravel`, user `root`, empty password (WAMP default). Tests keep using in-memory SQLite (`phpunit.xml`).
-- [!] P018 — Verify database connectivity. Blocked: needs `php artisan migrate` run against MySQL 8.4 on the WAMP machine.
+- [!] P018 — Verify database connectivity. Note: migrations verified on MySQL 8.0 in the cloud workspace (P046). Still blocked: run `php artisan migrate` against MySQL 8.4 on the WAMP machine and the cPanel server.
 - [x] P019 — Configure Vite. Changed 2026-12-18 (owner decision): no Node.js, npm or Vite. Removed `package.json`, `vite.config.js`, `resources/css` and `resources/js`; npm steps removed from `composer setup`; `composer dev` runs `php artisan serve`. Assets are plain files in `public/assets/` linked with `asset()`. Verified: `HomePageTest` checks no `package.json`, `vite.config.js` or `public/build` exist.
 - [x] P020 — Establish frontend and backend directory structure. Note: `app/Http/Controllers/Frontend` (HomeController) and `Backend`, `resources/views/frontend` and `backend`. `Requests/` and `Services/` folders are created with their first class, not empty. Verified: `php artisan test` 6/6 passed (2026-12-18).
 - [x] P021 — Establish frontend route organization. Note: `routes/frontend.php` registered as the web routes in `bootstrap/app.php`; `routes/web.php` removed. `/` is named `home` and served by `Frontend\HomeController` with a placeholder view until P057. Verified: `HomePageTest` (named route, view, 200) and `RouteSeparationTest` (web middleware, no API routes).
@@ -54,25 +54,26 @@ Do not mark a task completed until it has been implemented and tested.
 
 # Phase 3 — Database and Architecture Planning
 
-- [ ] P028 — Identify customer and authentication entities.
-- [ ] P029 — Identify brand entities.
-- [ ] P030 — Identify category entities.
-- [ ] P031 — Define product family structure.
-- [ ] P032 — Define product item structure.
-- [ ] P033 — Define product attributes.
-- [ ] P034 — Define product image relationships.
-- [ ] P035 — Define BottlePOS mapping structure.
-- [ ] P036 — Define third-party catalog mapping structure.
-- [ ] P037 — Define UPC/GTIN matching rules.
-- [ ] P038 — Define synchronization log structure.
-- [ ] P039 — Define cart structure.
-- [ ] P040 — Define order structure.
-- [ ] P041 — Define order item snapshots.
-- [ ] P042 — Define payment structure for COD and future methods.
-- [ ] P043 — Prepare database relationship diagram.
-- [ ] P044 — Review foreign keys and indexes.
-- [ ] P045 — Review database proposal and obtain approval.
-- [ ] P046 — Create approved database migrations.
+- [x] P028 — Identify customer and authentication entities. Note: `docs/database-proposal.md` §4.1. Approved 2026-12-18; built in P046.
+- [x] P029 — Identify brand entities. Note: `docs/database-proposal.md` §3.2. Approved 2026-12-18; built in P046.
+- [x] P030 — Identify category entities. Note: `docs/database-proposal.md` §3.3. Approved 2026-12-18; built in P046.
+- [x] P031 — Define product family structure. Note: `docs/database-proposal.md` §3.4. Approved 2026-12-18; built in P046.
+- [x] P032 — Define product item structure. Note: `docs/database-proposal.md` §3.5. Approved 2026-12-18; built in P046.
+- [x] P033 — Define product attributes. Note: `docs/database-proposal.md` §3.5 (D031). Approved 2026-12-18; built in P046.
+- [x] P034 — Define product image relationships. Note: `docs/database-proposal.md` §5 (deferred to image phase). Approved 2026-12-18; built in P046.
+- [x] P035 — Define BottlePOS mapping structure. Note: `docs/database-proposal.md` §3.7–3.8. Approved 2026-12-18; built in P046.
+- [x] P036 — Define third-party catalog mapping structure. Note: `docs/database-proposal.md` §5 (deferred, D002). Approved 2026-12-18; built in P046.
+- [x] P037 — Define UPC/GTIN matching rules. Note: `docs/database-proposal.md` §3.6. Approved 2026-12-18; built in P046.
+- [x] P038 — Define synchronization log structure. Note: `docs/database-proposal.md` §3.9–3.10. Approved 2026-12-18; built in P046.
+- [x] P039 — Define cart structure. Note: `docs/database-proposal.md` §4.2. Approved 2026-12-18; built in P046.
+- [x] P040 — Define order structure. Note: `docs/database-proposal.md` §4.3. Approved 2026-12-18; built in P046.
+- [x] P041 — Define order item snapshots. Note: `docs/database-proposal.md` §4.4. Approved 2026-12-18; built in P046.
+- [x] P042 — Define payment structure for COD and future methods. Note: `docs/database-proposal.md` §4.5. Approved 2026-12-18; built in P046.
+- [x] P043 — Prepare database relationship diagram. Note: `docs/database-proposal.md` §7. Approved 2026-12-18; built in P046.
+- [x] P044 — Review foreign keys and indexes. Note: `docs/database-proposal.md` §3–4. Approved 2026-12-18; built in P046.
+- [x] P045 — Review database proposal and obtain approval. Note: owner approved on 2026-12-18 with the recommendations and an added change (DoorDash delivery tables).
+- [x] P046 — Create approved database migrations. Note: 16 migrations (`database/migrations/2026_12_18_*`) for stores, brands, categories, product families/items/barcodes, store items, department map, sync runs/issues, user customer fields, carts, orders, order items, payments and DoorDash deliveries/items/events; 17 models with relationships, status enums in `app/Enums`, factories, and `App\Services\Catalog\GtinNormalizer`. Verified: `php artisan test` 52/52 passed (new `CatalogSchemaTest`, `OrderSchemaTest`, `GtinNormalizerTest`), `pint --test` passed; `migrate`, `migrate:rollback` and `migrate` again ran cleanly on SQLite and on MySQL 8.0 (all tables InnoDB), and the schema tests also passed against MySQL.
+- [x] P240 — Add `product_item_meta` key/value table (owner request 2026-12-21). Note: linked to `product_items` (the "product" table in this schema) with cascade delete; `key` unique per item; `value` is JSON (strings, numbers, booleans, arrays, objects); `ProductItem::meta()`, `metaValue()` and `setMeta()`. Verified: `ProductItemMetaTest` 6/6 on SQLite and MySQL 8.0; full suite 58/58; `pint --test` passed.
 
 # Phase 4 — Frontend Blade Conversion
 
@@ -316,7 +317,7 @@ Keep this section updated as decisions are made.
 |---|---|---|
 | D001 | BottlePOS API documentation and access | [?] |
 | D002 | Third-party product catalog provider | [?] |
-| D003 | UPC/GTIN normalization rules | [?] |
+| D003 | UPC/GTIN normalization rules. Implemented as proposed in `GtinNormalizer` (GTIN-14, UPC-E expansion for 8-digit codes starting 0/1, check digit required); confirm with a real BottlePOS export (D023) | [/] |
 | D004 | Synchronization frequency | [?] |
 | D005 | Email delivery provider | [?] |
 | D006 | SMS provider | [?] |
@@ -330,11 +331,11 @@ Keep this section updated as decisions are made.
 | D014 | Tax requirements | [?] |
 | D015 | Future payment methods | [?] |
 | D016 | Future API requirements | [?] |
-| D017 | Checkout payment options: HTML offers "Pay now by card"; initial scope is COD only. Proposal: show only pay at pickup / pay the driver | [?] |
+| D017 | Checkout payment options: HTML offers "Pay now by card"; initial scope is COD only. Proposal: show only pay at pickup / pay the driver. Approved 2026-12-18: payment method stored as `cod` for both pickup and delivery (`orders.fulfilment` says which). Whether the checkout keeps the "Pay now by card" option visually is still open | [/] |
 | D018 | Estimated tax line (9.75%) in cart, checkout and confirmation; tax is deferred. Remove the line or show "Tax is calculated at the store" | [?] |
 | D019 | Promo codes (incl. Tennessee minimum-markup cap needing BottlePOS cost): defer and hide the promo box? | [?] |
-| D020 | Product table naming and shape: catalog spec (`products`, `store_items`, `product_barcodes`, `stores`, `web_categories`) vs KNOWLEDGE_BASE (`product_items`, `brands`, `categories`, `bottlepos_items`) | [?] |
-| D021 | Age check rules: date of birth 21+ and ID confirmation at checkout, logged with the order | [?] |
+| D020 | Product table naming and shape: catalog spec (`products`, `store_items`, `product_barcodes`, `stores`, `web_categories`) vs KNOWLEDGE_BASE (`product_items`, `brands`, `categories`, `bottlepos_items`). Approved 2026-12-18: `product_families`, `product_items`, `product_barcodes`, `stores`, `store_items`, `categories`, `brands` | [x] |
+| D021 | Age check rules: date of birth 21+ and ID confirmation at checkout, logged with the order. Approved 2026-12-18: no date of birth stored; checkout keeps `orders.age_confirmed_at`. Exact age-check rules at checkout still to confirm | [/] |
 | D022 | Confirm handover values already answer D003, D004, D007 and D011 (GTIN-14 normalisation, nightly + 15-min sync, guest checkout default, delivery towns/fees/hours) | [?] |
 | D023 | Provide the full catalog / PIM spec (27 November 2026) and a sample BottlePOS export with real UPCs | [?] |
 | D024 | Designs for login, register, password reset and account pages (none exist in the HTML) | [?] |
@@ -344,6 +345,10 @@ Keep this section updated as decisions are made.
 | D028 | How web orders reach the till (store process) | [?] |
 | D029 | Scope of linked but undesigned pages: search, deals, events, brands, store info, policies, account | [?] |
 | D030 | Multi-store support (`stores` table for J&L Liquors later) | [?] |
+| D031 | Product filter attributes as fixed columns on `product_items` (recommended) or a generic attribute/value table; confirm the `content` filter maps to `container`. Approved 2026-12-18: filter attributes are fixed columns on `product_items`; `content` filter maps to `container` | [x] |
+| D032 | Carts stored in the database (recommended) or only in the session. Approved 2026-12-18: carts stored in the database | [x] |
+| D033 | Weddings and parties enquiries: store in a table or only email the store | [?] |
+| D034 | DoorDash delivery integration (owner chose DoorDash as delivery partner on 2026-12-18; tables proposed in `docs/database-proposal.md` §4.6–4.8): DoorDash Drive account and API access, when a delivery is requested, who pays the fee, alcohol ID check process, delivery area and hours. API integration needs separate approval | [?] |
 
 # Implementation Notes
 
@@ -364,6 +369,7 @@ Use this section to record important technical decisions made during development
 | 2026-12-18 | Repository | Laravel app and project docs live in the top-level `franklins-laravel/` folder; `html templates/` stays unchanged. This file is the master tracker; the copy inside `html templates/` is frozen. |
 | 2026-12-18 | Frontend assets | Owner decision: no Node.js, npm or Vite. Blade templates with plain static CSS/JS/fonts/images in `public/assets/`, linked with `asset()`. CLAUDE.md and README.md updated to match. Browser cache-busting for changed CSS/JS (for example a version query string) is an open item for Phase 4. |
 | 2026-12-18 | Database | Owner request: `config/database.php` sets `'engine' => env('DB_ENGINE', 'InnoDB')` for the mysql and mariadb connections, so tables are always InnoDB (transactions and foreign keys) even if the server default differs. |
+| 2026-12-18 | Delivery | Owner decision: DoorDash is the delivery partner. Proposal adds `deliveries`, `delivery_items` (links to `order_items`) and `delivery_events`, connected to `orders`. No DoorDash API calls until D034 is answered and the integration is approved. |
 
 # Development Activity Log
 
@@ -376,6 +382,9 @@ Add a new entry whenever a meaningful development task is completed.
 | 2026-12-18 | P020–P022 | Split routes into `routes/frontend.php` and `routes/backend.php` (`/admin`, `admin.`), added Frontend/Backend controller and view folders, placeholder home page | `php artisan test` 6/6 passed; `pint --test` passed; `php artisan serve` showed the placeholder and `/admin` 404 |
 | 2026-12-18 | P019, P047–P049 | Removed Node.js/npm/Vite tooling; copied `styles.css`, `boot.js`, the Inter font and images to `public/assets/`; placeholder home page uses them | `php artisan test` 9/9 passed; `pint --test` passed; `php artisan serve` returned 200 for `/` and each asset |
 | 2026-12-18 | P049–P062, P065, P066 | Converted all static HTML pages to Blade: two layouts, shared partials, a product-card component, one shop listing template and one product template driven by PREVIEW config, and frontend controllers and routes | `php artisan test` 17/17 passed; `pint --test` passed; every rendered page compared token by token with its original HTML file, with no differences apart from the intended URL changes |
+| 2026-12-18 | P028–P044 | Wrote the database proposal `docs/database-proposal.md`: tables, keys, indexes, field owners, deferred tables, ERD; added D031–D033 | Document review only; no migrations created |
+| 2026-12-18 | P045, P046 | Owner approved the database proposal (with DoorDash tables); created migrations, models, enums, factories and the GTIN normaliser | `php artisan test` 52/52 passed; `pint --test` passed; migrations up/down/up on SQLite and MySQL 8.0; schema tests passed on MySQL |
+| 2026-12-21 | P240 | Added `product_item_meta` table, model and helpers | `php artisan test` 58/58 passed; schema and meta tests passed on MySQL 8.0; `pint --test` passed |
 
 # Instructions for Maintaining This Tracker
 
