@@ -141,14 +141,14 @@ Do not mark a task completed until it has been implemented and tested.
 
 # Phase 7 — BottlePOS Integration
 
-- [ ] P095 — Obtain BottlePOS API documentation.
-- [ ] P096 — Confirm API authentication method.
-- [ ] P097 — Confirm available product endpoints.
-- [ ] P098 — Confirm available price endpoints.
-- [ ] P099 — Confirm available stock endpoints.
-- [ ] P100 — Confirm product active-status information.
-- [ ] P101 — Confirm API rate limits.
-- [ ] P102 — Confirm synchronization frequency.
+- [!] P095 — Obtain BottlePOS API documentation. Blocked 2026-12-21: Need the BottlePOS API documentation from the vendor or store owner (D023).
+- [!] P096 — Confirm API authentication method. Blocked 2026-12-21: Waiting on P095.
+- [!] P097 — Confirm available product endpoints. Blocked 2026-12-21: Waiting on P095.
+- [!] P098 — Confirm available price endpoints. Blocked 2026-12-21: Waiting on P095.
+- [!] P099 — Confirm available stock endpoints. Blocked 2026-12-21: Waiting on P095.
+- [!] P100 — Confirm product active-status information. Blocked 2026-12-21: Waiting on P095.
+- [!] P101 — Confirm API rate limits. Blocked 2026-12-21: Waiting on P095.
+- [!] P102 — Confirm synchronization frequency. Blocked 2026-12-21: Waiting on P095 and the store's preference (handover suggests nightly + 15-minute updates, D022).
 - [ ] P103 — Design read-only synchronization service.
 - [ ] P104 — Implement BottlePOS item mapping.
 - [ ] P105 — Implement product item matching.
@@ -162,10 +162,10 @@ Do not mark a task completed until it has been implemented and tested.
 
 # Phase 8 — Third-Party Catalog Integration
 
-- [ ] P113 — Confirm third-party catalog provider.
-- [ ] P114 — Obtain API documentation.
-- [ ] P115 — Confirm API authentication.
-- [ ] P116 — Identify available product fields.
+- [!] P113 — Confirm third-party catalog provider. Blocked 2026-12-21: Need the name of the third-party catalogue provider (D002).
+- [!] P114 — Obtain API documentation. Blocked 2026-12-21: Waiting on P113.
+- [!] P115 — Confirm API authentication. Blocked 2026-12-21: Waiting on P113.
+- [!] P116 — Identify available product fields. Blocked 2026-12-21: Waiting on P113.
 - [ ] P117 — Define UPC/GTIN normalization rules.
 - [ ] P118 — Preserve UPC leading zeroes.
 - [ ] P119 — Implement exact UPC/GTIN matching.
@@ -366,6 +366,7 @@ Keep this section updated as decisions are made.
 | D044 | Coupons: what `coupon_products` / `coupon_exclude_products` hold (product item IDs, product family IDs or GTINs) and what `coupon_product_type` refers to (departments, categories or another type); confirm usage limits of 0 mean no limit; meaning of `coupon_usage_limit_product`. Coupon checkout rules still wait for D019. Seeded test coupons assume product item IDs and department slugs for now | [?] |
 | D045 | Customer auth build approach. Approved 2026-12-21: Laravel's built-in auth with our own controllers (no packages); local common-password check instead of an outside API; SMTP via the client's business email | [x] |
 | D046 | Product images (P089). Approved 2026-12-21: Spatie Media Library | [x] |
+| D047 | Phase 9 shop plan (`docs/phase-9-shop-plan.md`): database-driven listings and product pages; sold-out shown last (D027), no "Best sellers" sort until orders exist, "Featured" = Featured tag first, wine pills become filters, unpriced items hidden, placeholder for missing photos | [?] |
 
 # Implementation Notes
 
