@@ -80,4 +80,37 @@ final readonly class CartSummary
             'free' => $this->freeDeliveryRemainingCents,
         ];
     }
+
+    /**
+     * The cart as plain data for the cart page's background requests (and any future API): amounts in cents
+     * and formatted, each line's quantity, limit, totals and problem, and what blocks checkout.
+     *
+     * @return array<string, mixed>
+     */
+    public function toArray(): array
+    {
+        return [
+            'mode' => $this->mode,
+            'item_count' => $this->itemCount,
+            'subtotal' => ['cents' => $this->subtotalCents, 'text' => $this->subtotal()],
+            'delivery_fee' => ['cents' => $this->deliveryFeeCents, 'text' => $this->deliveryFee()],
+            'tax' => ['cents' => $this->taxCents, 'text' => $this->tax(), 'rate' => $this->taxRateLabel],
+            'total' => ['cents' => $this->totalCents, 'text' => $this->total()],
+            'free_delivery_remaining_cents' => $this->freeDeliveryRemainingCents,
+            'can_check_out' => $this->canCheckOut(),
+            'blockers' => $this->blockers,
+            'lines' => array_map(fn (CartLine $l) => [
+                'id' => $l->cartItemId,
+                'product_item_id' => $l->productItemId,
+                'name' => $l->name,
+                'size' => $l->sizeLabel,
+                'quantity' => $l->quantity,
+                'max_quantity' => $l->maxQuantity,
+                'unit' => $l->unit(),
+                'total' => $l->total(),
+                'tax' => $l->tax(),
+                'problem' => $l->problem,
+            ], $this->lines),
+        ];
+    }
 }

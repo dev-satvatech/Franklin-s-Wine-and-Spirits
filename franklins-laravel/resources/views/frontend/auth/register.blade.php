@@ -5,7 +5,7 @@
 @include('frontend.auth.partials.head')
 
 @section('content')
-<main id="main" class="container auth-page">
+<main id="main" class="container auth-page auth-page--split">
   <section class="step auth-card auth-card--wide" aria-labelledby="auth-title">
     <h1 class="page-title" id="auth-title">Create an account</h1>
     <p class="auth-card__intro">You must be 21 or older. You can still check out as a guest without an account.</p>
@@ -34,8 +34,8 @@
           @endif
         </fieldset>
 
-        <div class="field-wrap--half"><x-frontend.field name="password" label="Password" type="password" autocomplete="new-password" hint="At least 8 characters." required /></div>
-        <div class="field-wrap--half"><x-frontend.field name="password_confirmation" label="Confirm password" type="password" autocomplete="new-password" required /></div>
+        <div class="field-wrap--wide"><x-frontend.field name="password" label="Password" type="password" autocomplete="new-password" hint="At least 8 characters." :reveal="true" required /></div>
+        <div class="field-wrap--wide"><x-frontend.field name="password_confirmation" label="Confirm password" type="password" autocomplete="new-password" :reveal="true" required /></div>
 
         <label class="check field-wrap--wide">
           <input type="checkbox" name="agree_promotions" value="1" @checked(old('agree_promotions'))>
@@ -50,5 +50,7 @@
 
     <p class="auth-switch">Already have an account? <a class="auth-link" href="{{ route('login') }}">Sign in</a></p>
   </section>
+
+  @include('frontend.auth.partials.aside', ['heading' => 'Join your neighborhood bottle shop'])
 </main>
 @endsection

@@ -2612,6 +2612,10 @@ address { font-style: normal; }
 
 .cart-page__title { margin-bottom: 20px; }
 
+/* While a background cart change runs (order.js): controls are locked and dimmed. */
+[data-cart-region].is-busy .cart-item__controls,
+[data-cart-region].is-busy .modes { opacity: 0.6; pointer-events: none; transition: opacity 0.15s; }
+
 .cart-layout,
 .checkout-layout,
 .confirm-grid {
