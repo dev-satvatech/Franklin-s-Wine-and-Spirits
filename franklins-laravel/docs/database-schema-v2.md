@@ -190,6 +190,20 @@ DoorDash until their integration is approved (D034).
 | `coupons` (`coupon_`) **new** | It follows the supplied SQL, with the `coupon_` prefix added to every column (for example `description` becomes `coupon_description` and `status` becomes `coupon_status`). It keeps `coupon_code` unique and the indexes on status, expiry date, discount type and (status, expiry date). `coupon_discount_type`: 1 = percentage, 2 = fixed. `coupon_status`: 1 = Active, 2 = Inactive, 3 = Expired. Usage limits of 0 mean no limit. Helpers: `isActive()`, `isExpired()`, `allowsSpend()`, `hasUsesLeft()`, `hasUsesLeftFor($user)`, `timesUsedBy($user)`, and the product and product-type lists |
 | `order_applied_coupons` | `coupon_id` is now a foreign key to `coupons` and becomes null if the coupon is deleted; the copied details stay. `order_applied_coupon_discount_type` uses the same 1/2 codes as coupons, `order_applied_coupon_free_delivery` was added, and the code and description lengths now match coupons |
 
+### D.7 `options` (added 2026-12-21, owner request, tracker P243)
+
+| Column | Type | Notes |
+|---|---|---|
+| option_id | bigint unsigned, auto increment | primary key |
+| option_key | varchar(191) | unique |
+| option_value | LONGTEXT, nullable | JSON-encoded, so strings, numbers, booleans, arrays and long text keep their type and structure. Hand-entered plain text is returned as text |
+| option_created_at, option_updated_at | timestamp, nullable | the requested `created_at`/`updated_at`, renamed to follow the prefix convention |
+
+This table holds global website settings and other dynamic key/value data. Use
+`App\Services\Settings\OptionService` to work with it: `get`, `has`, `many`, `add` (new keys only), `update`
+(existing keys only), `set` (create or replace) and `delete`. Values are cached only when `APP_FEATURE_CACHE` is on,
+and it is off by default.
+
 ## E. Relationships
 
 ```mermaid
