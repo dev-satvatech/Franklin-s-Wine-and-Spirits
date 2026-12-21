@@ -7,30 +7,40 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
- * A line in a cart. Price is always read from the store item.
+ * A line in a cart. Price is always read from the POS item.
  */
-#[Fillable(['cart_id', 'store_item_id', 'quantity'])]
+#[Fillable([
+    'cart_id',
+    'pos_item_id',
+    'cart_item_quantity',
+])]
 class CartItem extends Model
 {
+    protected $primaryKey = 'cart_item_id';
+
+    const CREATED_AT = 'cart_item_created_at';
+
+    const UPDATED_AT = 'cart_item_updated_at';
+
     /**
      * @return array<string, mixed>
      */
     protected function casts(): array
     {
         return [
-            'quantity' => 'integer',
+            'cart_item_quantity' => 'integer',
         ];
     }
 
     /** @return BelongsTo<Cart, $this> */
     public function cart(): BelongsTo
     {
-        return $this->belongsTo(Cart::class);
+        return $this->belongsTo(Cart::class, 'cart_id', 'cart_id');
     }
 
-    /** @return BelongsTo<StoreItem, $this> */
-    public function storeItem(): BelongsTo
+    /** @return BelongsTo<PosItem, $this> */
+    public function posItem(): BelongsTo
     {
-        return $this->belongsTo(StoreItem::class);
+        return $this->belongsTo(PosItem::class, 'pos_item_id', 'pos_item_id');
     }
 }

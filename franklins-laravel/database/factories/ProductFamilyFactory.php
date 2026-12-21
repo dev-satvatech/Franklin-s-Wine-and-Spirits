@@ -18,14 +18,14 @@ class ProductFamilyFactory extends Factory
         return [
             'brand_id' => Brand::factory(),
             'category_id' => Category::factory(),
-            'name' => fake()->words(3, true),
-            'slug' => fake()->unique()->slug(3),
-            'status' => ProductStatus::Draft,
+            'product_family_name' => fake()->words(3, true),
+            'product_family_slug' => fake()->unique()->slug(3),
+            'product_family_status' => ProductStatus::Draft,
         ];
     }
 
     public function published(): static
     {
-        return $this->state(['status' => ProductStatus::Published]);
+        return $this->state(['product_family_status' => ProductStatus::Published]);
     }
 }

@@ -5,27 +5,30 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
 /*
- * One product page, e.g. "Tito's Handmade Vodka" with all its sizes.
- * Every column is website content owned by the PIM; the BottlePOS sync never writes here.
+ * One product page with all its sizes. Website content only (PIM-owned); the BottlePOS sync never
+ * writes here.
  */
 return new class extends Migration
 {
     public function up(): void
     {
         Schema::create('product_families', function (Blueprint $table) {
-            $table->id();
-            $table->foreignId('brand_id')->nullable()->constrained()->nullOnDelete();
-            $table->foreignId('category_id')->constrained()->restrictOnDelete();
-            $table->string('name');
-            $table->string('slug')->unique();
-            $table->text('description')->nullable();
-            $table->text('tasting_notes')->nullable();
-            $table->string('status', 20)->default('draft');
-            $table->string('meta_title')->nullable();
-            $table->string('meta_description', 500)->nullable();
-            $table->timestamps();
+            $table->id('product_family_id');
+            $table->foreignId('brand_id')->nullable()->constrained('brands', 'brand_id')->nullOnDelete();
+            $table->foreignId('category_id')->constrained('categories', 'category_id')->restrictOnDelete();
+            $table->string('product_family_name');
+            $table->string('product_family_slug')->unique();
+            $table->text('product_family_description')->nullable();
+            $table->text('product_family_tasting_notes')->nullable();
+            $table->string('product_family_status', 20)->default('draft');
+            $table->string('product_family_meta_title')->nullable();
+            $table->string('product_family_meta_description', 500)->nullable();
+            $table->string('product_family_og_image')->nullable();
+            $table->string('product_family_canonical_url')->nullable();
+            $table->timestamp('product_family_created_at')->nullable();
+            $table->timestamp('product_family_updated_at')->nullable();
 
-            $table->index(['category_id', 'status']);
+            $table->index(['category_id', 'product_family_status']);
         });
     }
 

@@ -7,13 +7,18 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
- * One key/value pair of extra information for a product item.
- * "value" is stored as JSON and comes back as the same type: string, number, bool or array.
+ * One key/value pair of extra information for a product item. The value is JSON and keeps its type.
  */
-#[Fillable(['product_item_id', 'key', 'value'])]
+#[Fillable([
+    'product_item_id',
+    'product_item_meta_key',
+    'product_item_meta_value',
+])]
 class ProductItemMeta extends Model
 {
     protected $table = 'product_item_meta';
+
+    protected $primaryKey = 'product_item_meta_id';
 
     public $timestamps = false;
 
@@ -23,13 +28,13 @@ class ProductItemMeta extends Model
     protected function casts(): array
     {
         return [
-            'value' => 'json',
+            'product_item_meta_value' => 'json',
         ];
     }
 
     /** @return BelongsTo<ProductItem, $this> */
     public function productItem(): BelongsTo
     {
-        return $this->belongsTo(ProductItem::class);
+        return $this->belongsTo(ProductItem::class, 'product_item_id', 'product_item_id');
     }
 }

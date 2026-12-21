@@ -5,38 +5,42 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
 /*
- * One sellable size or format (one GTIN) of a product family.
- * Size, pack and container are seeded from BottlePOS once, then owned by the PIM
- * (locked_fields lists the ones staff edited). Filter attributes are fixed columns (D031).
- * Indexes for individual filter columns are added once the listing queries exist.
+ * One sellable size or format (one GTIN) of a product family. Volume = the whole item (750 ml
+ * bottle, 72 oz 6-pack); single volume = one container inside a pack (12 oz). Units: ml, l, oz.
+ * pack_count drives the Pack filter. Filter attributes are fixed columns (D031).
  */
 return new class extends Migration
 {
     public function up(): void
     {
         Schema::create('product_items', function (Blueprint $table) {
-            $table->id();
-            $table->foreignId('product_family_id')->constrained()->restrictOnDelete();
-            $table->string('gtin', 14)->nullable()->unique();
-            $table->string('web_title')->nullable();
-            $table->unsignedInteger('size_ml')->nullable();
-            $table->unsignedSmallInteger('pack_qty')->default(1);
-            $table->string('container', 30)->nullable();
-            $table->decimal('abv', 5, 2)->nullable();
-            $table->decimal('thc_mg', 7, 2)->nullable();
-            $table->string('country', 100)->nullable();
-            $table->string('state', 100)->nullable();
-            $table->string('region', 100)->nullable();
-            $table->string('varietal', 100)->nullable();
-            $table->string('style', 100)->nullable();
-            $table->string('subtype', 100)->nullable();
-            $table->unsignedSmallInteger('age_years')->nullable();
-            $table->string('status', 20)->default('draft');
-            $table->json('locked_fields')->nullable();
-            $table->unsignedSmallInteger('sort_order')->default(0);
-            $table->timestamps();
+            $table->id('product_item_id');
+            $table->foreignId('product_family_id')->constrained('product_families', 'product_family_id')->restrictOnDelete();
+            $table->string('product_item_gtin', 14)->nullable()->unique();
+            $table->string('product_item_web_title')->nullable();
+            $table->decimal('product_item_volume', 10, 2)->nullable();
+            $table->string('product_item_volume_unit', 5)->nullable();
+            $table->decimal('product_item_single_volume', 10, 2)->nullable();
+            $table->string('product_item_single_volume_unit', 5)->nullable();
+            $table->unsignedSmallInteger('product_item_pack_count')->default(1);
+            $table->string('product_item_pack_note', 100)->nullable();
+            $table->string('product_item_container', 30)->nullable();
+            $table->decimal('product_item_abv', 5, 2)->nullable();
+            $table->decimal('product_item_thc_mg', 7, 2)->nullable();
+            $table->string('product_item_country', 100)->nullable();
+            $table->string('product_item_state', 100)->nullable();
+            $table->string('product_item_region', 100)->nullable();
+            $table->string('product_item_varietal', 100)->nullable();
+            $table->string('product_item_style', 100)->nullable();
+            $table->string('product_item_subtype', 100)->nullable();
+            $table->unsignedSmallInteger('product_item_age_years')->nullable();
+            $table->string('product_item_status', 20)->default('draft');
+            $table->json('product_item_locked_fields')->nullable();
+            $table->unsignedSmallInteger('product_item_sort_order')->default(0);
+            $table->timestamp('product_item_created_at')->nullable();
+            $table->timestamp('product_item_updated_at')->nullable();
 
-            $table->index(['product_family_id', 'status']);
+            $table->index(['product_family_id', 'product_item_status']);
         });
     }
 

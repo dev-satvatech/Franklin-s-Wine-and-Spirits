@@ -473,6 +473,11 @@ Use appropriate foreign keys and database constraints.
 
 Keep UPC/barcode columns as strings, not numeric fields.
 
+Naming convention (approved 2026-12-21, see `docs/database-schema-v2.md`): every column of a project table starts with the
+table's singular name (`brand_id`, `brand_name`, `brand_created_at`); a foreign key column has the same name as the primary
+key it points to (`product_families.brand_id`). Laravel's framework tables and the auth columns of `users` keep their
+standard names; project columns added to `users` use the `user_` prefix.
+
 ## 19. Testing and Quality
 
 Every implemented feature must be tested.

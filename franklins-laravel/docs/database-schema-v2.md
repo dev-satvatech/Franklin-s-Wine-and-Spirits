@@ -1,0 +1,227 @@
+# Database Schema v2: proposal
+
+Status: **APPROVED 2026-12-21 as recommended and implemented** (tracker P241). The owner confirmed no real data exists, so the
+migrations were edited in place (A1). This replaces the v1 design in `docs/database-proposal.md`.
+
+Implementation notes:
+- Address lines are `user_address_line_1` / `order_address_line_1`, not `..._address_address_line_1`.
+- `product_item_pack_count` is kept for the Pack filter (D039).
+- DoorDash and Uber rows are inserted by the delivery-tables migration.
+- The self-reference in `categories` is named `parent_category_id`.
+
+Each section below starts with what was asked, then shows what I propose. Wherever the request leaves a choice
+open, there is a **Choice** with my recommendation. The choices are also logged as D035–D043 in the tracker.
+
+---
+
+## A. How the change is applied (Choice D035)
+
+The request says to change the existing database rather than create a new one. There are two ways to do that:
+
+| Option | What happens | Fits when |
+|---|---|---|
+| **A1 (recommended)** Edit the existing `2026_12_18_*` and `2026_12_21_*` migrations, then run `php artisan migrate:fresh` | The migrations read like a clean design. `migrate:fresh` drops and recreates every table, so **all data in this database is deleted** | No real data exists yet (only test rows) |
+| A2 Add new "change" migrations that rename every column and drop or add tables | Existing data is kept | Real data already exists on a server |
+
+I recommend A1. The site isn't live and there are no real products, customers or orders yet. A2 would mean about
+150 column renames in one migration, which is hard to read and to review.
+
+---
+
+## B. Column prefixes (requirement 1)
+
+### B.1 The rule (Choice D036: prefix style)
+
+- Every column starts with the table's prefix, including the primary key and the timestamps.
+- A **foreign key column has exactly the same name as the primary key it points to**. Joins then read naturally,
+  and a name can't mean two different things.
+
+| Style | brands | product_items | Example join |
+|---|---|---|---|
+| **Full singular name (recommended)** | `brand_id`, `brand_name`, `brand_slug`, `brand_created_at` | `product_item_id`, `product_family_id` (FK), `product_item_volume` | `JOIN brands ON brands.brand_id = product_families.brand_id` |
+| Short code | `brd_id`, `brd_name`, `brd_slug` | `pit_id`, `pfm_id` (FK), `pit_volume` | `JOIN brands ON brands.brd_id = product_families.brd_id` |
+
+I recommend full names. They are self-explaining for anyone new to the code, and MySQL's 64-character limit is
+never reached. Where a generated index name would be too long, I'll name the index myself.
+
+In Laravel, each model then sets its primary key, its timestamp names and the keys in each relationship, for
+example `protected $primaryKey = 'brand_id'` and `const CREATED_AT = 'brand_created_at'`. That is standard, just
+more explicit. It also means `$brand->brand_name` instead of `$brand->name` everywhere.
+
+### B.2 Which tables (Choice D037)
+
+Laravel's own login, password reset, email verification, sessions and queue code expects certain column names,
+such as `users.email`, `users.password`, `users.remember_token`, `sessions.user_id` and `password_reset_tokens.email`.
+
+- **Recommended:** prefix every project table, and **leave Laravel's framework tables as they are**
+  (`sessions`, `cache`, `cache_locks`, `jobs`, `job_batches`, `failed_jobs`, `password_reset_tokens`, `migrations`).
+  In `users`, the columns Laravel needs stay standard (`id`, `email`, `password`, `remember_token`,
+  `email_verified_at`, `created_at`, `updated_at`) and every column we add gets the `user_` prefix. Foreign keys to
+  users stay `user_id`, which already matches the rule.
+- Alternative: prefix everything in `users` too. That needs custom code in login, password reset and email
+  verification, and makes packages such as Fortify harder to use (P068).
+
+---
+
+## C. Single store (requirement 2)
+
+- `stores` and `pos_department_map` are **removed**.
+- `store_id` is removed from `store_items`, `carts`, `orders`, `sync_runs` and `sync_issues`.
+- `store_items` is **renamed to `pos_items`**, because it holds BottlePOS records and the word "store" suggested
+  multi-store. BottlePOS's own item ID becomes `pos_item_bottlepos_id`, unique, so it can't clash with the new
+  primary key `pos_item_id`.
+- Without the department map, staff choose each new item's category by hand. The sync suggests nothing, or it could
+  later suggest a category from the POS department name.
+
+---
+
+## D. Updated table list
+
+Columns are shown **without** the prefix to keep the table readable. Every listed column gets its table's prefix,
+and FK columns keep the primary key's name (B.1). Standard timestamps are on every table unless noted.
+
+### D.1 Catalog
+
+| Table (prefix) | Columns | Keys and indexes |
+|---|---|---|
+| `departments` (`department_`) **new** | id, slug, name, thumbnail, banner_img, short_description, description, meta_title, meta_description, sort_order, is_active | slug unique |
+| `categories` (`category_`) | id, **department_id (FK, required)**, parent_category_id (FK → categories, nullable, for subcategories), name, slug, path, sort_order, **thumbnail, banner_img, short_description, description**, meta_title, meta_description | unique(department_id, parent_category_id, slug); path unique (e.g. `spirits/whiskey`) |
+| `brands` (`brand_`) | id, name, slug, **since** (year, smallint), **website**, **short_description**, **description**, **logo_img**, **banner_img**, **license** (text), **meta_title**, **meta_description**, **og_image**, **canonical_url** | slug unique |
+| `product_families` (`product_family_`) | unchanged: id, brand_id, category_id, name, slug, description, tasting_notes, status, meta_title, meta_description | slug unique; (category_id, status) |
+| `product_items` (`product_item_`) | id, product_family_id, gtin, web_title, **volume, volume_unit, single_volume, single_volume_unit, pack_note**, container, abv, thc_mg, country, state, region, varietal, style, subtype, age_years, status, locked_fields, sort_order | gtin unique; (product_family_id, status) |
+| `product_item_meta` (`product_item_meta_`) | id, product_item_id, key, value (JSON) | **unique removed**; index (product_item_id, key) |
+| `product_barcodes` (`product_barcode_`) | id, product_item_id, code_raw, gtin14, kind, source | gtin14 unique; code_raw index |
+
+**Brands, other SEO fields:** `og_image` is the image shown when a link is shared, and `canonical_url` names the
+main address of a page. *Choice D038:* also add `og_image` and `canonical_url` to departments, categories and
+product families, so SEO works the same everywhere. Recommended: yes.
+
+**`license`:** I've read this as text, such as a licence number or the image-usage licence for the brand's logo. Please
+say which you mean (D038).
+
+**Volume (Choice D039).** My reading is:
+- `volume` and `volume_unit` describe the whole sellable item, e.g. `750` `ml` for a bottle or `72` `oz` for a 6-pack.
+- `single_volume` and `single_volume_unit` describe one container inside it, e.g. `12` `oz`. They are empty for a
+  single bottle.
+- `pack_note` is the shown text, e.g. "6-pack cans".
+- Units are a fixed list: `ml`, `l`, `oz`.
+
+The shop's **Pack** filter (CLAUDE.md §11) needs a value it can filter on, but `pack_note` is free text. Please
+confirm whether the pack filter should go, or whether a small `pack_count` column should stay for it.
+Recommended: keep `pack_count`.
+
+**Meta (requirement 7):** the unique rule is removed, so one item can have the same key many times. The model
+gains `metaValues('award')`, which returns all of them; `metaValue()` returns the first.
+
+### D.2 BottlePOS sync
+
+| Table (prefix) | Columns | Keys and indexes |
+|---|---|---|
+| `pos_items` (`pos_item_`), was `store_items` | id, bottlepos_id, product_item_id (nullable), name, department, price, sale_price, qty_on_hand, is_active, last_seen_at, missed_syncs, row_hash | bottlepos_id unique; product_item_id; is_active |
+| `sync_runs` (`sync_run_`) | as v1 without store_id | started_at |
+| `sync_issues` (`sync_issue_`) | as v1 without store_id; resolved_by becomes `user_id` (nullable) | (status, kind) |
+
+### D.3 Customers
+
+| Table (prefix) | Columns | Keys and indexes |
+|---|---|---|
+| `users` (see B.2) | Laravel columns + user_first_name, user_last_name, user_phone, user_phone_verified_at, **user_role**, **user_dob**, **user_agree_promotions** (boolean, default false), user_agree_promotions_at | email unique; user_phone; user_role |
+| `user_addresses` (`user_address_`) **new** | id, user_id, **type** (tinyint, DB comment "0 = Billing Address, 1 = Shipping Address"), first_name, last_name, company, phone, address_line_1, address_line_2, city, state, postal_code, country (2-letter code, default `US`), delivery_instructions, is_default | (user_id, type, is_default) |
+| `wishlists` (`wishlist_`) **new** | id, user_id, product_item_id | unique(user_id, product_item_id); product_item_id |
+
+- **`user_role` (D040):** stored as a short string, default `customer`. The other values (admin, staff…) wait for
+  D013. This changes nothing about permissions yet.
+- **`user_dob`:** this replaces the v1 choice of not storing a birth date (D021), because you asked for it. A birth
+  date is personal data, so it's never shown in lists or logs, and access to it comes with the admin roles.
+- **Promotions consent:** `user_agree_promotions_at` records *when* the customer agreed. It is cheap and useful if
+  consent is ever questioned.
+- **Wishlists (Choice D041):** link to **`product_item_id`** (one size, the same thing the cart holds), or to
+  `product_family_id` (the product page, any size). Recommended: product item. It is one table with one row per
+  saved item, because each user has one wishlist. A separate `wishlist_items` table only helps if users can have
+  several named lists.
+
+### D.4 Cart, orders, payments
+
+| Table (prefix) | Columns | Keys and indexes |
+|---|---|---|
+| `carts` (`cart_`) | id, user_id (nullable), session_id | session_id unique; user_id |
+| `cart_items` (`cart_item_`) | id, cart_id, pos_item_id, quantity | unique(cart_id, pos_item_id) |
+| `orders` (`order_`) | id, **number** (sequential, unique), user_id (nullable), status, fulfilment, scheduled_for, first_name, last_name, email, phone (contact for this order), notes, **billing_same_as_shipping** (boolean), subtotal, discount_total, delivery_fee, **tax_total** (default 0), total, age_confirmed_at, placed_at | number unique; user_id; (status, placed_at) |
+| `order_addresses` (`order_address_`) **new** | id, order_id, type (0 = Billing, 1 = Shipping, same comment), first_name, last_name, company, phone, address_line_1, address_line_2, city, state, postal_code, country, delivery_instructions | unique(order_id, type) |
+| `order_items` (`order_item_`) | as v1, with pos_item_id (FK, nullable) and bottlepos_id (snapshot) | order_id |
+| `order_applied_coupons` (`order_applied_coupon_`) **new** | id, order_id, coupon_id (nullable, no FK yet), code, description, discount_type (`percent` / `fixed` / `free_delivery`), discount_value, discount_amount, snapshot (JSON) | order_id; code |
+| `payments` (`payment_`) | as v1 | order_id; status |
+
+- **Order number (Choice D042):** a whole number that counts up with no gaps, starting at **100001**. It is
+  assigned inside the order-saving transaction with a lock, so two orders placed at the same moment can never get
+  the same number. It is shown as **#100001**. Please say if you want a prefix (for example `FWS-100001`) or a
+  different starting number.
+- **Addresses:** a delivery order with the same billing and shipping address stores **one row** (`type = 1`,
+  shipping) and sets `order_billing_same_as_shipping = true`. When they differ, it stores two rows. Rows are copied
+  from the checkout or a saved address, so later edits to saved addresses never change an old order. A pickup order
+  stores no address unless billing details are collected.
+- **Tax:** the `order_tax_total` column is added and stays `0.00`. Nothing calculates tax until the tax rules are
+  approved (CLAUDE.md §13, D014). It is a column only, with no rates.
+- **Coupons:** this table keeps the history of what was applied. There is no `coupons` table yet, because promotions
+  are still D019. `coupon_id` will point to it later. Nothing calculates discounts yet.
+
+### D.5 Delivery partners: Uber and DoorDash (Choice D043)
+
+| Table (prefix) | Columns | Keys and indexes |
+|---|---|---|
+| `delivery_partners` (`delivery_partner_`) **new** | id, code (`doordash`, `uber`), name, is_active, sort_order | code unique |
+| `deliveries` (`delivery_`) | id, order_id, **delivery_partner_id** (replaces the `provider` text), external_delivery_id, partner_delivery_id, status, partner_status, tracking_url, fee_quoted, fee_charged, currency, pickup_eta, dropoff_eta, picked_up_at, delivered_at, cancelled_at, cancel_reason | unique(delivery_partner_id, external_delivery_id); order_id; (status, created_at) |
+| `delivery_items` (`delivery_item_`) | id, delivery_id, order_item_id, quantity | unique(delivery_id, order_item_id) |
+| `delivery_events` (`delivery_event_`) | id, delivery_id, partner_status, payload (JSON), occurred_at | delivery_id |
+
+I recommend keeping deliveries in **their own table** rather than putting the partner and status on `orders`. If a
+courier cancels and the order is re-booked with the other partner, both attempts are kept, and orders stay free
+of courier details. Both DoorDash Drive and Uber Direct work with an ID we choose, a status and a tracking link, so
+one table fits both. **API keys are never stored in the database**; they go in `.env`. Nothing calls Uber or
+DoorDash until their integration is approved (D034).
+
+---
+
+## E. Relationships
+
+```mermaid
+erDiagram
+    departments ||--o{ categories : contains
+    categories ||--o{ categories : "parent of"
+    categories ||--o{ product_families : groups
+    brands ||--o{ product_families : makes
+    product_families ||--o{ product_items : "sizes / formats"
+    product_items ||--o{ product_item_meta : "extra info"
+    product_items ||--o{ product_barcodes : "identified by"
+    product_items ||--o{ pos_items : "matched by GTIN"
+    sync_runs ||--o{ sync_issues : raises
+    users ||--o{ user_addresses : saves
+    users ||--o{ wishlists : keeps
+    product_items ||--o{ wishlists : "saved in"
+    users ||--o{ carts : owns
+    carts ||--o{ cart_items : contains
+    pos_items ||--o{ cart_items : "added as"
+    users ||--o{ orders : places
+    orders ||--o{ order_items : "snapshot lines"
+    orders ||--o{ order_addresses : "ships / bills to"
+    orders ||--o{ order_applied_coupons : "discounted by"
+    orders ||--o{ payments : "paid by"
+    orders ||--o{ deliveries : "delivered by"
+    delivery_partners ||--o{ deliveries : carries
+    deliveries ||--o{ delivery_items : carries
+    order_items ||--o{ delivery_items : "carried in"
+    deliveries ||--o{ delivery_events : logs
+```
+
+## F. After approval
+
+1. Update the migrations (A1) and every model:
+   - primary keys, timestamp names, fillable fields, casts
+   - relationships with explicit keys
+2. Update the factories, the seeder (two delivery partners) and the tests:
+   - each relationship
+   - unique keys
+   - multiple meta values for one key
+   - the order number counting up with no repeats
+   - order addresses stored once when billing and shipping are the same
+3. Run the migrations up, down and up again on SQLite and MySQL, then the tests and Pint. Update the tracker.

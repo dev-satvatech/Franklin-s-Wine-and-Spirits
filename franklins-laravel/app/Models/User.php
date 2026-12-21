@@ -11,8 +11,24 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 
-#[Fillable(['first_name', 'last_name', 'email', 'phone', 'password'])]
-#[Hidden(['password', 'remember_token'])]
+/**
+ * A customer (or, later, staff) account.
+ *
+ * The columns Laravel's login, password reset and email verification use keep their standard
+ * names (id, email, password, remember_token, email_verified_at, created_at, updated_at);
+ * every column the project adds has the user_ prefix (D037).
+ */
+#[Fillable([
+    'user_first_name',
+    'user_last_name',
+    'email',
+    'user_phone',
+    'password',
+    'user_dob',
+    'user_agree_promotions',
+    'user_agree_promotions_at',
+])]
+#[Hidden(['password', 'remember_token', 'user_dob'])]
 class User extends Authenticatable
 {
     /** @use HasFactory<UserFactory> */
@@ -27,20 +43,35 @@ class User extends Authenticatable
     {
         return [
             'email_verified_at' => 'datetime',
-            'phone_verified_at' => 'datetime',
+            'user_phone_verified_at' => 'datetime',
+            'user_dob' => 'date',
+            'user_agree_promotions' => 'boolean',
+            'user_agree_promotions_at' => 'datetime',
             'password' => 'hashed',
         ];
     }
 
-    /** @return HasMany<Order, $this> */
-    public function orders(): HasMany
+    /** @return HasMany<UserAddress, $this> */
+    public function addresses(): HasMany
     {
-        return $this->hasMany(Order::class);
+        return $this->hasMany(UserAddress::class, 'user_id', 'id');
+    }
+
+    /** @return HasMany<Wishlist, $this> */
+    public function wishlists(): HasMany
+    {
+        return $this->hasMany(Wishlist::class, 'user_id', 'id');
     }
 
     /** @return HasMany<Cart, $this> */
     public function carts(): HasMany
     {
-        return $this->hasMany(Cart::class);
+        return $this->hasMany(Cart::class, 'user_id', 'id');
+    }
+
+    /** @return HasMany<Order, $this> */
+    public function orders(): HasMany
+    {
+        return $this->hasMany(Order::class, 'user_id', 'id');
     }
 }
