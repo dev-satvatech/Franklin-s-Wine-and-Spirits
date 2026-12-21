@@ -125,19 +125,19 @@ Do not mark a task completed until it has been implemented and tested.
 
 # Phase 6 — Product and PIM Foundation
 
-- [ ] P082 — Implement brand management data structure.
-- [ ] P083 — Implement category data structure.
-- [ ] P084 — Implement product family model.
-- [ ] P085 — Implement product item model.
-- [ ] P086 — Implement product family relationships.
-- [ ] P087 — Implement product item relationships.
-- [ ] P088 — Implement product attributes.
-- [ ] P089 — Implement product image relationships.
-- [ ] P090 — Define product publication status.
-- [ ] P091 — Implement website product content fields.
-- [ ] P092 — Implement product data validation.
-- [ ] P093 — Test product family and item relationships.
-- [ ] P094 — Verify field ownership rules.
+- [x] P082 — Implement brand management data structure. Note: `brands` table and `Brand` model from schema v2 (P241), 25 seeded brands (P245). Verified: `CatalogSchemaTest`, `ProductItemMetaTest`, `ProductTagTest` and `SeederTest` pass (full suite 160/160).
+- [x] P083 — Implement category data structure. Note: departments + categories with subcategories and paths (P241). Verified: `CatalogSchemaTest`, `ProductItemMetaTest`, `ProductTagTest` and `SeederTest` pass (full suite 160/160).
+- [x] P084 — Implement product family model. Note: `ProductFamily` (P241, department required since P245). Verified: `CatalogSchemaTest`, `ProductItemMetaTest`, `ProductTagTest` and `SeederTest` pass (full suite 160/160).
+- [x] P085 — Implement product item model. Note: `ProductItem` with volumes, pack, attributes, status, locked fields (P241). Verified: `CatalogSchemaTest`, `ProductItemMetaTest`, `ProductTagTest` and `SeederTest` pass (full suite 160/160).
+- [x] P086 — Implement product family relationships. Note: department, category, brand, items. Verified: `CatalogSchemaTest`, `ProductItemMetaTest`, `ProductTagTest` and `SeederTest` pass (full suite 160/160).
+- [x] P087 — Implement product item relationships. Note: family, barcodes, POS items, meta, tags, wishlists. Verified: `CatalogSchemaTest`, `ProductItemMetaTest`, `ProductTagTest` and `SeederTest` pass (full suite 160/160).
+- [x] P088 — Implement product attributes. Note: filter attributes as item columns (ABV, THC mg, country, state, region, varietal, style, subtype, age, volumes, pack) and extra key/value attributes in `product_item_meta`. Verified: `CatalogSchemaTest`, `ProductItemMetaTest`, `ProductTagTest` and `SeederTest` pass (full suite 160/160).
+- [x] P089 — Implement product image relationships. Note: D046 approved 2026-12-21: Spatie Media Library 11.25 (Laravel 13 compatible; needs PHP exif, fileinfo, gd). `media` table migration (with down()), `images` collection on product families and items (JPEG/PNG/WebP), WebP copies at 200/400/800 px made during upload (queue off), alt text as a custom property, morph aliases `product_family`/`product_item`, `ProductImageResolver` with fallbacks to item image, meta path and department placeholder. Admin upload waits for D012. Verified: `ProductImageTest` 7/7 (sizes, file types, order, alt, fallbacks, no extra queries when eager loaded); full suite 167/167 on SQLite; Feature suite 149/149 on MySQL 8.0; media migration up/down/up on MySQL; `pint --test` passed.
+- [x] P090 — Define product publication status. Note: `ProductStatus` enum draft/published/hidden on families and items; only staff can change it (P094). Verified: `CatalogSchemaTest`, `ProductItemMetaTest`, `ProductTagTest` and `SeederTest` pass (full suite 160/160).
+- [x] P091 — Implement website product content fields. Note: name, slug, description, tasting notes, SEO fields on families; web title and attributes on items. Verified: `CatalogSchemaTest`, `ProductItemMetaTest`, `ProductTagTest` and `SeederTest` pass (full suite 160/160).
+- [x] P092 — Implement product data validation. Note: `App\Services\Products\ProductContentRules` (family and item rules, approved units ml/l/oz, category must be in the family's department via `App\Rules\CategoryInDepartment`). Seeder keg volume changed from gallons to 1,984 oz and ice to a "10 lb bag" pack note so seeded data uses approved units. Verified: `ProductContentTest` 9/9 (includes every seeded family and item passing the rules); full suite 160/160; `pint --test` passed.
+- [x] P093 — Test product family and item relationships. Verified: `CatalogSchemaTest`, `ProductItemMetaTest`, `ProductTagTest` and `SeederTest` pass (full suite 160/160).
+- [x] P094 — Verify field ownership rules. Note: `App\Services\Products\ProductContentService` is the one way to change website content: price, stock, barcodes and unknown fields throw `ProtectedFieldException`; staff edits lock item fields; enrichment only fills empty, unlocked descriptive fields and never changes status. See `docs/product-content.md`. Verified: `ProductContentTest` 9/9 on SQLite and MySQL 8.0; full suite 160/160; `pint --test` passed.
 
 # Phase 7 — BottlePOS Integration
 
@@ -365,6 +365,7 @@ Keep this section updated as decisions are made.
 | D043 | Delivery partners: separate `delivery_partners` + `deliveries` tables (recommended) vs partner fields on `orders`; Uber Direct and DoorDash Drive integrations need separate approval (extends D034). Approved 2026-12-21: `delivery_partners` + `deliveries` tables; partner APIs still need approval | [x] |
 | D044 | Coupons: what `coupon_products` / `coupon_exclude_products` hold (product item IDs, product family IDs or GTINs) and what `coupon_product_type` refers to (departments, categories or another type); confirm usage limits of 0 mean no limit; meaning of `coupon_usage_limit_product`. Coupon checkout rules still wait for D019. Seeded test coupons assume product item IDs and department slugs for now | [?] |
 | D045 | Customer auth build approach. Approved 2026-12-21: Laravel's built-in auth with our own controllers (no packages); local common-password check instead of an outside API; SMTP via the client's business email | [x] |
+| D046 | Product images (P089). Approved 2026-12-21: Spatie Media Library | [x] |
 
 # Implementation Notes
 
@@ -409,6 +410,8 @@ Add a new entry whenever a meaningful development task is completed.
 | 2026-12-21 | P245 | Added database seeders (reference data plus marked test data); product families now always have a department and may skip the category | `php artisan test` 112/112; `pint --test` passed; `migrate:fresh --seed` and a second `db:seed` on SQLite and MySQL 8.0 |
 | 2026-12-21 | P023–P027, P063, P064, P068 | Closed Phase 2 (backend layout placeholder, conventions doc, lint/format scripts); responsive and click-through checks in headless Chromium; Phase 5 auth plan written | `php artisan test` 114/114; `composer lint` passed; Chromium checks at 360/768/1280 px |
 | 2026-12-21 | P067, P069–P081 | Customer accounts: register, sign in/out, forgot and reset password, email verification, account placeholder, local common-password check, SMTP docs | `php artisan test` 151/151; Feature 133/133 on MySQL 8.0; `pint --test` passed; Chromium at 360/1280 px |
+| 2026-12-21 | P082–P088, P090–P094 | Phase 6: closed schema-backed items with evidence; added product content rules and the ownership-guarding content service; seeded units aligned with D039 | `php artisan test` 160/160; `pint --test` passed |
+| 2026-12-21 | P089 | Product images with Spatie Media Library: media table, image collections and WebP sizes on families and items, image resolver with fallbacks | `php artisan test` 167/167; Feature 149/149 on MySQL 8.0; `pint --test` passed |
 
 # Instructions for Maintaining This Tracker
 

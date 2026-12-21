@@ -32,7 +32,8 @@ The goal is to preserve the current customer-facing website design while introdu
 **Not needed:** Node.js, npm or Vite. CSS, JavaScript, fonts and images are plain files in `public/assets/`.
 
 PHP extensions Laravel needs: `ctype`, `curl`, `dom`, `fileinfo`, `filter`, `mbstring`, `openssl`, `pdo_mysql`,
-`session`, `tokenizer`, `xml`. The automated tests also need `pdo_sqlite`, because they run on an in-memory SQLite
+`session`, `tokenizer`, `xml`. Product images (Spatie Media Library) also need `exif` and `gd` (on Windows, `exif`
+is often off by default). The automated tests also need `pdo_sqlite`, because they run on an in-memory SQLite
 database. In WAMP, turn these on from the tray icon under **PHP → PHP extensions**. To check what is on, run
 `php -m`.
 
@@ -84,6 +85,13 @@ Run the commands in a terminal such as PowerShell, Command Prompt or Git Bash.
 
    ```bash
    php artisan migrate
+   ```
+
+   Then make uploaded product images reachable from the browser (run once; it links `public/storage` to
+   `storage/app/public`):
+
+   ```bash
+   php artisan storage:link
    ```
 
 6. **Add the starting data (optional but recommended).** This fills in departments, categories, brands, product
@@ -141,7 +149,9 @@ vendor/bin/pint --test    # code style check
    - `APP_DEBUG=false`
    - `APP_URL=https://your-domain`
    - the database details from cPanel's **MySQL Databases** page
-4. Run `php artisan migrate --force`. The `--force` flag is required in production.
+4. Run `php artisan migrate --force`. The `--force` flag is required in production. Then run
+   `php artisan storage:link` once, so product images can be shown. If the host blocks symlinks, ask them to
+   allow it or to create the link for you.
 5. Point the domain's **document root** at `franklins-laravel/public`, not at the project folder. This keeps `.env`
    and the code out of public reach.
 6. Make `storage/` and `bootstrap/cache/` writable by the web server.
@@ -186,6 +196,8 @@ Then run `php artisan config:clear`. Changing provider later only means changing
 | `SQLSTATE[HY000] [1045] Access denied` | Check `DB_USERNAME` and `DB_PASSWORD` in `.env` |
 | `could not find driver` | Turn on `pdo_mysql` (or `pdo_sqlite` for tests) in the PHP extensions |
 | Old settings still used after editing `.env` | Run `php artisan config:clear` |
+| Product images show as broken links | Run `php artisan storage:link`; check `APP_URL` matches the site address |
+| `Call to undefined function exif_read_data()` when adding an image | Turn on the `exif` PHP extension |
 | Confirmation or reset emails never arrive | `MAIL_MAILER=log` only writes them to `storage/logs/laravel.log`; set up SMTP (2.5) |
 | Server shows a folder listing or 404 for every page | The document root must be `franklins-laravel/public` |
 
@@ -216,6 +228,7 @@ Read these files before development:
 | `docs/conventions.md` | Naming and coding conventions |
 | `docs/database-schema-v2.md` | Approved database schema |
 | `docs/authentication.md` | How customer accounts, sign-in and password reset work |
+| `docs/product-content.md` | Who may change product content, validation rules and product images |
 
 ## 5. Main Project Goals
 

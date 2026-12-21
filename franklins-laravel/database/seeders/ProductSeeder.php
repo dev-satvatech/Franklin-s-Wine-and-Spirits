@@ -78,18 +78,19 @@ class ProductSeeder extends Seeder
 
     /**
      * How each kind of product is packed and priced in the test data.
-     * image: local asset; volume/unit: one unit; pack: units per pack; abv: [min, max] or null.
+     * image: local asset; volume/unit: one unit, in an approved unit (ml, l, oz; D039); pack: units per pack;
+     * note: pack note for items not sold by volume; abv: [min, max] or null. A 15.5 gallon keg is 1,984 fl oz.
      */
     private const PROFILES = [
         'beer' => ['image' => 'assets/img/products/beer-400.webp', 'container' => 'can', 'volume' => 12, 'unit' => 'oz', 'pack' => 6, 'abv' => [4.2, 7.5], 'price' => 9.99, 'country' => 'US'],
-        'kegs' => ['image' => 'assets/img/products/beer-400.webp', 'container' => 'keg', 'volume' => 15.5, 'unit' => 'gal', 'pack' => 1, 'abv' => [4.2, 5.5], 'price' => 129.99, 'country' => 'US'],
+        'kegs' => ['image' => 'assets/img/products/beer-400.webp', 'container' => 'keg', 'volume' => 1984, 'unit' => 'oz', 'pack' => 1, 'abv' => [4.2, 5.5], 'price' => 129.99, 'country' => 'US'],
         'cider' => ['image' => 'assets/img/products/beer-400.webp', 'container' => 'can', 'volume' => 12, 'unit' => 'oz', 'pack' => 6, 'abv' => [4.5, 6.9], 'price' => 10.99, 'country' => 'US'],
         'hard-seltzer' => ['image' => 'assets/img/products/beer-400.webp', 'container' => 'can', 'volume' => 12, 'unit' => 'oz', 'pack' => 12, 'abv' => [4.0, 5.0], 'price' => 17.99, 'country' => 'US'],
         'mixers' => ['image' => 'assets/img/products/tonic-400.webp', 'container' => 'bottle', 'volume' => 200, 'unit' => 'ml', 'pack' => 4, 'abv' => null, 'price' => 5.99, 'country' => 'US'],
         'soda-and-water' => ['image' => 'assets/img/products/soda-400.webp', 'container' => 'can', 'volume' => 12, 'unit' => 'oz', 'pack' => 12, 'abv' => null, 'price' => 7.99, 'country' => 'US'],
         'juice' => ['image' => 'assets/img/placeholders/extras.svg', 'container' => 'bottle', 'volume' => 1, 'unit' => 'l', 'pack' => 1, 'abv' => null, 'price' => 3.99, 'country' => 'US'],
         'bitters-and-syrups' => ['image' => 'assets/img/placeholders/extras.svg', 'container' => 'bottle', 'volume' => 200, 'unit' => 'ml', 'pack' => 1, 'abv' => null, 'price' => 8.99, 'country' => 'US'],
-        'ice' => ['image' => 'assets/img/placeholders/extras.svg', 'container' => 'bag', 'volume' => 10, 'unit' => 'lb', 'pack' => 1, 'abv' => null, 'price' => 3.49, 'country' => 'US'],
+        'ice' => ['image' => 'assets/img/placeholders/extras.svg', 'container' => 'bag', 'volume' => null, 'unit' => null, 'note' => '10 lb bag', 'variant_note' => '20 lb bag', 'pack' => 1, 'abv' => null, 'price' => 3.49, 'country' => 'US'],
         'cups-and-glassware' => ['image' => 'assets/img/placeholders/extras.svg', 'container' => 'pack', 'volume' => null, 'unit' => null, 'pack' => 20, 'abv' => null, 'price' => 4.99, 'country' => 'US'],
         'gift-bags' => ['image' => 'assets/img/placeholders/extras.svg', 'container' => 'bag', 'volume' => null, 'unit' => null, 'pack' => 1, 'abv' => null, 'price' => 2.99, 'country' => 'US'],
         'whiskey' => ['image' => 'assets/img/products/bourbon-400.webp', 'container' => 'bottle', 'volume' => 750, 'unit' => 'ml', 'pack' => 1, 'abv' => [40, 50], 'price' => 34.99, 'country' => 'US'],
@@ -207,6 +208,7 @@ class ProductSeeder extends Seeder
         $gtin14 = $gtin->normalize($code);
 
         // The second size is a bigger pack, or a bigger bottle for single bottles.
+        $note = $size === 2 ? ($profile['variant_note'] ?? null) : ($profile['note'] ?? null);
         $pack = $profile['pack'];
         $volume = $profile['volume'];
         if ($size === 2) {
@@ -221,7 +223,7 @@ class ProductSeeder extends Seeder
             ? round($profile['abv'][0] + ($profile['abv'][1] - $profile['abv'][0]) * (($position - 1) / (self::PER_GROUP - 1)), 1)
             : null;
 
-        $sizeLabel = $this->sizeLabel($volume, $profile['unit'], $pack);
+        $sizeLabel = $this->sizeLabel($volume, $profile['unit'], $pack) ?: (string) $note;
         $title = trim($family->product_family_name.' '.$sizeLabel);
 
         $item = ProductItem::updateOrCreate(
@@ -234,7 +236,7 @@ class ProductSeeder extends Seeder
                 'product_item_single_volume' => $pack > 1 ? $volume : null,
                 'product_item_single_volume_unit' => $pack > 1 ? $profile['unit'] : null,
                 'product_item_pack_count' => $pack,
-                'product_item_pack_note' => $pack > 1 ? "{$pack}-pack" : null,
+                'product_item_pack_note' => $pack > 1 ? "{$pack}-pack" : $note,
                 'product_item_container' => $profile['container'],
                 'product_item_abv' => $abv,
                 'product_item_thc_mg' => $branded ? null : ($profile['thc_mg'] ?? null),

@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\ProductStatus;
+use App\Models\Concerns\HasProductImages;
 use Database\Factories\ProductItemFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -10,6 +11,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Spatie\MediaLibrary\HasMedia;
 
 /**
  * One sellable size or format (one GTIN) of a product family.
@@ -38,10 +40,10 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
     'product_item_locked_fields',
     'product_item_sort_order',
 ])]
-class ProductItem extends Model
+class ProductItem extends Model implements HasMedia
 {
     /** @use HasFactory<ProductItemFactory> */
-    use HasFactory;
+    use HasFactory, HasProductImages;
 
     protected $primaryKey = 'product_item_id';
 
