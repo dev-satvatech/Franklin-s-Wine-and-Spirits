@@ -19,7 +19,7 @@
 @push('meta')
   <meta name="description" content="{{ $meta['description'] }}">
   <link rel="canonical" href="{{ url($path) }}">
-  @if ($shopFilters->activeCount() > 0 || $shopFilters->sort !== 'featured' || ! empty($noindex))
+  @if ($shopFilters->activeCount() > 0 || $shopFilters->sort !== $shopFilters->defaultSort || ! empty($noindex))
     <meta name="robots" content="noindex, follow">
   @endif
   <meta property="og:type" content="website">

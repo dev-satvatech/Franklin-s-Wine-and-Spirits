@@ -7,9 +7,9 @@ use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Site settings. Store details and opening hours come from the existing website (its contact
- * details and JSON-LD). Social links are not on the existing website, so they are created
- * empty for the owner to fill in.
+ * Site settings. Store details, opening and delivery hours, the directions link and the top bar line come
+ * from the existing website (its contact details, Visit section and JSON-LD). Social links are not on the
+ * existing website, so they are created empty for the owner to fill in. Holiday dates start empty.
  *
  * Settings are only added when missing: a rerun never overwrites a value someone changed.
  *
@@ -40,6 +40,28 @@ class OptionSeeder extends Seeder
                 'saturday' => ['open' => '09:00', 'close' => '22:00'],
                 'sunday' => ['open' => '10:00', 'close' => '19:00'],
             ],
+            // Delivery hours, from the existing website's "Visit us or get it delivered" section.
+            'store_delivery_hours' => [
+                'monday' => ['open' => '09:30', 'close' => '21:00'],
+                'tuesday' => ['open' => '09:30', 'close' => '21:00'],
+                'wednesday' => ['open' => '09:30', 'close' => '21:00'],
+                'thursday' => ['open' => '09:30', 'close' => '21:00'],
+                'friday' => ['open' => '09:30', 'close' => '22:00'],
+                'saturday' => ['open' => '09:30', 'close' => '22:00'],
+                'sunday' => ['open' => '10:00', 'close' => '19:00'],
+            ],
+            // Days the store is closed, "YYYY-MM-DD", one date per entry. Empty until the owner gives the dates
+            // (the website does not list any, and the dates are not guessed here). Text with one date per line
+            // also works.
+            'store_holiday_dates' => [],
+            // Google Maps embed for the Visit section: the embed address, or the <iframe> code from Google Maps
+            // ("Share > Embed a map"); only its https Google Maps address is used. This one needs no API key.
+            'store_map_embed_url' => 'https://www.google.com/maps?q=3961+Lebanon+Road,+Lebanon,+TN+37087&output=embed',
+            // "Get directions" link, as on the existing website.
+            'store_directions_url' => 'https://www.google.com/maps/dir/?api=1&destination=3961+Lebanon+Road+Lebanon+TN+37087',
+            // Top bar sign-up line (links to the SMS sign-up). Empty text hides it.
+            'topbar_promo_text' => 'Get discounts by text.',
+            'topbar_promo_cta' => 'Sign up',
             'social_facebook' => '',
             'social_instagram' => '',
             'social_tiktok' => '',

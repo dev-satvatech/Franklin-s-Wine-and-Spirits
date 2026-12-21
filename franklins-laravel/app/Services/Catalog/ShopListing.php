@@ -67,29 +67,60 @@ class ShopListing
         ]);
     }
 
-    /** The collection settings for this slug (config/shop.php "collections"), or null. */
+    /** The collection or header page settings for this slug (config/shop.php "collections" and "pages"), or null. */
     public function collection(string $slug): ?array
     {
-        $collection = config('shop.collections.'.$slug);
+        $collection = config('shop.collections.'.$slug) ?? config('shop.pages.'.$slug);
 
-        return is_array($collection) ? $collection + ['slug' => $slug] : null;
+        return is_array($collection) ? $collection + ['slug' => $slug, 'path' => '/collections/'.$slug] : null;
     }
 
-    /** /collections/{slug}: the products carrying the collection's tag, from every department. */
+    /**
+     * A collection: the products carrying its tag (D052), or the products on sale (/on-sale), from every
+     * department. New Arrivals lists the newest first unless the shopper picks another order.
+     */
     public function buildCollection(array $collection, ShopFilters $filters): array
     {
         $names = config('shop.mixed_filters');
-        $result = $this->query->listingIn(new ShopScope(tag: $collection['tag']), $filters, $names);
+        $scope = new ShopScope(tag: $collection['tag'] ?? null, onSale: (bool) ($collection['on_sale'] ?? false));
+        $result = $this->query->listingIn($scope, $filters, $names);
 
         return $this->page($result, $filters, $names, [
             'title' => $collection['title'],
-            'path' => '/collections/'.$collection['slug'],
+            'path' => $collection['path'],
             'meta' => [
                 'title' => $collection['title']." | Franklin's Wine and Spirits",
                 'description' => $collection['description'],
             ],
             'resultsHeading' => $collection['title'].' products',
-            'emptyText' => 'There are no '.Str::lower($collection['title']).' products right now.',
+            'emptyText' => ($collection['on_sale'] ?? false)
+                ? 'There are no products on sale right now. Check back soon.'
+                : 'There are no '.Str::lower($collection['title']).' products right now.',
+        ]);
+    }
+
+    /** /shop: every published product of every active department, with the departments as pills. */
+    public function buildAll(ShopFilters $filters): array
+    {
+        $names = config('shop.mixed_filters');
+        $result = $this->query->listingIn(new ShopScope, $filters, $names);
+        $page = config('shop.all');
+
+        return $this->page($result, $filters, $names, [
+            'title' => $page['title'],
+            'path' => '/shop',
+            'meta' => [
+                'title' => $page['title']." | Franklin's Wine and Spirits",
+                'description' => $page['description'],
+            ],
+            'pillsTitle' => 'Shop by department',
+            'pills' => Department::where('department_is_active', true)
+                ->orderBy('department_sort_order')->orderBy('department_name')
+                ->get()
+                ->map(fn (Department $d) => ['label' => $d->department_name, 'url' => '/shop/'.$d->department_slug, 'image' => null])
+                ->all(),
+            'resultsHeading' => 'All products',
+            'emptyText' => 'There are no products on the website right now.',
         ]);
     }
 

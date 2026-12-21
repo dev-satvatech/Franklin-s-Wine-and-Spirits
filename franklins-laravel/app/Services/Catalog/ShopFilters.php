@@ -28,9 +28,11 @@ final class ShopFilters
         public readonly string $sort = 'featured',
         public readonly int $page = 1,
         public readonly ?string $search = null,
+        public readonly string $defaultSort = 'featured',
     ) {}
 
-    public static function fromQueryString(?string $raw, array $sortOptions): self
+    /** $defaultSort: the page's own order when no sort is chosen (New Arrivals: newest first). */
+    public static function fromQueryString(?string $raw, array $sortOptions, string $defaultSort = 'featured'): self
     {
         $values = [];
         $single = [];
@@ -56,7 +58,7 @@ final class ShopFilters
             }
         }
 
-        $sort = in_array($single['sort'] ?? '', $sortOptions, true) ? $single['sort'] : 'featured';
+        $sort = in_array($single['sort'] ?? '', $sortOptions, true) ? $single['sort'] : $defaultSort;
 
         return new self(
             $values,
@@ -65,6 +67,7 @@ final class ShopFilters
             $sort,
             max(1, min(10000, (int) ($single['page'] ?? 1))),
             SearchTerms::clean($single['q'] ?? null),
+            $defaultSort,
         );
     }
 
@@ -106,7 +109,7 @@ final class ShopFilters
             'q' => $this->search,
             'min_price' => $this->minPrice,
             'max_price' => $this->maxPrice,
-            'sort' => $this->sort === 'featured' ? null : $this->sort,
+            'sort' => $this->sort === $this->defaultSort ? null : $this->sort,
             'page' => $this->page > 1 ? $this->page : null,
         ], $overrides);
 

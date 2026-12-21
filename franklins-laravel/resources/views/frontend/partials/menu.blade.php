@@ -14,8 +14,8 @@
       <li><a href="{{ route('shop.department', 'beer') }}">Beer</a></li>
       <li><a href="{{ route('shop.department', 'thc') }}">THC &amp; Hemp</a></li>
       <li><a href="{{ route('shop.department', 'extras') }}">Extras</a></li>
-      <li><a href="{{ url('/new-arrivals') }}">New Arrivals</a></li>
-      <li><a href="{{ url('/on-sale') }}">On Sale</a></li>
+      <li><a href="{{ route('new-arrivals') }}">New Arrivals</a></li>
+      <li><a href="{{ route('on-sale') }}">On Sale</a></li>
       <li><a href="{{ url('/deals') }}">Our Deals</a></li>
       <li><a href="{{ route('home') }}#events">Tasting &amp; Events</a></li>
       <li><a href="{{ route('party') }}">Weddings &amp; Parties</a></li>
@@ -27,13 +27,13 @@
     </ul>
   </nav>
   <div class="drawer__contact">
-    <a href="tel:+16157844023">
+    <a href="tel:{{ $store['phone_href'] }}">
       <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-phone"></use></svg>
-      <span class="nowrap">(615) 784-4023</span>
+      <span class="nowrap">{{ $store['phone'] }}</span>
     </a>
     <a href="{{ route('home') }}#visit">
       <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-pin"></use></svg>
-      <span>3961 Lebanon Road, Lebanon, TN</span>
+      <span>{{ $store['short_address'] }}</span>
     </a>
   </div>
 </dialog>

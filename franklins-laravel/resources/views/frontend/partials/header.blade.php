@@ -4,17 +4,19 @@
 <div class="topbar">
   <div class="container topbar__inner">
     <div class="topbar__left">
-      {{-- "Open" badge: main.js shows it only during store hours, in the store's time zone.
-           Hours use 24-hour "HH:MM"; keep them in sync with the hours shown in the Visit section. --}}
-      <p class="store-status" data-store-status data-timezone="America/Chicago"
-         data-hours='{"mon":["09:00","21:00"],"tue":["09:00","21:00"],"wed":["09:00","21:00"],"thu":["09:00","21:00"],"fri":["09:00","22:00"],"sat":["09:00","22:00"],"sun":["10:00","19:00"]}' hidden>
+      {{-- "Open" badge: main.js shows it only during store hours, in the store's time zone, and never on a
+           holiday. Hours and holidays come from the options table (StoreHours), like the Visit section. --}}
+      <p class="store-status" data-store-status data-timezone="{{ $storeStatus['timezone'] }}"
+         data-hours="{{ json_encode((object) $storeStatus['hours']) }}" data-holidays="{{ json_encode($storeStatus['holidays']) }}" hidden>
         <span class="store-status__dot" aria-hidden="true"></span>
         <span>Open<span class="visually-hidden" data-store-status-detail> now</span></span>
       </p>
-      <a class="topbar__promo" href="{{ route('home') }}#sms">
-        <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-chat"></use></svg>
-        <span>Get discounts by text. <span class="topbar__promo-cta">Sign up</span></span>
-      </a>
+      @if ($store['promo_text'] !== '')
+        <a class="topbar__promo" href="{{ route('home') }}#sms">
+          <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-chat"></use></svg>
+          <span>{{ $store['promo_text'] }}@if ($store['promo_cta'] !== '') <span class="topbar__promo-cta">{{ $store['promo_cta'] }}</span>@endif</span>
+        </a>
+      @endif
     </div>
     <div class="topbar__right">
       <nav class="topbar__links" aria-label="Store">
@@ -22,13 +24,13 @@
         <a href="{{ route('home') }}#events">Tasting &amp; Events</a>
         <a href="{{ route('home') }}#visit">Store Info</a>
       </nav>
-      <a class="topbar__contact" href="tel:+16157844023">
+      <a class="topbar__contact" href="tel:{{ $store['phone_href'] }}">
         <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-phone"></use></svg>
-        <span class="nowrap">(615) 784-4023</span>
+        <span class="nowrap">{{ $store['phone'] }}</span>
       </a>
       <a class="topbar__contact topbar__address" href="{{ route('home') }}#visit">
         <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-pin"></use></svg>
-        <span>3961 Lebanon Road, Lebanon, TN</span>
+        <span>{{ $store['short_address'] }}</span>
       </a>
     </div>
   </div>

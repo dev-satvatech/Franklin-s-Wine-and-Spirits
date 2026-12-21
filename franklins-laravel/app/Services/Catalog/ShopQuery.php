@@ -81,7 +81,7 @@ class ShopQuery
 
         $ids = $this->pageIds($this->applyFilters($base(), $filters), $filters->sort, $filters->page, $perPage);
 
-        $paginator = new LengthAwarePaginator($this->cards->forFamilies($ids), $total, $perPage, $filters->page);
+        $paginator = new LengthAwarePaginator($this->cards->forFamilies($ids, $scope->onSale), $total, $perPage, $filters->page);
 
         $facets = [];
         foreach ($filterNames as $name) {
@@ -136,6 +136,11 @@ class ShopQuery
 
         if ($scope->search !== null) {
             $this->applySearch($query, $scope->search);
+        }
+
+        if ($scope->onSale) {
+            // On sale: BottlePOS supplies a sale price below the regular price (the same test as the sale badge).
+            $query->whereNotNull('p.pos_item_sale_price')->whereColumn('p.pos_item_sale_price', '<', 'p.pos_item_price');
         }
 
         return $query;
@@ -245,6 +250,7 @@ class ShopQuery
             'price-asc' => $query->orderBy('min_price'),
             'price-desc' => $query->orderByDesc('min_price'),
             'name-asc' => $query->orderBy('f.product_family_name'),
+            'name-desc' => $query->orderByDesc('f.product_family_name'),
             'newest' => $query->orderByDesc('f.product_family_created_at'),
             default => $query->orderByDesc('featured')->orderBy('f.product_family_name'),
         };

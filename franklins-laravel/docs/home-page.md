@@ -42,6 +42,29 @@ products first. A brand's real logo shows when `brand_logo_img` is a file under 
 generic placeholders don't count); otherwise its name shows in the tile. Each links to `/brands/{slug}`, which
 lists the brand's products in the shop listing template.
 
+## Visit us or get it delivered (P259)
+
+`resources/views/frontend/partials/home/visit.blade.php`, filled by a View composer in `AppServiceProvider`.
+Everything comes from the `options` table:
+
+| Option key | What it holds | Shown as |
+|---|---|---|
+| `store_opening_hours` | `{"monday": {"open": "09:00", "close": "21:00"}, ...}` | "Store hours", days with the same hours grouped ("Mon to Thu"); a missing day is "Closed" |
+| `store_delivery_hours` | same format | "Delivery hours" |
+| `store_holiday_dates` | `["2026-12-25", ...]`, or text with one date per line | "Holiday closures", the next 5 from today; hidden when none |
+| `store_map_embed_url` | Google Maps embed address, or the whole `<iframe>` code from Google Maps | The page's own iframe with only that https Google Maps address; anything else shows the placeholder box |
+| `store_directions_url` | Directions link | "Get directions" (http/https only) |
+
+Missing hours fall back to `config/store.php`. Holidays also close the checkout's pickup and delivery times and
+keep the top bar's "Open" badge hidden. `App\Services\Settings\StoreHours` does the hours and holidays;
+`StoreDetails::raw()` reads every store option once per request (one query, none when `APP_FEATURE_CACHE` is on).
+
+## Top bar (P264)
+
+Phone, address, the promo line (`topbar_promo_text`, `topbar_promo_cta`; empty text hides it) and the "Open"
+badge's hours and holidays come from the same options through a View composer on `partials/header`. The phone
+menu's contact links use them too. The links themselves (Our Deals, Tasting & Events, Store Info) are routes.
+
 ## Tests
 
-`tests/Feature/Frontend/HomeSectionsTest.php`.
+`tests/Feature/Frontend/HomeSectionsTest.php`, `tests/Feature/Frontend/StoreInfoShopPagesTest.php`.

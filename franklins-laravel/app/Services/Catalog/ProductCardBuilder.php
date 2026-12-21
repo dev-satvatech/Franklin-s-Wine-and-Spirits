@@ -20,11 +20,12 @@ class ProductCardBuilder
 
     /**
      * Cards for these families, in the order given. Families that cannot be sold are skipped.
+     * $saleOnly (the On Sale page): the price shown is that of the sizes on sale, with the regular price.
      *
      * @param  list<int>  $ids
      * @return list<array<string, mixed>>
      */
-    public function forFamilies(array $ids): array
+    public function forFamilies(array $ids, bool $saleOnly = false): array
     {
         if ($ids === []) {
             return [];
@@ -32,7 +33,7 @@ class ProductCardBuilder
 
         $families = $this->load(ProductFamily::query()->whereIn('product_family_id', $ids))->get()->keyBy('product_family_id');
 
-        return array_values(array_filter(array_map(fn ($id) => $families->has($id) ? $this->card($families[$id]) : null, $ids)));
+        return array_values(array_filter(array_map(fn ($id) => $families->has($id) ? $this->card($families[$id], $saleOnly) : null, $ids)));
     }
 
     /**
@@ -57,7 +58,7 @@ class ProductCardBuilder
     }
 
     /** @return array<string, mixed>|null */
-    public function card(ProductFamily $family): ?array
+    public function card(ProductFamily $family, bool $saleOnly = false): ?array
     {
         /** @var Collection<int, ProductItem> $items */
         $offers = $family->items
@@ -70,9 +71,15 @@ class ProductCardBuilder
         }
 
         $inStock = $offers->filter(fn ($row) => $row['offer']->inStock());
-        $pool = $inStock->isNotEmpty() ? $inStock : $offers;
+        $priced = $offers;
+        if ($saleOnly) {
+            $onSale = $offers->filter(fn ($row) => $row['offer']->onSale())->values();
+            $priced = $onSale->isNotEmpty() ? $onSale : $offers;
+        }
+        $pricedInStock = $priced->filter(fn ($row) => $row['offer']->inStock());
+        $pool = $pricedInStock->isNotEmpty() ? $pricedInStock : $priced;
         $cheapest = $pool->sortBy(fn ($row) => $row['offer']->price)->first();
-        $prices = $offers->map(fn ($row) => $row['offer']->price)->unique();
+        $prices = $priced->map(fn ($row) => $row['offer']->price)->unique();
 
         $state = match (true) {
             $inStock->isEmpty() => 'sold-out',

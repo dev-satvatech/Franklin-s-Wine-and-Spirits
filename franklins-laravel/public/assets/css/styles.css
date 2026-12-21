@@ -1286,6 +1286,15 @@ address { font-style: normal; }
 
 .ph--map { flex: 1; min-height: 170px; border: 0; border-bottom: 1.5px dashed var(--placeholder-line); border-radius: 0; }
 
+/* Google Maps embed (address from the options table), in the place of the map placeholder */
+.map-embed { display: block; flex: 1; width: 100%; min-height: 220px; border: 0; border-bottom: 1px solid var(--line); }
+
+.info-card__subtitle { margin: 4px 0 0; font-size: 1rem; font-weight: 700; }
+
+.holidays { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.holidays li { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 16px; }
+.holidays__closed { font-weight: 600; color: var(--muted); }
+
 .info-card__footer {
   display: flex;
   flex-wrap: wrap;
