@@ -1,24 +1,26 @@
 {{--
     One product template for every product family page (/product/{slug}).
-    PREVIEW: content comes from config/catalog_preview.php via
-    Frontend\ProductController until the catalog exists (Phase 6 and 8).
+    Data from App\Services\Catalog\ProductPage: website content from the PIM, and each size's
+    price and stock from BottlePOS. Every size of the family is an option on this one page.
 
-    $slug:    product family slug
-    $product: the config entry for $slug
+    $sizes / $selected: [item_id, label, price, was, save, amount, in_stock, max_qty, gtin]
 --}}
 @extends('frontend.layouts.app')
 
-@section('title', $product['meta']['title'])
+@section('title', $meta['title'])
 @section('body_class', 'has-buy-bar')
 
 @push('meta')
-  <meta name="description" content="{{ $product['meta']['description'] }}">
+  <meta name="description" content="{{ $meta['description'] }}">
   <link rel="canonical" href="{{ route('product.show', $slug) }}">
   <meta property="og:type" content="product">
   <meta property="og:site_name" content="Franklin's Wine and Spirits">
-  <meta property="og:title" content="{{ $product['meta']['og_title'] }}">
-  <meta property="og:description" content="{{ $product['meta']['og_description'] }}">
+  <meta property="og:title" content="{{ $meta['title'] }}">
+  <meta property="og:description" content="{{ $meta['description'] }}">
   <meta property="og:url" content="{{ route('product.show', $slug) }}">
+  @if ($hasPhoto)
+    <meta property="og:image" content="{{ $image }}">
+  @endif
 @endpush
 
 @push('scripts')
@@ -29,9 +31,28 @@
   @php
     $trail = array_merge(
         [['label' => 'Home', 'url' => '/']],
-        $product['breadcrumbs'],
-        [['label' => $product['name'], 'url' => '/product/'.$slug]],
+        $breadcrumbs,
+        [['label' => $name, 'url' => '/product/'.$slug]],
     );
+    $productData = array_filter([
+        '@context' => 'https://schema.org',
+        '@type' => 'Product',
+        'name' => $name,
+        'brand' => $brand ? ['@type' => 'Brand', 'name' => $brand] : null,
+        'image' => $hasPhoto ? [$image] : null,
+        'description' => $description,
+        'offers' => collect($sizes)->map(fn ($size) => array_filter([
+            '@type' => 'Offer',
+            'name' => $size['label'],
+            'gtin' => $size['gtin'],
+            'url' => route('product.show', $slug).'?size='.rawurlencode($size['label']),
+            'priceCurrency' => 'USD',
+            'price' => number_format($size['amount'], 2, '.', ''),
+            'availability' => $size['in_stock'] ? 'https://schema.org/InStock' : 'https://schema.org/OutOfStock',
+            'itemCondition' => 'https://schema.org/NewCondition',
+            'seller' => ['@type' => 'Organization', 'name' => "Franklin's Wine and Spirits"],
+        ]))->all(),
+    ]);
     $structuredData = [
         [
             '@context' => 'https://schema.org',
@@ -43,25 +64,7 @@
                 'item' => url($crumb['url']),
             ])->all(),
         ],
-        [
-            '@context' => 'https://schema.org',
-            '@type' => 'Product',
-            'name' => $product['name'],
-            'brand' => ['@type' => 'Brand', 'name' => $product['brand']],
-            'category' => $product['meta']['category'],
-            'image' => [url('/[image-url]')],
-            'description' => '[Short description]',
-            'gtin' => '[GTIN/UPC]',
-            'offers' => [
-                '@type' => 'Offer',
-                'url' => route('product.show', $slug),
-                'priceCurrency' => 'USD',
-                'price' => '[PRICE]',
-                'availability' => 'https://schema.org/InStock',
-                'itemCondition' => 'https://schema.org/NewCondition',
-                'seller' => ['@type' => 'Organization', 'name' => "Franklin's Wine and Spirits"],
-            ],
-        ],
+        $productData,
     ];
   @endphp
   <script type="application/ld+json">
@@ -75,44 +78,45 @@
     <nav class="breadcrumb" aria-label="Breadcrumb">
       <ol role="list">
         <li><a href="{{ route('home') }}">Home</a></li>
-        @foreach ($product['breadcrumbs'] as $crumb)
+        @foreach ($breadcrumbs as $crumb)
           <li><a href="{{ url($crumb['url']) }}">{{ $crumb['label'] }}</a></li>
         @endforeach
-        <li><span aria-current="page">{{ $product['name'] }}</span></li>
+        <li><span aria-current="page">{{ $name }}</span></li>
       </ol>
     </nav>
   </div>
 
-  {{-- Preview only: product.js reads ?stock=low|out, ?sale=1 and ?photo=0 so every state can be reviewed.
-       When the catalog exists, render the state from the product's data and delete the preview block in product.js. --}}
-  <section class="container pdp" aria-labelledby="product-title" data-product data-stock="in" data-max-qty="12">
+  {{-- data-stock and data-max-qty describe the chosen size; product.js updates them when the size changes. --}}
+  <section class="container pdp" aria-labelledby="product-title" data-product data-stock="{{ $selected['in_stock'] ? 'in' : 'out' }}" data-max-qty="{{ $selected['max_qty'] }}">
     <div class="pdp__gallery">
       <div class="pdp__media">
-        <p class="pdp__badge" data-sale-only hidden>Sale</p>
-        <img class="pdp__img" src="{{ asset('assets/img/products/'.$product['image'].'-800.webp') }}" srcset="{{ asset('assets/img/products/'.$product['image'].'-200.webp') }} 200w, {{ asset('assets/img/products/'.$product['image'].'-400.webp') }} 400w, {{ asset('assets/img/products/'.$product['image'].'-800.webp') }} 800w" sizes="(min-width: 1280px) 400px, (min-width: 768px) 33vw, 100vw" alt="{{ $product['image_alt'] }}" width="800" height="800" fetchpriority="high" data-photo>
-        {{-- No approved image yet (PIM image_status = missing): the category placeholder, never a broken image. --}}
-        <div class="pdp__no-photo" data-no-photo hidden>
-          <img src="{{ asset('assets/img/placeholders/'.$product['placeholder'].'.svg') }}" alt="" width="800" height="800">
-          <p>Photo coming soon</p>
-        </div>
+        <p class="pdp__badge" data-sale-only @if (! $selected['was']) hidden @endif>Sale</p>
+        @if ($hasPhoto)
+          <img class="pdp__img" src="{{ $image }}" alt="{{ $imageAlt }}" width="800" height="800" fetchpriority="high" data-photo>
+        @else
+          {{-- No approved image yet: the department placeholder, never a broken image. --}}
+          <div class="pdp__no-photo" data-no-photo>
+            <img src="{{ asset('assets/img/placeholders/'.$placeholder.'.svg') }}" alt="" width="800" height="800">
+            <p>Photo coming soon</p>
+          </div>
+        @endif
       </div>
-      {{-- Render only when the primary image came from a catalog or barcode service (media.source),
-           not from our own photo or the brand. Preview: ?source=own hides it. --}}
-      <p class="pdp__image-note" data-image-note>Actual product may differ from image.</p>
     </div>
 
     <div class="pdp__info">
       <div class="pdp__head">
-        <a class="pdp__brand" href="{{ url($product['brand_url']) }}">{{ $product['brand'] }}</a>
-        <h1 class="pdp__title" id="product-title">{{ $product['name'] }}</h1>
-        <p class="pdp__meta"><span data-size-label>{{ $product['default_option'] }}</span>{{ $product['meta_line'] }}</p>
+        @if ($brand)
+          <a class="pdp__brand" href="{{ url($brandUrl) }}">{{ $brand }}</a>
+        @endif
+        <h1 class="pdp__title" id="product-title">{{ $name }}</h1>
+        <p class="pdp__meta"><span data-size-label>{{ $selected['label'] }}</span>@if ($metaLine !== '') · {{ $metaLine }}@endif</p>
       </div>
 
       <div class="pdp__price">
-        <p class="pdp__now" data-regular-only>[PRICE]</p>
-        <p class="pdp__now pdp__now--sale" data-sale-only hidden><span class="visually-hidden">Sale price </span>[PRICE]</p>
-        <s class="pdp__was" data-sale-only hidden><span class="visually-hidden">Regular price </span>[WAS PRICE]</s>
-        <p class="pdp__save" data-sale-only hidden>Save [AMOUNT]</p>
+        <p class="pdp__now" data-regular-only data-price @if ($selected['was']) hidden @endif>{{ $selected['price'] }}</p>
+        <p class="pdp__now pdp__now--sale" data-sale-only @if (! $selected['was']) hidden @endif><span class="visually-hidden">Sale price </span><span data-price>{{ $selected['price'] }}</span></p>
+        <s class="pdp__was" data-sale-only @if (! $selected['was']) hidden @endif><span class="visually-hidden">Regular price </span><span data-was>{{ $selected['was'] }}</span></s>
+        <p class="pdp__save" data-sale-only @if (! $selected['was']) hidden @endif>Save <span data-save>{{ $selected['save'] }}</span></p>
       </div>
 
       <p class="stock stock--in" data-stock-line>
@@ -120,15 +124,18 @@
         <span data-stock-text>In stock</span>
       </p>
 
-      {{-- PREVIEW: product.js handles Add to cart in the browser. The server cart (Phase 9) adds @csrf and the product item id. --}}
+      {{-- The server cart comes in Phase 10: until then product.js handles Add to cart in the browser. --}}
       <form class="pdp__form" action="{{ route('cart') }}" method="post" data-buy-form>
+        <input type="hidden" name="product_item_id" value="{{ $selected['item_id'] }}" data-item-id>
         <fieldset class="sizes">
-          <legend class="sizes__legend">{{ $product['option_label'] }}: <span class="sizes__current" data-size-label>{{ $product['default_option'] }}</span></legend>
+          <legend class="sizes__legend">{{ $optionLabel }}: <span class="sizes__current" data-size-label>{{ $selected['label'] }}</span></legend>
           <div class="sizes__list">
-            @foreach ($product['options'] as $option)
+            @foreach ($sizes as $size)
               <label class="size-opt">
-                <input type="radio" name="size" value="{{ $option }}"@if ($option === $product['default_option']) checked @endif data-size>
-                <span class="size-opt__box"><span class="size-opt__size">{{ $option }}</span><span class="size-opt__price">[PRICE]</span></span>
+                <input type="radio" name="size" value="{{ $size['label'] }}" @checked($size['item_id'] === $selected['item_id']) data-size
+                  data-item-id="{{ $size['item_id'] }}" data-price="{{ $size['price'] }}" data-was="{{ $size['was'] }}" data-save="{{ $size['save'] }}"
+                  data-stock="{{ $size['in_stock'] ? 'in' : 'out' }}" data-max-qty="{{ $size['max_qty'] }}">
+                <span class="size-opt__box"><span class="size-opt__size">{{ $size['label'] }}</span><span class="size-opt__price">{{ $size['in_stock'] ? $size['price'] : 'Sold out' }}</span></span>
               </label>
             @endforeach
           </div>
@@ -141,13 +148,13 @@
               <span class="visually-hidden">Decrease quantity</span>
             </button>
             <label class="visually-hidden" for="qty">Quantity</label>
-            <input class="qty__input" id="qty" name="quantity" type="number" inputmode="numeric" min="1" max="12" value="1" data-qty>
+            <input class="qty__input" id="qty" name="quantity" type="number" inputmode="numeric" min="1" max="{{ $selected['max_qty'] }}" value="1" data-qty>
             <button class="qty__btn" type="button" data-qty-step="1">
               <svg class="icon" aria-hidden="true" focusable="false" viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></svg>
               <span class="visually-hidden">Increase quantity</span>
             </button>
           </div>
-          <button class="btn btn--primary btn--lg pdp__add" type="submit" data-add-button data-product-name="{{ $product['name'] }}">
+          <button class="btn btn--primary btn--lg pdp__add" type="submit" data-add-button data-product-name="{{ $name }}">
             <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-cart-plus"></use></svg><span data-add-label>Add to cart</span>
           </button>
         </div>
@@ -180,31 +187,25 @@
 
   <section class="container pdp-more" aria-label="Product information">
     <div class="pdp-more__main">
-      <div>
-        <h2 class="section-title">{{ $product['about_title'] }}</h2>
-        <p class="pdp-more__text">{{ $product['about_text'] }}</p>
-        @if ($product['notice'])
-          <div class="notice">
-            <p class="notice__title">{{ $product['notice']['title'] }}</p>
-            <p>{{ $product['notice']['text'] }}</p>
-          </div>
-        @endif
-      </div>
-      <div>
-        <h2 class="section-title">{{ $product['notes_title'] }}</h2>
-        <ul class="notes" role="list">
-          @foreach ($product['notes'] as [$label, $value])
-            <li class="notes__item"><strong>{{ $label }}</strong><span>{{ $value }}</span></li>
-          @endforeach
-        </ul>
-      </div>
+      @if ($description)
+        <div>
+          <h2 class="section-title">About this product</h2>
+          <p class="pdp-more__text">{{ $description }}</p>
+        </div>
+      @endif
+      @if ($tastingNotes)
+        <div>
+          <h2 class="section-title">Tasting notes</h2>
+          <p class="pdp-more__text">{{ $tastingNotes }}</p>
+        </div>
+      @endif
     </div>
     <div class="panel specs">
       <h2 class="specs__title">Details</h2>
       <dl class="specs__list">
-        @foreach ($product['details'] as [$label, $value])
+        @foreach ($details as [$label, $value])
           @if ($value === null)
-            <div><dt>{{ $label }}</dt><dd data-size-label>{{ $product['default_option'] }}</dd></div>
+            <div><dt>{{ $label }}</dt><dd data-size-label>{{ $selected['label'] }}</dd></div>
           @else
             <div><dt>{{ $label }}</dt><dd>{{ $value }}</dd></div>
           @endif
@@ -213,50 +214,56 @@
     </div>
   </section>
 
-  <section class="section" aria-labelledby="more-brand">
-    <div class="container">
-      <div class="section-head">
-        <h2 class="section-title" id="more-brand">More from {{ $product['brand'] }}</h2>
-        <a class="link-arrow" href="{{ url($product['brand_url']) }}">
-          <span>Shop all {{ $product['brand'] }}</span>
-          <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-arrow-right"></use></svg>
-        </a>
+  @if ($moreFromBrand !== [])
+    <section class="section" aria-labelledby="more-brand">
+      <div class="container">
+        <div class="section-head">
+          <h2 class="section-title" id="more-brand">More from {{ $brand }}</h2>
+          <a class="link-arrow" href="{{ url($brandUrl) }}">
+            <span>Shop all {{ $brand }}</span>
+            <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-arrow-right"></use></svg>
+          </a>
+        </div>
+        <ul class="product-row" role="list">
+          @foreach ($moreFromBrand as $card)
+            <li>
+              <x-frontend.product-card :card="$card" />
+            </li>
+          @endforeach
+        </ul>
       </div>
-      <ul class="product-row" role="list">
-        @foreach ($product['more_from_brand'] as $card)
-          <li>
-            <x-frontend.product-card :card="$card" :placeholder="$product['placeholder']" />
-          </li>
-        @endforeach
-      </ul>
-    </div>
-  </section>
+    </section>
+  @endif
 
-  <section class="section section--last" aria-labelledby="also-like">
-    <div class="container">
-      <div class="section-head">
-        <h2 class="section-title" id="also-like">You might also like</h2>
-        <a class="link-arrow" href="{{ url($product['shop_all']['url']) }}">
-          <span>{{ $product['shop_all']['label'] }}</span>
-          <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-arrow-right"></use></svg>
-        </a>
+  @if ($alsoLike !== [])
+    <section class="section section--last" aria-labelledby="also-like">
+      <div class="container">
+        <div class="section-head">
+          <h2 class="section-title" id="also-like">You might also like</h2>
+          @if ($shopAll)
+            <a class="link-arrow" href="{{ url($shopAll['url']) }}">
+              <span>{{ $shopAll['label'] }}</span>
+              <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-arrow-right"></use></svg>
+            </a>
+          @endif
+        </div>
+        <ul class="product-row" role="list">
+          @foreach ($alsoLike as $card)
+            <li>
+              <x-frontend.product-card :card="$card" />
+            </li>
+          @endforeach
+        </ul>
       </div>
-      <ul class="product-row" role="list">
-        @foreach ($product['also_like'] as $card)
-          <li>
-            <x-frontend.product-card :card="$card" :placeholder="$product['placeholder']" />
-          </li>
-        @endforeach
-      </ul>
-    </div>
-  </section>
+    </section>
+  @endif
 </main>
 
 {{-- Phones and tablets: a bar that appears once the main Add to cart button scrolls out of view. --}}
 <div class="buy-bar" data-buy-bar hidden>
   <div class="buy-bar__info">
-    <p class="buy-bar__name">{{ $product['name'] }}</p>
-    <p class="buy-bar__price"><span data-size-label>{{ $product['default_option'] }}</span> · [PRICE]</p>
+    <p class="buy-bar__name">{{ $name }}</p>
+    <p class="buy-bar__price"><span data-size-label>{{ $selected['label'] }}</span> · <span data-price>{{ $selected['price'] }}</span></p>
   </div>
   <button class="btn btn--primary" type="button" data-buy-bar-add>
     <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-cart-plus"></use></svg><span>Add to cart</span>

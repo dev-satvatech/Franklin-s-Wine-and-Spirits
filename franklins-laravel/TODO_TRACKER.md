@@ -102,7 +102,7 @@ Do not mark a task completed until it has been implemented and tested.
 - [x] P064 — Verify frontend JavaScript interactions. Note: scripts are byte-identical copies (except the two `order.js` edits in P061). Verified with a headless Chromium click-through at 360 px: menu opens and closes with Escape, home tabs switch, filters dialog opens, a filter sets the badge and a chip, add to cart updates the count and shows the toast, cart and checkout summary show the same lines as the original HTML site run the same way; no script errors.
 - [x] P065 — Verify image and asset paths. Note: all asset links use `asset()`. Verified: `php artisan test` 17/17 passed (`FrontendPagesTest`), `pint --test` passed, and a token-by-token comparison of every rendered page against its original HTML file showed no differences apart from the intended URL changes.
 - [x] P066 — Verify page navigation and named routes. Note: all `*.html` links now use `route()` (`home`, `shop.department`, `shop.category`, `product.show`, `cart`, `checkout`, `order.confirmation`, `party`). Links to pages that don't exist yet (account, search, collections, info pages) are kept as in the HTML; see D025. Verified: `php artisan test` 17/17 passed (`FrontendPagesTest`), `pint --test` passed, and a token-by-token comparison of every rendered page against its original HTML file showed no differences apart from the intended URL changes.
-- [ ] P238 — Remove PREVIEW ONLY code from `category.js`, `product.js` and `order.js` (sample promo codes, `?demo=`/`?stock=` switches, sessionStorage cart) once the server renders real product, cart and order data. Kept for now so the converted pages behave exactly like the HTML preview.
+- [/] P238 — Remove PREVIEW ONLY code from `category.js`, `product.js` and `order.js` (sample promo codes, `?demo=`/`?stock=` switches, sessionStorage cart) once the server renders real product, cart and order data. Kept for now so the converted pages behave exactly like the HTML preview. Partly done 2026-12-21: shop filters now reload the page from the server (`data-update="reload"`); product.js preview switches run only on the `sample-*` preview pages (`data-preview`). The rest waits for the server cart (Phase 10).
 - [?] P239 — Browser cache-busting for changed CSS/JS without Vite (for example `?v=` from the file's modification time). Needs decision before go-live.
 
 # Phase 5 — Customer Authentication
@@ -179,33 +179,33 @@ Do not mark a task completed until it has been implemented and tested.
 
 # Phase 9 — Shop and Product Display
 
-- [ ] P127 — Implement reusable shop template.
-- [ ] P128 — Implement department browsing.
-- [ ] P129 — Implement category browsing.
-- [ ] P130 — Implement subcategory browsing.
-- [ ] P131 — Implement brand filtering.
-- [ ] P132 — Implement country filtering.
-- [ ] P133 — Implement state filtering.
-- [ ] P134 — Implement region filtering.
-- [ ] P135 — Implement varietal filtering.
-- [ ] P136 — Implement subtype filtering.
-- [ ] P137 — Implement size filtering.
-- [ ] P138 — Implement price range filtering.
-- [ ] P139 — Implement minimum and maximum price filtering.
-- [ ] P140 — Implement age filtering.
-- [ ] P141 — Implement content filtering.
-- [ ] P142 — Implement style filtering.
-- [ ] P143 — Implement pack filtering.
-- [ ] P144 — Implement strength filtering.
-- [ ] P145 — Implement sorting.
-- [ ] P146 — Implement pagination.
-- [ ] P147 — Preserve multiple filters in query strings.
-- [ ] P148 — Preserve filters during pagination.
-- [ ] P149 — Implement product family detail page.
-- [ ] P150 — Display associated product items.
-- [ ] P151 — Display product variations.
-- [ ] P152 — Display verified availability information.
-- [ ] P153 — Test shop filtering and product display.
+- [x] P127 — Implement reusable shop template. Note: One template `frontend/shop/listing.blade.php` for every department and category, data from `App\Services\Catalog\ShopListing` + `ShopQuery`; page set-up (filters, pills, wording) in `config/shop.php`. Verified: `ShopTest` 15/15 and full suite 182/182 on SQLite, Feature suite 164/164 on MySQL 8, `pint --test` passed, Chromium check at 360/768/1280 (no overflow, no console errors, filters/sort/drawer/size switch work).
+- [x] P128 — Implement department browsing. Note: `/shop/{department}`: active department by slug, 404 otherwise; count, pills, sidebar, about text from the database. Verified: `ShopTest` 15/15 and full suite 182/182 on SQLite, Feature suite 164/164 on MySQL 8, `pint --test` passed, Chromium check at 360/768/1280 (no overflow, no console errors, filters/sort/drawer/size switch work).
+- [x] P129 — Implement category browsing. Note: `/shop/{department}/{category}`: top-level category by slug within the department, 404 otherwise. Verified: `ShopTest` 15/15 and full suite 182/182 on SQLite, Feature suite 164/164 on MySQL 8, `pint --test` passed, Chromium check at 360/768/1280 (no overflow, no console errors, filters/sort/drawer/size switch work).
+- [x] P130 — Implement subcategory browsing. Note: Category pages include every subcategory below them (`ShopQuery::categoryAndDescendants`). No separate subcategory URL yet (none in the static site). Verified: `ShopTest` 15/15 and full suite 182/182 on SQLite, Feature suite 164/164 on MySQL 8, `pint --test` passed, Chromium check at 360/768/1280 (no overflow, no console errors, filters/sort/drawer/size switch work).
+- [x] P131 — Implement brand filtering. Note: `brands` (repeatable) matches `brands.brand_name`; brand search box kept. Verified: `ShopTest` 15/15 and full suite 182/182 on SQLite, Feature suite 164/164 on MySQL 8, `pint --test` passed, Chromium check at 360/768/1280 (no overflow, no console errors, filters/sort/drawer/size switch work).
+- [x] P132 — Implement country filtering. Note: `country` matches `product_item_country`. Verified: `ShopTest` 15/15 and full suite 182/182 on SQLite, Feature suite 164/164 on MySQL 8, `pint --test` passed, Chromium check at 360/768/1280 (no overflow, no console errors, filters/sort/drawer/size switch work).
+- [x] P133 — Implement state filtering. Note: `state` matches `product_item_state`. Verified: `ShopTest` 15/15 and full suite 182/182 on SQLite, Feature suite 164/164 on MySQL 8, `pint --test` passed, Chromium check at 360/768/1280 (no overflow, no console errors, filters/sort/drawer/size switch work).
+- [x] P134 — Implement region filtering. Note: `region` matches `product_item_region`. Verified: `ShopTest` 15/15 and full suite 182/182 on SQLite, Feature suite 164/164 on MySQL 8, `pint --test` passed, Chromium check at 360/768/1280 (no overflow, no console errors, filters/sort/drawer/size switch work).
+- [x] P135 — Implement varietal filtering. Note: `varietal` matches `product_item_varietal`. Verified: `ShopTest` 15/15 and full suite 182/182 on SQLite, Feature suite 164/164 on MySQL 8, `pint --test` passed, Chromium check at 360/768/1280 (no overflow, no console errors, filters/sort/drawer/size switch work).
+- [x] P136 — Implement subtype filtering. Note: `subtype` matches `product_item_subtype`; wine style pills link to `?subtype=` (D047). Verified: `ShopTest` 15/15 and full suite 182/182 on SQLite, Feature suite 164/164 on MySQL 8, `pint --test` passed, Chromium check at 360/768/1280 (no overflow, no console errors, filters/sort/drawer/size switch work).
+- [x] P137 — Implement size filtering. Note: `size` labels ("750ml", "1.5L", "12oz") match the unit volume; 1.5L and 1500 ml are the same size. Verified: `ShopTest` 15/15 and full suite 182/182 on SQLite, Feature suite 164/164 on MySQL 8, `pint --test` passed, Chromium check at 360/768/1280 (no overflow, no console errors, filters/sort/drawer/size switch work).
+- [x] P138 — Implement price range filtering. Note: `price_range` buckets from `config/shop.php`, on the effective BottlePOS price (sale price when lower). Verified: `ShopTest` 15/15 and full suite 182/182 on SQLite, Feature suite 164/164 on MySQL 8, `pint --test` passed, Chromium check at 360/768/1280 (no overflow, no console errors, filters/sort/drawer/size switch work).
+- [x] P139 — Implement minimum and maximum price filtering. Note: `min_price` / `max_price` on the effective price; Min/Max fields keep their values. Verified: `ShopTest` 15/15 and full suite 182/182 on SQLite, Feature suite 164/164 on MySQL 8, `pint --test` passed, Chromium check at 360/768/1280 (no overflow, no console errors, filters/sort/drawer/size switch work).
+- [x] P140 — Implement age filtering. Note: `age` ("12 years") matches `product_item_age_years`. Verified: `ShopTest` 15/15 and full suite 182/182 on SQLite, Feature suite 164/164 on MySQL 8, `pint --test` passed, Chromium check at 360/768/1280 (no overflow, no console errors, filters/sort/drawer/size switch work).
+- [x] P141 — Implement content filtering. Note: `content` ("13.5%") matches `product_item_abv`. Verified: `ShopTest` 15/15 and full suite 182/182 on SQLite, Feature suite 164/164 on MySQL 8, `pint --test` passed, Chromium check at 360/768/1280 (no overflow, no console errors, filters/sort/drawer/size switch work).
+- [x] P142 — Implement style filtering. Note: `style` matches `product_item_style` (shown on beer pages). Verified: `ShopTest` 15/15 and full suite 182/182 on SQLite, Feature suite 164/164 on MySQL 8, `pint --test` passed, Chromium check at 360/768/1280 (no overflow, no console errors, filters/sort/drawer/size switch work).
+- [x] P143 — Implement pack filtering. Note: `pack` ("Single", "6-pack") matches `product_item_pack_count`. Verified: `ShopTest` 15/15 and full suite 182/182 on SQLite, Feature suite 164/164 on MySQL 8, `pint --test` passed, Chromium check at 360/768/1280 (no overflow, no console errors, filters/sort/drawer/size switch work).
+- [x] P144 — Implement strength filtering. Note: `strength` ("5mg") matches `product_item_thc_mg`. Verified: `ShopTest` 15/15 and full suite 182/182 on SQLite, Feature suite 164/164 on MySQL 8, `pint --test` passed, Chromium check at 360/768/1280 (no overflow, no console errors, filters/sort/drawer/size switch work).
+- [x] P145 — Implement sorting. Note: Featured (Featured tag first, then name), price low/high, name, newest; sold-out always last (D047). Unknown sorts fall back to Featured. Verified: `ShopTest` 15/15 and full suite 182/182 on SQLite, Feature suite 164/164 on MySQL 8, `pint --test` passed, Chromium check at 360/768/1280 (no overflow, no console errors, filters/sort/drawer/size switch work).
+- [x] P146 — Implement pagination. Note: 24 per page (`shop.per_page`), page links with first/last and neighbours. Verified: `ShopTest` 15/15 and full suite 182/182 on SQLite, Feature suite 164/164 on MySQL 8, `pint --test` passed, Chromium check at 360/768/1280 (no overflow, no console errors, filters/sort/drawer/size switch work).
+- [x] P147 — Preserve multiple filters in query strings. Note: Repeated names (`?subtype=Red&subtype=White`) parsed from the raw query string (`ShopFilters`); values of one filter are OR, filters together are AND; filter counts apply the other filters. Verified: `ShopTest` 15/15 and full suite 182/182 on SQLite, Feature suite 164/164 on MySQL 8, `pint --test` passed, Chromium check at 360/768/1280 (no overflow, no console errors, filters/sort/drawer/size switch work).
+- [x] P148 — Preserve filters during pagination. Note: Every page link is built from `ShopFilters::toQueryString`, keeping filters and sort. Verified: `ShopTest` 15/15 and full suite 182/182 on SQLite, Feature suite 164/164 on MySQL 8, `pint --test` passed, Chromium check at 360/768/1280 (no overflow, no console errors, filters/sort/drawer/size switch work).
+- [x] P149 — Implement product family detail page. Note: `frontend/products/show.blade.php` from `App\Services\Catalog\ProductPage`: content, details, tasting notes, structured data with one offer per size. The five `sample-*` preview pages still render from `frontend/products/preview.blade.php` because the home page links to them. Verified: `ShopTest` 15/15 and full suite 182/182 on SQLite, Feature suite 164/164 on MySQL 8, `pint --test` passed, Chromium check at 360/768/1280 (no overflow, no console errors, filters/sort/drawer/size switch work).
+- [x] P150 — Display associated product items. Note: Every published item with an active BottlePOS record is a size option; hidden/draft items and items without a POS record are left out. Verified: `ShopTest` 15/15 and full suite 182/182 on SQLite, Feature suite 164/164 on MySQL 8, `pint --test` passed, Chromium check at 360/768/1280 (no overflow, no console errors, filters/sort/drawer/size switch work).
+- [x] P151 — Display product variations. Note: Each size radio carries its own price, sale price, stock and quantity limit; `product.js` updates price, stock line, Add to cart and `?size=`. Verified: `ShopTest` 15/15 and full suite 182/182 on SQLite, Feature suite 164/164 on MySQL 8, `pint --test` passed, Chromium check at 360/768/1280 (no overflow, no console errors, filters/sort/drawer/size switch work).
+- [x] P152 — Display verified availability information. Note: In stock / out of stock from `pos_item_qty_on_hand` only (D047); quantity capped at stock and 12. No low-stock wording, nothing invented. Verified: `ShopTest` 15/15 and full suite 182/182 on SQLite, Feature suite 164/164 on MySQL 8, `pint --test` passed, Chromium check at 360/768/1280 (no overflow, no console errors, filters/sort/drawer/size switch work).
+- [x] P153 — Test shop filtering and product display. Note: `tests/Feature/Frontend/ShopTest.php`: each filter alone, filters together, counts, sorting, sold-out last, pagination keeps filters, hidden/inactive excluded, same query count for 2 or 12 products, product page sizes/prices/stock. Verified: `ShopTest` 15/15 and full suite 182/182 on SQLite, Feature suite 164/164 on MySQL 8, `pint --test` passed, Chromium check at 360/768/1280 (no overflow, no console errors, filters/sort/drawer/size switch work).
 
 # Phase 10 — Cart and COD Checkout
 
@@ -346,7 +346,7 @@ Keep this section updated as decisions are made.
 | D024 | Designs for login, register, password reset and account pages (none exist in the HTML). Approved 2026-12-21: use the existing site design; built in P069–P074 | [x] |
 | D025 | Routes: confirmation `/order/{number}` vs `/order-confirmation/{reference}`; keep `/weddings-and-parties` in scope; home beer links (craft/domestic/imported/malt) vs beer pills; THC `?mg=` vs `strength` | [?] |
 | D026 | Phone verification required at sign-up or optional. Approved 2026-12-21: phone optional, no phone verification for now; email verification required | [x] |
-| D027 | Show or hide sold-out items; show or hide items without an approved photo | [?] |
+| D027 | Show or hide sold-out items; show or hide items without an approved photo | [x] Resolved by D047: sold-out shown, marked and last; no photo shows the department placeholder |
 | D028 | How web orders reach the till (store process) | [?] |
 | D029 | Scope of linked but undesigned pages: search, deals, events, brands, store info, policies, account | [?] |
 | D030 | Multi-store support (`stores` table for J&L Liquors later). Resolved 2026-12-21: single store and single website only; `stores` removed | [x] |
@@ -366,7 +366,7 @@ Keep this section updated as decisions are made.
 | D044 | Coupons: what `coupon_products` / `coupon_exclude_products` hold (product item IDs, product family IDs or GTINs) and what `coupon_product_type` refers to (departments, categories or another type); confirm usage limits of 0 mean no limit; meaning of `coupon_usage_limit_product`. Coupon checkout rules still wait for D019. Seeded test coupons assume product item IDs and department slugs for now | [?] |
 | D045 | Customer auth build approach. Approved 2026-12-21: Laravel's built-in auth with our own controllers (no packages); local common-password check instead of an outside API; SMTP via the client's business email | [x] |
 | D046 | Product images (P089). Approved 2026-12-21: Spatie Media Library | [x] |
-| D047 | Phase 9 shop plan (`docs/phase-9-shop-plan.md`): database-driven listings and product pages; sold-out shown last (D027), no "Best sellers" sort until orders exist, "Featured" = Featured tag first, wine pills become filters, unpriced items hidden, placeholder for missing photos | [?] |
+| D047 | Phase 9 shop plan (`docs/phase-9-shop-plan.md`): database-driven listings and product pages; sold-out shown last (D027), no "Best sellers" sort until orders exist, "Featured" = Featured tag first, wine pills become filters, unpriced items hidden, placeholder for missing photos | [x] Approved 2026-12-21 ("Approve as recommended"); built in Phase 9 |
 
 # Implementation Notes
 

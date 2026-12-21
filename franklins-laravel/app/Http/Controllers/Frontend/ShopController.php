@@ -3,41 +3,44 @@
 namespace App\Http\Controllers\Frontend;
 
 use App\Http\Controllers\Controller;
+use App\Services\Catalog\ShopFilters;
+use App\Services\Catalog\ShopListing;
 use Illuminate\Contracts\View\View;
+use Illuminate\Http\Request;
 
 class ShopController extends Controller
 {
+    public function __construct(private readonly ShopListing $listing) {}
+
     /**
      * Department page, e.g. /shop/wine.
      */
-    public function department(string $department): View
+    public function department(Request $request, string $department): View
     {
-        return $this->listing($department, $department, false);
+        $dept = $this->listing->department($department) ?? abort(404);
+
+        return $this->render($request, $dept);
     }
 
     /**
      * Category page, e.g. /shop/spirits/whiskey.
      */
-    public function category(string $department, string $category): View
+    public function category(Request $request, string $department, string $category): View
     {
-        return $this->listing($department.'/'.$category, $department, true);
+        $dept = $this->listing->department($department) ?? abort(404);
+        $cat = $this->listing->category($dept, $category) ?? abort(404);
+
+        return $this->render($request, $dept, $cat);
     }
 
-    /**
-     * Both page types share one template. Listings come from config/shop.php
-     * until the catalog database exists (Phase 8). Unknown slugs return 404.
-     */
-    private function listing(string $key, string $department, bool $isCategory): View
+    /** Both page types share one template (D047). Unknown slugs return 404. */
+    private function render(Request $request, $department, $category = null): View
     {
-        $listing = config('shop.listings')[$key] ?? abort(404);
+        $filters = ShopFilters::fromQueryString(
+            $request->server('QUERY_STRING'),
+            array_column(config('shop.sort_options'), 0),
+        );
 
-        return view('frontend.shop.listing', [
-            'key' => $key,
-            'listing' => $listing,
-            'department' => $department,
-            'isCategory' => $isCategory,
-            // Marks the matching link in the round category strip.
-            'currentCategory' => last(explode('/', $key)),
-        ]);
+        return view('frontend.shop.listing', $this->listing->build($department, $category, $filters));
     }
 }

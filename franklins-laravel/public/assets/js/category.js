@@ -170,16 +170,31 @@
   }
 
   /* Hook for the real product list. data-update on <form id="filters">:
-       "none"   (this preview) leaves the sample products as they are;
-       "reload" submits the form, so Laravel renders the filtered page;
+       "none"   (the static preview) leaves the sample products as they are;
+       "reload" submits the form, so Laravel renders the filtered page (the Laravel shop uses this).
+                In the phone drawer nothing reloads until "Apply filters" is pressed;
        "fetch"  asks the server for the new list and swaps it in without a reload.
      For "fetch", return just the product grid's <li> items when the request carries
      the X-Requested-With: XMLHttpRequest header. Update the counts and pagination the same way. */
   var pending = null;
+
+  // Submit without empty fields or the default sort, so the address stays short and shareable.
+  function submitClean() {
+    var off = [];
+    Array.prototype.forEach.call(form.elements, function (el) {
+      if (el.name && !el.disabled && (el.value === '' || (el.name === 'sort' && el.value === 'featured'))) {
+        el.disabled = true;
+        off.push(el);
+      }
+    });
+    form.submit();
+    window.setTimeout(function () { off.forEach(function (el) { el.disabled = false; }); }, 0);
+  }
+
   function refreshResults() {
     var mode = form.getAttribute('data-update');
     if (mode === 'reload') {
-      form.submit();
+      if (!aside.closest('dialog[open]')) submitClean();
     } else if (mode === 'fetch' && window.fetch) {
       if (pending) pending.abort();
       pending = new AbortController();
@@ -255,9 +270,17 @@
       if (event.target === dialog) dialog.close(); // click on the backdrop
     });
 
+    var openedWith = window.location.search;
+    openBtn.addEventListener('click', function () { openedWith = window.location.search; });
+
     dialog.addEventListener('close', function () {
       home.insertBefore(aside, after);
       openBtn.setAttribute('aria-expanded', 'false');
+      // Reload mode: closing the drawer ("Show results") loads the filtered page if anything changed.
+      if (form.getAttribute('data-update') === 'reload' && window.location.search !== openedWith) {
+        submitClean();
+        return;
+      }
       openBtn.focus({ preventScroll: true });
     });
 
@@ -295,7 +318,6 @@
 
   // The price "Go" button and Enter in a price box submit the form: apply the price instead.
   form.addEventListener('submit', function (event) {
-    if (form.getAttribute('data-update') === 'reload') return;
     event.preventDefault();
     var min = minPrice ? minPrice.value.trim() : '';
     var max = maxPrice ? maxPrice.value.trim() : '';
@@ -305,6 +327,10 @@
       maxPrice.value = max;
     }
     appliedPrice = { min: min, max: max };
+    if (form.getAttribute('data-update') === 'reload') {
+      submitClean();
+      return;
+    }
     update();
   });
 

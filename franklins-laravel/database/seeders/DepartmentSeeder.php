@@ -6,25 +6,32 @@ use App\Models\Department;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
 
-/** The five store departments shown in the site navigation. Reference data, keyed by slug. */
+/** The five store departments, in the site navigation's order (it sets department_sort_order). Reference data, keyed by slug. */
 class DepartmentSeeder extends Seeder
 {
     public function run(): void
     {
         $departments = [
             [
-                'slug' => 'beer',
-                'name' => 'Beer',
-                'thumbnail' => 'assets/img/categories/beer.webp',
-                'banner' => 'assets/img/sections/beer.webp',
-                'short' => 'Domestic, imported and craft beer, from lagers and IPAs to ciders, hard seltzers and kegs.',
-            ],
-            [
                 'slug' => 'wine',
                 'name' => 'Wine',
                 'thumbnail' => 'assets/img/categories/wine.webp',
                 'banner' => 'assets/img/sections/wine.webp',
                 'short' => 'Red, white, rosé and sparkling wines for everyday drinking and special occasions.',
+            ],
+            [
+                'slug' => 'spirits',
+                'name' => 'Spirits',
+                'thumbnail' => 'assets/img/sections/spirits.webp',
+                'banner' => 'assets/img/sections/spirits.webp',
+                'short' => 'Whiskey, vodka, tequila, rum, gin, brandy, liqueurs and more.',
+            ],
+            [
+                'slug' => 'beer',
+                'name' => 'Beer',
+                'thumbnail' => 'assets/img/categories/beer.webp',
+                'banner' => 'assets/img/sections/beer.webp',
+                'short' => 'Domestic, imported and craft beer, from lagers and IPAs to ciders, hard seltzers and kegs.',
             ],
             [
                 'slug' => 'thc',
@@ -39,13 +46,6 @@ class DepartmentSeeder extends Seeder
                 'thumbnail' => 'assets/img/categories/extras.webp',
                 'banner' => 'assets/img/sections/gift-party.webp',
                 'short' => 'Mixers, soda, juice, ice, cups and gift bags to round out your order.',
-            ],
-            [
-                'slug' => 'spirits',
-                'name' => 'Spirits',
-                'thumbnail' => 'assets/img/sections/spirits.webp',
-                'banner' => 'assets/img/sections/spirits.webp',
-                'short' => 'Whiskey, vodka, tequila, rum, gin, brandy, liqueurs and more.',
             ],
         ];
 

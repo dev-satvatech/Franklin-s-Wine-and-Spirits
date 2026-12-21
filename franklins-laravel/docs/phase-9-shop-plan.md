@@ -1,6 +1,6 @@
 # Phase 9 plan: real shop listings and product pages
 
-Status: **proposal, waiting for approval** (D047). Nothing in this plan is built yet.
+Status: **approved 2026-12-21 (D047) and built**. How it works now: `docs/shop.md`.
 
 ## Why Phase 9 now
 

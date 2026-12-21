@@ -1,11 +1,13 @@
 /**
  * Franklin's Wine and Spirits: product page behavior.
  * Plain JavaScript, no dependencies. Load after main.js.
- *   1. Size choice updates the size shown on the page and ?size= in the address (one page per product family)
+ *   1. Size choice updates the size, price, stock and quantity limit shown, and ?size= in the address
+ *      (one page per product family; each size radio carries its own data-price, data-was, data-save,
+ *      data-stock, data-max-qty and data-item-id from the server)
  *   2. Quantity − / + within the allowed range
  *   3. Add to cart (front-end demo: updates the cart count and shows a confirmation)
  *   4. Phones and tablets: a bottom bar with Add to cart once the main button scrolls away
- *   5. PREVIEW ONLY: ?stock=low|out, ?sale=1, ?photo=0, ?source=own switch states for review
+ *   5. PREVIEW ONLY (sample-* pages, marked data-preview): ?stock=low|out, ?sale=1, ?photo=0, ?source=own
  */
 (function () {
   'use strict';
@@ -20,8 +22,8 @@
   var buyControls = product.querySelector('[data-buy-controls]');
   var bar = document.querySelector('[data-buy-bar]');
 
-  /* ---------- 5. Preview states (delete in Laravel; render these from the product's data) ---------- */
-  (function previewStates() {
+  /* ---------- 5. Preview states: only on the sample-* preview pages (data-preview) ---------- */
+  if (product.hasAttribute('data-preview')) (function previewStates() {
     var params = new URLSearchParams(window.location.search);
     var stock = params.get('stock');
     if (stock === 'low' || stock === 'out') product.setAttribute('data-stock', stock);
@@ -39,7 +41,7 @@
     if (params.get('source') === 'own' && note) note.hidden = true;
   })();
 
-  /* Stock line and controls follow data-stock="in|low|out" (the server sets it in Laravel). */
+  /* Stock line and controls follow data-stock="in|low|out" on the product (set by the server for the chosen size). */
   var stockState = product.getAttribute('data-stock') || 'in';
   var stockLine = product.querySelector('[data-stock-line]');
   var stockText = product.querySelector('[data-stock-text]');
@@ -48,15 +50,17 @@
     low: '<circle cx="12" cy="12" r="9"/><path d="M12 7.5v5.5M12 16.5v.01"/>',
     out: '<circle cx="12" cy="12" r="9"/><path d="M8.5 8.5l7 7M15.5 8.5l-7 7"/>'
   };
-  if (stockState !== 'in') {
+  function showStock() {
+    stockState = product.getAttribute('data-stock') || 'in';
     stockLine.className = 'stock stock--' + stockState;
-    stockLine.querySelector('svg').innerHTML = ICONS[stockState];
-    stockText.textContent = stockState === 'low' ? 'Only ' + product.getAttribute('data-max-qty') + ' left' : 'Out of stock';
+    stockLine.querySelector('svg').innerHTML = ICONS[stockState] || ICONS.in;
+    stockText.textContent = stockState === 'low' ? 'Only ' + product.getAttribute('data-max-qty') + ' left'
+      : stockState === 'out' ? 'Out of stock' : 'In stock';
+    buyControls.hidden = stockState === 'out';
+    product.querySelector('[data-out-controls]').hidden = stockState !== 'out';
+    if (bar && stockState === 'out') bar.hidden = true;
   }
-  if (stockState === 'out') {
-    buyControls.hidden = true;
-    product.querySelector('[data-out-controls]').hidden = false;
-  }
+  showStock();
 
   /* ---------- 1. Size ----------
      One page per product family (PIM): every size, pack or strength sits on the family URL, and the
@@ -68,11 +72,33 @@
     sizeLabels.forEach(function (el) { el.textContent = value; });
   }
 
+  // Real product pages: each radio carries the size's own price and stock.
+  function showOffer(radio) {
+    if (!radio.hasAttribute('data-price')) return; // preview pages have no prices
+    var was = radio.getAttribute('data-was');
+    document.querySelectorAll('[data-price]').forEach(function (el) {
+      if (el !== radio && !el.matches('[data-size]')) el.textContent = radio.getAttribute('data-price');
+    });
+    product.querySelectorAll('[data-was]').forEach(function (el) { if (!el.matches('[data-size]')) el.textContent = was; });
+    product.querySelectorAll('[data-save]').forEach(function (el) { if (!el.matches('[data-size]')) el.textContent = radio.getAttribute('data-save'); });
+    product.querySelectorAll('[data-sale-only]').forEach(function (el) { el.hidden = !was; });
+    product.querySelectorAll('[data-regular-only]').forEach(function (el) { el.hidden = !!was; });
+    var itemInput = product.querySelector('input[type="hidden"][data-item-id]');
+    if (itemInput) itemInput.value = radio.getAttribute('data-item-id');
+    product.setAttribute('data-stock', radio.getAttribute('data-stock') || 'in');
+    product.setAttribute('data-max-qty', radio.getAttribute('data-max-qty') || '12');
+    showStock();
+    maxQty = parseInt(product.getAttribute('data-max-qty'), 10) || 12;
+    qtyInput.max = String(maxQty);
+    setQty(qtyInput.value);
+  }
+
   var askedSize = new URLSearchParams(window.location.search).get('size');
   sizeRadios.forEach(function (radio) {
-    if (askedSize && radio.value === askedSize) { radio.checked = true; showSize(radio.value); }
+    if (askedSize && radio.value === askedSize && !radio.checked) { radio.checked = true; showSize(radio.value); }
     radio.addEventListener('change', function () {
       showSize(radio.value);
+      showOffer(radio);
       resetAdded();
       var url = new URL(window.location.href);
       url.searchParams.set('size', radio.value);
@@ -135,14 +161,14 @@
   });
 
   /* ---------- 4. Bottom bar on phones and tablets ---------- */
-  if (bar && stockState !== 'out' && 'IntersectionObserver' in window) {
+  if (bar && 'IntersectionObserver' in window) {
     var wide = window.matchMedia('(min-width: 1024px)');
     var past = false;
     var update = function () { bar.hidden = wide.matches || !past; };
     new IntersectionObserver(function (entries) {
       var entry = entries[0];
       // Show the bar only once the main button has scrolled up out of view, not before reaching it.
-      past = !entry.isIntersecting && entry.boundingClientRect.top < 0;
+      past = !entry.isIntersecting && entry.boundingClientRect.top < 0 && stockState !== 'out';
       update();
     }).observe(buyControls);
     wide.addEventListener('change', update);
