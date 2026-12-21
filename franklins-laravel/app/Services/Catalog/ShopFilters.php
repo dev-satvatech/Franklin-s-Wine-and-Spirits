@@ -27,6 +27,7 @@ final class ShopFilters
         public readonly ?float $maxPrice = null,
         public readonly string $sort = 'featured',
         public readonly int $page = 1,
+        public readonly ?string $search = null,
     ) {}
 
     public static function fromQueryString(?string $raw, array $sortOptions): self
@@ -50,7 +51,7 @@ final class ShopFilters
                 if (count($values[$name] ?? []) < self::MAX_VALUES && ! in_array($value, $values[$name] ?? [], true)) {
                     $values[$name][] = $value;
                 }
-            } elseif (in_array($name, ['min_price', 'max_price', 'sort', 'page'], true)) {
+            } elseif (in_array($name, ['min_price', 'max_price', 'sort', 'page', 'q'], true)) {
                 $single[$name] = $value;
             }
         }
@@ -63,6 +64,7 @@ final class ShopFilters
             self::price($single['max_price'] ?? null),
             $sort,
             max(1, min(10000, (int) ($single['page'] ?? 1))),
+            SearchTerms::clean($single['q'] ?? null),
         );
     }
 
@@ -101,6 +103,7 @@ final class ShopFilters
         }
 
         $single = array_merge([
+            'q' => $this->search,
             'min_price' => $this->minPrice,
             'max_price' => $this->maxPrice,
             'sort' => $this->sort === 'featured' ? null : $this->sort,

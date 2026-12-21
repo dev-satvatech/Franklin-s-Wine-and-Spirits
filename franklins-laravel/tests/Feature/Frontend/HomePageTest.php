@@ -2,10 +2,13 @@
 
 namespace Tests\Feature\Frontend;
 
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
 class HomePageTest extends TestCase
 {
+    use RefreshDatabase;
+
     public function test_home_route_is_named_and_points_to_the_site_root(): void
     {
         $this->assertSame(url('/'), route('home'));

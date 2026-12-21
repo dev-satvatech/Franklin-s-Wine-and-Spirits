@@ -19,6 +19,26 @@
 return [
     'per_page' => 24,
 
+    /*
+    | Collections (D052, owner decision 2026-12-21): staff choose the products by tagging them.
+    | /collections/{slug} lists every product with the tag; the home page tabs show the first few.
+    */
+    'collections' => [
+        'featured' => ['tag' => 'featured', 'title' => 'Featured', 'description' => "Featured wine, spirits and beer at Franklin's Wine and Spirits in Lebanon, TN."],
+        'best-sellers' => ['tag' => 'best-seller', 'title' => 'Best Sellers', 'description' => "Best-selling wine, spirits and beer at Franklin's Wine and Spirits in Lebanon, TN."],
+        'new-arrivals' => ['tag' => 'new-arrival', 'title' => 'New Arrivals', 'description' => "New wine, spirits and beer at Franklin's Wine and Spirits in Lebanon, TN."],
+    ],
+
+    // Filters on pages that mix departments: collections, brand pages and search results.
+    'mixed_filters' => ['subtype', 'brands', 'country', 'size', 'price_range'],
+
+    // Home page: products per tab (one row of 5, as in the design) and brands in "Shop by brand" (6 tiles).
+    'home_tab_limit' => 5,
+    'home_brand_limit' => 6,
+
+    // Live search suggestions under the header search box.
+    'suggestion_limit' => 6,
+
     // "Best sellers" is left out until there are real orders to rank by (D047).
     'sort_options' => [
         ['featured', 'Featured'],

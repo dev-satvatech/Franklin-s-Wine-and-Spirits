@@ -14,6 +14,7 @@
   <link rel="preload" href="{{ asset('assets/fonts/inter-latin-var.woff2') }}" as="font" type="font/woff2" crossorigin>
   @stack('preload')
   <link rel="stylesheet" href="{{ asset('assets/css/styles.css') }}">
+  @stack('styles')
   <script src="{{ asset('assets/js/boot.js') }}"></script>
   <script src="{{ asset('assets/js/main.js') }}" defer></script>
   @stack('scripts')

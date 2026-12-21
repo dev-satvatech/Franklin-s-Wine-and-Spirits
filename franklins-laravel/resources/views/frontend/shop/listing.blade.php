@@ -19,7 +19,7 @@
 @push('meta')
   <meta name="description" content="{{ $meta['description'] }}">
   <link rel="canonical" href="{{ url($path) }}">
-  @if ($shopFilters->activeCount() > 0 || $shopFilters->sort !== 'featured')
+  @if ($shopFilters->activeCount() > 0 || $shopFilters->sort !== 'featured' || ! empty($noindex))
     <meta name="robots" content="noindex, follow">
   @endif
   <meta property="og:type" content="website">
@@ -118,7 +118,7 @@
   {{-- Every filter control is tied to this form with form="filters", so the filters keep working
        when category.js moves the sidebar into the phone drawer. Without JavaScript the form submits
        as a normal GET request, using the same query names as the old City Hive site. --}}
-  <form id="filters" action="{{ url($path) }}" method="get" data-update="reload"></form>
+  <form id="filters" action="{{ url($path) }}" method="get" data-update="reload">@if ($shopFilters->search !== null)<input type="hidden" name="q" value="{{ $shopFilters->search }}">@endif</form>
 
   <div class="container catalog{{ $isCategory ? '' : ' catalog--dept' }}">
     <aside class="catalog__aside" aria-label="Categories and filters" data-catalog-aside>
@@ -137,7 +137,7 @@
               <li>
                 <div class="side-cats__row">
                   <a class="side-cats__link" href="{{ url($item['url']) }}"@if ($current) aria-current="page"@endif><span>{{ $item['label'] }}</span>@if ($current)<svg class="icon" aria-hidden="true" focusable="false"><use href="#i-check"></use></svg>@endif</a>
-                  <button class="side-cats__toggle" type="button" aria-expanded="true" aria-controls="side-cats-{{ $item['key'] }}" data-side-toggle data-start-open="{{ $department->department_slug === $item['key'] ? 'true' : 'false' }}">
+                  <button class="side-cats__toggle" type="button" aria-expanded="true" aria-controls="side-cats-{{ $item['key'] }}" data-side-toggle data-start-open="{{ $department?->department_slug === $item['key'] ? 'true' : 'false' }}">
                     <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-chevron-down"></use></svg>
                     <span class="visually-hidden">{{ $item['label'] }} types</span>
                   </button>
@@ -221,7 +221,7 @@
         <h2 class="visually-hidden" id="results-title">{{ $title }} products</h2>
     @else
       <section class="results" aria-labelledby="all-title">
-        <h2 class="visually-hidden" id="all-title">All {{ \Illuminate\Support\Str::lower($title) }}</h2>
+        <h2 class="visually-hidden" id="all-title">{{ $resultsHeading ?? 'All '.\Illuminate\Support\Str::lower($title) }}</h2>
         <p class="visually-hidden" id="results-title" tabindex="-1">Product list</p>
     @endif
         <div class="active-filters" data-active-filters hidden>
@@ -233,9 +233,9 @@
 
         @if ($products->isEmpty())
           <div class="results__empty">
-            <p class="lead">No products match these filters.</p>
+            <p class="lead">{{ $shopFilters->activeCount() === 0 && isset($emptyText) ? $emptyText : 'No products match these filters.' }}</p>
             @if ($shopFilters->activeCount() > 0)
-              <p><a class="btn btn--outline" href="{{ url($path) }}">Clear all filters</a></p>
+              <p><a class="btn btn--outline" href="{{ url($path).($shopFilters->search !== null ? '?q='.rawurlencode($shopFilters->search) : '') }}">Clear all filters</a></p>
             @endif
           </div>
         @else

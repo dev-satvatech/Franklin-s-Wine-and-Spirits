@@ -231,6 +231,7 @@ Read these files before development:
 | `docs/database-schema-v2.md` | Approved database schema |
 | `docs/authentication.md` | How customer accounts, sign-in and password reset work |
 | `docs/product-content.md` | Who may change product content, validation rules and product images |
+| `docs/home-page.md` | Header search, home tabs and collections, Order again, Shop by brand, brand pages |
 | `docs/checkout.md` | Cart, tax and cash-on-delivery checkout: how it works and where the rules live |
 | `docs/shop.md` | How shop listings, filters, sorting, pagination and product pages work |
 

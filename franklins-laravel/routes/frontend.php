@@ -21,12 +21,15 @@ use App\Http\Controllers\Frontend\Auth\LoginController;
 use App\Http\Controllers\Frontend\Auth\NewPasswordController;
 use App\Http\Controllers\Frontend\Auth\PasswordResetLinkController;
 use App\Http\Controllers\Frontend\Auth\RegisterController;
+use App\Http\Controllers\Frontend\BrandController;
 use App\Http\Controllers\Frontend\CartController;
 use App\Http\Controllers\Frontend\CheckoutController;
+use App\Http\Controllers\Frontend\CollectionController;
 use App\Http\Controllers\Frontend\HomeController;
 use App\Http\Controllers\Frontend\OrderController;
 use App\Http\Controllers\Frontend\PartyController;
 use App\Http\Controllers\Frontend\ProductController;
+use App\Http\Controllers\Frontend\SearchController;
 use App\Http\Controllers\Frontend\ShopController;
 use Illuminate\Support\Facades\Route;
 
@@ -36,6 +39,16 @@ Route::get('/shop/{department}', [ShopController::class, 'department'])->name('s
 Route::get('/shop/{department}/{category}', [ShopController::class, 'category'])->name('shop.category');
 
 Route::get('/product/{slug}', [ProductController::class, 'show'])->name('product.show');
+
+/*
+| Homepage collections (tagged by staff, D052), brand pages and search (Phase 11). They all use the shop
+| listing template. The live suggestions are an HTML fragment for the header search box, rate limited;
+| there is no public API (CLAUDE.md §16).
+*/
+Route::get('/collections/{slug}', [CollectionController::class, 'show'])->name('collections.show');
+Route::get('/brands/{slug}', [BrandController::class, 'show'])->name('brands.show');
+Route::get('/search', [SearchController::class, 'index'])->name('search');
+Route::get('/search/suggest', [SearchController::class, 'suggest'])->middleware('throttle:60,1')->name('search.suggest');
 
 /*
 | Cart and cash-on-delivery checkout (Phase 10, D048). Guests can check out; an account is optional.

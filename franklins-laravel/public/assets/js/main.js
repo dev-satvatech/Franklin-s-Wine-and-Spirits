@@ -2,15 +2,13 @@
  * Franklin's Wine and Spirits: home page behavior.
  * Plain JavaScript, no dependencies. Each part does nothing if its markup is missing.
  *   1. Mobile menu (native <dialog>)
- *   2. Banner carousel (native scroll-snap, swipe works without JS)
+ *   2. Header search suggestions (ARIA combobox)
  *   3. Product shelf tabs (ARIA tabs pattern)
- *   4. Add-to-cart demo (updates the cart count and shows a confirmation)
+ *   4. Add to cart (server cart, header count and confirmation toast)
  *   5. "Open" badge, shown only during store hours
  */
 (function () {
   'use strict';
-
-  var reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 
   /* ---------- 1. Mobile menu ---------- */
   function initMenu() {
@@ -50,74 +48,122 @@
     });
   }
 
-  /* ---------- 2. Banner carousel ---------- */
-  function initCarousel(root) {
-    var track = root.querySelector('[data-carousel-track]');
-    if (!track) return;
+  /* ---------- 2. Header search suggestions ----------
+     ARIA combobox: typing 2 or more letters asks the server (GET /search/suggest) for an HTML list of
+     matching products. Up and Down move through them, Enter opens the highlighted product, Escape closes the
+     list. Enter with nothing highlighted submits the form to the /search results page, which also works
+     without JavaScript. (The banner carousel's script now lives in the home page's slider partial.) */
+  function initSearch(form) {
+    var input = form.querySelector('[data-search-input]');
+    var panel = form.querySelector('[data-search-panel]');
+    var list = form.querySelector('[data-search-list]');
+    var allLink = form.querySelector('[data-search-all]');
+    var status = form.querySelector('[data-search-status]');
+    var url = form.getAttribute('data-suggest-url');
+    if (!input || !panel || !list || !url || !window.fetch) return;
 
-    var slides = Array.prototype.slice.call(track.children);
-    var dots = Array.prototype.slice.call(root.querySelectorAll('[data-carousel-dots] button'));
-    var prev = root.querySelector('[data-carousel-prev]');
-    var next = root.querySelector('[data-carousel-next]');
+    var timer = null;
+    var controller = null;
+    var latest = 0;
+    var active = -1;
+    var lastTerm = '';
 
-    if (slides.length < 2) {
-      root.setAttribute('data-single', '');
-      return;
+    function options() {
+      return Array.prototype.slice.call(list.querySelectorAll('[role="option"]'));
     }
 
-    var current = 0;
-
-    function goTo(index) {
-      var count = slides.length;
-      var target = (index + count) % count;
-      track.scrollTo({
-        left: slides[target].offsetLeft,
-        behavior: reduceMotion.matches ? 'auto' : 'smooth'
+    function setActive(index) {
+      var items = options();
+      active = items.length ? (index + items.length) % items.length : -1;
+      items.forEach(function (item, i) {
+        item.setAttribute('aria-selected', i === active ? 'true' : 'false');
+        item.classList.toggle('is-active', i === active);
       });
+      if (active >= 0) {
+        input.setAttribute('aria-activedescendant', items[active].id);
+        items[active].scrollIntoView({ block: 'nearest' });
+      } else {
+        input.removeAttribute('aria-activedescendant');
+      }
     }
 
-    function update() {
-      var index = Math.round(track.scrollLeft / track.clientWidth);
-      index = Math.max(0, Math.min(slides.length - 1, index));
-      if (index === current && dots[index] && dots[index].hasAttribute('aria-current')) return;
-      current = index;
-      dots.forEach(function (dot, i) {
-        if (i === index) dot.setAttribute('aria-current', 'true');
-        else dot.removeAttribute('aria-current');
-      });
-      // Keep off-screen banner links out of the tab order.
-      slides.forEach(function (slide, i) {
-        slide.querySelectorAll('a, button').forEach(function (el) {
-          if (i === index) el.removeAttribute('tabindex');
-          else el.setAttribute('tabindex', '-1');
-        });
-        slide.setAttribute('aria-hidden', i === index ? 'false' : 'true');
-      });
+    function open() {
+      panel.hidden = false;
+      input.setAttribute('aria-expanded', 'true');
     }
 
-    var ticking = false;
-    track.addEventListener('scroll', function () {
-      if (ticking) return;
-      ticking = true;
-      window.requestAnimationFrame(function () {
-        update();
-        ticking = false;
-      });
-    }, { passive: true });
+    function close() {
+      panel.hidden = true;
+      input.setAttribute('aria-expanded', 'false');
+      setActive(-1);
+    }
 
-    if (prev) prev.addEventListener('click', function () { goTo(current - 1); });
-    if (next) next.addEventListener('click', function () { goTo(current + 1); });
-    dots.forEach(function (dot, i) {
-      dot.addEventListener('click', function () { goTo(i); });
+    function fetchSuggestions(term) {
+      if (controller) controller.abort();
+      controller = window.AbortController ? new AbortController() : null;
+      var request = ++latest;
+      fetch(url + '?q=' + encodeURIComponent(term), {
+        credentials: 'same-origin',
+        headers: { 'Accept': 'text/html', 'X-Requested-With': 'XMLHttpRequest' },
+        signal: controller ? controller.signal : undefined
+      }).then(function (response) {
+        if (!response.ok) throw new Error('HTTP ' + response.status);
+        return response.text();
+      }).then(function (html) {
+        if (request !== latest || input.value.trim() !== term) return; // an older answer
+        list.innerHTML = html;
+        active = -1;
+        var count = options().length;
+        if (allLink) allLink.href = form.action + '?q=' + encodeURIComponent(term);
+        if (status) status.textContent = count ? count + (count === 1 ? ' product suggested' : ' products suggested') + '. Use the up and down arrows to choose.' : 'No products match.';
+        if (document.activeElement === input) open();
+      }).catch(function () { /* aborted or offline: the form still searches on Enter */ });
+    }
+
+    input.addEventListener('input', function () {
+      var term = input.value.trim();
+      window.clearTimeout(timer);
+      if (term.length < 2) {
+        lastTerm = '';
+        if (controller) controller.abort();
+        list.innerHTML = '';
+        close();
+        return;
+      }
+      if (term === lastTerm) return;
+      timer = window.setTimeout(function () {
+        lastTerm = term;
+        fetchSuggestions(term);
+      }, 200);
     });
 
-    // Keep the same slide in view after a resize or rotation.
-    window.addEventListener('resize', function () {
-      track.scrollLeft = slides[current].offsetLeft;
+    input.addEventListener('keydown', function (event) {
+      var expanded = !panel.hidden;
+      if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+        if (!options().length) return;
+        event.preventDefault();
+        if (!expanded) open();
+        setActive(active + (event.key === 'ArrowDown' ? 1 : -1));
+      } else if (event.key === 'Enter' && expanded && active >= 0) {
+        event.preventDefault();
+        window.location.href = options()[active].getAttribute('data-href');
+      } else if (event.key === 'Escape' && expanded) {
+        event.preventDefault();
+        close();
+      }
     });
 
-    current = -1;
-    update();
+    input.addEventListener('focus', function () {
+      if (list.children.length && input.value.trim().length >= 2) open();
+    });
+
+    // Close when focus or a click leaves the search box.
+    form.addEventListener('focusout', function (event) {
+      if (!event.relatedTarget || !form.contains(event.relatedTarget)) close();
+    });
+    document.addEventListener('pointerdown', function (event) {
+      if (!form.contains(event.target)) close();
+    });
   }
 
   /* ---------- 3. Product shelf tabs ---------- */
@@ -279,7 +325,7 @@
   function init() {
     document.querySelectorAll('[data-store-status]').forEach(initStoreStatus);
     initMenu();
-    document.querySelectorAll('[data-carousel]').forEach(initCarousel);
+    document.querySelectorAll('[data-search]').forEach(initSearch);
     document.querySelectorAll('[data-tabs]').forEach(initTabs);
     initCart();
   }
