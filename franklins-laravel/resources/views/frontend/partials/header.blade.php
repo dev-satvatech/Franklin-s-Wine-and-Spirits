@@ -64,9 +64,9 @@
       <a class="header-action" href="{{ route('cart') }}">
         <span class="header-action__icon">
           <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-bag"></use></svg>
-          <span class="cart-badge" data-cart-count>0</span>
+          <span class="cart-badge" data-cart-count>{{ $cartCount ?? 0 }}</span>
         </span>
-        <span class="header-action__label">Cart<span class="visually-hidden">, <span data-cart-count>0</span> items</span></span>
+        <span class="header-action__label">Cart<span class="visually-hidden">, <span data-cart-count>{{ $cartCount ?? 0 }}</span> items</span></span>
       </a>
     </div>
   </div>

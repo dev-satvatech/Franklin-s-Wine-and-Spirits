@@ -2031,6 +2031,8 @@ address { font-style: normal; }
 .product-grid > li { display: flex; }
 .results__empty { padding: 32px 0; text-align: center; }
 .product-card__from { font-weight: 400; }
+.product-card__buy { display: flex; margin-top: auto; }
+.product-card__buy .btn { flex: 1; }
 
 @media (min-width: 640px) {
   .product-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }

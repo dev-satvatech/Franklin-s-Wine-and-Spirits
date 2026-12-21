@@ -24,6 +24,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsToMany;
     'order_item_regular_price',
     'order_item_quantity',
     'order_item_line_total',
+    'order_item_tax_rate',
+    'order_item_tax_amount',
 ])]
 class OrderItem extends Model
 {
@@ -46,6 +48,8 @@ class OrderItem extends Model
             'order_item_regular_price' => 'decimal:2',
             'order_item_quantity' => 'integer',
             'order_item_line_total' => 'decimal:2',
+            'order_item_tax_rate' => 'decimal:4',
+            'order_item_tax_amount' => 'decimal:2',
         ];
     }
 

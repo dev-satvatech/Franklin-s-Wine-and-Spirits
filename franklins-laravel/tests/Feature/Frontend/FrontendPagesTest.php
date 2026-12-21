@@ -28,8 +28,6 @@ class FrontendPagesTest extends TestCase
         $pages = [
             'home' => ['url' => route('home'), 'view' => 'frontend.pages.home'],
             'cart' => ['url' => route('cart'), 'view' => 'frontend.cart.index'],
-            'checkout' => ['url' => route('checkout'), 'view' => 'frontend.checkout.index'],
-            'order' => ['url' => route('order.confirmation', 'preview'), 'view' => 'frontend.orders.confirmation'],
             'party' => ['url' => route('party'), 'view' => 'frontend.pages.party'],
         ];
 
@@ -87,11 +85,10 @@ class FrontendPagesTest extends TestCase
         $this->assertSame(1, substr_count($html, asset('assets/css/styles.css')));
     }
 
-    public function test_checkout_passes_the_confirmation_url_to_order_js(): void
+    public function test_checkout_with_an_empty_cart_goes_back_to_the_cart(): void
     {
-        $this->get(route('checkout'))
-            ->assertOk()
-            ->assertSee('data-confirmation-url="'.route('order.confirmation', 'preview').'"', false);
+        $this->get(route('checkout'))->assertRedirect(route('cart'));
+        $this->get(route('order.confirmation', 'preview'))->assertNotFound();
     }
 
     public function test_page_scripts_exist_in_public_assets(): void

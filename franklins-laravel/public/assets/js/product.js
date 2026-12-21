@@ -5,7 +5,7 @@
  *      (one page per product family; each size radio carries its own data-price, data-was, data-save,
  *      data-stock, data-max-qty and data-item-id from the server)
  *   2. Quantity − / + within the allowed range
- *   3. Add to cart (front-end demo: updates the cart count and shows a confirmation)
+ *   3. Add to cart: posts the chosen size to the server cart and shows the answer
  *   4. Phones and tablets: a bottom bar with Add to cart once the main button scrolls away
  *   5. PREVIEW ONLY (sample-* pages, marked data-preview): ?stock=low|out, ?sale=1, ?photo=0, ?source=own
  */
@@ -129,8 +129,10 @@
   qtyInput.addEventListener('change', function () { setQty(qtyInput.value); });
   setQty(qtyInput.value);
 
-  /* ---------- 3. Add to cart (demo) ----------
-     In Laravel, post the form (or fetch it) to the cart route and set the counts from the response. */
+  /* ---------- 3. Add to cart ----------
+     Real product pages post the chosen size (product_item_id) and quantity to the server cart through
+     main.js (window.FWS_CART). Without JavaScript the form posts normally and the server redirects back.
+     Preview (sample-*) pages have no product item, so they only say that. */
   var addedTimer = null;
 
   function resetAdded() {
@@ -139,25 +141,27 @@
     addLabel.textContent = 'Add to cart';
   }
 
-  function showToast(message) {
-    var toast = document.querySelector('[data-toast]');
-    if (!toast) return;
-    toast.textContent = message;
-    toast.classList.add('is-visible');
-    window.setTimeout(function () { toast.classList.remove('is-visible'); }, 2600);
-  }
-
   form.addEventListener('submit', function (event) {
+    var itemInput = form.querySelector('input[name="product_item_id"]');
+    var cart = window.FWS_CART;
+    if (!itemInput || !cart) {
+      if (!itemInput) {
+        event.preventDefault();
+        if (cart) cart.toast('This is a sample product and can\'t be ordered yet.');
+      }
+      return; // no main.js: let the form post normally
+    }
     event.preventDefault();
     var qty = parseInt(qtyInput.value, 10) || 1;
-    var size = (product.querySelector('[data-size]:checked') || {}).value || '';
-    document.querySelectorAll('[data-cart-count]').forEach(function (el) {
-      el.textContent = String((parseInt(el.textContent, 10) || 0) + qty);
+    addButton.disabled = true;
+    cart.add(itemInput.value, qty).then(function (result) {
+      addButton.disabled = false;
+      if (result && result.ok) {
+        addButton.classList.add('is-added');
+        addLabel.textContent = 'Added to cart';
+        addedTimer = window.setTimeout(resetAdded, 2600);
+      }
     });
-    addButton.classList.add('is-added');
-    addLabel.textContent = 'Added to cart';
-    addedTimer = window.setTimeout(resetAdded, 2600);
-    showToast(addButton.getAttribute('data-product-name') + ', ' + size + ' × ' + qty + ' added to your cart');
   });
 
   /* ---------- 4. Bottom bar on phones and tablets ---------- */

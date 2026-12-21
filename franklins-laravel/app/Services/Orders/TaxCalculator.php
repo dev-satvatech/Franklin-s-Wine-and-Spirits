@@ -1,0 +1,58 @@
+<?php
+
+namespace App\Services\Orders;
+
+/**
+ * Sales tax (D049): one rate from config/store.php, worked out per line and rounded to the cent (half up).
+ * The order's tax is the sum of the line taxes. Used by the cart, the checkout summary and order creation,
+ * so all three always agree.
+ */
+class TaxCalculator
+{
+    /** The rate is kept as parts per million so the maths is exact: 0.0975 => 97,500. */
+    private const SCALE = 1_000_000;
+
+    public function rate(): float
+    {
+        return (float) config('store.tax.rate', 0);
+    }
+
+    /** "9.75%" */
+    public function rateLabel(): string
+    {
+        return rtrim(rtrim(number_format($this->rate() * 100, 3, '.', ''), '0'), '.').'%';
+    }
+
+    /**
+     * Whether an item is taxed. Exemptions by department or category slug come from config and are empty
+     * for now (every item is taxed).
+     *
+     * @param  list<string>  $categorySlugs  the item's category and its parent categories
+     */
+    public function isTaxable(?string $departmentSlug, array $categorySlugs = []): bool
+    {
+        if ($departmentSlug !== null && in_array($departmentSlug, (array) config('store.tax.exempt_departments', []), true)) {
+            return false;
+        }
+
+        return array_intersect($categorySlugs, (array) config('store.tax.exempt_categories', [])) === [];
+    }
+
+    /** Tax in cents on a line subtotal in cents: round(subtotal × rate) to the cent, half up. */
+    public function lineTax(int $subtotalCents, bool $taxable = true): int
+    {
+        if (! $taxable || $subtotalCents <= 0) {
+            return 0;
+        }
+
+        $rate = (int) round($this->rate() * self::SCALE);
+
+        return intdiv($subtotalCents * $rate + intdiv(self::SCALE, 2), self::SCALE);
+    }
+
+    /** Tax on the delivery fee: none unless config says the fee is taxable (it isn't, D049). */
+    public function deliveryFeeTax(int $feeCents): int
+    {
+        return config('store.tax.delivery_fee_taxable', false) ? $this->lineTax($feeCents) : 0;
+    }
+}

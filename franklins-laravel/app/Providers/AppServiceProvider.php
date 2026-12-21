@@ -4,8 +4,13 @@ namespace App\Providers;
 
 use App\Models\ProductFamily;
 use App\Models\ProductItem;
+use App\Models\User;
 use App\Rules\NotCommonPassword;
+use App\Services\Cart\CartService;
+use Illuminate\Auth\Events\Login;
 use Illuminate\Database\Eloquent\Relations\Relation;
+use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\Rules\Password;
 
@@ -35,5 +40,17 @@ class AppServiceProvider extends ServiceProvider
         ]);
 
         Password::defaults(fn () => Password::min(8)->max(255)->rules([new NotCommonPassword]));
+
+        // A guest's cart moves into their account when they sign in (or register).
+        Event::listen(Login::class, function (Login $event) {
+            if ($event->user instanceof User) {
+                app(CartService::class)->mergeGuestCart($event->user);
+            }
+        });
+
+        // The cart count in the header (one query per page).
+        View::composer('frontend.partials.header', function ($view) {
+            $view->with('cartCount', app(CartService::class)->count());
+        });
     }
 }

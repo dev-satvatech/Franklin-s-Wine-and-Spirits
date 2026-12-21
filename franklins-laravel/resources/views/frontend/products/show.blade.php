@@ -124,8 +124,9 @@
         <span data-stock-text>In stock</span>
       </p>
 
-      {{-- The server cart comes in Phase 10: until then product.js handles Add to cart in the browser. --}}
-      <form class="pdp__form" action="{{ route('cart') }}" method="post" data-buy-form>
+      {{-- Adds the chosen size to the server cart (product.js posts it in the background). --}}
+      <form class="pdp__form" action="{{ route('cart.add') }}" method="post" data-buy-form>
+        @csrf
         <input type="hidden" name="product_item_id" value="{{ $selected['item_id'] }}" data-item-id>
         <fieldset class="sizes">
           <legend class="sizes__legend">{{ $optionLabel }}: <span class="sizes__current" data-size-label>{{ $selected['label'] }}</span></legend>

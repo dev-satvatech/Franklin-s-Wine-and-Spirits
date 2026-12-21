@@ -1,6 +1,6 @@
 # Phase 10 plan: cart and cash-on-delivery checkout
 
-Status: **proposal, waiting for approval** (D048). Nothing in this plan is built yet. Updated 2026-12-21 with the owner's tax rule (D049).
+Status: **approved and built** 2026-12-21 (D048, D049). How it works now: `docs/checkout.md`.
 
 CLAUDE.md §12 asks to confirm order status, cancellation, stock reservation and delivery rules before building the
 checkout. Most answers are already in the design handover (`html templates/docs/README.md`, "Store rules", "Cart",
