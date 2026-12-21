@@ -2,8 +2,8 @@
 
 namespace App\Models;
 
-// use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Database\Factories\UserFactory;
+use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -12,7 +12,8 @@ use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 
 /**
- * A customer (or, later, staff) account.
+ * A customer (or, later, staff) account. Customers must verify their email address before they can
+ * open their account pages (MustVerifyEmail); guest checkout does not need an account.
  *
  * The columns Laravel's login, password reset and email verification use keep their standard
  * names (id, email, password, remember_token, email_verified_at, created_at, updated_at);
@@ -29,7 +30,7 @@ use Illuminate\Notifications\Notifiable;
     'user_agree_promotions_at',
 ])]
 #[Hidden(['password', 'remember_token', 'user_dob'])]
-class User extends Authenticatable
+class User extends Authenticatable implements MustVerifyEmail
 {
     /** @use HasFactory<UserFactory> */
     use HasFactory, Notifiable;

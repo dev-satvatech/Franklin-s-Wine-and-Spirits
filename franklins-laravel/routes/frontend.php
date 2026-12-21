@@ -15,6 +15,12 @@
 |
 */
 
+use App\Http\Controllers\Frontend\AccountController;
+use App\Http\Controllers\Frontend\Auth\EmailVerificationController;
+use App\Http\Controllers\Frontend\Auth\LoginController;
+use App\Http\Controllers\Frontend\Auth\NewPasswordController;
+use App\Http\Controllers\Frontend\Auth\PasswordResetLinkController;
+use App\Http\Controllers\Frontend\Auth\RegisterController;
 use App\Http\Controllers\Frontend\CartController;
 use App\Http\Controllers\Frontend\CheckoutController;
 use App\Http\Controllers\Frontend\HomeController;
@@ -36,3 +42,33 @@ Route::get('/checkout', [CheckoutController::class, 'index'])->name('checkout');
 Route::get('/order/{number}', [OrderController::class, 'confirmation'])->name('order.confirmation');
 
 Route::get('/weddings-and-parties', [PartyController::class, 'show'])->name('party');
+
+/*
+| Customer accounts (Phase 5, D045: Laravel's built-in auth). Guest checkout does not need any of these.
+| Sign-in and sign-up forms are for guests only; signed-in visitors are sent to their account.
+*/
+Route::middleware('guest')->group(function () {
+    Route::get('/register', [RegisterController::class, 'create'])->name('register');
+    Route::post('/register', [RegisterController::class, 'store'])->middleware('throttle:10,1');
+
+    Route::get('/login', [LoginController::class, 'create'])->name('login');
+    Route::post('/login', [LoginController::class, 'store']);
+
+    Route::get('/forgot-password', [PasswordResetLinkController::class, 'create'])->name('password.request');
+    Route::post('/forgot-password', [PasswordResetLinkController::class, 'store'])->middleware('throttle:6,1')->name('password.email');
+
+    Route::get('/reset-password/{token}', [NewPasswordController::class, 'create'])->name('password.reset');
+    Route::post('/reset-password', [NewPasswordController::class, 'store'])->middleware('throttle:6,1')->name('password.update');
+});
+
+Route::middleware('auth')->group(function () {
+    Route::post('/logout', [LoginController::class, 'destroy'])->name('logout');
+
+    Route::get('/email/verify', [EmailVerificationController::class, 'notice'])->name('verification.notice');
+    Route::get('/email/verify/{id}/{hash}', [EmailVerificationController::class, 'verify'])
+        ->middleware(['signed', 'throttle:6,1'])->name('verification.verify');
+    Route::post('/email/verification-notification', [EmailVerificationController::class, 'send'])
+        ->middleware('throttle:6,1')->name('verification.send');
+
+    Route::get('/account', [AccountController::class, 'show'])->middleware('verified')->name('account');
+});

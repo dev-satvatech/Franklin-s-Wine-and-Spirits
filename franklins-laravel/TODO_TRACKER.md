@@ -107,21 +107,21 @@ Do not mark a task completed until it has been implemented and tested.
 
 # Phase 5 — Customer Authentication
 
-- [?] P067 — Decide authentication implementation approach. Note: plan in `docs/phase-5-auth-plan.md`; waiting on D045.
-- [x] P068 — Evaluate Laravel Fortify. Note: Fortify 1.45 supports Laravel 13 but adds two-factor and passkey libraries we don't need; Laravel's starter kits need Node.js, so they are out. Recommendation: Laravel's built-in auth (see `docs/phase-5-auth-plan.md`). Verified: Packagist metadata checked 2026-12-21.
-- [ ] P069 — Implement customer registration.
-- [ ] P070 — Implement customer login.
-- [ ] P071 — Implement logout.
-- [ ] P072 — Implement forgot password.
-- [ ] P073 — Implement password reset.
-- [ ] P074 — Implement email verification.
-- [ ] P075 — Select email delivery provider.
-- [ ] P076 — Configure email delivery.
-- [ ] P077 — Select SMS provider.
-- [ ] P078 — Implement phone verification.
-- [ ] P079 — Add verification expiry and rate limiting.
-- [ ] P080 — Implement authentication validation.
-- [ ] P081 — Test customer authentication workflows.
+- [x] P067 — Decide authentication implementation approach. Note: D045 approved 2026-12-21: Laravel's built-in auth, no packages. See `docs/authentication.md`.
+- [x] P068 — Evaluate Laravel Fortify. Note: Fortify 1.45 supports Laravel 13 but adds two-factor and passkey libraries we don't need; Laravel's starter kits need Node.js, so they are out. Recommendation: Laravel's built-in auth (see `docs/authentication.md`). Verified: Packagist metadata checked 2026-12-21.
+- [x] P069 — Implement customer registration. Note: `/register`; first/last name, email, optional phone, date of birth (21+), password + confirmation, promotions consent; role always `customer`. Verified: `tests/Feature/Auth` and `NotCommonPasswordTest` pass (full suite 151/151 on SQLite; Feature 133/133 on MySQL 8.0); `pint --test` passed; Chromium check at 360 and 1280 px.
+- [x] P070 — Implement customer login. Note: `/login`, remember me, one message for any wrong email/password, new session ID. Verified: `tests/Feature/Auth` and `NotCommonPasswordTest` pass (full suite 151/151 on SQLite; Feature 133/133 on MySQL 8.0); `pint --test` passed; Chromium check at 360 and 1280 px.
+- [x] P071 — Implement logout. Note: POST `/logout`, session invalidated and CSRF token renewed. Verified: `tests/Feature/Auth` and `NotCommonPasswordTest` pass (full suite 151/151 on SQLite; Feature 133/133 on MySQL 8.0); `pint --test` passed; Chromium check at 360 and 1280 px.
+- [x] P072 — Implement forgot password. Note: `/forgot-password`; same message for unknown emails. Verified: `tests/Feature/Auth` and `NotCommonPasswordTest` pass (full suite 151/151 on SQLite; Feature 133/133 on MySQL 8.0); `pint --test` passed; Chromium check at 360 and 1280 px.
+- [x] P073 — Implement password reset. Note: `/reset-password/{token}`; 60-minute single-use link; signs out remembered devices. Verified: `tests/Feature/Auth` and `NotCommonPasswordTest` pass (full suite 151/151 on SQLite; Feature 133/133 on MySQL 8.0); `pint --test` passed; Chromium check at 360 and 1280 px.
+- [x] P074 — Implement email verification. Note: required before `/account`; signed 60-minute link; resend button. Real sending needs P076 SMTP details. Verified: `tests/Feature/Auth` and `NotCommonPasswordTest` pass (full suite 151/151 on SQLite; Feature 133/133 on MySQL 8.0); `pint --test` passed; Chromium check at 360 and 1280 px.
+- [x] P075 — Select email delivery provider. Note: owner decision 2026-12-21: SMTP through the client's existing business email provider, configured only in `.env`.
+- [/] P076 — Configure email delivery. Note: SMTP settings documented in README 2.5 and `.env.example`; default stays `MAIL_MAILER=log`. Waiting for the client's SMTP host, port, username and password to test real sending.
+- [ ] P077 — Select SMS provider. Note: deferred; owner decision 2026-12-21: phone is optional and phone verification can be added later.
+- [ ] P078 — Implement phone verification. Note: deferred with P077 (D026: optional).
+- [x] P079 — Add verification expiry and rate limiting. Note: sign-in 5 failures per email+IP then 60 s pause; sign-up 10/min; reset and verification 6/min; links expire after 60 minutes. Verified: `tests/Feature/Auth` and `NotCommonPasswordTest` pass (full suite 151/151 on SQLite; Feature 133/133 on MySQL 8.0); `pint --test` passed; Chromium check at 360 and 1280 px.
+- [x] P080 — Implement authentication validation. Note: Form Requests in `app/Http/Requests/Frontend/Auth`; password min 8 and not in the local common-password list (no outside API, owner decision 2026-12-21). Verified: `tests/Feature/Auth` and `NotCommonPasswordTest` pass (full suite 151/151 on SQLite; Feature 133/133 on MySQL 8.0); `pint --test` passed; Chromium check at 360 and 1280 px.
+- [x] P081 — Test customer authentication workflows. Note: 37 new tests covering success, wrong input, rate limits, expired/tampered links, under-21, role injection, common passwords with outgoing HTTP blocked. Verified: `tests/Feature/Auth` and `NotCommonPasswordTest` pass (full suite 151/151 on SQLite; Feature 133/133 on MySQL 8.0); `pint --test` passed; Chromium check at 360 and 1280 px.
 
 # Phase 6 — Product and PIM Foundation
 
@@ -343,9 +343,9 @@ Keep this section updated as decisions are made.
 | D021 | Age check rules: date of birth 21+ and ID confirmation at checkout, logged with the order. Approved 2026-12-18: no date of birth stored; checkout keeps `orders.age_confirmed_at`. Exact age-check rules at checkout still to confirm Updated 2026-12-21: owner asked to store `users.user_dob` (hidden from serialisation); checkout age-check rules still to confirm | [/] |
 | D022 | Confirm handover values already answer D003, D004, D007 and D011 (GTIN-14 normalisation, nightly + 15-min sync, guest checkout default, delivery towns/fees/hours) | [?] |
 | D023 | Provide the full catalog / PIM spec (27 November 2026) and a sample BottlePOS export with real UPCs | [?] |
-| D024 | Designs for login, register, password reset and account pages (none exist in the HTML) | [?] |
+| D024 | Designs for login, register, password reset and account pages (none exist in the HTML). Approved 2026-12-21: use the existing site design; built in P069–P074 | [x] |
 | D025 | Routes: confirmation `/order/{number}` vs `/order-confirmation/{reference}`; keep `/weddings-and-parties` in scope; home beer links (craft/domestic/imported/malt) vs beer pills; THC `?mg=` vs `strength` | [?] |
-| D026 | Phone verification required at sign-up or optional | [?] |
+| D026 | Phone verification required at sign-up or optional. Approved 2026-12-21: phone optional, no phone verification for now; email verification required | [x] |
 | D027 | Show or hide sold-out items; show or hide items without an approved photo | [?] |
 | D028 | How web orders reach the till (store process) | [?] |
 | D029 | Scope of linked but undesigned pages: search, deals, events, brands, store info, policies, account | [?] |
@@ -364,7 +364,7 @@ Keep this section updated as decisions are made.
 | D042 | Order number: sequential from 100001 shown as #100001 (recommended), or a prefix such as FWS-. Approved 2026-12-21: sequential from 100001, shown as #100001 | [x] |
 | D043 | Delivery partners: separate `delivery_partners` + `deliveries` tables (recommended) vs partner fields on `orders`; Uber Direct and DoorDash Drive integrations need separate approval (extends D034). Approved 2026-12-21: `delivery_partners` + `deliveries` tables; partner APIs still need approval | [x] |
 | D044 | Coupons: what `coupon_products` / `coupon_exclude_products` hold (product item IDs, product family IDs or GTINs) and what `coupon_product_type` refers to (departments, categories or another type); confirm usage limits of 0 mean no limit; meaning of `coupon_usage_limit_product`. Coupon checkout rules still wait for D019. Seeded test coupons assume product item IDs and department slugs for now | [?] |
-| D045 | Customer auth build approach: Laravel's built-in auth with our own controllers (recommended, no packages) or Laravel Fortify. See `docs/phase-5-auth-plan.md`, which also asks about D024, D026, the email provider and the breached-password check | [?] |
+| D045 | Customer auth build approach. Approved 2026-12-21: Laravel's built-in auth with our own controllers (no packages); local common-password check instead of an outside API; SMTP via the client's business email | [x] |
 
 # Implementation Notes
 
@@ -408,6 +408,7 @@ Add a new entry whenever a meaningful development task is completed.
 | 2026-12-21 | P244 | Added product tags and the product tag map with relationships | `php artisan test` 98/98; `pint --test` passed; migrations and tests on MySQL 8.0 |
 | 2026-12-21 | P245 | Added database seeders (reference data plus marked test data); product families now always have a department and may skip the category | `php artisan test` 112/112; `pint --test` passed; `migrate:fresh --seed` and a second `db:seed` on SQLite and MySQL 8.0 |
 | 2026-12-21 | P023–P027, P063, P064, P068 | Closed Phase 2 (backend layout placeholder, conventions doc, lint/format scripts); responsive and click-through checks in headless Chromium; Phase 5 auth plan written | `php artisan test` 114/114; `composer lint` passed; Chromium checks at 360/768/1280 px |
+| 2026-12-21 | P067, P069–P081 | Customer accounts: register, sign in/out, forgot and reset password, email verification, account placeholder, local common-password check, SMTP docs | `php artisan test` 151/151; Feature 133/133 on MySQL 8.0; `pint --test` passed; Chromium at 360/1280 px |
 
 # Instructions for Maintaining This Tracker
 

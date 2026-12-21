@@ -23,7 +23,7 @@
       <nav aria-labelledby="footer-account">
         <h2 class="site-footer__title" id="footer-account">Your account</h2>
         <ul role="list">
-          <li><a href="{{ url('/login') }}">Sign in</a></li>
+          <li><a href="{{ route('login') }}">Sign in</a></li>
           <li><a href="{{ url('/account/orders') }}">Order history</a></li>
           <li><a href="{{ url('/account/notifications') }}">Notifications</a></li>
         </ul>

@@ -57,7 +57,7 @@
     </form>
 
     <div class="site-header__actions">
-      <a class="header-action" href="{{ url('/account') }}">
+      <a class="header-action" href="{{ route('account') }}">
         <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-user"></use></svg>
         <span class="header-action__label">Account</span>
       </a>

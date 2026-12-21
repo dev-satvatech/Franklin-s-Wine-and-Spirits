@@ -154,7 +154,29 @@ composer install --no-dev --optimize-autoloader
 php artisan migrate --force
 ```
 
-### 2.5 Common problems
+### 2.5 Sending email (SMTP)
+
+Customer accounts send two kinds of email: the "confirm your email" link and the password reset link. Out of the
+box, `.env` has `MAIL_MAILER=log`, so emails are **not sent**: they are written to `storage/logs/laravel.log`,
+where you can copy the link while developing.
+
+To send real email through the store's business email provider, ask the provider for its SMTP settings and put
+them in `.env` (never in the code or the database):
+
+```dotenv
+MAIL_MAILER=smtp
+MAIL_SCHEME=null          # or "smtps" if the provider uses port 465
+MAIL_HOST=smtp.example.com
+MAIL_PORT=587
+MAIL_USERNAME=shop@example.com
+MAIL_PASSWORD="the-mailbox-or-app-password"
+MAIL_FROM_ADDRESS="shop@example.com"
+MAIL_FROM_NAME="Franklin's Wine and Spirits"
+```
+
+Then run `php artisan config:clear`. Changing provider later only means changing these lines.
+
+### 2.6 Common problems
 
 | Problem | Fix |
 |---|---|
@@ -164,6 +186,7 @@ php artisan migrate --force
 | `SQLSTATE[HY000] [1045] Access denied` | Check `DB_USERNAME` and `DB_PASSWORD` in `.env` |
 | `could not find driver` | Turn on `pdo_mysql` (or `pdo_sqlite` for tests) in the PHP extensions |
 | Old settings still used after editing `.env` | Run `php artisan config:clear` |
+| Confirmation or reset emails never arrive | `MAIL_MAILER=log` only writes them to `storage/logs/laravel.log`; set up SMTP (2.5) |
 | Server shows a folder listing or 404 for every page | The document root must be `franklins-laravel/public` |
 
 ## 3. Project Directories
@@ -190,6 +213,9 @@ Read these files before development:
 | `KNOWLEDGE_BASE.md` | Functional requirements, architecture and business rules |
 | `README.md` | Project overview and roadmap |
 | `TODO_TRACKER.md` | Single master progress tracker |
+| `docs/conventions.md` | Naming and coding conventions |
+| `docs/database-schema-v2.md` | Approved database schema |
+| `docs/authentication.md` | How customer accounts, sign-in and password reset work |
 
 ## 5. Main Project Goals
 

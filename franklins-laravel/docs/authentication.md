@@ -1,6 +1,12 @@
-# Phase 5 plan: customer accounts and login
+# Customer accounts and login (Phase 5)
 
-Status: **proposal, waiting for approval** (decision D045). Nothing in this plan is built yet.
+Status: **approved and built** (2026-12-21). D045: Laravel's built-in auth. Owner answers the same day:
+- D024: pages use the existing site's design.
+- D026: phone number optional, no phone verification for now; email verification required.
+- Email: SMTP through the client's business email provider, configured only in `.env` (README 2.5).
+- No breached-password API: a local common-password list is used instead.
+
+The sections below are the plan as approved, followed by "As built".
 
 ## What Phase 5 covers
 
@@ -71,3 +77,31 @@ is chosen. Codes will be stored hashed and expire (CLAUDE.md §8).
 - D026: phone required or optional at sign-up?
 - P075: email provider.
 - `Password::uncompromised()` makes an outside call (no account needed). Allowed?
+
+## As built
+
+| Step | Route name | Controller | Notes |
+|---|---|---|---|
+| Create account | `register` | `Frontend\Auth\RegisterController` | `RegisterRequest` validates; `Services\Authentication\CustomerRegistrar` creates the user with role `customer` (never from the form), lowercases the email, stores date of birth and promotions consent time, then fires `Registered` (sends the confirmation email). Signs the customer in and shows "Confirm your email". 10 sign-ups per minute per IP. |
+| Sign in | `login` | `Frontend\Auth\LoginController@store` | `LoginRequest::authenticate()`: one message for wrong email or password; 5 failures per email + IP pause sign-in for 60 seconds; new session ID after sign-in; "Keep me signed in" uses Laravel's remember cookie. Goes to the page the customer wanted, or `/account`. |
+| Sign out | `logout` (POST only) | `LoginController@destroy` | Ends the session and issues a new CSRF token. |
+| Forgot password | `password.request`, `password.email` | `PasswordResetLinkController` | Same message whether or not the email has an account. 6 requests per minute per IP; Laravel also waits 60 s before emailing the same address again. |
+| Reset password | `password.reset`, `password.update` | `NewPasswordController` | Link works for 60 minutes and once. Changing the password also signs out "Keep me signed in" on other devices. |
+| Confirm email | `verification.notice`, `verification.verify`, `verification.send` | `EmailVerificationController` | Signed link that expires after 60 minutes and only works for the signed-in account it was sent to. |
+| Account | `account` | `Frontend\AccountController` | Needs sign-in **and** a confirmed email. Placeholder until the account pages are scoped (D029). |
+
+Rules shared by sign-up and reset (`AppServiceProvider`): at least 8 characters, at most 255, and not in
+`resources/data/common-passwords.txt` (`App\Rules\NotCommonPassword`, 10,000 common passwords, checked on this
+server only). Age: 21 or older on the day of sign-up (`RegisterRequest::MINIMUM_AGE`).
+
+Pages: `resources/views/frontend/auth/*` and `frontend/account/show`, built from the site's own form styles (the
+checkout's fields, buttons and error summary) plus a small `public/assets/css/auth.css` loaded only on these
+pages. After a failed submit, focus moves to the error summary, and each error links to its field.
+
+Seeded test accounts (`UserSeeder`) are already confirmed, so they can sign in straight away.
+
+Tests: `tests/Feature/Auth/*` (registration, login, password reset, email verification) and
+`tests/Unit/NotCommonPasswordTest`.
+
+Not built yet: phone verification (optional, waits for an SMS provider), account pages beyond the placeholder,
+"create an account" after guest checkout, and admin sign-in rules (D012, D013).

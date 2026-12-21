@@ -1,0 +1,47 @@
+/* ==========================================================================
+   Account pages: sign in, create account, password reset, email confirmation,
+   account home. Loaded only on those pages; builds on styles.css (.step, .field,
+   .btn, .error-summary, .notice, .check).
+   ========================================================================== */
+.auth-page { padding-top: 20px; padding-bottom: var(--section-space); }
+
+.auth-card {
+  max-width: 480px;
+  margin-inline: auto;
+}
+
+.auth-card--wide { max-width: 640px; }
+
+.auth-form { display: grid; gap: 16px; }
+
+.auth-card .page-title { margin-bottom: 4px; }
+
+.auth-card .notice { margin-top: 0; }
+
+.auth-card__intro { color: var(--muted); }
+
+.auth-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 16px;
+}
+
+/* Text links get a 44px tall tap area without changing how they look. */
+.auth-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
+
+.auth-switch {
+  margin: 0;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+  text-align: center;
+}
+
+.auth-details { display: grid; gap: 4px; margin: 0; }
+.auth-details dt { font-weight: 700; }
+.auth-details dd { margin: 0 0 8px; }

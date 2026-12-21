@@ -60,7 +60,7 @@
       <section class="confirm-account" aria-labelledby="c-acc-title">
         <h2 class="confirm-card__title" id="c-acc-title">Order faster next time</h2>
         <p>Create an account to save your details and reorder past purchases in one tap.</p>
-        <a class="link-arrow" href="{{ url('/register') }}"><span>Create an account</span><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-arrow-right"></use></svg></a>
+        <a class="link-arrow" href="{{ route('register') }}"><span>Create an account</span><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-arrow-right"></use></svg></a>
       </section>
     </div>
 
