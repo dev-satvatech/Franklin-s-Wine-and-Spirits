@@ -8,6 +8,7 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
@@ -92,6 +93,19 @@ class ProductItem extends Model
     public function wishlists(): HasMany
     {
         return $this->hasMany(Wishlist::class, 'product_item_id', 'product_item_id');
+    }
+
+    /** Every tag on this item, active or not (for staff screens). @return BelongsToMany<ProductTag, $this> */
+    public function tags(): BelongsToMany
+    {
+        return $this->belongsToMany(ProductTag::class, 'product_tag_map', 'product_item_id', 'product_tag_id', 'product_item_id', 'product_tag_id')
+            ->withTimestamps('product_tag_map_created_at', 'product_tag_map_updated_at');
+    }
+
+    /** Only active tags, for the website. @return BelongsToMany<ProductTag, $this> */
+    public function activeTags(): BelongsToMany
+    {
+        return $this->tags()->where('product_tag_is_active', true);
     }
 
     /**

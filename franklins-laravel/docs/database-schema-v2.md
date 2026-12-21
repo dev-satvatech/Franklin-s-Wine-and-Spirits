@@ -190,6 +190,35 @@ DoorDash until their integration is approved (D034).
 | `coupons` (`coupon_`) **new** | It follows the supplied SQL, with the `coupon_` prefix added to every column (for example `description` becomes `coupon_description` and `status` becomes `coupon_status`). It keeps `coupon_code` unique and the indexes on status, expiry date, discount type and (status, expiry date). `coupon_discount_type`: 1 = percentage, 2 = fixed. `coupon_status`: 1 = Active, 2 = Inactive, 3 = Expired. Usage limits of 0 mean no limit. Helpers: `isActive()`, `isExpired()`, `allowsSpend()`, `hasUsesLeft()`, `hasUsesLeftFor($user)`, `timesUsedBy($user)`, and the product and product-type lists |
 | `order_applied_coupons` | `coupon_id` is now a foreign key to `coupons` and becomes null if the coupon is deleted; the copied details stay. `order_applied_coupon_discount_type` uses the same 1/2 codes as coupons, `order_applied_coupon_free_delivery` was added, and the code and description lengths now match coupons |
 
+### D.7 `options` (added 2026-12-21, owner request, tracker P243)
+
+| Column | Type | Notes |
+|---|---|---|
+| option_id | bigint unsigned, auto increment | primary key |
+| option_key | varchar(191) | unique |
+| option_value | LONGTEXT, nullable | JSON-encoded, so strings, numbers, booleans, arrays and long text keep their type and structure. Hand-entered plain text is returned as text |
+| option_created_at, option_updated_at | timestamp, nullable | the requested `created_at`/`updated_at`, renamed to follow the prefix convention |
+
+This table holds global website settings and other dynamic key/value data. Use
+`App\Services\Settings\OptionService` to work with it: `get`, `has`, `many`, `add` (new keys only), `update`
+(existing keys only), `set` (create or replace) and `delete`. Values are cached only when `APP_FEATURE_CACHE` is on,
+and it is off by default.
+
+### D.8 Product tags (added 2026-12-21, owner request, tracker P244)
+
+| Table (prefix) | Columns | Keys and indexes |
+|---|---|---|
+| `product_tags` (`product_tag_`) | id, name (191), slug (191), icon, bg_color (50), text_color (50), is_active (default 1), timestamps | slug unique; is_active index |
+| `product_tag_map` (`product_tag_map_`) | id, product_item_id (FK, cascade), product_tag_id (FK, cascade), timestamps | unique(product_item_id, product_tag_id), which also serves lookups by item; index on product_tag_id |
+
+The requested names were mapped to the prefix convention: `tag_id` became `product_tag_id`, `name` became
+`product_tag_name`, `active` became `product_tag_is_active`, `map_id` became `product_tag_map_id`, and so on.
+
+- In code: `$item->tags` returns every tag and `$item->activeTags` only the ones for the website (eager-load with
+  `ProductItem::with('activeTags')`). `$tag->productItems` and `ProductTag::active()` work the other way round.
+- `$tag->badgeStyle()` returns safe inline CSS for the badge. A slug is filled from the name when left empty.
+- Deactivating a tag hides it and keeps its mappings.
+
 ## E. Relationships
 
 ```mermaid
@@ -200,6 +229,8 @@ erDiagram
     brands ||--o{ product_families : makes
     product_families ||--o{ product_items : "sizes / formats"
     product_items ||--o{ product_item_meta : "extra info"
+    product_items ||--o{ product_tag_map : tagged
+    product_tags ||--o{ product_tag_map : "applied to"
     product_items ||--o{ product_barcodes : "identified by"
     product_items ||--o{ pos_items : "matched by GTIN"
     sync_runs ||--o{ sync_issues : raises
