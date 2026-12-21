@@ -1,7 +1,13 @@
 # Database Schema v2: proposal
 
-Status: **PROPOSAL, waiting for approval** (owner request 2026-12-21, tracker P241). It changes the approved v1 design
-in `docs/database-proposal.md`. No migration changes until approved.
+Status: **APPROVED 2026-12-21 as recommended and implemented** (tracker P241). The owner confirmed no real data exists, so the
+migrations were edited in place (A1). This replaces the v1 design in `docs/database-proposal.md`.
+
+Implementation notes:
+- Address lines are `user_address_line_1` / `order_address_line_1`, not `..._address_address_line_1`.
+- `product_item_pack_count` is kept for the Pack filter (D039).
+- DoorDash and Uber rows are inserted by the delivery-tables migration.
+- The self-reference in `categories` is named `parent_category_id`.
 
 Each section below starts with what was asked, then shows what I propose. Wherever the request leaves a choice
 open, there is a **Choice** with my recommendation. The choices are also logged as D035–D043 in the tracker.

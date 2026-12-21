@@ -5,7 +5,6 @@ namespace Database\Factories;
 use App\Enums\Fulfilment;
 use App\Enums\OrderStatus;
 use App\Models\Order;
-use App\Models\Store;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
 /**
@@ -16,29 +15,24 @@ class OrderFactory extends Factory
     public function definition(): array
     {
         return [
-            'number' => fake()->unique()->numerify('TEST-#####'),
+            'order_number' => fake()->unique()->numberBetween(900000, 999999),
             'user_id' => null,
-            'store_id' => Store::factory(),
-            'status' => OrderStatus::Received,
-            'fulfilment' => Fulfilment::Pickup,
-            'first_name' => fake()->firstName(),
-            'last_name' => fake()->lastName(),
-            'email' => fake()->safeEmail(),
-            'phone' => '+1615555'.fake()->numerify('####'),
-            'subtotal' => 0,
-            'total' => 0,
-            'age_confirmed_at' => now(),
-            'placed_at' => now(),
+            'order_status' => OrderStatus::Received,
+            'order_fulfilment' => Fulfilment::Pickup,
+            'order_first_name' => fake()->firstName(),
+            'order_last_name' => fake()->lastName(),
+            'order_email' => fake()->safeEmail(),
+            'order_phone' => '+1615555'.fake()->numerify('####'),
+            'order_billing_same_as_shipping' => true,
+            'order_subtotal' => 0,
+            'order_total' => 0,
+            'order_age_confirmed_at' => now(),
+            'order_placed_at' => now(),
         ];
     }
 
     public function delivery(): static
     {
-        return $this->state([
-            'fulfilment' => Fulfilment::Delivery,
-            'street' => fake()->streetAddress(),
-            'city' => fake()->city(),
-            'zip' => fake()->numerify('37###'),
-        ]);
+        return $this->state(['order_fulfilment' => Fulfilment::Delivery]);
     }
 }

@@ -10,24 +10,27 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 /**
  * A shopping cart (guest by session, or a customer's). Holds no prices.
  */
-#[Fillable(['user_id', 'session_id', 'store_id'])]
+#[Fillable([
+    'user_id',
+    'cart_session_id',
+])]
 class Cart extends Model
 {
+    protected $primaryKey = 'cart_id';
+
+    const CREATED_AT = 'cart_created_at';
+
+    const UPDATED_AT = 'cart_updated_at';
+
     /** @return BelongsTo<User, $this> */
     public function user(): BelongsTo
     {
-        return $this->belongsTo(User::class);
-    }
-
-    /** @return BelongsTo<Store, $this> */
-    public function store(): BelongsTo
-    {
-        return $this->belongsTo(Store::class);
+        return $this->belongsTo(User::class, 'user_id', 'id');
     }
 
     /** @return HasMany<CartItem, $this> */
     public function items(): HasMany
     {
-        return $this->hasMany(CartItem::class);
+        return $this->hasMany(CartItem::class, 'cart_id', 'cart_id');
     }
 }

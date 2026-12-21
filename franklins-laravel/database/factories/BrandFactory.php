@@ -13,8 +13,8 @@ class BrandFactory extends Factory
     public function definition(): array
     {
         return [
-            'name' => fake()->unique()->company(),
-            'slug' => fake()->unique()->slug(2),
+            'brand_name' => fake()->unique()->company(),
+            'brand_slug' => fake()->unique()->slug(2),
         ];
     }
 }

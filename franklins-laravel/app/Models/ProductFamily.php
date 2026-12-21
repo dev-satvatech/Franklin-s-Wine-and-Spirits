@@ -13,11 +13,31 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 /**
  * One product page with all its sizes. Website content only (PIM-owned).
  */
-#[Fillable(['brand_id', 'category_id', 'name', 'slug', 'description', 'tasting_notes', 'status', 'meta_title', 'meta_description'])]
+#[Fillable([
+    'brand_id',
+    'category_id',
+    'product_family_name',
+    'product_family_slug',
+    'product_family_description',
+    'product_family_tasting_notes',
+    'product_family_status',
+    'product_family_meta_title',
+    'product_family_meta_description',
+    'product_family_og_image',
+    'product_family_canonical_url',
+])]
 class ProductFamily extends Model
 {
     /** @use HasFactory<ProductFamilyFactory> */
     use HasFactory;
+
+    protected $table = 'product_families';
+
+    protected $primaryKey = 'product_family_id';
+
+    const CREATED_AT = 'product_family_created_at';
+
+    const UPDATED_AT = 'product_family_updated_at';
 
     /**
      * @return array<string, mixed>
@@ -25,25 +45,25 @@ class ProductFamily extends Model
     protected function casts(): array
     {
         return [
-            'status' => ProductStatus::class,
+            'product_family_status' => ProductStatus::class,
         ];
     }
 
     /** @return BelongsTo<Brand, $this> */
     public function brand(): BelongsTo
     {
-        return $this->belongsTo(Brand::class);
+        return $this->belongsTo(Brand::class, 'brand_id', 'brand_id');
     }
 
     /** @return BelongsTo<Category, $this> */
     public function category(): BelongsTo
     {
-        return $this->belongsTo(Category::class);
+        return $this->belongsTo(Category::class, 'category_id', 'category_id');
     }
 
     /** @return HasMany<ProductItem, $this> */
     public function items(): HasMany
     {
-        return $this->hasMany(ProductItem::class);
+        return $this->hasMany(ProductItem::class, 'product_family_id', 'product_family_id');
     }
 }

@@ -17,12 +17,12 @@ class OrderItemFactory extends Factory
 
         return [
             'order_id' => Order::factory(),
-            'name' => fake()->words(3, true),
-            'size_label' => '750ml',
-            'unit_price' => $price,
-            'regular_price' => $price,
-            'quantity' => 1,
-            'line_total' => $price,
+            'order_item_name' => fake()->words(3, true),
+            'order_item_size_label' => '750ml',
+            'order_item_unit_price' => $price,
+            'order_item_regular_price' => $price,
+            'order_item_quantity' => 1,
+            'order_item_line_total' => $price,
         ];
     }
 }

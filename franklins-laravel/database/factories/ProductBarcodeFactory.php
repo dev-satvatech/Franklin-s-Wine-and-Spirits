@@ -13,14 +13,12 @@ class ProductBarcodeFactory extends Factory
 {
     public function definition(): array
     {
-        $code = fake()->unique()->numerify('############');
-
         return [
             'product_item_id' => ProductItem::factory(),
-            'code_raw' => $code,
-            'gtin14' => null,
-            'kind' => 'unit',
-            'source' => 'bottlepos',
+            'product_barcode_code_raw' => fake()->unique()->numerify('############'),
+            'product_barcode_gtin14' => null,
+            'product_barcode_kind' => 'unit',
+            'product_barcode_source' => 'bottlepos',
         ];
     }
 }

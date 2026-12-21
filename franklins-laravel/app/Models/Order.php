@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\AddressType;
 use App\Enums\Fulfilment;
 use App\Enums\OrderStatus;
 use Database\Factories\OrderFactory;
@@ -12,13 +13,38 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
- * A placed order. Contact and address are snapshots taken at order time.
+ * A placed order. Contact details are a snapshot; addresses are in order_addresses.
  */
-#[Fillable(['number', 'user_id', 'store_id', 'status', 'fulfilment', 'scheduled_for', 'first_name', 'last_name', 'email', 'phone', 'street', 'apt', 'city', 'zip', 'delivery_instructions', 'notes', 'subtotal', 'discount_total', 'delivery_fee', 'total', 'age_confirmed_at', 'placed_at'])]
+#[Fillable([
+    'user_id',
+    'order_number',
+    'order_status',
+    'order_fulfilment',
+    'order_scheduled_for',
+    'order_first_name',
+    'order_last_name',
+    'order_email',
+    'order_phone',
+    'order_notes',
+    'order_billing_same_as_shipping',
+    'order_subtotal',
+    'order_discount_total',
+    'order_delivery_fee',
+    'order_tax_total',
+    'order_total',
+    'order_age_confirmed_at',
+    'order_placed_at',
+])]
 class Order extends Model
 {
     /** @use HasFactory<OrderFactory> */
     use HasFactory;
+
+    protected $primaryKey = 'order_id';
+
+    const CREATED_AT = 'order_created_at';
+
+    const UPDATED_AT = 'order_updated_at';
 
     /**
      * @return array<string, mixed>
@@ -26,45 +52,67 @@ class Order extends Model
     protected function casts(): array
     {
         return [
-            'status' => OrderStatus::class,
-            'fulfilment' => Fulfilment::class,
-            'scheduled_for' => 'datetime',
-            'subtotal' => 'decimal:2',
-            'discount_total' => 'decimal:2',
-            'delivery_fee' => 'decimal:2',
-            'total' => 'decimal:2',
-            'age_confirmed_at' => 'datetime',
-            'placed_at' => 'datetime',
+            'order_number' => 'integer',
+            'order_status' => OrderStatus::class,
+            'order_fulfilment' => Fulfilment::class,
+            'order_scheduled_for' => 'datetime',
+            'order_billing_same_as_shipping' => 'boolean',
+            'order_subtotal' => 'decimal:2',
+            'order_discount_total' => 'decimal:2',
+            'order_delivery_fee' => 'decimal:2',
+            'order_tax_total' => 'decimal:2',
+            'order_total' => 'decimal:2',
+            'order_age_confirmed_at' => 'datetime',
+            'order_placed_at' => 'datetime',
         ];
     }
 
     /** @return BelongsTo<User, $this> */
     public function user(): BelongsTo
     {
-        return $this->belongsTo(User::class);
-    }
-
-    /** @return BelongsTo<Store, $this> */
-    public function store(): BelongsTo
-    {
-        return $this->belongsTo(Store::class);
+        return $this->belongsTo(User::class, 'user_id', 'id');
     }
 
     /** @return HasMany<OrderItem, $this> */
     public function items(): HasMany
     {
-        return $this->hasMany(OrderItem::class);
+        return $this->hasMany(OrderItem::class, 'order_id', 'order_id');
+    }
+
+    /** @return HasMany<OrderAddress, $this> */
+    public function addresses(): HasMany
+    {
+        return $this->hasMany(OrderAddress::class, 'order_id', 'order_id');
+    }
+
+    /** @return HasMany<OrderAppliedCoupon, $this> */
+    public function appliedCoupons(): HasMany
+    {
+        return $this->hasMany(OrderAppliedCoupon::class, 'order_id', 'order_id');
     }
 
     /** @return HasMany<Payment, $this> */
     public function payments(): HasMany
     {
-        return $this->hasMany(Payment::class);
+        return $this->hasMany(Payment::class, 'order_id', 'order_id');
     }
 
     /** @return HasMany<Delivery, $this> */
     public function deliveries(): HasMany
     {
-        return $this->hasMany(Delivery::class);
+        return $this->hasMany(Delivery::class, 'order_id', 'order_id');
+    }
+
+    public function shippingAddress(): ?OrderAddress
+    {
+        return $this->addresses->firstWhere('order_address_type', AddressType::Shipping);
+    }
+
+    /** The billing address; when it is the same as shipping, only the shipping row is stored. */
+    public function billingAddress(): ?OrderAddress
+    {
+        return $this->order_billing_same_as_shipping
+            ? $this->shippingAddress()
+            : $this->addresses->firstWhere('order_address_type', AddressType::Billing);
     }
 }

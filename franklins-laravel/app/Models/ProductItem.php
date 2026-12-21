@@ -13,11 +13,40 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 /**
  * One sellable size or format (one GTIN) of a product family.
  */
-#[Fillable(['product_family_id', 'gtin', 'web_title', 'size_ml', 'pack_qty', 'container', 'abv', 'thc_mg', 'country', 'state', 'region', 'varietal', 'style', 'subtype', 'age_years', 'status', 'locked_fields', 'sort_order'])]
+#[Fillable([
+    'product_family_id',
+    'product_item_gtin',
+    'product_item_web_title',
+    'product_item_volume',
+    'product_item_volume_unit',
+    'product_item_single_volume',
+    'product_item_single_volume_unit',
+    'product_item_pack_count',
+    'product_item_pack_note',
+    'product_item_container',
+    'product_item_abv',
+    'product_item_thc_mg',
+    'product_item_country',
+    'product_item_state',
+    'product_item_region',
+    'product_item_varietal',
+    'product_item_style',
+    'product_item_subtype',
+    'product_item_age_years',
+    'product_item_status',
+    'product_item_locked_fields',
+    'product_item_sort_order',
+])]
 class ProductItem extends Model
 {
     /** @use HasFactory<ProductItemFactory> */
     use HasFactory;
+
+    protected $primaryKey = 'product_item_id';
+
+    const CREATED_AT = 'product_item_created_at';
+
+    const UPDATED_AT = 'product_item_updated_at';
 
     /**
      * @return array<string, mixed>
@@ -25,56 +54,86 @@ class ProductItem extends Model
     protected function casts(): array
     {
         return [
-            'abv' => 'decimal:2',
-            'thc_mg' => 'decimal:2',
-            'status' => ProductStatus::class,
-            'locked_fields' => 'array',
+            'product_item_volume' => 'decimal:2',
+            'product_item_single_volume' => 'decimal:2',
+            'product_item_pack_count' => 'integer',
+            'product_item_abv' => 'decimal:2',
+            'product_item_thc_mg' => 'decimal:2',
+            'product_item_status' => ProductStatus::class,
+            'product_item_locked_fields' => 'array',
         ];
     }
 
     /** @return BelongsTo<ProductFamily, $this> */
     public function family(): BelongsTo
     {
-        return $this->belongsTo(ProductFamily::class, 'product_family_id');
+        return $this->belongsTo(ProductFamily::class, 'product_family_id', 'product_family_id');
     }
 
     /** @return HasMany<ProductBarcode, $this> */
     public function barcodes(): HasMany
     {
-        return $this->hasMany(ProductBarcode::class);
+        return $this->hasMany(ProductBarcode::class, 'product_item_id', 'product_item_id');
     }
 
-    /** @return HasMany<StoreItem, $this> */
-    public function storeItems(): HasMany
+    /** @return HasMany<PosItem, $this> */
+    public function posItems(): HasMany
     {
-        return $this->hasMany(StoreItem::class);
+        return $this->hasMany(PosItem::class, 'product_item_id', 'product_item_id');
     }
 
     /** @return HasMany<ProductItemMeta, $this> */
     public function meta(): HasMany
     {
-        return $this->hasMany(ProductItemMeta::class);
+        return $this->hasMany(ProductItemMeta::class, 'product_item_id', 'product_item_id');
+    }
+
+    /** @return HasMany<Wishlist, $this> */
+    public function wishlists(): HasMany
+    {
+        return $this->hasMany(Wishlist::class, 'product_item_id', 'product_item_id');
     }
 
     /**
-     * Read one meta value by key, or $default when it isn't set.
-     * Uses the loaded relation when present, so eager-loaded listings make no extra query.
+     * The first value stored under $key, or $default when there is none.
+     * Uses the loaded "meta" relation when present, so eager-loaded listings make no extra query.
      */
     public function metaValue(string $key, mixed $default = null): mixed
     {
         $row = $this->relationLoaded('meta')
-            ? $this->meta->firstWhere('key', $key)
-            : $this->meta()->where('key', $key)->first();
+            ? $this->meta->firstWhere('product_item_meta_key', $key)
+            : $this->meta()->where('product_item_meta_key', $key)->orderBy('product_item_meta_id')->first();
 
-        return $row ? $row->value : $default;
+        return $row ? $row->product_item_meta_value : $default;
     }
 
-    /** Create or update one meta value. */
-    public function setMeta(string $key, mixed $value): ProductItemMeta
+    /**
+     * Every value stored under $key, oldest first.
+     *
+     * @return list<mixed>
+     */
+    public function metaValues(string $key): array
     {
-        $row = $this->meta()->updateOrCreate(['key' => $key], ['value' => $value]);
+        $rows = $this->relationLoaded('meta')
+            ? $this->meta->where('product_item_meta_key', $key)->sortBy('product_item_meta_id')
+            : $this->meta()->where('product_item_meta_key', $key)->orderBy('product_item_meta_id')->get();
+
+        return $rows->pluck('product_item_meta_value')->values()->all();
+    }
+
+    /** Add another value under $key (a key may hold many values). */
+    public function addMeta(string $key, mixed $value): ProductItemMeta
+    {
         $this->unsetRelation('meta');
 
-        return $row;
+        return $this->meta()->create(['product_item_meta_key' => $key, 'product_item_meta_value' => $value]);
+    }
+
+    /** Replace every value under $key with this one value. */
+    public function setMeta(string $key, mixed $value): ProductItemMeta
+    {
+        $this->meta()->where('product_item_meta_key', $key)->delete();
+
+        return $this->addMeta($key, $value);
     }
 }
