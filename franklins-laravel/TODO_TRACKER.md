@@ -74,6 +74,7 @@ Do not mark a task completed until it has been implemented and tested.
 - [x] P045 — Review database proposal and obtain approval. Note: owner approved on 2026-12-18 with the recommendations and an added change (DoorDash delivery tables).
 - [x] P046 — Create approved database migrations. Note: 16 migrations (`database/migrations/2026_12_18_*`) for stores, brands, categories, product families/items/barcodes, store items, department map, sync runs/issues, user customer fields, carts, orders, order items, payments and DoorDash deliveries/items/events; 17 models with relationships, status enums in `app/Enums`, factories, and `App\Services\Catalog\GtinNormalizer`. Verified: `php artisan test` 52/52 passed (new `CatalogSchemaTest`, `OrderSchemaTest`, `GtinNormalizerTest`), `pint --test` passed; `migrate`, `migrate:rollback` and `migrate` again ran cleanly on SQLite and on MySQL 8.0 (all tables InnoDB), and the schema tests also passed against MySQL.
 - [x] P240 — Add `product_item_meta` key/value table (owner request 2026-12-21). Note: linked to `product_items` (the "product" table in this schema) with cascade delete; `key` unique per item; `value` is JSON (strings, numbers, booleans, arrays, objects); `ProductItem::meta()`, `metaValue()` and `setMeta()`. Verified: `ProductItemMetaTest` 6/6 on SQLite and MySQL 8.0; full suite 58/58; `pint --test` passed.
+- [?] P241 — Database schema v2 (owner request 2026-12-21): column prefixes, single store (drop `stores`, `pos_department_map`), departments, richer brands/categories, product item volumes, multi-value meta, user role/dob/promotions, user addresses, wishlists, sequential order number, order addresses, applied coupons, tax_total column, Uber + DoorDash delivery partners. Note: proposal `docs/database-schema-v2.md` sent for approval; choices D035–D043.
 
 # Phase 4 — Frontend Blade Conversion
 
@@ -349,6 +350,15 @@ Keep this section updated as decisions are made.
 | D032 | Carts stored in the database (recommended) or only in the session. Approved 2026-12-18: carts stored in the database | [x] |
 | D033 | Weddings and parties enquiries: store in a table or only email the store | [?] |
 | D034 | DoorDash delivery integration (owner chose DoorDash as delivery partner on 2026-12-18; tables proposed in `docs/database-proposal.md` §4.6–4.8): DoorDash Drive account and API access, when a delivery is requested, who pays the fee, alcohol ID check process, delivery area and hours. API integration needs separate approval | [?] |
+| D035 | Schema v2 rollout: edit existing migrations + `migrate:fresh` (recommended; deletes data in that database) or add rename/alter migrations | [?] |
+| D036 | Column prefix style: full singular table name (`brand_name`, recommended) or short code (`brd_name`) | [?] |
+| D037 | Prefix scope: project tables prefixed; Laravel framework tables and the auth columns of `users` kept standard (recommended), or prefix `users` fully | [?] |
+| D038 | SEO fields: add `og_image` and `canonical_url` to departments, categories and product families too (recommended); meaning of `brands.license` | [?] |
+| D039 | Product item volume: meaning of volume vs single_volume (whole item vs one unit), unit list (ml, l, oz), and keep a `pack_count` column for the Pack filter (recommended) | [?] |
+| D040 | `users.user_role` values beyond `customer` (ties to D013) | [?] |
+| D041 | Wishlists link to product items (recommended) or product families | [?] |
+| D042 | Order number: sequential from 100001 shown as #100001 (recommended), or a prefix such as FWS- | [?] |
+| D043 | Delivery partners: separate `delivery_partners` + `deliveries` tables (recommended) vs partner fields on `orders`; Uber Direct and DoorDash Drive integrations need separate approval (extends D034) | [?] |
 
 # Implementation Notes
 
