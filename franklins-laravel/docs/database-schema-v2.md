@@ -87,7 +87,7 @@ and FK columns keep the primary key's name (B.1). Standard timestamps are on eve
 | `departments` (`department_`) **new** | id, slug, name, thumbnail, banner_img, short_description, description, meta_title, meta_description, sort_order, is_active | slug unique |
 | `categories` (`category_`) | id, **department_id (FK, required)**, parent_category_id (FK → categories, nullable, for subcategories), name, slug, path, sort_order, **thumbnail, banner_img, short_description, description**, meta_title, meta_description | unique(department_id, parent_category_id, slug); path unique (e.g. `spirits/whiskey`) |
 | `brands` (`brand_`) | id, name, slug, **since** (year, smallint), **website**, **short_description**, **description**, **logo_img**, **banner_img**, **license** (text), **meta_title**, **meta_description**, **og_image**, **canonical_url** | slug unique |
-| `product_families` (`product_family_`) | unchanged: id, brand_id, category_id, name, slug, description, tasting_notes, status, meta_title, meta_description | slug unique; (category_id, status) |
+| `product_families` (`product_family_`) | id, **department_id** (required, added 2026-12-21), brand_id, category_id (**nullable**: Wine and THC list products without categories), name, slug, description, tasting_notes, status, meta_title, meta_description | slug unique; (department_id, status); (category_id, status) |
 | `product_items` (`product_item_`) | id, product_family_id, gtin, web_title, **volume, volume_unit, single_volume, single_volume_unit, pack_note**, container, abv, thc_mg, country, state, region, varietal, style, subtype, age_years, status, locked_fields, sort_order | gtin unique; (product_family_id, status) |
 | `product_item_meta` (`product_item_meta_`) | id, product_item_id, key, value (JSON) | **unique removed**; index (product_item_id, key) |
 | `product_barcodes` (`product_barcode_`) | id, product_item_id, code_raw, gtin14, kind, source | gtin14 unique; code_raw index |
@@ -129,8 +129,9 @@ gains `metaValues('award')`, which returns all of them; `metaValue()` returns th
 | `user_addresses` (`user_address_`) **new** | id, user_id, **type** (tinyint, DB comment "0 = Billing Address, 1 = Shipping Address"), first_name, last_name, company, phone, address_line_1, address_line_2, city, state, postal_code, country (2-letter code, default `US`), delivery_instructions, is_default | (user_id, type, is_default) |
 | `wishlists` (`wishlist_`) **new** | id, user_id, product_item_id | unique(user_id, product_item_id); product_item_id |
 
-- **`user_role` (D040):** stored as a short string, default `customer`. The other values (admin, staff…) wait for
-  D013. This changes nothing about permissions yet.
+- **`user_role` (D040):** stored as a short string, default `customer`. Values in use: `customer`, `admin`,
+  `shop_manager` (from the seeders request, 2026-12-21). What each role may do waits for D013; this changes nothing
+  about permissions yet.
 - **`user_dob`:** this replaces the v1 choice of not storing a birth date (D021), because you asked for it. A birth
   date is personal data, so it's never shown in lists or logs, and access to it comes with the admin roles.
 - **Promotions consent:** `user_agree_promotions_at` records *when* the customer agreed. It is cheap and useful if
@@ -225,7 +226,8 @@ The requested names were mapped to the prefix convention: `tag_id` became `produ
 erDiagram
     departments ||--o{ categories : contains
     categories ||--o{ categories : "parent of"
-    categories ||--o{ product_families : groups
+    departments ||--o{ product_families : lists
+    categories |o--o{ product_families : groups
     brands ||--o{ product_families : makes
     product_families ||--o{ product_items : "sizes / formats"
     product_items ||--o{ product_item_meta : "extra info"

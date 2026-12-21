@@ -14,6 +14,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * One product page with all its sizes. Website content only (PIM-owned).
  */
 #[Fillable([
+    'department_id',
     'brand_id',
     'category_id',
     'product_family_name',
@@ -47,6 +48,12 @@ class ProductFamily extends Model
         return [
             'product_family_status' => ProductStatus::class,
         ];
+    }
+
+    /** @return BelongsTo<Department, $this> */
+    public function department(): BelongsTo
+    {
+        return $this->belongsTo(Department::class, 'department_id', 'department_id');
     }
 
     /** @return BelongsTo<Brand, $this> */
