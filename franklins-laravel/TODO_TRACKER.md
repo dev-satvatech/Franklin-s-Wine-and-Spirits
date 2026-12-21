@@ -385,6 +385,7 @@ Add a new entry whenever a meaningful development task is completed.
 | 2026-12-18 | P028–P044 | Wrote the database proposal `docs/database-proposal.md`: tables, keys, indexes, field owners, deferred tables, ERD; added D031–D033 | Document review only; no migrations created |
 | 2026-12-18 | P045, P046 | Owner approved the database proposal (with DoorDash tables); created migrations, models, enums, factories and the GTIN normaliser | `php artisan test` 52/52 passed; `pint --test` passed; migrations up/down/up on SQLite and MySQL 8.0; schema tests passed on MySQL |
 | 2026-12-21 | P240 | Added `product_item_meta` table, model and helpers | `php artisan test` 58/58 passed; schema and meta tests passed on MySQL 8.0; `pint --test` passed |
+| 2026-12-21 | Docs | Added an installation guide to `README.md` section 2 (requirements, local WAMP install, checks, cPanel server install and updates, common problems); `docs/local-setup.md` now points there | Commands and routes checked against `composer.json`, `.env.example` and `routes/frontend.php` |
 
 # Instructions for Maintaining This Tracker
 

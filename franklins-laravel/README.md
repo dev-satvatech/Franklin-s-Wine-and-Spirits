@@ -18,7 +18,130 @@ The goal is to preserve the current customer-facing website design while introdu
 | Architecture | Modular monolith |
 | Development environment | Windows / WAMP |
 
-## 2. Project Directories
+## 2. Installation Guide
+
+### 2.1 Requirements
+
+| Tool | Version | Notes |
+|---|---|---|
+| PHP | 8.3 or newer | WAMP ships it; choose 8.3+ in the WAMP tray menu |
+| Composer | 2.x | https://getcomposer.org/download/ |
+| MySQL | 8.4 (8.0+ works) | WAMP ships it; tables use InnoDB |
+| Git | any recent version | to clone the repository |
+
+**Not needed:** Node.js, npm or Vite. CSS, JavaScript, fonts and images are plain files in `public/assets/`.
+
+PHP extensions Laravel needs: `ctype`, `curl`, `dom`, `fileinfo`, `filter`, `mbstring`, `openssl`, `pdo_mysql`,
+`session`, `tokenizer`, `xml`. The automated tests also need `pdo_sqlite`, because they run on an in-memory SQLite
+database. In WAMP, turn these on from the tray icon under **PHP → PHP extensions**. To check what is on, run
+`php -m`.
+
+### 2.2 Local installation (Windows with WAMP)
+
+Run the commands in a terminal such as PowerShell, Command Prompt or Git Bash.
+
+1. **Get the code.** The Laravel app is the `franklins-laravel` folder inside the repository.
+
+   ```bash
+   git clone https://github.com/dev-satvatech/Franklin-s-Wine-and-Spirits.git
+   cd Franklin-s-Wine-and-Spirits/franklins-laravel
+   ```
+
+   If you already have the repository, run `git pull` instead.
+
+2. **Install the PHP packages.** This step reads `composer.lock` and downloads the exact versions into `vendor/`.
+   `vendor/` is never committed.
+
+   ```bash
+   composer install
+   ```
+
+3. **Create your `.env` file** and an application key. `.env` holds settings for your machine only and is never
+   committed.
+
+   ```bash
+   copy .env.example .env
+   php artisan key:generate
+   ```
+
+   In Git Bash, use `cp` instead of `copy`.
+
+4. **Create the database.** Open phpMyAdmin from the WAMP tray icon. Create an empty database named
+   `franklins_laravel` with collation `utf8mb4_unicode_ci`. Then check these lines in `.env`. WAMP's default
+   `root` user has no password, so if you set one, put it in `DB_PASSWORD`.
+
+   ```dotenv
+   DB_CONNECTION=mysql
+   DB_HOST=127.0.0.1
+   DB_PORT=3306
+   DB_DATABASE=franklins_laravel
+   DB_USERNAME=root
+   DB_PASSWORD=
+   ```
+
+5. **Create the tables.** This runs every migration in `database/migrations`: products, store items, carts, orders,
+   payments, deliveries and so on.
+
+   ```bash
+   php artisan migrate
+   ```
+
+6. **Start the site.**
+
+   ```bash
+   php artisan serve
+   ```
+
+   Open http://localhost:8000. The home page, `/shop/wine`, `/product/sample-bourbon`, `/cart` and `/checkout`
+   should all load. For now they show sample (preview) data.
+
+Shortcut: `composer setup` runs steps 2, 3 and 5 in one go (it creates `.env` only if it doesn't exist).
+`composer dev` runs `php artisan serve`.
+
+### 2.3 Check the installation
+
+```bash
+php -v                    # PHP 8.3 or newer
+php artisan --version     # Laravel Framework 13.x
+php artisan test          # all tests should pass
+vendor/bin/pint --test    # code style check
+```
+
+### 2.4 Installing on the live server (cPanel)
+
+1. Clone the repository outside the web folder, for example `~/fws-repo`, and go into `franklins-laravel`.
+2. Install the packages without development tools: `composer install --no-dev --optimize-autoloader`.
+3. Create `.env` from `.env.example` and run `php artisan key:generate`. Then set these values:
+   - `APP_ENV=production`
+   - `APP_DEBUG=false`
+   - `APP_URL=https://your-domain`
+   - the database details from cPanel's **MySQL Databases** page
+4. Run `php artisan migrate --force`. The `--force` flag is required in production.
+5. Point the domain's **document root** at `franklins-laravel/public`, not at the project folder. This keeps `.env`
+   and the code out of public reach.
+6. Make `storage/` and `bootstrap/cache/` writable by the web server.
+
+To update the server later:
+
+```bash
+git pull
+composer install --no-dev --optimize-autoloader
+php artisan migrate --force
+```
+
+### 2.5 Common problems
+
+| Problem | Fix |
+|---|---|
+| `Could not open input file: artisan` | You're not in the `franklins-laravel` folder; `cd` into it |
+| `No application encryption key has been specified` | Run `php artisan key:generate` |
+| `SQLSTATE[HY000] [1049] Unknown database` | Create the `franklins_laravel` database first (step 4) |
+| `SQLSTATE[HY000] [1045] Access denied` | Check `DB_USERNAME` and `DB_PASSWORD` in `.env` |
+| `could not find driver` | Turn on `pdo_mysql` (or `pdo_sqlite` for tests) in the PHP extensions |
+| Old settings still used after editing `.env` | Run `php artisan config:clear` |
+| Server shows a folder listing or 404 for every page | The document root must be `franklins-laravel/public` |
+
+## 3. Project Directories
 
 Original static website:
 
@@ -32,7 +155,7 @@ The original website must remain unchanged.
 
 All Laravel development must take place in the new project directory.
 
-## 3. Documentation
+## 4. Documentation
 
 Read these files before development:
 
@@ -43,7 +166,7 @@ Read these files before development:
 | `README.md` | Project overview and roadmap |
 | `TODO_TRACKER.md` | Single master progress tracker |
 
-## 4. Main Project Goals
+## 5. Main Project Goals
 
 - Install and configure Laravel 13.
 - Convert the existing HTML website into reusable Blade templates.
@@ -61,7 +184,7 @@ Read these files before development:
 - Prepare the architecture for future API development without creating active APIs now.
 - Prioritize performance, accessibility and responsive design.
 
-## 5. Development Roadmap
+## 6. Development Roadmap
 
 ### Phase 1 — Project Discovery
 
@@ -217,7 +340,7 @@ The admin framework and exact features remain undecided.
 - Plan tax functionality.
 - Plan API authentication and endpoints only when approved.
 
-## 6. Initial Scope
+## 7. Initial Scope
 
 The initial implementation includes:
 
@@ -234,7 +357,7 @@ The initial implementation includes:
 - Order confirmation.
 - Responsive and performant frontend.
 
-## 7. Not Included in Initial Implementation
+## 8. Not Included in Initial Implementation
 
 The following are deferred:
 
@@ -246,7 +369,7 @@ The following are deferred:
 - Final admin dashboard implementation before requirements are decided.
 - Writing orders or inventory changes back to BottlePOS.
 
-## 8. Development Rules
+## 9. Development Rules
 
 - Preserve the original static website.
 - Work only in the Laravel project.
@@ -258,7 +381,7 @@ The following are deferred:
 - Test changes.
 - Keep `TODO_TRACKER.md` updated.
 
-## 9. Project Progress
+## 10. Project Progress
 
 Check `TODO_TRACKER.md` for the current implementation status.
 
