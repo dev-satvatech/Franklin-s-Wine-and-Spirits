@@ -223,16 +223,17 @@ class AccountTest extends TestCase
         }
     }
 
-    /** Works straight after an update: nothing to set in the database first. */
-    public function test_the_sidebar_links_to_the_stores_google_reviews(): void
+    /** Works straight after an update: nothing to set in the database first. The sidebar has no review link. */
+    public function test_the_review_box_uses_the_stores_link_by_default(): void
     {
         $this->order($this->user, ['order_number' => 900001]);
-        $link = 'class="account-nav__review" href="https://www.google.com/search?q=franklinwineandspiritlebanontn&amp;oq=franklinwineandspiritlebanontn&amp;ie=UTF-8#lrd=0x886422f209b3f165:0x2efa3746c5a21ce5,3" target="_blank" rel="noopener noreferrer"';
+        $link = 'href="https://www.google.com/search?q=franklinwineandspiritlebanontn&amp;oq=franklinwineandspiritlebanontn&amp;ie=UTF-8#lrd=0x886422f209b3f165:0x2efa3746c5a21ce5,3" target="_blank" rel="noopener noreferrer"';
 
         $this->actingAs($this->user);
-        foreach (['/account', '/account/orders/900001', '/account/addresses/new/shipping'] as $url) {
-            $this->get($url)->assertOk()->assertSeeInOrder(['Logout', $link, 'Write a Google Review'], false);
+        foreach (['/account', '/account/orders/900001'] as $url) {
+            $this->get($url)->assertOk()->assertSee($link, false)->assertDontSee('account-nav__review', false);
         }
+        $this->get('/account/addresses/new/shipping')->assertOk()->assertDontSee('google.com/search', false);
     }
 
     /* ---------- Account Details ---------- */

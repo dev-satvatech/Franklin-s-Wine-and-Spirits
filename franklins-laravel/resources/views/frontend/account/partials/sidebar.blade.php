@@ -28,10 +28,4 @@
       </form>
     </li>
   </ul>
-  @if ($store['google_review_url'] !== '')
-    <a class="account-nav__review" href="{{ $store['google_review_url'] }}" target="_blank" rel="noopener noreferrer">
-      <svg class="icon" aria-hidden="true" focusable="false" viewBox="0 0 24 24"><path d="M12 4l2.4 5 5.6.7-4.1 3.8 1.1 5.5-5-2.8-5 2.8 1.1-5.5L4 9.7 9.6 9z"/></svg>
-      <span>Write a Google Review<span class="visually-hidden"> (opens in a new tab)</span></span>
-    </a>
-  @endif
 </nav>
