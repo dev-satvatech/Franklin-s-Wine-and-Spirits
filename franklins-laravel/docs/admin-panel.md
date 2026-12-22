@@ -11,7 +11,7 @@ The staff area at `/portal`, converted from `html templates/Admin-panel/`. The d
 | Sign out | `POST /portal/logout` | `admin.logout` | `Backend\AuthController` |
 | Dashboard | `GET /portal/dashboard` (`/portal` goes there) | `admin.dashboard` | `Backend\DashboardController` |
 | Orders | `GET /portal/orders` | `admin.orders.index` | `Backend\OrderController@index` |
-| Change an order | `POST /portal/orders/{order_number}/status`, `/cancel`, `/refund` | `admin.orders.advance`, `.cancel`, `.refund` | `Backend\OrderStatusController` |
+| Change an order | `POST /portal/orders/{order_number}/status`, `/cancel`, `/refund`, `/delivery-failed` | `admin.orders.advance`, `.cancel`, `.refund`, `.delivery-failed` | `Backend\OrderStatusController` |
 | Edit order | `PUT /portal/orders/{order_number}/edit`, `POST .../edit/preview`, `GET /portal/products/search` | `admin.orders.edit.update`, `.edit.preview`, `admin.products.search` | `Backend\OrderEditController`, `ProductSearchController` |
 | Delivery method, notes | `POST /portal/orders/{order_number}/delivery-method`, `/notes` | `admin.orders.delivery-method`, `.notes.store` | `Backend\OrderStatusController`, `OrderNoteController` |
 | Order details | `GET /portal/orders/{order_number}` | `admin.orders.show` | `Backend\OrderController@show` |
@@ -51,12 +51,14 @@ page or a double click can't make a wrong change.
 | New | Preparing (Accept) | Yes | No |
 | Preparing | Ready for pickup (Mark ready) | Yes | No |
 | Ready for pickup | Pickup: Completed. Delivery: Out for delivery | Yes | No |
-| Out for delivery | Completed | No | No |
+| Out for delivery | Completed, or back to Ready for pickup (Delivery failed) | No | No |
 | Completed | None | No | If paid, by an admin |
 | Cancelled | None | No | If paid, by an admin |
 | Refunded | None | No | No |
 
 - **Completed** needs the "Valid 21+ ID checked" box. It saves who checked and when, and marks the payment paid.
+- **Delivery failed** (no valid ID, nobody home) is the only step back. It takes an optional staff-only reason; the order can then
+  be sent out again or cancelled. The payment stays unpaid.
 - **Cancelled** voids a payment that was not made yet. A paid one stays paid until it is refunded.
 - **Refunded** records money staff have already given back. It moves no money.
 - Every change is saved in `order_status_changes` with the staff member and time, and shows under Activity.

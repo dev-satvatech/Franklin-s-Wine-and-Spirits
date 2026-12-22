@@ -38,6 +38,9 @@
         <button type="button" role="menuitem" class="is-danger" @if ($o['canCancel']) data-dialog-open="cancel-dialog" @else disabled title="Only New, Preparing and Ready for pickup orders can be cancelled" @endif>Cancel order</button>
       </div>
     </div>
+    @if ($o['canReturn'])
+      <button type="button" class="btn btn--secondary" data-dialog-open="delivery-failed-dialog">Delivery failed</button>
+    @endif
     @if ($o['next'])
       @include('backend.orders.partials.email-customer', ['form' => 'next-step'])
       <button type="submit" form="next-step" class="btn btn--primary" data-next>{{ match ($o['nextAction']) { 'Accept' => 'Accept order', 'Delivered' => 'Mark delivered', 'Picked up' => 'Mark picked up', default => $o['nextAction'] } }}</button>
@@ -96,6 +99,7 @@
   </div>
 </div>
 
+@includeWhen($o['canReturn'], 'backend.orders.partials.delivery-failed-dialog')
 @includeWhen($o['canCancel'], 'backend.orders.partials.cancel-dialog')
 @can('refund-orders')
   @includeWhen($o['canRefund'], 'backend.orders.partials.refund-dialog')

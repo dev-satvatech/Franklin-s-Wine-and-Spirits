@@ -16,7 +16,8 @@ use Illuminate\Support\Facades\DB;
  *
  * Delivery: received, being packed, ready for pickup, out for delivery, completed.
  * Pickup:   received, being packed, ready for pickup, completed.
- * One step at a time, never back. An order can be cancelled until it goes out for delivery. A completed or cancelled order
+ * One step at a time, never back, except that a delivery that failed at the door goes back to ready for pickup (D058).
+ * An order can be cancelled until it goes out for delivery. A completed or cancelled order
  * whose payment is marked paid can be refunded.
  *
  * Nothing is written to BottlePOS and no money is moved: the shop only takes cash or card in person, so a refund
@@ -115,6 +116,23 @@ class OrderWorkflow
         });
 
         $order->refresh();
+    }
+
+    /** Only an order that is with the driver can come back. */
+    public static function canReturn(Order $order): bool
+    {
+        return $order->order_status === OrderStatus::OutForDelivery;
+    }
+
+    /**
+     * The delivery failed at the door (no valid ID, nobody home): back to Ready for pickup, to send it again or cancel it.
+     * The payment stays as it was.
+     *
+     * @throws OrderWorkflowException
+     */
+    public function returnToStore(Order $order, User $staff, ?string $reason = null): OrderStatusChange
+    {
+        return $this->change($order, OrderStatus::ReadyForPickup, $staff, 'Delivery failed'.($reason ? ': '.$reason : ''), fn (Order $order) => self::canReturn($order));
     }
 
     /** Record that staff gave the whole payment back. @throws OrderWorkflowException */
