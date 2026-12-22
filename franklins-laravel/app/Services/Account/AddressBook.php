@@ -56,6 +56,36 @@ class AddressBook
     }
 
     /**
+     * Save the delivery address typed at checkout as a shipping address, unless the customer already has it.
+     *
+     * @param  array<string, mixed>  $data  CheckoutRequest::orderData() with an address
+     */
+    public function saveFromCheckout(User $user, array $data): void
+    {
+        $address = $data['address'];
+        $same = $this->shipping($user)
+            ->where('user_address_line_1', $address['line_1'])
+            ->where('user_address_line_2', $address['line_2'])
+            ->where('user_address_postal_code', $address['postal_code'])
+            ->exists();
+        if ($same) {
+            return;
+        }
+
+        $this->add($user, AddressType::Shipping, [
+            'user_address_first_name' => $data['first_name'],
+            'user_address_last_name' => $data['last_name'],
+            'user_address_phone' => $data['phone'],
+            'user_address_line_1' => $address['line_1'],
+            'user_address_line_2' => $address['line_2'],
+            'user_address_city' => $address['city'],
+            'user_address_state' => config('store.delivery.state'),
+            'user_address_postal_code' => $address['postal_code'],
+            'user_address_delivery_instructions' => $address['instructions'],
+        ]);
+    }
+
+    /**
      * Save an edited address. Its type never changes. Clearing "default" does nothing: choose another address as
      * the default instead, so there is always one.
      *

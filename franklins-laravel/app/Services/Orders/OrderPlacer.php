@@ -13,6 +13,7 @@ use App\Models\Coupon;
 use App\Models\Order;
 use App\Models\PosItem;
 use App\Models\User;
+use App\Services\Account\AddressBook;
 use App\Services\Cart\AppliedPromo;
 use App\Services\Cart\CartService;
 use App\Services\Cart\CartSummary;
@@ -30,24 +31,29 @@ use Throwable;
  * today's prices and stock, and stops if anything changed since the shopper saw the checkout page. Then it
  * saves the order, the delivery address, a snapshot of every line (name, size, GTIN, BottlePOS ID, price
  * paid, tax), each promo code used (copied, and counted towards its limits) and a COD payment that is pending: an order is never treated as paid just because it was
- * placed. Nothing is written to BottlePOS. Emails go out after the transaction commits.
+ * placed. A guest's order goes to the account behind their email, which is created here if there is none
+ * (GuestAccounts). Nothing is written to BottlePOS. Emails go out after the transaction commits.
  */
 class OrderPlacer
 {
     public function __construct(
         private readonly CartService $carts,
         private readonly OrderNumberGenerator $numbers,
+        private readonly GuestAccounts $guests,
+        private readonly AddressBook $addresses,
     ) {}
 
     /**
      * @param  array{mode: string, signature: string, first_name: string, last_name: string, email: string, phone: string,
+     *               dob: CarbonImmutable, save_address: bool,
      *               scheduled_for: CarbonImmutable|null, notes: string|null, address: array<string, string|null>|null}  $data
      *
      * @throws CheckoutException
      */
     public function place(Cart $cart, array $data, ?User $user = null): Order
     {
-        $order = DB::transaction(function () use ($cart, $data, $user) {
+        $guestAccount = null;
+        $order = DB::transaction(function () use ($cart, $data, $user, &$guestAccount) {
             // Lock the records being bought so stock can't change under us until the order is saved.
             PosItem::whereIn('pos_item_id', $cart->items()->pluck('pos_item_id'))->lockForUpdate()->get();
             // And the promo code, so its usage limits are checked and counted one order at a time.
@@ -69,6 +75,13 @@ class OrderPlacer
                 throw new CheckoutException($promo !== null
                     ? "Your promo code {$promo->code} can't be used on this order. {$promo->problem} Please check your order again below."
                     : 'Prices or stock changed while you were checking out. Please check your order again below.');
+            }
+
+            if ($user === null) {
+                $guestAccount = $this->guests->findOrCreate($data);
+                $user = $this->guests->mayHold($guestAccount) ? $guestAccount : null;
+            } elseif ($data['save_address'] && $data['address']) {
+                $this->addresses->saveFromCheckout($user, $data);
             }
 
             $now = now();
@@ -96,9 +109,10 @@ class OrderPlacer
             if ($summary->mode === 'delivery' && $data['address']) {
                 $order->addresses()->create([
                     'order_address_type' => AddressType::Shipping,
-                    'order_address_first_name' => $data['first_name'],
-                    'order_address_last_name' => $data['last_name'],
-                    'order_address_phone' => $data['phone'],
+                    'order_address_first_name' => $data['address']['first_name'] ?? $data['first_name'],
+                    'order_address_last_name' => $data['address']['last_name'] ?? $data['last_name'],
+                    'order_address_company' => $data['address']['company'] ?? null,
+                    'order_address_phone' => $data['address']['phone'] ?? $data['phone'],
                     'order_address_line_1' => $data['address']['line_1'],
                     'order_address_line_2' => $data['address']['line_2'],
                     'order_address_city' => $data['address']['city'],
@@ -141,7 +155,7 @@ class OrderPlacer
             return $order;
         });
 
-        $this->notify($order);
+        $this->notify($order, $guestAccount);
 
         return $order;
     }
@@ -193,18 +207,26 @@ class OrderPlacer
         }
     }
 
-    /** Confirmation to the customer and, when an address is set, a new-order email to the store. A failed email never undoes the order. */
-    private function notify(Order $order): void
+    /** Confirmation to the customer (with the link to finish their account, if they need one) and, when an address is set, a new-order email to the store. A failed email never undoes the order. */
+    private function notify(Order $order, ?User $guestAccount): void
     {
         $order->load('items.productItem.family.media', 'addresses', 'payments', 'appliedCoupons');
 
         try {
-            Mail::to($order->order_email)->send(new OrderPlaced($order, forStore: false));
+            Mail::to($order->order_email)->send(new OrderPlaced($order, forStore: false, inAccount: $guestAccount?->hasVerifiedEmail() ?? false));
             if ($store = config('store.order_email')) {
                 Mail::to($store)->send(new OrderPlaced($order, forStore: true));
             }
         } catch (Throwable $e) {
             Log::error('Order email failed', ['order' => $order->order_number, 'error' => $e->getMessage()]);
+        }
+
+        try {
+            if ($guestAccount !== null) {
+                $this->guests->sendFinishLink($guestAccount, $order);
+            }
+        } catch (Throwable $e) {
+            Log::error('Finish-account email failed', ['order' => $order->order_number, 'error' => $e->getMessage()]);
         }
     }
 }

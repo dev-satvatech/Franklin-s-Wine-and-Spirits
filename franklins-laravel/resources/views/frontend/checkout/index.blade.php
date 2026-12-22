@@ -4,6 +4,9 @@
     (App\Services\Orders\OrderPlacer). order.js shows the right panel for pickup or delivery, fills the
     time lists from data-slots, swaps the totals from data-totals and checks the form before it is sent.
 
+    After signing in on this page, order.js loads the page again in the background and takes over the contact details,
+    date of birth, [data-address-block], [data-order-summary] and the signature, keeping what was already chosen.
+
     $summary: CartSummary for $mode; $byMode: totals for pickup and delivery; $slots: days and times
 --}}
 @extends('frontend.layouts.checkout')
@@ -17,14 +20,14 @@
 @endpush
 
 @push('scripts')
-  <script src="{{ asset('assets/js/order.js') }}" defer></script>
+  <script src="{{ asset('assets/js/order.js') }}?v={{ filemtime(public_path('assets/js/order.js')) }}" defer></script>
 @endpush
 
 @php
   // Which element each server error belongs to (the form's ids use hyphens).
   $errorTargets = [
       'first_name' => 'first-name', 'last_name' => 'last-name', 'email' => 'email', 'phone' => 'phone',
-      'street' => 'street', 'apt' => 'apt', 'city' => 'city', 'zip' => 'zip',
+      'address_id' => 'address-choice', 'street' => 'street', 'apt' => 'apt', 'city' => 'city', 'zip' => 'zip',
       'pickup_time' => 'pickup-time', 'delivery_time' => 'delivery-time', 'pickup_when' => 'pickup-time', 'delivery_when' => 'delivery-time',
       'dob_month' => 'dob-month', 'dob_day' => 'dob-month', 'dob_year' => 'dob-month', 'id_confirm' => 'id-confirm',
       'payment' => 'step-pay', 'notes' => 'notes', 'signature' => 'co-summary-title', 'mode' => 'step-mode',
@@ -67,7 +70,8 @@
       <section class="step" aria-labelledby="step-contact">
         <h2 class="step__title" id="step-contact"><span class="step__num" aria-hidden="true">1</span>Contact</h2>
         @guest
-          <p class="step__aside">Have an account? <a href="{{ route('login') }}">Sign in</a> for faster checkout.</p>
+          {{-- order.js opens the sign-in box below; without JavaScript the sign-in page comes back here. --}}
+          <p class="step__aside" data-guest-only>Have an account? <a href="{{ route('login', ['to' => 'checkout']) }}" data-signin-open>Sign in</a> for faster checkout.</p>
         @endguest
         <div class="field-grid">
         <div class="field-wrap field-wrap--half">
@@ -128,40 +132,7 @@
 
         <div class="mode-panel" data-panel="delivery" @if ($mode !== 'delivery') hidden @endif>
           <p class="mode-panel__note">We deliver to {{ implode(', ', array_slice(config('store.delivery.towns'), 0, -1)) }} and {{ last(config('store.delivery.towns')) }}.</p>
-          <div class="field-grid">
-        <div class="field-wrap field-wrap--wide">
-          <label class="field-wrap__label" for="street">Street address</label>
-          <input class="field" id="street" name="street" type="text" autocomplete="address-line1" maxlength="255" value="{{ old('street') }}" @if ($mode === 'delivery') required @endif aria-describedby="street-error" @if ($err('street')) aria-invalid="true" @endif>
-          <p class="field-wrap__error" id="street-error" data-error-for="street" @if (! $err('street')) hidden @endif>{{ $err('street') }}</p>
-        </div>
-        <div class="field-wrap field-wrap--wide">
-          <label class="field-wrap__label" for="apt">Apartment, suite or unit <span class="field-wrap__opt">(optional)</span></label>
-          <input class="field" id="apt" name="apt" type="text" autocomplete="address-line2" maxlength="255" value="{{ old('apt') }}" aria-describedby="apt-error">
-          <p class="field-wrap__error" id="apt-error" data-error-for="apt" @if (! $err('apt')) hidden @endif>{{ $err('apt') }}</p>
-        </div>
-            <div class="field-wrap field-wrap--half">
-              <label class="field-wrap__label" for="city">City</label>
-              <span class="select select--block">
-                <select id="city" name="city" autocomplete="address-level2" @if ($mode === 'delivery') required @endif aria-describedby="city-error" @if ($err('city')) aria-invalid="true" @endif>
-                  <option value="">Choose a city</option>
-                  @foreach (config('store.delivery.towns') as $town)
-                    <option @selected(old('city') === $town)>{{ $town }}</option>
-                  @endforeach
-                </select>
-                <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-chevron-down"></use></svg>
-              </span>
-              <p class="field-wrap__error" id="city-error" data-error-for="city" @if (! $err('city')) hidden @endif>{{ $err('city') }}</p>
-            </div>
-        <div class="field-wrap field-wrap--half">
-          <label class="field-wrap__label" for="zip">ZIP code</label>
-          <input class="field" id="zip" name="zip" type="text" autocomplete="postal-code" inputmode="numeric" maxlength="5" value="{{ old('zip') }}" @if ($mode === 'delivery') required @endif aria-describedby="zip-error" @if ($err('zip')) aria-invalid="true" @endif>
-          <p class="field-wrap__error" id="zip-error" data-error-for="zip" @if (! $err('zip')) hidden @endif>{{ $err('zip') }}</p>
-        </div>
-            <div class="field-wrap field-wrap--wide">
-              <label class="field-wrap__label" for="instructions">Delivery instructions <span class="field-wrap__opt">(optional)</span></label>
-              <textarea class="field field--area" id="instructions" name="instructions" rows="2" maxlength="500" placeholder="Gate code, where to park, which door">{{ old('instructions') }}</textarea>
-            </div>
-          </div>
+          @include('frontend.checkout.partials.address')
           <fieldset class="when">
             <legend class="when__legend">When should we deliver?</legend>
             <label class="choice"><input type="radio" name="delivery_when" value="asap" @checked($deliveryWhen !== 'later') data-when> <span><strong>As soon as possible</strong> <span class="choice__text">Within 1 hour</span></span></label>
@@ -181,9 +152,9 @@
           <legend class="field-wrap__label">Date of birth</legend>
           <p class="field-wrap__hint" id="dob-hint">You must be 21 or older to order.</p>
           <div class="dob__fields">
-            <div class="field-wrap"><label class="field-wrap__label field-wrap__label--sm" for="dob-month">Month</label><input class="field" id="dob-month" name="dob_month" type="text" inputmode="numeric" maxlength="2" placeholder="MM" autocomplete="bday-month" required value="{{ old('dob_month') }}" @if ($dobError) aria-invalid="true" @endif></div>
-            <div class="field-wrap"><label class="field-wrap__label field-wrap__label--sm" for="dob-day">Day</label><input class="field" id="dob-day" name="dob_day" type="text" inputmode="numeric" maxlength="2" placeholder="DD" autocomplete="bday-day" required value="{{ old('dob_day') }}" @if ($dobError) aria-invalid="true" @endif></div>
-            <div class="field-wrap field-wrap--year"><label class="field-wrap__label field-wrap__label--sm" for="dob-year">Year</label><input class="field" id="dob-year" name="dob_year" type="text" inputmode="numeric" maxlength="4" placeholder="YYYY" autocomplete="bday-year" required value="{{ old('dob_year') }}" @if ($dobError) aria-invalid="true" @endif></div>
+            <div class="field-wrap"><label class="field-wrap__label field-wrap__label--sm" for="dob-month">Month</label><input class="field" id="dob-month" name="dob_month" type="text" inputmode="numeric" maxlength="2" placeholder="MM" autocomplete="bday-month" required value="{{ old('dob_month', $user?->user_dob?->format('m')) }}" @if ($dobError) aria-invalid="true" @endif></div>
+            <div class="field-wrap"><label class="field-wrap__label field-wrap__label--sm" for="dob-day">Day</label><input class="field" id="dob-day" name="dob_day" type="text" inputmode="numeric" maxlength="2" placeholder="DD" autocomplete="bday-day" required value="{{ old('dob_day', $user?->user_dob?->format('d')) }}" @if ($dobError) aria-invalid="true" @endif></div>
+            <div class="field-wrap field-wrap--year"><label class="field-wrap__label field-wrap__label--sm" for="dob-year">Year</label><input class="field" id="dob-year" name="dob_year" type="text" inputmode="numeric" maxlength="4" placeholder="YYYY" autocomplete="bday-year" required value="{{ old('dob_year', $user?->user_dob?->format('Y')) }}" @if ($dobError) aria-invalid="true" @endif></div>
           </div>
           <p class="field-wrap__error" id="dob-error" data-error-for="dob-month" @if (! $dobError) hidden @endif>{{ $dobError }}</p>
         </fieldset>
@@ -213,7 +184,7 @@
       </section>
     </div>
 
-    <aside class="panel summary summary--checkout" aria-labelledby="co-summary-title">
+    <aside class="panel summary summary--checkout" data-order-summary aria-labelledby="co-summary-title">
       <h2 class="summary__title" id="co-summary-title" tabindex="-1">Your order</h2>
       <ul class="mini-list" role="list">
         @foreach ($summary->lines as $line)
@@ -238,8 +209,35 @@
       </dl>
       <p class="summary__alert" role="alert" data-cart-alert @if (! $summary->blockers) hidden @endif>{{ $summary->blockers[0] ?? '' }}</p>
       <button class="btn btn--primary btn--lg btn--block" type="submit" data-place-order><svg class="icon" aria-hidden="true" focusable="false" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg><span data-place-label>Place order</span></button>
+      @guest
+        <p class="summary__fine">We'll set up an account with your email so you can see this order later. If you already have one, the order goes there.</p>
+      @endguest
       <p class="summary__fine">By placing your order you agree to our <a href="{{ url('/terms') }}">terms</a> and <a href="{{ url('/policies/delivery-and-pickup') }}">delivery and pickup policy</a>. You pay when you collect your order or when it arrives. Tax is {{ $summary->taxRateLabel }} on each item; the delivery fee is not taxed.</p>
     </aside>
   </form>
+
+  @guest
+    <dialog class="signin-dialog" aria-labelledby="signin-title" data-signin-dialog>
+      <div class="signin-dialog__head">
+        <h2 class="signin-dialog__title" id="signin-title">Sign in</h2>
+        <button class="icon-btn" type="button" aria-label="Close" data-signin-close><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-close"></use></svg></button>
+      </div>
+      <form class="signin-dialog__form" method="post" action="{{ route('login') }}" novalidate data-signin-form>
+        @csrf
+        <p class="field-wrap__error" role="alert" id="signin-error" data-signin-error hidden></p>
+        <div class="field-wrap">
+          <label class="field-wrap__label" for="signin-email">Email</label>
+          <input class="field" id="signin-email" name="email" type="email" autocomplete="username" required aria-describedby="signin-error">
+        </div>
+        <div class="field-wrap">
+          <label class="field-wrap__label" for="signin-password">Password</label>
+          <input class="field" id="signin-password" name="password" type="password" autocomplete="current-password" required aria-describedby="signin-error">
+        </div>
+        <label class="check"><input type="checkbox" name="remember" value="1"> <span>Keep me signed in on this device</span></label>
+        <button class="btn btn--primary btn--lg btn--block" type="submit" data-signin-submit>Sign in</button>
+        <a class="signin-dialog__link" href="{{ route('password.request') }}">Forgot your password?</a>
+      </form>
+    </dialog>
+  @endguest
 </main>
 @endsection

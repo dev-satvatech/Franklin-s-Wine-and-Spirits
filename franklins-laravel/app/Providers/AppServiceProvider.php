@@ -7,9 +7,11 @@ use App\Models\ProductItem;
 use App\Models\User;
 use App\Rules\NotCommonPassword;
 use App\Services\Cart\CartService;
+use App\Services\Orders\GuestAccounts;
 use App\Services\Settings\StoreDetails;
 use App\Services\Settings\StoreHours;
 use Illuminate\Auth\Events\Login;
+use Illuminate\Auth\Events\Verified;
 use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\View;
@@ -78,6 +80,13 @@ class AppServiceProvider extends ServiceProvider
                 'delivery' => $hours->rows('delivery'),
                 'holidays' => $hours->upcomingHolidays(),
             ]);
+        });
+
+        // Orders placed as a guest join the account once it is certain that the email is the customer's.
+        Event::listen(Verified::class, function (Verified $event) {
+            if ($event->user instanceof User) {
+                app(GuestAccounts::class)->claim($event->user);
+            }
         });
 
         // The cart count in the header (one query per page).

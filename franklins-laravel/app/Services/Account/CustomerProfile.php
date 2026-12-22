@@ -3,15 +3,17 @@
 namespace App\Services\Account;
 
 use App\Models\User;
+use App\Services\Authentication\CustomerSessions;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 /** Changes a signed-in customer makes to their own details and password. The email address is never changed here. */
 class CustomerProfile
 {
+    public function __construct(private readonly CustomerSessions $sessions) {}
+
     /** @param  array{first_name: string, last_name: string, phone: string|null, dob: Carbon}  $data */
     public function update(User $user, array $data): void
     {
@@ -47,12 +49,7 @@ class CustomerProfile
         // Keeps the CSRF token, so the forms already on the page still work.
         $request->session()->migrate(true);
 
-        if (config('session.driver') === 'database') {
-            DB::connection(config('session.connection'))->table(config('session.table', 'sessions'))
-                ->where('user_id', $user->getKey())
-                ->where('id', '!=', $request->session()->getId())
-                ->delete();
-        }
+        $this->sessions->end($user, exceptId: $request->session()->getId());
 
         if ($remembered) {
             $guard->login($user, true); // a new "Keep me signed in" cookie for this device

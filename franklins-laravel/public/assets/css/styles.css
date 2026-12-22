@@ -3001,6 +3001,42 @@ address { font-style: normal; }
   border-radius: var(--radius);
 }
 
+/* Saved addresses at checkout */
+.address-block { display: grid; gap: 16px; }
+
+.address-block [data-new-address][hidden] { display: none; }
+
+.address-block .choice__text { display: block; }
+
+.choice--off { color: var(--muted); cursor: not-allowed; }
+
+.choice--off input { cursor: not-allowed; }
+
+.choice__tag { margin-left: 6px; padding: 2px 8px; font-size: 0.8125rem; font-weight: 600; color: var(--brand); background: var(--brand-tint-3); border-radius: var(--radius-pill); }
+
+/* Sign in without leaving checkout */
+.signin-dialog {
+  width: min(440px, calc(100vw - 24px));
+  max-height: calc(100dvh - 24px);
+  margin: auto;
+  padding: 22px;
+  overflow-y: auto;
+  color: var(--ink);
+  background: var(--surface);
+  border: 0;
+  border-radius: var(--radius-lg);
+}
+
+.signin-dialog::backdrop { background: rgb(33 22 27 / 55%); }
+
+.signin-dialog__head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+
+.signin-dialog__title { font-size: var(--title-3); font-weight: 700; }
+
+.signin-dialog__form { display: grid; gap: 16px; }
+
+.signin-dialog__link { display: inline-flex; align-items: center; justify-self: center; min-height: 44px; }
+
 /* Error summary at the top of checkout */
 .error-summary {
   margin-bottom: 20px;

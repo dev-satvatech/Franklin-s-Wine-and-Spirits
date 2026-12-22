@@ -1,13 +1,13 @@
 @extends('frontend.layouts.app')
 
-@section('title', 'Choose a new password | Franklin\'s Wine and Spirits')
+@section('title', ($isNew ? 'Set your password' : 'Choose a new password').' | Franklin\'s Wine and Spirits')
 
 @include('frontend.auth.partials.head')
 
 @section('content')
 <main id="main" class="container auth-page">
   <section class="step auth-card" aria-labelledby="auth-title">
-    <h1 class="page-title" id="auth-title">Choose a new password</h1>
+    <h1 class="page-title" id="auth-title">{{ $isNew ? 'Set your password' : 'Choose a new password' }}</h1>
 
     @include('frontend.auth.partials.messages')
 

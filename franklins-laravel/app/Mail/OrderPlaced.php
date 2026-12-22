@@ -9,12 +9,13 @@ use Illuminate\Mail\Mailables\Content;
 use Illuminate\Mail\Mailables\Envelope;
 
 /**
- * Order confirmation to the customer, or (forStore) the new-order email to the store. Until the client's
+ * Order confirmation to the customer, or (forStore) the new-order email to the store. inAccount: a guest order
+ * that was added to the account this email already has. Until the client's
  * SMTP details are set (P076), MAIL_MAILER=log writes these to storage/logs instead of sending them.
  */
 class OrderPlaced extends Mailable
 {
-    public function __construct(public Order $order, public bool $forStore = false) {}
+    public function __construct(public Order $order, public bool $forStore = false, public bool $inAccount = false) {}
 
     public function envelope(): Envelope
     {
@@ -29,7 +30,7 @@ class OrderPlaced extends Mailable
     {
         return new Content(
             view: 'emails.orders.placed',
-            with: ['o' => app(OrderPresenter::class)->present($this->order), 'order' => $this->order, 'forStore' => $this->forStore],
+            with: ['o' => app(OrderPresenter::class)->present($this->order), 'order' => $this->order, 'forStore' => $this->forStore, 'inAccount' => $this->inAccount],
         );
     }
 }

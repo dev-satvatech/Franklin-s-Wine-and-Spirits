@@ -38,6 +38,11 @@ use App\Http\Controllers\Frontend\SearchController;
 use App\Http\Controllers\Frontend\ShopController;
 use Illuminate\Support\Facades\Route;
 
+/*
+| Rate limits: always give a throttle its own name (the third value). Laravel counts all unnamed ones together per
+| visitor, so ten cart changes would use up the checkout's limit (P289).
+*/
+
 Route::get('/', HomeController::class)->name('home');
 
 Route::get('/shop', [ShopController::class, 'index'])->name('shop');
@@ -58,26 +63,26 @@ Route::get('/on-sale', [CollectionController::class, 'show'])->defaults('slug', 
 Route::get('/deals', DealsController::class)->name('deals');
 Route::get('/brands/{slug}', [BrandController::class, 'show'])->name('brands.show');
 Route::get('/search', [SearchController::class, 'index'])->name('search');
-Route::get('/search/suggest', [SearchController::class, 'suggest'])->middleware('throttle:60,1')->name('search.suggest');
+Route::get('/search/suggest', [SearchController::class, 'suggest'])->middleware('throttle:60,1,search-suggest')->name('search.suggest');
 
 /*
 | Cart and cash-on-delivery checkout (Phase 10, D048). Guests can check out; an account is optional.
 */
 Route::get('/cart', [CartController::class, 'index'])->name('cart');
-Route::post('/cart', [CartController::class, 'store'])->middleware('throttle:60,1')->name('cart.add');
+Route::post('/cart', [CartController::class, 'store'])->middleware('throttle:60,1,cart-add')->name('cart.add');
 Route::patch('/cart/items/{item}', [CartController::class, 'update'])->whereNumber('item')->name('cart.update');
 Route::delete('/cart/items/{item}', [CartController::class, 'destroy'])->whereNumber('item')->name('cart.remove');
 Route::post('/cart/mode', [CartController::class, 'mode'])->name('cart.mode');
 // Promo codes: several per cart, removed one at a time. Rate limited so codes can't be guessed by trying many.
-Route::post('/cart/promo', [CartController::class, 'applyPromo'])->middleware('throttle:10,1')->name('cart.promo.apply');
+Route::post('/cart/promo', [CartController::class, 'applyPromo'])->middleware('throttle:10,1,promo')->name('cart.promo.apply');
 Route::delete('/cart/promo/{coupon}', [CartController::class, 'removePromo'])->whereNumber('coupon')->name('cart.promo.remove');
 
 Route::get('/checkout', [CheckoutController::class, 'index'])->name('checkout');
-Route::post('/checkout', [CheckoutController::class, 'store'])->middleware('throttle:10,1')->name('checkout.store');
+Route::post('/checkout', [CheckoutController::class, 'store'])->middleware('throttle:10,1,checkout')->name('checkout.store');
 Route::get('/order/{number}', [OrderController::class, 'confirmation'])->name('order.confirmation');
 
 Route::get('/weddings-and-parties', [PartyController::class, 'show'])->name('party');
-Route::post('/weddings-and-parties/enquiry', [PartyController::class, 'store'])->middleware('throttle:6,1')->name('party.enquiry');
+Route::post('/weddings-and-parties/enquiry', [PartyController::class, 'store'])->middleware('throttle:6,1,party-enquiry')->name('party.enquiry');
 
 /*
 | Customer accounts (Phase 5, D045: Laravel's built-in auth). Guest checkout does not need any of these.
@@ -85,16 +90,16 @@ Route::post('/weddings-and-parties/enquiry', [PartyController::class, 'store'])-
 */
 Route::middleware('guest')->group(function () {
     Route::get('/register', [RegisterController::class, 'create'])->name('register');
-    Route::post('/register', [RegisterController::class, 'store'])->middleware('throttle:10,1');
+    Route::post('/register', [RegisterController::class, 'store'])->middleware('throttle:10,1,register');
 
     Route::get('/login', [LoginController::class, 'create'])->name('login');
     Route::post('/login', [LoginController::class, 'store']);
 
     Route::get('/forgot-password', [PasswordResetLinkController::class, 'create'])->name('password.request');
-    Route::post('/forgot-password', [PasswordResetLinkController::class, 'store'])->middleware('throttle:6,1')->name('password.email');
+    Route::post('/forgot-password', [PasswordResetLinkController::class, 'store'])->middleware('throttle:6,1,forgot-password')->name('password.email');
 
     Route::get('/reset-password/{token}', [NewPasswordController::class, 'create'])->name('password.reset');
-    Route::post('/reset-password', [NewPasswordController::class, 'store'])->middleware('throttle:6,1')->name('password.update');
+    Route::post('/reset-password', [NewPasswordController::class, 'store'])->middleware('throttle:6,1,reset-password')->name('password.update');
 });
 
 Route::middleware('auth')->group(function () {
@@ -102,9 +107,9 @@ Route::middleware('auth')->group(function () {
 
     Route::get('/email/verify', [EmailVerificationController::class, 'notice'])->name('verification.notice');
     Route::get('/email/verify/{id}/{hash}', [EmailVerificationController::class, 'verify'])
-        ->middleware(['signed', 'throttle:6,1'])->name('verification.verify');
+        ->middleware(['signed', 'throttle:6,1,verify-email'])->name('verification.verify');
     Route::post('/email/verification-notification', [EmailVerificationController::class, 'send'])
-        ->middleware('throttle:6,1')->name('verification.send');
+        ->middleware('throttle:6,1,resend-verification')->name('verification.send');
 
     /*
     | My Account: one page, with the tab in the #hash (/account#orders). Needs a confirmed email. Every order,

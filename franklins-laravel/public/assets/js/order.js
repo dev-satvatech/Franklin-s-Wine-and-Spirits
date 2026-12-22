@@ -8,7 +8,8 @@
  *             answer replaces the cart body and updates the header count (no page reload).
  *   Checkout: shows the pickup or delivery panel, swaps the totals from data-totals, fills the day and time
  *             lists from data-slots (built on the server in store time), and checks the form with the same
- *             messages as the server before it is sent. Without JavaScript every form still works.
+ *             messages as the server before it is sent. Guests can sign in without leaving the page.
+ *             Without JavaScript every form still works.
  */
 (function () {
   'use strict';
@@ -197,8 +198,9 @@
     var totals = JSON.parse(root.getAttribute('data-totals') || '{}');
     var slots = JSON.parse(root.getAttribute('data-slots') || '{}');
     var oldTimes = JSON.parse(root.getAttribute('data-old-times') || '{}');
-    var alertBox = root.querySelector('[data-cart-alert]');
-    var placeButton = root.querySelector('[data-place-order]');
+    // Looked up each time: signing in on the page replaces the order summary they are in.
+    function alertBox() { return root.querySelector('[data-cart-alert]'); }
+    function placeButton() { return root.querySelector('[data-place-order]'); }
 
     function mode() { return form.querySelector('[data-mode]:checked').value; }
 
@@ -239,12 +241,19 @@
     /* ---- pickup or delivery: panels, wording and totals ---- */
     var deliveryFields = ['street', 'city', 'zip'];
 
+    // A saved address is chosen (signed-in customers); otherwise the address is typed.
+    function usesSavedAddress() {
+      var choice = form.querySelector('[data-address-choice]:checked');
+      return !!choice && choice.value !== 'new';
+    }
+
     function refresh() {
       var m = mode();
       form.querySelectorAll('.mode-panel').forEach(function (panel) {
         panel.hidden = panel.getAttribute('data-panel') !== m;
       });
-      deliveryFields.forEach(function (id) { document.getElementById(id).required = m === 'delivery'; });
+      deliveryFields.forEach(function (id) { document.getElementById(id).required = m === 'delivery' && !usesSavedAddress(); });
+      form.querySelector('[data-new-address]').hidden = usesSavedAddress();
       root.querySelector('[data-id-where]').textContent = m === 'delivery' ? 'at the door' : 'at pickup';
       root.querySelector('[data-pay-later-title]').textContent = m === 'delivery' ? 'Pay the driver' : 'Pay at pickup';
       var t = totals[m];
@@ -252,12 +261,24 @@
         root.querySelector('[data-fee-cell]').textContent = t.fee;
         root.querySelector('[data-tax]').textContent = t.tax;
         root.querySelector('[data-total]').textContent = t.total;
-        alertBox.textContent = t.alert || '';
-        alertBox.hidden = !t.alert;
+        alertBox().textContent = t.alert || '';
+        alertBox().hidden = !t.alert;
       }
     }
 
-    form.querySelectorAll('[data-mode]').forEach(function (radio) { radio.addEventListener('change', refresh); });
+    // On the form, not on each control: the address block is replaced after signing in.
+    form.addEventListener('change', function (event) {
+      if (event.target.matches('[data-address-choice]')) {
+        var instructions = document.getElementById('instructions');
+        // Each saved address has its own instructions; what the shopper typed for this order is kept.
+        if (instructions.value === instructions.defaultValue) {
+          instructions.defaultValue = event.target.getAttribute('data-instructions') || '';
+          instructions.value = instructions.defaultValue;
+        }
+        setError('address-choice', '');
+      }
+      if (event.target.matches('[data-mode], [data-address-choice]')) refresh();
+    });
 
     /* ---- validation (the server checks all of this again) ---- */
     var summaryBox = root.querySelector('[data-error-summary]');
@@ -295,7 +316,7 @@
       check('email', /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(val('email')), 'Enter an email address like name@example.com.');
       check('phone', val('phone').replace(/\D/g, '').replace(/^1(?=\d{10}$)/, '').length === 10, 'Enter a 10-digit phone number.');
 
-      if (mode() === 'delivery') {
+      if (mode() === 'delivery' && !usesSavedAddress()) {
         check('street', val('street') !== '', 'Enter the street address.');
         check('city', val('city') !== '', 'Choose Lebanon, Mount Juliet or Gallatin.');
         check('zip', /^\d{5}$/.test(val('zip')), 'Enter a 5-digit ZIP code.');
@@ -355,24 +376,151 @@
 
     form.addEventListener('submit', function (event) {
       var errors = validate();
-      if (!alertBox.hidden && alertBox.textContent) errors.push({ id: 'co-summary-title', message: alertBox.textContent });
+      if (!alertBox().hidden && alertBox().textContent) errors.push({ id: 'co-summary-title', message: alertBox().textContent });
       if (errors.length) {
         event.preventDefault();
         showSummary(errors);
         return;
       }
       // One order per click: stop a double submit while the server works.
-      if (placeButton.disabled) { event.preventDefault(); return; }
-      placeButton.disabled = true;
-      placeButton.querySelector('[data-place-label]').textContent = 'Placing order…';
+      var button = placeButton();
+      if (button.disabled) { event.preventDefault(); return; }
+      button.disabled = true;
+      button.querySelector('[data-place-label]').textContent = 'Placing order…';
     });
 
     // Back from the confirmation page (bfcache): make the button usable again.
     window.addEventListener('pageshow', function () {
-      placeButton.disabled = false;
-      placeButton.querySelector('[data-place-label]').textContent = 'Place order';
+      placeButton().disabled = false;
+      placeButton().querySelector('[data-place-label]').textContent = 'Place order';
     });
 
+    /* ---- sign in without leaving the page ----
+       The form posts to the normal sign-in route. Then the checkout page is loaded again in the background, now for
+       the customer, and its details are put into this page. What the shopper already chose here stays. */
+    function initSignIn() {
+      var dialog = root.querySelector('[data-signin-dialog]');
+      var opener = root.querySelector('[data-signin-open]');
+      if (!dialog || !opener || !window.fetch || !window.DOMParser || typeof dialog.showModal !== 'function') return;
+      var signInForm = dialog.querySelector('[data-signin-form]');
+      var error = dialog.querySelector('[data-signin-error]');
+      var button = dialog.querySelector('[data-signin-submit]');
+      var email = document.getElementById('signin-email');
+      var password = document.getElementById('signin-password');
+
+      function fail(message) {
+        error.textContent = message;
+        error.hidden = !message;
+        [email, password].forEach(function (input) {
+          if (message) input.setAttribute('aria-invalid', 'true');
+          else input.removeAttribute('aria-invalid');
+        });
+      }
+
+      opener.addEventListener('click', function (event) {
+        event.preventDefault();
+        fail('');
+        if (!email.value) email.value = document.getElementById('email').value;
+        dialog.showModal();
+        (email.value ? password : email).focus();
+      });
+      dialog.querySelector('[data-signin-close]').addEventListener('click', function () { dialog.close(); });
+
+      signInForm.addEventListener('submit', function (event) {
+        event.preventDefault();
+        if (button.disabled) return;
+        if (!email.value.trim() || !password.value) {
+          fail('Enter your email and password.');
+          (email.value.trim() ? password : email).focus();
+          return;
+        }
+        fail('');
+        button.disabled = true;
+        button.textContent = 'Signing in…';
+        fetch(signInForm.action, {
+          method: 'POST',
+          body: new FormData(signInForm),
+          credentials: 'same-origin',
+          headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' }
+        }).then(function (response) {
+          // Session expired, or already signed in in another tab: the page itself is out of date.
+          if (response.status === 419 || response.redirected) { window.location.reload(); return; }
+          if (!response.ok) {
+            return response.json().catch(function () { return {}; }).then(function (data) {
+              var messages = data.errors ? data.errors[Object.keys(data.errors)[0]] : null;
+              fail(messages ? messages[0] : 'Sorry, we couldn\'t sign you in. Please try again.');
+              password.value = '';
+              password.focus();
+            });
+          }
+          // From here on the customer is signed in, so if the update fails the page is simply loaded again.
+          return loadCustomer().catch(function () { window.location.reload(); });
+        }).catch(function () {
+          fail('Sorry, we couldn\'t sign you in. Check your connection and try again.');
+        }).then(function () {
+          button.disabled = false;
+          button.textContent = 'Sign in';
+        });
+      });
+
+      function loadCustomer() {
+        return fetch(window.location.pathname, { credentials: 'same-origin', headers: { 'Accept': 'text/html' } }).then(function (response) {
+          if (!response.ok) throw new Error('checkout');
+          return response.text();
+        }).then(function (html) {
+          var page = new DOMParser().parseFromString(html, 'text/html');
+          var fresh = page.querySelector('[data-checkout]');
+          if (!fresh || page.querySelector('[data-signin-dialog]')) throw new Error('checkout');
+
+          // Signing in changes the session, so every form needs the new token.
+          var token = page.querySelector('meta[name="csrf-token"]').content;
+          document.querySelector('meta[name="csrf-token"]').content = token;
+          form.querySelector('[name="_token"]').value = token;
+          form.querySelector('[name="signature"]').value = fresh.querySelector('[name="signature"]').value;
+
+          // The account's details win; what was typed stays where the account has nothing.
+          ['first-name', 'last-name', 'email', 'phone', 'dob-month', 'dob-day', 'dob-year'].forEach(function (id) {
+            var value = fresh.querySelector('#' + id).value;
+            if (value) document.getElementById(id).value = value;
+            setError(id, '');
+          });
+
+          // An address already typed for this order is kept, as a new address.
+          var typed = {};
+          ['street', 'apt', 'city', 'zip', 'instructions'].forEach(function (id) { typed[id] = document.getElementById(id).value; });
+          form.querySelector('[data-address-block]').replaceWith(document.importNode(fresh.querySelector('[data-address-block]'), true));
+          if (typed.street.trim()) {
+            Object.keys(typed).forEach(function (id) { document.getElementById(id).value = typed[id]; });
+            var typedChoice = form.querySelector('[data-address-choice][value="new"]');
+            if (typedChoice) typedChoice.checked = true;
+          } else if (typed.instructions.trim()) {
+            document.getElementById('instructions').value = typed.instructions;
+          }
+
+          // The guest cart is now in the account's cart, which may already have held something.
+          var countBefore = root.querySelector('[data-item-count]').textContent;
+          root.querySelector('[data-order-summary]').innerHTML = fresh.querySelector('[data-order-summary]').innerHTML;
+          var cartGrew = root.querySelector('[data-item-count]').textContent !== countBefore;
+          totals = JSON.parse(fresh.getAttribute('data-totals') || '{}');
+          refresh();
+
+          summaryBox.hidden = true;
+          root.querySelectorAll('[data-guest-only]').forEach(function (el) { el.remove(); });
+          dialog.close();
+          dialog.remove();
+
+          var done = document.createElement('p');
+          done.className = 'step__aside';
+          done.setAttribute('role', 'status');
+          done.tabIndex = -1;
+          document.getElementById('step-contact').after(done);
+          done.textContent = 'You\'re signed in.' + (cartGrew ? ' Items already in your account\'s cart were added to this order. Please check it before you place it.' : '');
+          done.focus();
+        });
+      }
+    }
+
+    initSignIn();
     refresh();
     if (!summaryBox.hidden) summaryBox.focus();
   }

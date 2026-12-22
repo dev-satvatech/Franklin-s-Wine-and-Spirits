@@ -2,6 +2,9 @@
 
 namespace App\Http\Requests\Frontend;
 
+use App\Enums\AddressType;
+use App\Models\UserAddress;
+use App\Services\Orders\DeliveryArea;
 use App\Services\Orders\FulfilmentSlots;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Http\FormRequest;
@@ -12,12 +15,21 @@ use Illuminate\Validation\Validator;
  * Checks the checkout form on the server: contact details, pickup or delivery (town, ZIP, a real time
  * slot), age 21+ and ID confirmation, and cash-on-delivery payment. order.js checks the same things in the
  * browser first, with the same messages, but only this check counts.
+ *
+ * address_id: a signed-in customer's saved shipping address, or "new" (the default) for the typed one. The saved
+ * address is read from the customer's own account, so whatever else the form sends for it is ignored.
  */
 class CheckoutRequest extends FormRequest
 {
     public const MINIMUM_AGE = 21;
 
     private ?CarbonImmutable $scheduledFor = null;
+
+    private ?CarbonImmutable $dateOfBirth = null;
+
+    private ?UserAddress $savedAddress = null;
+
+    private bool $usesSavedAddress = false;
 
     public function authorize(): bool
     {
@@ -35,12 +47,21 @@ class CheckoutRequest extends FormRequest
             'street' => $trim('street'),
             'zip' => $trim('zip'),
         ]);
+
+        $choice = $this->input('address_id');
+        $this->usesSavedAddress = $this->user() !== null && $this->input('mode') === 'delivery' && ! in_array($choice, [null, '', 'new'], true);
+        if ($this->usesSavedAddress) {
+            $this->savedAddress = is_string($choice) && ctype_digit($choice)
+                ? $this->user()->addresses()->where('user_address_type', AddressType::Shipping)->whereKey($choice)->first()
+                : null;
+        }
     }
 
     public function rules(): array
     {
         $delivery = $this->input('mode') === 'delivery';
         $mode = $delivery ? 'delivery' : 'pickup';
+        $typed = $delivery && ! $this->usesSavedAddress;
 
         return [
             'signature' => ['required', 'string', 'size:64'],
@@ -49,10 +70,11 @@ class CheckoutRequest extends FormRequest
             'email' => ['required', 'string', 'email', 'max:255'],
             'phone' => ['required', 'string', 'max:20'],
             'mode' => ['required', Rule::in(['pickup', 'delivery'])],
-            'street' => [$delivery ? 'required' : 'nullable', 'string', 'max:255'],
+            'street' => [$typed ? 'required' : 'nullable', 'string', 'max:255'],
             'apt' => ['nullable', 'string', 'max:255'],
-            'city' => [$delivery ? 'required' : 'nullable', 'string', Rule::in(config('store.delivery.towns'))],
-            'zip' => [$delivery ? 'required' : 'nullable', 'regex:/^\d{5}$/'],
+            'city' => $typed ? ['required', 'string', Rule::in(config('store.delivery.towns'))] : ['nullable'],
+            'zip' => $typed ? ['required', 'regex:/^\d{5}$/'] : ['nullable'],
+            'save_address' => ['nullable', 'boolean'],
             'instructions' => ['nullable', 'string', 'max:500'],
             "{$mode}_when" => ['required', Rule::in(['asap', 'later'])],
             "{$mode}_day" => ['nullable', 'string', 'max:10'],
@@ -101,6 +123,16 @@ class CheckoutRequest extends FormRequest
                     $errors->add('dob_month', 'Enter your date of birth as MM, DD and YYYY.');
                 } elseif (CarbonImmutable::create($y, $m, $d)->age < self::MINIMUM_AGE) {
                     $errors->add('dob_month', 'You must be 21 or older to order.');
+                } else {
+                    $this->dateOfBirth = CarbonImmutable::create($y, $m, $d);
+                }
+            }
+
+            if ($this->usesSavedAddress) {
+                if ($this->savedAddress === null) {
+                    $errors->add('address_id', 'Choose a delivery address.');
+                } elseif (app(DeliveryArea::class)->town($this->savedAddress) === null) {
+                    $errors->add('address_id', 'We don\'t deliver to that address. Choose another one.');
                 }
             }
 
@@ -114,7 +146,7 @@ class CheckoutRequest extends FormRequest
         }];
     }
 
-    /** The data OrderPlacer needs. The date of birth is checked but not kept (D021). */
+    /** The data OrderPlacer needs. The date of birth goes to a guest's new account, never on the order (D021). */
     public function orderData(): array
     {
         $delivery = $this->input('mode') === 'delivery';
@@ -126,15 +158,40 @@ class CheckoutRequest extends FormRequest
             'last_name' => (string) $this->input('last_name'),
             'email' => (string) $this->input('email'),
             'phone' => $this->formattedPhone(),
+            'dob' => $this->dateOfBirth,
+            'save_address' => $delivery && ! $this->usesSavedAddress && $this->boolean('save_address'),
             'scheduled_for' => $this->scheduledFor?->utc(),
             'notes' => $this->filled('notes') ? (string) $this->input('notes') : null,
-            'address' => $delivery ? [
-                'line_1' => (string) $this->input('street'),
-                'line_2' => $this->filled('apt') ? (string) $this->input('apt') : null,
-                'city' => (string) $this->input('city'),
-                'postal_code' => (string) $this->input('zip'),
-                'instructions' => $this->filled('instructions') ? (string) $this->input('instructions') : null,
-            ] : null,
+            'address' => $delivery ? $this->deliveryAddress() : null,
+        ];
+    }
+
+    /** @return array<string, string|null> */
+    private function deliveryAddress(): array
+    {
+        $instructions = $this->filled('instructions') ? (string) $this->input('instructions') : null;
+        $saved = $this->savedAddress;
+
+        if ($saved !== null) {
+            return [
+                'first_name' => $saved->user_address_first_name,
+                'last_name' => $saved->user_address_last_name,
+                'company' => $saved->user_address_company,
+                'phone' => $saved->user_address_phone,
+                'line_1' => $saved->user_address_line_1,
+                'line_2' => $saved->user_address_line_2,
+                'city' => app(DeliveryArea::class)->town($saved),
+                'postal_code' => $saved->user_address_postal_code,
+                'instructions' => $instructions,
+            ];
+        }
+
+        return [
+            'line_1' => (string) $this->input('street'),
+            'line_2' => $this->filled('apt') ? (string) $this->input('apt') : null,
+            'city' => (string) $this->input('city'),
+            'postal_code' => (string) $this->input('zip'),
+            'instructions' => $instructions,
         ];
     }
 

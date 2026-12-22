@@ -290,8 +290,8 @@ Do not mark a task completed until it has been implemented and tested.
 - [x] P285 — Addresses: one billing address, any number of shipping addresses with one default. Verified 2026-12-22: `AccountTest` 39/39; full suite 361/361 on SQLite, Feature suite 343/343 on MySQL 8; `pint --test` passed; Chromium at 360, 768, 1024 and 1280 px.
 - [x] P286 — Wishlist tab, and "Save to wishlist" on product pages (per size). Verified 2026-12-22: `AccountTest` 39/39; full suite 361/361 on SQLite, Feature suite 343/343 on MySQL 8; `pint --test` passed; Chromium at 360, 768, 1024 and 1280 px.
 - [x] P287 — "Write a Google review" box on the Orders tab and Order Details; opens in a new tab. Note: link given by the owner 2026-12-22 (D055), kept in `config/store.php`; the option `store_google_review_url` replaces it. The sidebar button added in PR 29 was removed the same day at the owner's request. Verified: `AccountTest`; `pint --test` passed.
-- [ ] P288 — Choose a saved address at checkout (not part of P285; checkout still asks for the address).
-- [ ] P289 — Signed-in shoppers can be refused at checkout (429): Laravel counts all of a user's plain `throttle:n,1` routes together, so 10 cart changes in a minute use up checkout's limit of 10. Found and confirmed 2026-12-22 while building P285; it was there before. Fix: give each route its own throttle prefix, as the account routes have.
+- [x] P288 — Choose a saved address at checkout. Note: every saved shipping address is listed, the default chosen; addresses outside the delivery towns are shown but can't be chosen (`DeliveryArea`); a new address is saved when ticked; the server reads the address from the customer's own account. Verified 2026-12-22: `CheckoutCustomerTest` 18/18; all test files 389/389 on SQLite, Feature tests 371/371 on MySQL 8; `pint --test` passed; Chromium at 360, 768 and 1280 px.
+- [x] P289 — Signed-in shoppers refused at checkout (429) after 10 cart changes in a minute. Note: every `throttle` in `routes/frontend.php` now has its own name, so the limits no longer share one count; a test keeps it that way. Verified 2026-12-22: `CheckoutCustomerTest` 18/18; all test files 389/389 on SQLite, Feature tests 371/371 on MySQL 8; `pint --test` passed; Chromium at 360, 768 and 1280 px.
 
 # Phase 10i — Header Search Loader, Category Link Width (owner request 2026-12-22)
 
@@ -303,6 +303,13 @@ Do not mark a task completed until it has been implemented and tested.
 - [x] P292 — `/deals`. Note: "Products On Sale" uses the shop query and product card (BottlePOS sale price below the regular price, published, active department, in stock; sold-out sale sizes are left out, unlike `/on-sale`), 24 per page. "Current Deals – Coupons" lists every coupon that is active, not expired, not used up and worth something (`Coupon::available()`), ending soonest first, with a Copy Coupon Code button (toast and button text; works on plain http too). The `coupons` table has no title or terms column, so the title is the discount wording and the terms are written from the coupon's own rules (`CouponOffers`). No migration. Verified: `DealsPageTest` 8/8 on SQLite and MySQL 8.0; full suite 370/370 on SQLite; `pint --test` passed; Chromium at 360, 768 and 1280 px.
 - [?] P293 — Coupons meant for a few customers only: every active coupon is public on `/deals`, and there is no "hidden" setting. Needs a decision (D056).
 - [ ] P294 — Coupons end at midnight UTC, which is 6 PM (7 PM in summer) store time on the expiry date, in the cart as well as on `/deals` (`Coupon::isExpired()`). Found while building P292; not changed.
+# Phase 10k — Checkout Accounts, Reviews, Wishlist Icons (owner request and plan approval 2026-12-22)
+
+- [x] P295 — Sign in on the checkout page without leaving it. Note: a box posts to the normal sign-in route; contact details, date of birth, addresses and the order summary update in place and what was already chosen stays. Without JavaScript the sign-in page returns to checkout. Verified 2026-12-22: `CheckoutCustomerTest` 18/18; all test files 389/389 on SQLite, Feature tests 371/371 on MySQL 8; `pint --test` passed; Chromium at 360, 768 and 1280 px.
+- [x] P296 — Date of birth filled in at checkout from the account. Note: still editable and still checked; the account is not changed. Verified 2026-12-22: `CheckoutCustomerTest` 18/18; all test files 389/389 on SQLite, Feature tests 371/371 on MySQL 8; `pint --test` passed; Chromium at 360, 768 and 1280 px.
+- [x] P297 — A guest's order creates an account (`GuestAccounts`). Note: new email: account plus an emailed link that sets the password and confirms the email; confirmed account: the order joins it; unconfirmed account: the order joins once the email is confirmed. The guest is never signed in. A password set by link signs out every device. See `docs/checkout.md`. Real emails wait for SMTP (P076). Verified 2026-12-22: `CheckoutCustomerTest` 18/18; all test files 389/389 on SQLite, Feature tests 371/371 on MySQL 8; `pint --test` passed; Chromium at 360, 768 and 1280 px.
+- [ ] P298 — Product ratings and reviews (Module 2 of the approved plan).
+- [ ] P299 — Wishlist heart on product cards and product pages (Module 3 of the approved plan).
 
 # Phase 11 — Admin Panel Planning
 
@@ -402,7 +409,7 @@ Keep this section updated as decisions are made.
 | D004 | Synchronization frequency | [?] |
 | D005 | Email delivery provider | [?] |
 | D006 | SMS provider | [?] |
-| D007 | Guest checkout policy | [x] D048: guest checkout allowed, account optional |
+| D007 | Guest checkout policy | [x] D048: guest checkout allowed, account optional. Changed 2026-12-22: a guest's order now creates an account (P297) |
 | D008 | Order status workflow | [x] D048: received, being packed, ready for pickup / out for delivery, completed, cancelled |
 | D009 | Stock reservation rules | [x] D048: no reservation; stock checked at add-to-cart and again when the order is placed |
 | D010 | Order cancellation rules | [x] D048: no online cancellation; customers call the store |
@@ -416,7 +423,7 @@ Keep this section updated as decisions are made.
 | D018 | Estimated tax line (9.75%) in cart, checkout and confirmation; tax is deferred. Remove the line or show "Tax is calculated at the store" | [x] Superseded by D049: real 9.75% tax per item |
 | D019 | Promo codes (incl. Tennessee minimum-markup cap needing BottlePOS cost): defer and hide the promo box? | [x] D048: hidden for now; owner asked for working promo codes in the cart on 2026-12-21 (P266) and several codes per cart on 2026-12-22 (P272). Markup cap still blocked (P270) |
 | D020 | Product table naming and shape: catalog spec (`products`, `store_items`, `product_barcodes`, `stores`, `web_categories`) vs KNOWLEDGE_BASE (`product_items`, `brands`, `categories`, `bottlepos_items`). Approved 2026-12-18: `product_families`, `product_items`, `product_barcodes`, `stores`, `store_items`, `categories`, `brands` | [x] |
-| D021 | Age check rules: date of birth 21+ and ID confirmation at checkout, logged with the order. Approved 2026-12-18: no date of birth stored; checkout keeps `orders.age_confirmed_at`. Exact age-check rules at checkout still to confirm Updated 2026-12-21: owner asked to store `users.user_dob` (hidden from serialisation); checkout age-check rules still to confirm | [/] |
+| D021 | Age check rules: date of birth 21+ and ID confirmation at checkout, logged with the order. Approved 2026-12-18: no date of birth stored; checkout keeps `orders.age_confirmed_at`. Exact age-check rules at checkout still to confirm Updated 2026-12-21: owner asked to store `users.user_dob` (hidden from serialisation); checkout age-check rules still to confirm Updated 2026-12-22: the order still keeps no date of birth, but a guest's is saved on the account created for them (P297) | [/] |
 | D022 | Confirm handover values already answer D003, D004, D007 and D011 (GTIN-14 normalisation, nightly + 15-min sync, guest checkout default, delivery towns/fees/hours) | [?] |
 | D023 | Provide the full catalog / PIM spec (27 November 2026) and a sample BottlePOS export with real UPCs | [?] |
 | D024 | Designs for login, register, password reset and account pages (none exist in the HTML). Approved 2026-12-21: use the existing site design; built in P069–P074 | [x] |
@@ -510,6 +517,7 @@ Add a new entry whenever a meaningful development task is completed.
 | 2026-12-22 | P282–P286 | My Account: tabs, order history and details, personal details, password, addresses, wishlist | `php artisan test` suites 361/361 on SQLite; Feature 343/343 on MySQL 8; `pint --test` passed; Chromium 360/768/1024/1280 |
 | 2026-12-22 | P290, P291 | Header search loading spinner, no repeated suggestion requests; `.cat-link` fixed widths removed | Test suites 362/362 on SQLite; `pint --test` passed; Chromium 360/768/1280 |
 | 2026-12-22 | P292 | Our Deals page: products on sale and in stock, current coupons with copy button | Full suite 370/370 on SQLite; `DealsPageTest` on MySQL 8.0; `pint --test` passed; Chromium 360/768/1280 |
+| 2026-12-22 | P288, P289, P295–P297 | Checkout: sign-in on the page, date of birth, saved addresses, accounts for guests, separate rate limits | 389/389 on SQLite; Feature 371/371 on MySQL 8; `pint --test` passed; Chromium 360/768/1280 |
 
 # Instructions for Maintaining This Tracker
 

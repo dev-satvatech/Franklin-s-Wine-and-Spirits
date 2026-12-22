@@ -66,9 +66,10 @@
 
       @guest
         <section class="confirm-account" aria-labelledby="c-acc-title">
-          <h2 class="confirm-card__title" id="c-acc-title">Order faster next time</h2>
-          <p>Create an account to save your details for next time.</p>
-          <a class="link-arrow" href="{{ route('register') }}"><span>Create an account</span><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-arrow-right"></use></svg></a>
+          {{-- The same words for a new and an existing account: this page must not reveal which emails have one. --}}
+          <h2 class="confirm-card__title" id="c-acc-title">See this order in your account</h2>
+          <p>We've emailed <strong>{{ $o['email'] }}</strong> about your account. New here? Use the link in the email to set your password.</p>
+          <a class="link-arrow" href="{{ route('login') }}"><span>Sign in</span><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-arrow-right"></use></svg></a>
         </section>
       @endguest
     </div>

@@ -36,6 +36,9 @@
     @if ($o['notes'])
       <p style="margin:0 0 16px;"><strong>Notes:</strong> {{ $o['notes'] }}</p>
     @endif
+    @if ($inAccount && ! $forStore)
+      <p style="margin:0 0 16px;">You already have an account with us, so we added this order to it. <a href="{{ route('account.orders') }}" style="color:#5a192c;">Sign in to see it</a>.</p>
+    @endif
     @unless ($forStore)
       <p style="margin:0;">Questions or need to cancel? Call us at {{ config('store.phone') }}.</p>
     @endunless
