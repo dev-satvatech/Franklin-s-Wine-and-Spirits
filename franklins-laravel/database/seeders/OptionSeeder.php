@@ -13,8 +13,8 @@ use Illuminate\Support\Facades\DB;
  *
  * Settings are only added when missing: a rerun never overwrites a value someone changed.
  *
- * cache_enabled and cache_duration are stored values only. They do not turn caching on:
- * APP_FEATURE_CACHE in .env stays the single switch (CLAUDE.md section 15).
+ * cache_enabled and cache_duration are the cache switch on the Admin Panel's Settings page and how long cached
+ * data is kept (CacheSettings). Caching starts switched off (CLAUDE.md section 15).
  */
 class OptionSeeder extends Seeder
 {

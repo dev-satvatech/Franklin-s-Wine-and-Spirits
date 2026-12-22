@@ -19,5 +19,7 @@
   <span class="nav-group__label">Storefront</span>
   <x-backend.nav-link label="Pages & banners" icon="window" />
   <x-backend.nav-link label="Hours & delivery" icon="clock" />
-  <x-backend.nav-link label="Settings" icon="settings" />
+  @can('manage-settings')
+    <x-backend.nav-link label="Settings" icon="settings" route="admin.settings.index" active="admin.settings.*" />
+  @endcan
 </nav>

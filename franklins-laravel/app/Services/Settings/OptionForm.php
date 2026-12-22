@@ -1,0 +1,102 @@
+<?php
+
+namespace App\Services\Settings;
+
+use App\Models\Option;
+use App\Models\User;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Str;
+
+/**
+ * Every option in the options table, as cards of fields for the Settings page. Nothing here lists single options:
+ * a new one shows up by itself, in the first group below that fits its key, or with the others that share its
+ * first word ("loyalty_points", "loyalty_name" -> "Loyalty").
+ */
+class OptionForm
+{
+    private const GROUPS = [
+        'Social links' => '/^social_/',
+        'Top bar' => '/^topbar_/',
+        'Hours and holidays' => '/_(hours|holidays?|holiday_dates?)$/',
+        'Links and map' => '/^store_.*_url$/',
+        'Address' => '/^store_(address|city|state|postal|country)/',
+        'Store details' => '/^store_/',
+    ];
+
+    /** The order of the cards; groups named after a first word come after these. */
+    private const ORDER = ['Store details', 'Address', 'Hours and holidays', 'Links and map', 'Top bar', 'Social links'];
+
+    private const OTHER = 'Other settings';
+
+    public function __construct(private readonly OptionService $options) {}
+
+    /** @return Collection<string, Collection<int, OptionField>> group title => fields */
+    public function groups(): Collection
+    {
+        $fields = $this->fields();
+        $firstWords = $fields->countBy(fn (OptionField $f) => Str::before($f->key, '_'));
+
+        return $fields
+            ->groupBy(function (OptionField $f) use ($firstWords) {
+                foreach (self::GROUPS as $title => $pattern) {
+                    if (preg_match($pattern, $f->key)) {
+                        return $title;
+                    }
+                }
+                $word = Str::before($f->key, '_');
+
+                return $word !== '' && $firstWords[$word] > 1 ? Str::ucfirst($word) : self::OTHER;
+            })
+            ->sortKeysUsing(fn ($a, $b) => $this->position($a) <=> $this->position($b) ?: strcasecmp($a, $b));
+    }
+
+    /**
+     * @param  list<int>|null  $ids  only these options
+     * @return Collection<int, OptionField> by option id
+     */
+    public function fields(?array $ids = null): Collection
+    {
+        return Option::whereNotIn('option_key', CacheSettings::KEYS)
+            ->when($ids !== null, fn ($query) => $query->whereKey($ids))
+            ->orderBy('option_id')
+            ->get()
+            ->mapWithKeys(fn (Option $option) => [$option->getKey() => OptionField::from($option)]);
+    }
+
+    /**
+     * Saves the values that are different from what is stored.
+     *
+     * @param  Collection<int, OptionField>  $fields
+     * @param  array<int, mixed>  $input  validated values by option id
+     * @return int how many options changed
+     */
+    public function save(Collection $fields, array $input, User $staff): int
+    {
+        $changed = [];
+        foreach ($fields as $id => $field) {
+            $value = $field->parse($input[$id] ?? null);
+            if ($field->differs($value)) {
+                $changed[$field->key] = $value;
+            }
+        }
+
+        if ($changed !== []) {
+            $this->options->updateMany($changed);
+            Log::info('Settings changed', ['options' => array_keys($changed), 'staff' => $staff->getKey()]);
+        }
+
+        return count($changed);
+    }
+
+    private function position(string $title): int
+    {
+        $position = array_search($title, self::ORDER, true);
+
+        return match (true) {
+            $position !== false => $position,
+            $title === self::OTHER => PHP_INT_MAX,
+            default => count(self::ORDER),
+        };
+    }
+}

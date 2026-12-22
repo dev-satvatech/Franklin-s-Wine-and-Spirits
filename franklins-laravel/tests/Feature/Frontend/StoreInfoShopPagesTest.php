@@ -10,6 +10,7 @@ use App\Models\ProductFamily;
 use App\Models\ProductItem;
 use App\Models\ProductTag;
 use App\Services\Orders\FulfilmentSlots;
+use App\Services\Settings\CacheSettings;
 use App\Services\Settings\OptionService;
 use App\Services\Settings\StoreDetails;
 use App\Services\Settings\StoreHours;
@@ -210,7 +211,8 @@ class StoreInfoShopPagesTest extends TestCase
         DB::enableQueryLog();
         $this->get('/')->assertOk();
 
-        $optionQueries = collect(DB::getQueryLog())->filter(fn ($q) => preg_match('/from ["`]options["`]/', $q['query']));
+        // Without the read of the cache switch, which every page does first (ApplyCacheSettings).
+        $optionQueries = collect(DB::getQueryLog())->filter(fn ($q) => preg_match('/from ["`]options["`]/', $q['query']) && $q['bindings'] !== CacheSettings::KEYS);
         $this->assertCount(1, $optionQueries);
     }
 

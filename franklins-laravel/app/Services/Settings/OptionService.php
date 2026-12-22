@@ -4,6 +4,7 @@ namespace App\Services\Settings;
 
 use App\Models\Option;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 
 /**
  * Get, add, update and delete settings in the options table by option_key.
@@ -13,7 +14,7 @@ use Illuminate\Support\Facades\Cache;
  *     $options->get('delivery_hours', []);   // returns the array that was saved
  *
  * Values keep their type (string, number, bool, array, null). Caching happens only when the
- * APP_FEATURE_CACHE flag is on (config('features.cache')); with it off, every call reads the database.
+ * cache switch is on (config('features.cache'), see CacheSettings); with it off, every call reads the database.
  */
 class OptionService
 {
@@ -23,7 +24,7 @@ class OptionService
     public function get(string $key, mixed $default = null): mixed
     {
         $found = $this->cacheEnabled()
-            ? Cache::rememberForever(self::CACHE_PREFIX.$key, fn () => $this->load($key))
+            ? Cache::remember(self::CACHE_PREFIX.$key, $this->seconds(), fn () => $this->load($key))
             : $this->load($key);
 
         return $found['exists'] ? $found['value'] : $default;
@@ -64,7 +65,7 @@ class OptionService
             foreach ($missing as $key) {
                 $found[$key] = ['exists' => $rows->has($key), 'value' => $rows->get($key)?->option_value];
                 if ($this->cacheEnabled()) {
-                    Cache::forever(self::CACHE_PREFIX.$key, $found[$key]);
+                    Cache::put(self::CACHE_PREFIX.$key, $found[$key], $this->seconds());
                 }
             }
         }
@@ -105,6 +106,25 @@ class OptionService
         return true;
     }
 
+    /**
+     * Change several existing options together: all of them or, when one fails, none. Unknown keys are ignored.
+     *
+     * @param  array<string, mixed>  $values
+     */
+    public function updateMany(array $values): void
+    {
+        DB::transaction(function () use ($values) {
+            foreach (Option::whereIn('option_key', array_map(strval(...), array_keys($values)))->get() as $option) {
+                $option->update(['option_value' => $values[$option->option_key]]);
+            }
+        });
+
+        // After the commit, so nobody can put the old value back in the cache in between.
+        foreach (array_keys($values) as $key) {
+            $this->forget((string) $key);
+        }
+    }
+
     /** Create the option or replace its value. */
     public function set(string $key, mixed $value): void
     {
@@ -129,11 +149,20 @@ class OptionService
         return ['exists' => $option !== null, 'value' => $option?->option_value];
     }
 
+    /**
+     * Also with the switch off: commands (seeders, tinker) use the .env value, which can differ from the switch
+     * the website uses. With it off, a cache that can't be reached must not stop a setting from being saved.
+     */
     private function forget(string $key): void
     {
-        if ($this->cacheEnabled()) {
-            Cache::forget(self::CACHE_PREFIX.$key);
-        }
+        $forget = fn () => Cache::forget(self::CACHE_PREFIX.$key);
+
+        $this->cacheEnabled() ? $forget() : rescue($forget);
+    }
+
+    private function seconds(): int
+    {
+        return (int) config('features.cache_duration');
     }
 
     private function cacheEnabled(): bool

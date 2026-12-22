@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\ApplyCacheSettings;
 use App\Http\Middleware\EnsureUserIsStaff;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -24,6 +25,9 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->alias(['staff' => EnsureUserIsStaff::class]);
+
+        // The cache switch from the Admin Panel's Settings page, before anything on the page reads settings.
+        $middleware->web(prepend: [ApplyCacheSettings::class]);
 
         // Signed-out visitors go to the sign-in page of the area they asked for: Admin Panel or customer site.
         $middleware->redirectGuestsTo(fn (Request $request) => $request->is('portal', 'portal/*') ? route('admin.login') : route('login'));
