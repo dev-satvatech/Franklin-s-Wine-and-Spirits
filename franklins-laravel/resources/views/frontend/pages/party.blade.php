@@ -16,7 +16,7 @@
 @endpush
 
 @push('scripts')
-  <script src="{{ asset('assets/js/party.js') }}" defer></script>
+  <script src="{{ asset('assets/js/party.js') }}?v={{ filemtime(public_path('assets/js/party.js')) }}" defer></script>
 @endpush
 
 @push('structured-data')

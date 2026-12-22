@@ -184,4 +184,10 @@ class EventEnquiryTest extends TestCase
             ->assertDontSee('events@example.com')
             ->assertSee('name="_token"', false);
     }
+
+    /** An old copy of the script in the browser's cache only pretended to send, so the address changes with the file. */
+    public function test_the_page_asks_for_the_current_script(): void
+    {
+        $this->get(route('party'))->assertSee('assets/js/party.js?v='.filemtime(public_path('assets/js/party.js')), false);
+    }
 }
