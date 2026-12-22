@@ -314,6 +314,14 @@ Do not mark a task completed until it has been implemented and tested.
 - [x] P301 — Signed-out shoppers who choose a wishlist heart stay on the page and see "Login required to add items to your wishlist." with a Login link (owner request 2026-12-22; replaces the redirect in P299). Note: uses the existing toast and login route; nothing changes for signed-in customers. Verified 2026-12-22: all test files 403/403 on SQLite, Feature tests 385/385 on MySQL 8; `pint --test` passed; Chromium at 360, 768 and 1280 px on home, shop, deals and product pages.
 - [x] P302 — "Order again" on the home page shows at most 3 different products (owner request 2026-12-22; replaces the rule in P251). Note: `shop.home_order_again_limit`; a product bought in several orders or sizes shows once, in the size bought last; all past orders count, newest first, so repeat orders don't hide other products; fewer than 3 show as they are. Card design, Add button and order data unchanged. Verified 2026-12-22: all test files 406/406 on SQLite; `HomeSectionsTest` 22/22 on MySQL 8.0; `pint --test` passed; Chromium at 360, 768 and 1280 px, with Add to cart.
 
+# Phase 10l — Small Changes to Search, Account, Cart and Checkout (owner request 2026-12-22)
+
+- [x] P315 — `box-shadow` removed from `.search` (header search). Note: the focus ring in `.search:focus-within` stays. Verified 2026-12-22: all test files 469/469 on SQLite; `pint --test` passed; Chromium at 360, 768 and 1280 px.
+- [x] P316 — Live password strength (Weak, Medium, Strong) on My Account, Change password. Note: same indicator as `/register`, moved from `register.js` to `password-strength.js` and `<x-frontend.password-strength>`, used by both pages; advice only, server rules unchanged. Verified 2026-12-22: all test files 469/469 on SQLite; `pint --test` passed; Chromium at 360, 768 and 1280 px.
+- [x] P317 — Order Details shows the billing address itself instead of "Same as shipping address." Note: from the order's saved address row; pickup orders without an address keep their message. Verified 2026-12-22: all test files 469/469 on SQLite; `pint --test` passed; Chromium at 360, 768 and 1280 px.
+- [x] P318 — Cart button says "Proceed to Checkout" (link and styling unchanged). Verified 2026-12-22: all test files 469/469 on SQLite; `pint --test` passed; Chromium at 360, 768 and 1280 px.
+- [x] P319 — Show/Hide button on the password in the checkout sign-in box. Note: the existing `:reveal` field; its script is now `frontend/partials/password-reveal` and its styles are in `styles.css`; background sign-in unchanged. Verified 2026-12-22: all test files 469/469 on SQLite; `pint --test` passed; Chromium at 360, 768 and 1280 px.
+
 # Phase 11 — Admin Panel Planning
 
 - [ ] P172 — Decide admin panel requirements.
@@ -544,6 +552,7 @@ Add a new entry whenever a meaningful development task is completed.
 | 2026-12-22 | P307 | Admin order status buttons, cancel and refund, status history, shop manager access | All test files 447/447 on SQLite; `tests/Feature/Backend` 43/43 on MySQL 8, migration down and up; `pint --test` passed; Chromium 390/1440 |
 | 2026-12-22 | P311 | Status emails with an opt-out box, delivery method choice, admin and customer notes | Full suite 456/456 on SQLite; `tests/Feature/Backend` 52/52 on MySQL 8, migration up, down, up; `pint --test` passed; Chromium 390/1440 |
 | 2026-12-22 | P314 | Edit order in the Admin Panel, saved in the background | Full suite 467/467 on SQLite; `tests/Feature/Backend` 63/63 on MySQL 8, migration up, down, up; `pint --test` passed; Chromium 390/1440 |
+| 2026-12-22 | P315–P319 | Search shadow removed, password strength on Change password, billing address on Order Details, "Proceed to Checkout", Show/Hide in the checkout sign-in box | All test files 469/469 on SQLite; `pint --test` passed; Chromium 360/768/1280 |
 
 # Instructions for Maintaining This Tracker
 

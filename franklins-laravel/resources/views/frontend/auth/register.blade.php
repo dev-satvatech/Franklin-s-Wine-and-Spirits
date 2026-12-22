@@ -5,6 +5,7 @@
 @include('frontend.auth.partials.head')
 
 @push('scripts')
+  <script src="{{ asset('assets/js/password-strength.js') }}?v={{ filemtime(public_path('assets/js/password-strength.js')) }}" defer></script>
   <script src="{{ asset('assets/js/register.js') }}?v={{ filemtime(public_path('assets/js/register.js')) }}" defer></script>
 @endpush
 
@@ -42,11 +43,7 @@
         </fieldset>
 
         <div class="field-wrap--wide"><x-frontend.field name="password" label="Password" type="password" autocomplete="new-password" hint="At least 8 characters." :reveal="true" required />
-          {{-- Shown and kept up to date by register.js; hidden without JavaScript. --}}
-          <div class="strength" data-strength hidden>
-            <div class="strength__bars" aria-hidden="true"><span></span><span></span><span></span></div>
-            <p class="strength__text" role="status">Password strength: <span class="strength__label" data-strength-label></span> <span data-strength-tip>type a password to check it.</span></p>
-          </div>
+          <x-frontend.password-strength for="password" personal="first-name last-name email" />
         </div>
         <div class="field-wrap--wide"><x-frontend.field name="password_confirmation" label="Confirm password" type="password" autocomplete="new-password" :reveal="true" required /></div>
 

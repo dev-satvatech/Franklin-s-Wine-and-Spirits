@@ -188,6 +188,25 @@ class AccountTest extends TestCase
         $this->get('/account/orders/900001')->assertSee('Test Bourbon')->assertDontSee('/product/test-bourbon', false);
     }
 
+    public function test_order_details_show_the_billing_address_when_it_is_the_same_as_shipping(): void
+    {
+        $order = Order::factory()->delivery()->create(['user_id' => $this->user->id, 'order_number' => 900001, 'order_billing_same_as_shipping' => true]);
+        OrderAddress::factory()->for($order)->create(['order_address_line_1' => '1 Shipping Way', 'order_address_city' => 'Lebanon', 'order_address_postal_code' => '37087']);
+
+        $html = $this->actingAs($this->user)->get('/account/orders/900001')->assertOk()
+            ->assertDontSee('Same as shipping')
+            ->assertSeeInOrder(['Shipping address', '1 Shipping Way', 'Billing address', '1 Shipping Way', 'Lebanon', '37087', 'Payment'])
+            ->getContent();
+        $this->assertSame(2, substr_count($html, '1 Shipping Way'));
+    }
+
+    public function test_the_change_password_form_has_the_strength_indicator(): void
+    {
+        $this->actingAs($this->user)->get('/account')->assertOk()
+            ->assertSee('data-strength="new-password"', false)
+            ->assertSee('assets/js/password-strength.js?v=', false);
+    }
+
     public function test_a_pickup_order_has_no_addresses_and_is_not_shown_as_paid(): void
     {
         $order = $this->order($this->user, ['order_number' => 900001]);

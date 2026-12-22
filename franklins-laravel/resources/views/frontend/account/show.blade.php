@@ -7,6 +7,10 @@
 
 @section('title', 'Your account | Franklin\'s Wine and Spirits')
 
+@push('scripts')
+  <script src="{{ asset('assets/js/password-strength.js') }}?v={{ filemtime(public_path('assets/js/password-strength.js')) }}" defer></script>
+@endpush
+
 @section('account')
   @foreach ($panels as $tab => $data)
     <section class="account-panel" id="{{ $tab }}" data-panel="{{ $tab }}">

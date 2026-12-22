@@ -75,8 +75,6 @@
       <h2 class="account-card__title" id="o-bill">Billing address</h2>
       @if ($o['billing'] === [])
         <p>No billing address was needed for this pickup order.</p>
-      @elseif ($o['billingSame'])
-        <p>Same as shipping address.</p>
       @else
         <address>@foreach ($o['billing'] as $line){{ $line }}<br>@endforeach</address>
       @endif

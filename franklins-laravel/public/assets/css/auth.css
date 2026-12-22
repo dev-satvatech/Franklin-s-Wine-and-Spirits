@@ -140,33 +140,7 @@
   .auth-aside__body { padding: 32px; }
 }
 
-/* Show/Hide button inside a password field */
-.field-reveal { position: relative; }
-
-.field-reveal .field { padding-right: 84px; }
-
-.field-reveal__btn {
-  position: absolute;
-  top: 50%;
-  right: 6px;
-  min-width: 64px;
-  min-height: 44px;
-  padding: 0 12px;
-  font-weight: 600;
-  color: var(--brand);
-  background: transparent;
-  border: 0;
-  border-radius: var(--radius-sm);
-  transform: translateY(-50%);
-}
-
-.field-reveal__btn:focus-visible { outline: 3px solid var(--accent); outline-offset: -3px; }
-
-@media (hover: hover) {
-  .field-reveal__btn:hover { background: var(--brand-tint); }
-}
-
-/* Password strength on the create account page (register.js). The word says the level, not only the colour. */
+/* Password strength on the create account page and in My Account (password-strength.js). The word says the level, not only the colour. */
 .strength { display: grid; gap: 6px; margin-top: 8px; font-size: 0.875rem; }
 
 .strength__bars { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
