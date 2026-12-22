@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Frontend;
 
+use App\Models\User;
 use Database\Seeders\CategorySeeder;
 use Database\Seeders\DepartmentSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -83,6 +84,32 @@ class FrontendPagesTest extends TestCase
 
         $this->assertSame(1, substr_count($html, 'class="skip-link"'));
         $this->assertSame(1, substr_count($html, asset('assets/css/styles.css')));
+    }
+
+    public function test_guests_see_login_register_in_the_header_and_menu(): void
+    {
+        $html = $this->get(route('cart'))->assertOk()
+            ->assertSee('<span class="header-action__label">Login/Register</span>', false)
+            ->assertSee('<li><a href="'.route('login').'">Login/Register</a></li>', false)
+            ->getContent();
+
+        $this->assertStringContainsString('<a class="header-action" href="'.route('login').'">', $html);
+        $this->assertStringNotContainsString('href="'.route('account').'"', $html);
+    }
+
+    public function test_signed_in_customers_see_account_in_the_header_and_menu(): void
+    {
+        $this->actingAs(User::factory()->create())->get(route('cart'))->assertOk()
+            ->assertSee('<a class="header-action" href="'.route('account').'">', false)
+            ->assertSee('<span class="header-action__label">Account</span>', false)
+            ->assertSee('<li><a href="'.route('account').'">Account</a></li>', false)
+            ->assertDontSee('Login/Register');
+    }
+
+    /** The address changes with the file, so a browser can't keep using an old copy. */
+    public function test_pages_ask_for_the_current_stylesheet(): void
+    {
+        $this->get(route('cart'))->assertSee('assets/css/styles.css?v='.filemtime(public_path('assets/css/styles.css')), false);
     }
 
     public function test_checkout_with_an_empty_cart_goes_back_to_the_cart(): void

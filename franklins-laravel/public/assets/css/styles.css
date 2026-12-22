@@ -430,7 +430,6 @@ address { font-style: normal; }
   position: absolute;
   top: -6px;
   right: -9px;
-  min-width: 20px;
   height: 20px;
   padding: 0 5px;
   font-size: 0.75rem;

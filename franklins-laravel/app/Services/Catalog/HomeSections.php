@@ -156,10 +156,9 @@ class HomeSections
     }
 
     /**
-     * The web address of brands.brand_logo_img, or null when there is no logo to show (the name shows). The
+     * The web address of brands.brand_logo_img, or null when there is no image to show (the name shows). The
      * column may hold a full web address, a path under public/ ("assets/img/brands/acme.webp"), a file
      * uploaded to the public disk ("brands/acme.webp"), or just the name of a file in assets/img/brands.
-     * The generic product placeholders are not logos, so they count as none.
      */
     private function logo(?string $path): ?string
     {
@@ -169,7 +168,7 @@ class HomeSections
         }
 
         $path = ltrim($path, '/');
-        if ($path === '' || str_starts_with($path, 'assets/img/placeholders/')) {
+        if ($path === '') {
             return null;
         }
 

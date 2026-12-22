@@ -22,7 +22,7 @@
       <li><a href="{{ route('home') }}#visit">Store Info</a></li>
     </ul>
     <ul class="drawer__list drawer__list--secondary" role="list">
-      <li><a href="{{ route('account') }}">Account</a></li>
+      <li><a href="{{ auth()->check() ? route('account') : route('login') }}">{{ auth()->check() ? 'Account' : 'Login/Register' }}</a></li>
       <li><a href="{{ url('/account/orders') }}">Order history</a></li>
     </ul>
   </nav>
