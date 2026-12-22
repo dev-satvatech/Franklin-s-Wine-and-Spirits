@@ -12,15 +12,17 @@ use App\Support\Money;
  * Checks a promo code against a cart and works out its discount (owner request 2026-12-21; rules from the
  * front-end handover, html templates/docs/README.md "Promo codes").
  *
- * - One code per order. Codes are matched without regard to case or surrounding spaces.
+ * - Several codes per cart (owner request 2026-12-22), applied one after another in the order they were added:
+ *   each works on what is left of every line after the earlier codes ($remaining). A code marked
+ *   coupon_individual_use can't be combined with any other. Codes are matched without regard to case or spaces.
  * - The code must be active, not past its expiry date, have uses left overall and for this customer, and the
  *   item subtotal (before any discount) must be within its minimum and maximum spend.
  * - Lines it applies to: every line, unless it lists products (product item IDs) or product types (department
  *   slugs), in which case a line must match either list; lines in the exclude lists never get a discount.
  *   What the lists hold is provisional (D044), matching the seeded test coupons.
  * - coupon_usage_limit_product caps how many of each line are discounted (0 = all of them).
- * - Percentage: that share of each line it applies to, rounded half up to the cent.
- *   Fixed: the amount, at most the total of those lines, shared across them in proportion to their value.
+ * - Percentage: that share of what is left of each line it applies to, rounded half up to the cent.
+ *   Fixed: the amount, at most what is left of those lines, shared across them in proportion to it.
  * - coupon_allow_free_delivery waives the delivery fee.
  *
  * Not done yet (P270): the Tennessee minimum-markup cap needs each item's cost from BottlePOS.
@@ -44,8 +46,10 @@ class CouponCalculator
 
     /**
      * @param  list<CartLine>  $lines
+     * @param  array<int, int>|null  $remaining  cart item id => what is left of the line after earlier codes (cents);
+     *                                           null when this is the first code
      */
-    public function evaluate(Coupon $coupon, array $lines, int $subtotalCents, ?User $user = null, ?string $email = null): CouponResult
+    public function evaluate(Coupon $coupon, array $lines, int $subtotalCents, ?User $user = null, ?string $email = null, ?array $remaining = null): CouponResult
     {
         if (! $coupon->isActive() || $coupon->isExpired()) {
             return new CouponResult($coupon, self::NOT_FOUND);
@@ -70,13 +74,14 @@ class CouponCalculator
         $perItem = $coupon->coupon_usage_limit_product;
         $eligible = [];
         foreach ($lines as $line) {
-            if ($this->appliesTo($coupon, $line)) {
+            if ($this->appliesTo($coupon, $line) && $line->quantity > 0) {
+                $left = $remaining[$line->cartItemId] ?? $line->lineCents;
                 $units = $perItem > 0 ? min($line->quantity, $perItem) : $line->quantity;
-                $eligible[$line->cartItemId] = $line->unitCents * $units;
+                $eligible[$line->cartItemId] = intdiv($left * $units, $line->quantity);
             }
         }
-        if (array_sum($eligible) <= 0) {
-            return new CouponResult($coupon, 'This code doesn’t apply to the items in your cart.');
+        if (array_sum($eligible) <= 0 && ! ($coupon->coupon_allow_free_delivery && $eligible !== [])) {
+            return new CouponResult($coupon, $eligible === [] ? 'This code doesn’t apply to the items in your cart.' : 'Your other codes already take these items to $0.00.');
         }
 
         $discounts = $coupon->coupon_discount_type === CouponDiscountType::Percentage
@@ -142,6 +147,9 @@ class CouponCalculator
     private function spread(array $eligible, int $amount): array
     {
         $total = array_sum($eligible);
+        if ($total <= 0) {
+            return array_map(fn () => 0, $eligible);
+        }
         $shares = [];
         $remainders = [];
         foreach ($eligible as $id => $cents) {

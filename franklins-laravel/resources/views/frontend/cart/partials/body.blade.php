@@ -100,39 +100,44 @@
       @endif
 
 
-      {{-- Promo code: one per order. Apply and Remove are small forms like the rest of the cart. --}}
+      {{-- Promo codes: several can be used together, each removed on its own. Add and Remove are small forms like the rest of the cart. --}}
       <div class="promo" data-promo>
-        @if ($summary->couponCode)
-          <div class="promo__applied{{ $summary->couponProblem ? ' is-inactive' : '' }}" data-promo-applied>
-            <svg class="icon" aria-hidden="true" focusable="false" viewBox="0 0 24 24"><path d="M3 12V4a1 1 0 0 1 1-1h8l9 9-9 9z"/><circle cx="7.5" cy="7.5" r="1.5"/></svg>
-            <p class="promo__applied-text"><strong>{{ $summary->couponCode }}</strong> <span>{{ $summary->couponProblem ?? $summary->couponLabel.' applied.' }}</span></p>
-            <form action="{{ route('cart.promo.remove') }}" method="post" data-promo-remove-form>
-              @csrf
-              @method('DELETE')
-              <button class="text-btn promo__remove" type="submit" data-promo-remove>Remove<span class="visually-hidden"> promo code {{ $summary->couponCode }}</span></button>
-            </form>
-          </div>
-        @else
-          <details class="promo__details" data-promo-details @if ($promoError || $promoCode !== '') open @endif>
-            <summary class="promo__toggle"><svg class="icon" aria-hidden="true" focusable="false" viewBox="0 0 24 24"><path d="M3 12V4a1 1 0 0 1 1-1h8l9 9-9 9z"/><circle cx="7.5" cy="7.5" r="1.5"/></svg><span>Add a promo code</span></summary>
-            <form class="promo__row" action="{{ route('cart.promo.apply') }}" method="post" novalidate data-promo-form>
-              @csrf
-              <label class="visually-hidden" for="promo-code">Promo code</label>
-              <input class="field promo__input" id="promo-code" name="code" type="text" value="{{ $promoCode }}" maxlength="191" autocomplete="off" autocapitalize="characters" spellcheck="false" enterkeyhint="done" placeholder="Promo code" data-promo-input @if ($promoError) aria-invalid="true" aria-describedby="promo-error" @endif>
-              <button class="btn btn--outline btn--compact promo__apply" type="submit" data-promo-apply>Apply</button>
-            </form>
-            @if ($promoError)
-              <p class="field-wrap__error promo__error" id="promo-error" data-promo-error>{{ $promoError }}</p>
-            @endif
-          </details>
+        @if ($summary->promos)
+          <ul class="promo__list" role="list" aria-label="Promo codes applied">
+            @foreach ($summary->promos as $promo)
+              <li class="promo__applied{{ $promo->problem ? ' is-inactive' : '' }}" data-promo-applied>
+                <svg class="icon" aria-hidden="true" focusable="false" viewBox="0 0 24 24"><path d="M3 12V4a1 1 0 0 1 1-1h8l9 9-9 9z"/><circle cx="7.5" cy="7.5" r="1.5"/></svg>
+                <p class="promo__applied-text"><strong>{{ $promo->code }}</strong> <span>{{ $promo->problem ?? $promo->label.' applied.' }}</span></p>
+                <form action="{{ route('cart.promo.remove', $promo->couponId) }}" method="post" data-promo-remove-form>
+                  @csrf
+                  @method('DELETE')
+                  <button class="text-btn promo__remove" type="submit" data-promo-remove>Remove<span class="visually-hidden"> promo code {{ $promo->code }}</span></button>
+                </form>
+              </li>
+            @endforeach
+          </ul>
         @endif
+        <details class="promo__details" data-promo-details @if ($promoError || $promoCode !== '') open @endif>
+          <summary class="promo__toggle"><svg class="icon" aria-hidden="true" focusable="false" viewBox="0 0 24 24"><path d="M3 12V4a1 1 0 0 1 1-1h8l9 9-9 9z"/><circle cx="7.5" cy="7.5" r="1.5"/></svg><span>{{ $summary->promos ? 'Add another promo code' : 'Add a promo code' }}</span></summary>
+          <form class="promo__row" action="{{ route('cart.promo.apply') }}" method="post" novalidate data-promo-form>
+            @csrf
+            <label class="visually-hidden" for="promo-code">Promo code</label>
+            <input class="field promo__input" id="promo-code" name="code" type="text" value="{{ $promoCode }}" maxlength="191" autocomplete="off" autocapitalize="characters" spellcheck="false" enterkeyhint="done" placeholder="Promo code" data-promo-input @if ($promoError) aria-invalid="true" aria-describedby="promo-error" @endif>
+            <button class="btn btn--outline btn--compact promo__apply" type="submit" data-promo-apply>Apply</button>
+          </form>
+          @if ($promoError)
+            <p class="field-wrap__error promo__error" id="promo-error" data-promo-error>{{ $promoError }}</p>
+          @endif
+        </details>
       </div>
 
       <dl class="totals">
         <div><dt>Subtotal <span class="totals__count" data-item-count>({{ $summary->itemCount }} {{ $summary->itemCount === 1 ? 'item' : 'items' }})</span></dt><dd data-subtotal>{{ $summary->subtotal() }}</dd></div>
-        @if ($summary->hasDiscount())
-          <div class="totals__discount" data-discount-row><dt>Promo <span data-discount-code>({{ $summary->couponCode }})</span></dt><dd data-discount>{{ $summary->discount() }}</dd></div>
-        @endif
+        @foreach ($summary->promos as $promo)
+          @if ($promo->discountCents > 0)
+            <div class="totals__discount" data-discount-row><dt>Promo <span data-discount-code>({{ $promo->code }})</span></dt><dd data-discount>{{ $promo->discount() }}</dd></div>
+          @endif
+        @endforeach
         <div><dt>Delivery</dt><dd data-fee-cell>{{ $summary->deliveryFee() }}</dd></div>
         <div><dt>Tax ({{ $summary->taxRateLabel }})</dt><dd data-tax>{{ $summary->tax() }}</dd></div>
         <div class="totals__total"><dt>Total</dt><dd data-total>{{ $summary->total() }}</dd></div>

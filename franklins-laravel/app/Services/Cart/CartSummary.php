@@ -26,12 +26,28 @@ final readonly class CartSummary
         public array $blockers,
         public string $taxRateLabel,
         public ?int $freeDeliveryRemainingCents,  // delivery only: how much more for free delivery, 0 when reached
-        public int $discountCents = 0,            // promo code discount on the items
-        public ?string $couponCode = null,        // the promo code applied to the cart, if any
-        public ?string $couponLabel = null,       // what it gives: "10% off"
-        public ?string $couponProblem = null,     // why the applied code gives nothing right now, if it doesn't
-        public bool $freeDeliveryByCoupon = false, // the delivery fee was waived by the code
+        public int $discountCents = 0,            // all promo code discounts on the items together
+        public array $promos = [],                // list<AppliedPromo>, in the order they were applied
+        public bool $freeDeliveryByCoupon = false, // the delivery fee was waived by a code
     ) {}
+
+    /** The code just tried (the last one), or null: used when a code is applied. */
+    public function lastPromo(): ?AppliedPromo
+    {
+        return $this->promos === [] ? null : $this->promos[array_key_last($this->promos)];
+    }
+
+    /** The first code that gives nothing right now, or null. */
+    public function promoProblem(): ?AppliedPromo
+    {
+        foreach ($this->promos as $promo) {
+            if ($promo->problem !== null) {
+                return $promo;
+            }
+        }
+
+        return null;
+    }
 
     public function hasDiscount(): bool
     {
@@ -61,7 +77,7 @@ final readonly class CartSummary
     {
         $parts = array_map(fn (CartLine $l) => $l->posItemId.':'.$l->quantity.':'.$l->unitCents.':'.$l->discountCents, $this->lines);
         sort($parts);
-        $parts[] = 'coupon:'.($this->couponCode ?? '');
+        $parts[] = 'coupons:'.implode(',', array_map(fn (AppliedPromo $p) => $p->code.'='.$p->discountCents, $this->promos));
 
         return hash('sha256', implode('|', $parts));
     }
@@ -112,12 +128,15 @@ final readonly class CartSummary
             'item_count' => $this->itemCount,
             'subtotal' => ['cents' => $this->subtotalCents, 'text' => $this->subtotal()],
             'discount' => ['cents' => $this->discountCents, 'text' => $this->hasDiscount() ? $this->discount() : ''],
-            'coupon' => $this->couponCode === null ? null : [
-                'code' => $this->couponCode,
-                'label' => $this->couponLabel,
-                'problem' => $this->couponProblem,
-                'free_delivery' => $this->freeDeliveryByCoupon,
-            ],
+            'promos' => array_map(fn (AppliedPromo $p) => [
+                'id' => $p->couponId,
+                'code' => $p->code,
+                'label' => $p->label,
+                'discount' => ['cents' => $p->discountCents, 'text' => $p->discountCents > 0 ? $p->discount() : ''],
+                'free_delivery' => $p->freeDelivery,
+                'problem' => $p->problem,
+            ], $this->promos),
+            'free_delivery_by_promo' => $this->freeDeliveryByCoupon,
             'delivery_fee' => ['cents' => $this->deliveryFeeCents, 'text' => $this->deliveryFee()],
             'tax' => ['cents' => $this->taxCents, 'text' => $this->tax(), 'rate' => $this->taxRateLabel],
             'total' => ['cents' => $this->totalCents, 'text' => $this->total()],

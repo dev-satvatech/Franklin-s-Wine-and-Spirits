@@ -8,12 +8,11 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
- * A shopping cart (guest by session, or a customer's). Holds no prices; coupon_id is the promo code applied, if any.
+ * A shopping cart (guest by session, or a customer's). Holds no prices. Promo codes applied to it are in cart_coupons.
  */
 #[Fillable([
     'user_id',
     'cart_session_id',
-    'coupon_id',
 ])]
 class Cart extends Model
 {
@@ -29,10 +28,26 @@ class Cart extends Model
         return $this->belongsTo(User::class, 'user_id', 'id');
     }
 
-    /** @return BelongsTo<Coupon, $this> */
-    public function coupon(): BelongsTo
+    /** @return HasMany<CartCoupon, $this> promo codes, in the order they were applied */
+    public function appliedCoupons(): HasMany
     {
-        return $this->belongsTo(Coupon::class, 'coupon_id', 'coupon_id');
+        return $this->hasMany(CartCoupon::class, 'cart_id', 'cart_id')->orderBy('cart_coupon_id');
+    }
+
+    /**
+     * The promo codes on this cart, in the order they were applied (one query).
+     *
+     * @return list<Coupon>
+     */
+    public function couponsInOrder(): array
+    {
+        return Coupon::query()
+            ->join('cart_coupons', 'cart_coupons.coupon_id', '=', 'coupons.coupon_id')
+            ->where('cart_coupons.cart_id', $this->cart_id)
+            ->orderBy('cart_coupons.cart_coupon_id')
+            ->select('coupons.*')
+            ->get()
+            ->all();
     }
 
     /** @return HasMany<CartItem, $this> */

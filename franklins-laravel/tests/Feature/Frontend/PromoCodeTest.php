@@ -6,6 +6,7 @@ use App\Enums\CouponDiscountType;
 use App\Enums\CouponStatus;
 use App\Enums\ProductStatus;
 use App\Models\Cart;
+use App\Models\CartCoupon;
 use App\Models\Coupon;
 use App\Models\Department;
 use App\Models\Order;
@@ -134,7 +135,7 @@ class PromoCodeTest extends TestCase
                 ->assertJson(['message' => 'We couldn’t find that code. Check the spelling, or it may have expired.'])
                 ->assertJsonPath('html', fn ($html) => str_contains($html, 'aria-invalid="true"') && str_contains($html, 'value="'.$code.'"'));
         }
-        $this->assertNull(Cart::firstOrFail()->coupon_id);
+        $this->assertSame(0, CartCoupon::count());
     }
 
     public function test_a_code_needs_items_in_the_cart(): void
@@ -152,7 +153,7 @@ class PromoCodeTest extends TestCase
         $this->apply(' save10 ')->assertOk()
             ->assertJson(['ok' => true, 'message' => 'Promo code SAVE10 applied: 10% off.'])
             ->assertJsonPath('cart.discount.cents', 600)
-            ->assertJsonPath('cart.coupon.code', 'SAVE10');
+            ->assertJsonPath('cart.promos.0.code', 'SAVE10');
 
         $s = $this->summary();
         $this->assertSame(5998, $s->subtotalCents);
@@ -164,17 +165,14 @@ class PromoCodeTest extends TestCase
             ->assertSee('10% off applied.')->assertSee('Remove');
     }
 
-    public function test_only_one_code_at_a_time_and_it_can_be_removed(): void
+    public function test_a_code_can_be_removed(): void
     {
         $this->add($this->item('Buffalo Trace', 29.99));
-        $this->coupon();
-        $this->coupon(['coupon_code' => 'OTHER']);
-
+        $coupon = $this->coupon();
         $this->apply('SAVE10')->assertOk();
-        $this->apply('OTHER')->assertStatus(422)->assertJson(['message' => 'Remove SAVE10 to use a different code.']);
 
-        $this->deleteJson(route('cart.promo.remove'))->assertOk()->assertJson(['message' => 'Promo code removed.']);
-        $this->assertNull(Cart::firstOrFail()->coupon_id);
+        $this->deleteJson(route('cart.promo.remove', $coupon->coupon_id))->assertOk()->assertJson(['message' => 'Promo code SAVE10 removed.']);
+        $this->assertSame(0, CartCoupon::count());
         $this->assertSame(0, $this->summary()->discountCents);
     }
 
@@ -190,8 +188,8 @@ class PromoCodeTest extends TestCase
 
         $this->post(route('cart.promo.apply'), ['code' => 'SAVE10'])->assertRedirect(route('cart'))
             ->assertSessionHas('status', 'Promo code SAVE10 applied: 10% off.');
-        $this->delete(route('cart.promo.remove'))->assertRedirect(route('cart'));
-        $this->assertNull(Cart::firstOrFail()->coupon_id);
+        $this->delete(route('cart.promo.remove', Coupon::where('coupon_code', 'SAVE10')->value('coupon_id')))->assertRedirect(route('cart'));
+        $this->assertSame(0, CartCoupon::count());
     }
 
     // Coupon rules ---------------------------------------------------------------------------------------
@@ -228,9 +226,9 @@ class PromoCodeTest extends TestCase
         $line = Cart::firstOrFail()->items()->firstOrFail();
         $this->patchJson(route('cart.update', $line->cart_item_id), ['quantity' => 1])->assertOk();
         $s = $this->summary();
-        $this->assertSame('MIN50', $s->couponCode);
+        $this->assertSame('MIN50', $s->promos[0]->code);
         $this->assertSame(0, $s->discountCents);
-        $this->assertSame('This code needs an order of $50.00 or more. Add $20.00 more.', $s->couponProblem);
+        $this->assertSame('This code needs an order of $50.00 or more. Add $20.00 more.', $s->promos[0]->problem);
         $this->assertTrue($s->canCheckOut());
     }
 
@@ -256,7 +254,7 @@ class PromoCodeTest extends TestCase
         $this->apply('PICK')->assertOk();
         $lines = collect($this->summary()->lines)->keyBy('name');
         $this->assertSame([400, 200, 0], [$lines['Whiskey']->discountCents, $lines['Red']->discountCents, $lines['White']->discountCents]);
-        $this->deleteJson(route('cart.promo.remove'));
+        CartCoupon::query()->delete();
 
         // Exclusions win.
         $this->coupon(['coupon_code' => 'NOWINE', 'coupon_exclude_product_type' => 'wine', 'coupon_exclude_products' => (string) $whiskey->product_item_id]);
@@ -284,7 +282,7 @@ class PromoCodeTest extends TestCase
         $this->assertSame(0, $s->discountCents);
 
         // A big discount never takes the order under the $40 delivery minimum.
-        $this->deleteJson(route('cart.promo.remove'));
+        CartCoupon::query()->delete();
         $this->coupon(['coupon_code' => 'HALF', 'coupon_amount' => 50]);
         $this->apply('HALF')->assertOk();
         $s = $this->summary('delivery');
@@ -299,6 +297,113 @@ class PromoCodeTest extends TestCase
         $this->coupon(['coupon_usage_limit' => 3, 'coupon_used' => 3]);
 
         $this->apply('SAVE10')->assertStatus(422)->assertJson(['message' => 'This code has reached its limit and can’t be used any more.']);
+    }
+
+    // Several codes --------------------------------------------------------------------------------------
+
+    public function test_codes_apply_one_after_another_each_on_what_is_left(): void
+    {
+        $this->add($this->item('Buffalo Trace', 50.00), 2); // 100.00
+        $this->coupon(['coupon_code' => 'TEN', 'coupon_amount' => 10]);
+        $this->coupon(['coupon_code' => 'FIVE', 'coupon_discount_type' => CouponDiscountType::Fixed, 'coupon_amount' => 5]);
+        $this->coupon(['coupon_code' => 'TWENTY', 'coupon_amount' => 20]);
+
+        $this->apply('TEN')->assertOk();
+        $this->apply('FIVE')->assertOk()->assertJson(['message' => 'Promo code FIVE applied: $5.00 off.']);
+        $this->apply('twenty')->assertOk()->assertJsonCount(3, 'cart.promos');
+
+        $s = $this->summary();
+        // 100 − 10% = 90; − $5 = 85; − 20% of 85 = 17 → 68
+        $this->assertSame(['TEN', 'FIVE', 'TWENTY'], array_map(fn ($p) => $p->code, $s->promos));
+        $this->assertSame([1000, 500, 1700], array_map(fn ($p) => $p->discountCents, $s->promos));
+        $this->assertSame(3200, $s->discountCents);
+        $this->assertSame(663, $s->taxCents); // 68.00 × 9.75% = 6.63
+        $this->assertSame(6800 + 663, $s->totalCents);
+
+        $html = $this->get(route('cart'))->getContent();
+        foreach (['(TEN)</span></dt><dd data-discount>−$10.00', '(FIVE)</span></dt><dd data-discount>−$5.00', '(TWENTY)</span></dt><dd data-discount>−$17.00'] as $row) {
+            $this->assertStringContainsString($row, $html);
+        }
+        $this->assertSame(3, substr_count($html, 'data-promo-remove-form'));
+        $this->assertStringContainsString('Add another promo code', $html);
+    }
+
+    public function test_removing_one_code_keeps_the_others_and_works_the_rest_out_again(): void
+    {
+        $this->add($this->item('Buffalo Trace', 50.00), 2);
+        $ten = $this->coupon(['coupon_code' => 'TEN', 'coupon_amount' => 10]);
+        $this->coupon(['coupon_code' => 'TWENTY', 'coupon_amount' => 20]);
+        $this->apply('TEN')->assertOk();
+        $this->apply('TWENTY')->assertOk();
+        $this->assertSame(2800, $this->summary()->discountCents); // 10 + 20% of 90
+
+        $this->deleteJson(route('cart.promo.remove', $ten->coupon_id))->assertOk()->assertJson(['message' => 'Promo code TEN removed.']);
+        $s = $this->summary();
+        $this->assertSame(['TWENTY'], array_map(fn ($p) => $p->code, $s->promos));
+        $this->assertSame(2000, $s->discountCents);
+    }
+
+    public function test_the_same_code_cannot_be_added_twice(): void
+    {
+        $this->add($this->item('Buffalo Trace', 30.00));
+        $this->coupon();
+        $this->apply('SAVE10')->assertOk();
+
+        $this->apply(' save10')->assertStatus(422)->assertJson(['message' => 'SAVE10 is already applied.']);
+        $this->assertSame(1, CartCoupon::count());
+    }
+
+    public function test_individual_use_codes_cannot_be_combined(): void
+    {
+        $this->add($this->item('Buffalo Trace', 30.00));
+        $this->coupon();
+        $solo = $this->coupon(['coupon_code' => 'SOLO', 'coupon_individual_use' => true]);
+
+        $this->apply('SAVE10')->assertOk();
+        $this->apply('SOLO')->assertStatus(422)->assertJson(['message' => 'This code can’t be combined with other codes. Remove SAVE10 to use it.']);
+
+        CartCoupon::query()->delete();
+        $this->apply('SOLO')->assertOk();
+        $this->apply('SAVE10')->assertStatus(422)->assertJson(['message' => 'SOLO can’t be combined with other codes. Remove it to use SAVE10.']);
+        $this->assertSame([$solo->coupon_id], CartCoupon::pluck('coupon_id')->all());
+    }
+
+    public function test_fixed_codes_never_take_the_items_below_zero(): void
+    {
+        $this->add($this->item('Buffalo Trace', 20.00));
+        $this->coupon(['coupon_code' => 'BIG', 'coupon_discount_type' => CouponDiscountType::Fixed, 'coupon_amount' => 15]);
+        $this->coupon(['coupon_code' => 'BIGGER', 'coupon_discount_type' => CouponDiscountType::Fixed, 'coupon_amount' => 15]);
+        $this->apply('BIG')->assertOk();
+        $this->apply('BIGGER')->assertOk();
+
+        $s = $this->summary();
+        $this->assertSame([1500, 500], array_map(fn ($p) => $p->discountCents, $s->promos));
+        $this->assertSame(2000, $s->discountCents);
+        $this->assertSame(0, $s->totalCents);
+
+        $this->coupon(['coupon_code' => 'MORE', 'coupon_discount_type' => CouponDiscountType::Fixed, 'coupon_amount' => 1]);
+        $this->apply('MORE')->assertStatus(422)->assertJson(['message' => 'Your other codes already take these items to $0.00.']);
+    }
+
+    public function test_an_order_keeps_each_code_with_its_own_discount(): void
+    {
+        $this->add($this->item('Buffalo Trace', 50.00), 2);
+        $ten = $this->coupon(['coupon_code' => 'TEN', 'coupon_amount' => 10]);
+        $five = $this->coupon(['coupon_code' => 'FIVE', 'coupon_discount_type' => CouponDiscountType::Fixed, 'coupon_amount' => 5]);
+        $this->apply('TEN')->assertOk();
+        $this->apply('FIVE')->assertOk();
+
+        $this->checkout()->assertRedirect();
+
+        $order = Order::with('appliedCoupons')->firstOrFail();
+        $this->assertSame('15.00', $order->order_discount_total);
+        $this->assertSame(['TEN' => '10.00', 'FIVE' => '5.00'], $order->appliedCoupons->sortBy('order_applied_coupon_id')
+            ->mapWithKeys(fn ($c) => [$c->order_applied_coupon_code => $c->order_applied_coupon_discount_amount])->all());
+        $this->assertSame([1, 1], [$ten->fresh()->coupon_used, $five->fresh()->coupon_used]);
+        $this->assertSame(0, CartCoupon::count());
+
+        $this->get(route('order.confirmation', $order->order_number))->assertOk()
+            ->assertSee('(TEN)', false)->assertSee('−$10.00')->assertSee('(FIVE)', false)->assertSee('−$5.00');
     }
 
     // Orders ---------------------------------------------------------------------------------------------
@@ -326,7 +431,7 @@ class PromoCodeTest extends TestCase
         $this->assertSame('Ten percent', $applied->order_applied_coupon_description);
         $this->assertSame('6.00', $applied->order_applied_coupon_snapshot['lines'][0]['discount']);
         $this->assertSame(1, $coupon->fresh()->coupon_used);
-        $this->assertNull(Cart::firstOrFail()->coupon_id);
+        $this->assertSame(0, CartCoupon::count());
 
         $this->get(route('order.confirmation', $order->order_number))->assertOk()->assertSee('(SAVE10)', false)->assertSee('−$6.00');
     }
@@ -386,6 +491,6 @@ class PromoCodeTest extends TestCase
 
         app(CartService::class)->mergeGuestCart($user);
 
-        $this->assertNotNull(Cart::where('user_id', $user->id)->firstOrFail()->coupon_id);
+        $this->assertSame(['SAVE10'], array_map(fn ($c) => $c->coupon_code, Cart::where('user_id', $user->id)->firstOrFail()->couponsInOrder()));
     }
 }

@@ -55,7 +55,7 @@
 
     // Where focus should land after the body is replaced: the same control of the same line, if it is still there.
     function focusKey(el) {
-      if (el && el.closest('[data-promo]')) return { promo: true };
+      if (el && el.closest('[data-promo]')) return { promo: el.closest('[data-promo-remove-form]') ? 'remove' : 'apply' };
       var item = el && el.closest('[data-line-id]');
       if (!item) return el && el.matches('[data-mode]') ? { mode: el.value } : null;
       return { line: item.getAttribute('data-line-id'), control: el.matches('[data-qty]') ? 'qty' : el.getAttribute('data-qty-step') || (el.matches('[data-remove]') ? 'remove' : 'qty') };
@@ -64,8 +64,11 @@
     function restoreFocus(key) {
       var target = null;
       if (key && key.promo) {
-        // A refused code: back to the box. Applied: its Remove button. Removed: the "Add a promo code" toggle.
-        target = region.querySelector('[data-promo-input][aria-invalid="true"]') || region.querySelector('[data-promo-remove]') || region.querySelector('.promo__toggle');
+        // A refused code: back to the box. Added: its Remove button (the last one). Removed: the "Add a promo code" toggle.
+        var removes = region.querySelectorAll('[data-promo-remove]');
+        target = region.querySelector('[data-promo-input][aria-invalid="true"]')
+          || (key.promo === 'apply' && removes.length ? removes[removes.length - 1] : null)
+          || region.querySelector('.promo__toggle');
       } else if (key && key.mode) {
         target = region.querySelector('[data-mode][value="' + key.mode + '"]');
       } else if (key && key.line) {

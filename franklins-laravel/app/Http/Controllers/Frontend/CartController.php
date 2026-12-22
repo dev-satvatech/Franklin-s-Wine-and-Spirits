@@ -71,7 +71,7 @@ class CartController extends Controller
         return $this->answer($request, true, $this->cart->mode() === 'delivery' ? 'Delivery chosen. Totals updated.' : 'Store pickup chosen. Totals updated.', flash: false);
     }
 
-    /** Apply a promo code (one per order). A refused code is shown under the box with the reason. */
+    /** Add a promo code (several can be used together). A refused code is shown under the box with the reason. */
     public function applyPromo(ApplyPromoCodeRequest $request): JsonResponse|RedirectResponse
     {
         $change = $this->cart->applyCoupon($request->input('code'));
@@ -88,9 +88,10 @@ class CartController extends Controller
             : redirect()->route('cart')->withErrors(['code' => $change->message], 'promo')->withInput($request->only('code'));
     }
 
-    public function removePromo(Request $request): JsonResponse|RedirectResponse
+    /** Remove one promo code; any others stay. */
+    public function removePromo(Request $request, int $coupon): JsonResponse|RedirectResponse
     {
-        $change = $this->cart->removeCoupon();
+        $change = $this->cart->removeCoupon($coupon);
 
         return $this->answer($request, $change->ok, $change->message);
     }
