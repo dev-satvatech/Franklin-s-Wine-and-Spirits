@@ -494,7 +494,7 @@ Keep this section updated as decisions are made.
 | D057 | Order status rules. Owner 2026-12-22: delivery New → Preparing → Ready for pickup → Out for delivery → Completed; pickup the same without Out for delivery; no skipping or going back; cancel only from New, Preparing or Ready for pickup; paid orders can be Refunded after the refund is made | [x] Implemented (P307) |
 | D058 | Confirm three choices made in P307: completing an order needs the 21+ ID check and marks the payment paid; Refunded is allowed from Completed or Cancelled, full amount only. (Emails on a status change: answered 2026-12-22, see P311.) Also: what happens to a delivery that fails at the door (no valid ID, nobody home), as it can no longer be cancelled? | [?] |
 | D059 | Confirm the Edit order choices made in P314: only New and Preparing orders; shop managers may edit; item prices can't be typed in; the $40 delivery minimum also counts for staff; the customer is not emailed about an edit | [?] |
-| D060 | Confirm the promo code choices made in P323: staff follow the same code rules as customers (no overriding limits or expiry), and a code saved on an order can't be removed again | [?] |
+| D060 | Promo codes in Edit order (P323): staff follow the same code rules as customers (no overriding limits or expiry), and a code saved on an order can't be removed again | [x] Owner confirmed both (2026-12-22); already built this way |
 
 # Implementation Notes
 
