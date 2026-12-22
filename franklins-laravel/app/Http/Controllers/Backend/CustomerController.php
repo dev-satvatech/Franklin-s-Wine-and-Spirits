@@ -9,6 +9,7 @@ use App\Services\Admin\CustomerFilters;
 use App\Services\Admin\CustomerListing;
 use App\Services\Admin\CustomerProfile;
 use Illuminate\Contracts\View\View;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
@@ -17,12 +18,26 @@ class CustomerController extends Controller
 {
     public function __construct(private readonly CustomerProfile $profile) {}
 
-    /** /portal/customers: search, status and pages are all in the query string. */
-    public function index(Request $request, CustomerListing $listing): View
+    /**
+     * /portal/customers: search, status and pages are all in the query string. The page's scripts ask the same address
+     * for JSON: the list to draw again, or with ?suggest=1 the search suggestions.
+     */
+    public function index(Request $request, CustomerListing $listing): View|JsonResponse
     {
         $filters = CustomerFilters::fromQuery($request->query());
 
-        return view('backend.customers.index', ['filters' => $filters, 'customers' => $listing->paginate($filters)]);
+        if ($request->wantsJson() && $request->boolean('suggest')) {
+            return response()->json(['html' => view('backend.customers.partials.suggestions', [
+                'customers' => $listing->suggestions($filters),
+                'filters' => $filters,
+            ])->render()]);
+        }
+
+        $data = ['filters' => $filters, 'customers' => $listing->paginate($filters)];
+
+        return $request->wantsJson()
+            ? response()->json(['list' => view('backend.customers.partials.list', $data)->render()])
+            : view('backend.customers.index', $data);
     }
 
     /** ?order= is the order staff came from. Staff accounts are not customers, unless they have ordered something. */

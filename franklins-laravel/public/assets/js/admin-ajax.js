@@ -37,6 +37,17 @@ window.AdminAjax = (function () {
     });
   }
 
+  /** A filter form as a query string, without empty fields, first choices of a list and fields that are not showing. */
+  function query(form) {
+    var params = new URLSearchParams();
+    Array.from(form.elements).forEach(function (field) {
+      if (!field.name || field.disabled || field.closest('[hidden]') || (field.matches('select') && field.selectedIndex === 0)) return;
+      var value = field.value.trim();
+      if (value !== '') params.append(field.name, value);
+    });
+    return params;
+  }
+
   /** The order counts outside the replaced content: the side menu and the bell. */
   function setCounts(counts) {
     var open = document.querySelector('.nav-link__count');
@@ -51,5 +62,5 @@ window.AdminAjax = (function () {
     if (dot) dot.hidden = counts.new === 0;
   }
 
-  return { toast: toast, problem: problem, request: request, setCounts: setCounts };
+  return { toast: toast, problem: problem, request: request, query: query, setCounts: setCounts };
 })();

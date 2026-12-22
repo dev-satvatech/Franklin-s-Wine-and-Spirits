@@ -5,7 +5,7 @@
 --}}
 <!DOCTYPE html>
 <html lang="en">
-@include('backend.partials.head', ['css' => ['admin', ...($css ?? [])], 'js' => ['admin', 'admin-ajax', ...($js ?? [])]])
+@include('backend.partials.head', ['css' => ['admin', ...($css ?? [])], 'js' => ['admin', 'admin-ajax', 'admin-search', ...($js ?? [])]])
 <body>
 <a class="skip-link" href="#main">Skip to main content</a>
 <div class="app" id="app">

@@ -4,11 +4,12 @@
     <x-backend.icon name="menu" class="icon" />
   </button>
 
-  <form class="search" role="search" action="{{ route('admin.orders.index') }}">
+  <form class="search" role="search" action="{{ route('admin.orders.index') }}" autocomplete="off" data-live-search data-header-search>
     <x-backend.icon name="search" />
     <input type="hidden" name="status" value="all">
     <label for="q" class="sr-only">Search orders</label>
     <input id="q" name="q" type="search" placeholder="Search orders">
+    @include('backend.partials.suggestions', ['id' => 'header-suggestions', 'label' => 'Orders found'])
   </form>
 
   <div class="topbar__actions">
