@@ -504,6 +504,11 @@
           totals = JSON.parse(fresh.getAttribute('data-totals') || '{}');
           refresh();
 
+          // The header and phone menu: Account instead of Login/Register, and the account cart's count.
+          ['.site-header__actions', '[data-menu] .drawer__list--secondary'].forEach(function (selector) {
+            document.querySelector(selector).innerHTML = page.querySelector(selector).innerHTML;
+          });
+
           summaryBox.hidden = true;
           root.querySelectorAll('[data-guest-only]').forEach(function (el) { el.remove(); });
           dialog.close();

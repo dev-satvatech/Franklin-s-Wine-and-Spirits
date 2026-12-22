@@ -1,4 +1,4 @@
-{{-- Short footer for checkout and confirmation. --}}
+{{-- Short footer for the order confirmation. --}}
 <footer class="checkout-footer">
   <div class="container checkout-footer__inner">
     <p>© {{ $store['name'] }} · {{ $store['line_1'] }}@if ($store['city_line']), {{ $store['city_line'] }}@endif</p>

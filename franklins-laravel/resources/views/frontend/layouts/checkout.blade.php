@@ -1,4 +1,4 @@
-{{-- Checkout layout: simplified header and footer, fewer ways to leave mid-order. --}}
+{{-- Order confirmation layout: simplified header and short footer. Checkout itself uses layouts/app. --}}
 <!DOCTYPE html>
 <html lang="en">
 <head>

@@ -5,11 +5,11 @@
     time lists from data-slots, swaps the totals from data-totals and checks the form before it is sent.
 
     After signing in on this page, order.js loads the page again in the background and takes over the contact details,
-    date of birth, [data-address-block], [data-order-summary] and the signature, keeping what was already chosen.
+    date of birth, [data-address-block], [data-order-summary], the signature and the header's account and cart links, keeping what was already chosen.
 
     $summary: CartSummary for $mode; $byMode: totals for pickup and delivery; $slots: days and times
 --}}
-@extends('frontend.layouts.checkout')
+@extends('frontend.layouts.app')
 
 @section('title', 'Checkout | Franklin\'s Wine and Spirits')
 @section('inline_flash', '1')

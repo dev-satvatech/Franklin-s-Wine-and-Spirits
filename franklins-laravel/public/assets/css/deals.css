@@ -1,6 +1,11 @@
 /* ==========================================================================
    Our Deals (/deals). Loaded only on that page, after styles.css.
    ========================================================================== */
+/* Five products per row on desktop; phones and tablets keep the shop's grid (styles.css). */
+@media (min-width: 1200px) {
+  .product-grid--deals { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+}
+
 .deals-empty { padding: 8px 0 24px; color: var(--text); }
 
 .coupons__intro { margin: -8px 0 20px; color: var(--text); }

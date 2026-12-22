@@ -74,7 +74,7 @@ All use `resources/views/frontend/shop/listing.blade.php` and `ShopQuery::listin
 `/collections/new-arrivals` and `/collections/on-sale` redirect to the short addresses.
 
 `/deals` (Our Deals) is its own page (`frontend/pages/deals.blade.php`, `DealsController`): the on-sale products that
-are in stock (`ShopScope` with `onSale` and `inStock`), without filters, then the coupons that can be used today
+are in stock (`ShopScope` with `onSale` and `inStock`), without filters, 15 per page (`shop.deals_per_page`), then the coupons that can be used today
 (`Coupon::available()`, worded by `App\Services\Coupons\CouponOffers`). Every active coupon is shown there.
 
 ## Product page

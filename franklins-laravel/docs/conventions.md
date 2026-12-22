@@ -11,7 +11,7 @@ These are the rules the code already follows. New code should follow them too. W
 | Controllers | `app/Http/Controllers/Frontend` | `app/Http/Controllers/Backend` |
 | Form requests | `app/Http/Requests/Frontend` | `app/Http/Requests/Backend` |
 | Views | `resources/views/frontend` | `resources/views/backend` |
-| Layouts | `frontend/layouts/app`, `frontend/layouts/checkout` | `backend/layouts/app`, `backend/layouts/auth` |
+| Layouts | `frontend/layouts/app`, `frontend/layouts/checkout` (order confirmation only) | `backend/layouts/app`, `backend/layouts/auth` |
 
 Business logic lives in `app/Services/<Area>` (for example `Services/Catalog/GtinNormalizer`), not in
 controllers or Blade views. Controllers stay thin: validate with a form request, call a service, return a view.

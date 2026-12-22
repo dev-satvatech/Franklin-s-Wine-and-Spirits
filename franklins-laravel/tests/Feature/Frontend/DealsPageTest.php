@@ -92,7 +92,7 @@ class DealsPageTest extends TestCase
         $this->product('Draft Sale', status: ProductStatus::Draft);
         $this->product('Closed Department Sale', department: $closed);
 
-        $html = $this->get('/deals')->assertOk()->assertSee('Products On Sale')->getContent();
+        $html = $this->get('/deals')->assertOk()->assertDontSee('Products On Sale')->getContent();
 
         $this->assertSame(['Real Sale'], $this->names($html));
         $this->assertStringContainsString('href="'.route('product.show', 'real-sale').'"', $html);
@@ -110,7 +110,7 @@ class DealsPageTest extends TestCase
 
     public function test_products_are_paginated(): void
     {
-        config(['shop.per_page' => 2]);
+        config(['shop.deals_per_page' => 2]);
         foreach (['Alpha', 'Bravo', 'Charlie'] as $name) {
             $this->product($name);
         }
@@ -121,6 +121,16 @@ class DealsPageTest extends TestCase
         $this->assertSame(['Charlie'], $this->names($this->get('/deals?page=2')->assertOk()->getContent()));
         $this->get('/deals?page=9')->assertRedirect(route('deals'));
         $this->get('/deals?page[]=x')->assertOk();
+    }
+
+    public function test_a_page_holds_fifteen_products(): void
+    {
+        foreach (range(1, 16) as $i) {
+            $this->product("Deal {$i}");
+        }
+
+        $this->assertCount(15, $this->names($this->get('/deals')->assertOk()->getContent()));
+        $this->assertCount(1, $this->names($this->get('/deals?page=2')->assertOk()->getContent()));
     }
 
     public function test_lists_only_coupons_that_can_be_used_today(): void

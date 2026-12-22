@@ -17,7 +17,7 @@ class DealsController extends Controller
     public function __invoke(Request $request, ShopQuery $shop, CouponOffers $coupons): View|RedirectResponse
     {
         $filters = new ShopFilters(page: max(1, min(10000, $request->integer('page', 1))));
-        $products = $shop->listingIn(new ShopScope(onSale: true, inStock: true), $filters, [])->products;
+        $products = $shop->listingIn(new ShopScope(onSale: true, inStock: true), $filters, [], (int) config('shop.deals_per_page', 15))->products;
 
         // An old link to a page that no longer exists, because some sales ended.
         if ($products->isEmpty() && $products->total() > 0) {

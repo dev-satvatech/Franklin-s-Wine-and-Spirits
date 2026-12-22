@@ -44,13 +44,12 @@
     <h1 class="page-title">Our Deals</h1>
   </div>
 
-  <section class="section" id="on-sale" aria-labelledby="on-sale-title">
+  <section class="section" id="on-sale" aria-label="Products on sale">
     <div class="container">
-      <h2 class="section-title" id="on-sale-title">Products On Sale</h2>
       @if ($products->isEmpty())
         <p class="deals-empty">There are no products on sale right now. Check back soon.</p>
       @else
-        <ul class="product-grid" role="list">
+        <ul class="product-grid product-grid--deals" role="list">
           @foreach ($products as $card)
             <li>
               <x-frontend.product-card :card="$card" />

@@ -123,6 +123,15 @@ class CheckoutCustomerTest extends TestCase
         $this->assertGuest();
     }
 
+    public function test_the_page_has_the_global_header_and_footer(): void
+    {
+        $this->fillCart();
+
+        $this->page()->assertSee('class="site-header"', false)->assertSee('class="site-footer"', false)
+            ->assertSee('id="mobile-menu"', false)->assertSee('Login/Register')
+            ->assertDontSee('class="checkout-header"', false)->assertDontSee('class="checkout-footer"', false);
+    }
+
     public function test_without_javascript_sign_in_comes_back_to_checkout(): void
     {
         $user = User::factory()->create();
