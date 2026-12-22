@@ -17,7 +17,7 @@ class OrderController extends Controller
      */
     public function confirmation(Request $request, OrderPresenter $presenter, string $number): View
     {
-        $order = ctype_digit($number) ? Order::with('items.productItem.family.media', 'addresses', 'payments')->where('order_number', (int) $number)->first() : null;
+        $order = ctype_digit($number) ? Order::with('items.productItem.family.media', 'addresses', 'payments', 'appliedCoupons')->where('order_number', (int) $number)->first() : null;
 
         $allowed = $order && (
             in_array($order->order_number, (array) $request->session()->get('orders.placed', []), true)

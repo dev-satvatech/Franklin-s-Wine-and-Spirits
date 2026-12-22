@@ -4,8 +4,11 @@
     background updates always show the same markup.
 
     $summary: App\Services\Cart\CartSummary
+    $promoError, $promoCode (optional): a refused promo code and the reason, from a background request
 --}}
 @php
+  $promoError ??= isset($errors) ? ($errors->getBag('promo')->first('code') ?: null) : null;
+  $promoCode ??= (string) old('code', '');
   $minimum = \App\Support\Money::format(\App\Support\Money::toCents(config('store.delivery.minimum')));
   $fee = \App\Support\Money::format(\App\Support\Money::toCents(config('store.delivery.fee')));
   $freeOver = \App\Support\Money::format(\App\Support\Money::toCents(config('store.delivery.free_over')));
@@ -96,8 +99,40 @@
         </div>
       @endif
 
+
+      {{-- Promo code: one per order. Apply and Remove are small forms like the rest of the cart. --}}
+      <div class="promo" data-promo>
+        @if ($summary->couponCode)
+          <div class="promo__applied{{ $summary->couponProblem ? ' is-inactive' : '' }}" data-promo-applied>
+            <svg class="icon" aria-hidden="true" focusable="false" viewBox="0 0 24 24"><path d="M3 12V4a1 1 0 0 1 1-1h8l9 9-9 9z"/><circle cx="7.5" cy="7.5" r="1.5"/></svg>
+            <p class="promo__applied-text"><strong>{{ $summary->couponCode }}</strong> <span>{{ $summary->couponProblem ?? $summary->couponLabel.' applied.' }}</span></p>
+            <form action="{{ route('cart.promo.remove') }}" method="post" data-promo-remove-form>
+              @csrf
+              @method('DELETE')
+              <button class="text-btn promo__remove" type="submit" data-promo-remove>Remove<span class="visually-hidden"> promo code {{ $summary->couponCode }}</span></button>
+            </form>
+          </div>
+        @else
+          <details class="promo__details" data-promo-details @if ($promoError || $promoCode !== '') open @endif>
+            <summary class="promo__toggle"><svg class="icon" aria-hidden="true" focusable="false" viewBox="0 0 24 24"><path d="M3 12V4a1 1 0 0 1 1-1h8l9 9-9 9z"/><circle cx="7.5" cy="7.5" r="1.5"/></svg><span>Add a promo code</span></summary>
+            <form class="promo__row" action="{{ route('cart.promo.apply') }}" method="post" novalidate data-promo-form>
+              @csrf
+              <label class="visually-hidden" for="promo-code">Promo code</label>
+              <input class="field promo__input" id="promo-code" name="code" type="text" value="{{ $promoCode }}" maxlength="191" autocomplete="off" autocapitalize="characters" spellcheck="false" enterkeyhint="done" placeholder="Promo code" data-promo-input @if ($promoError) aria-invalid="true" aria-describedby="promo-error" @endif>
+              <button class="btn btn--outline btn--compact promo__apply" type="submit" data-promo-apply>Apply</button>
+            </form>
+            @if ($promoError)
+              <p class="field-wrap__error promo__error" id="promo-error" data-promo-error>{{ $promoError }}</p>
+            @endif
+          </details>
+        @endif
+      </div>
+
       <dl class="totals">
         <div><dt>Subtotal <span class="totals__count" data-item-count>({{ $summary->itemCount }} {{ $summary->itemCount === 1 ? 'item' : 'items' }})</span></dt><dd data-subtotal>{{ $summary->subtotal() }}</dd></div>
+        @if ($summary->hasDiscount())
+          <div class="totals__discount" data-discount-row><dt>Promo <span data-discount-code>({{ $summary->couponCode }})</span></dt><dd data-discount>{{ $summary->discount() }}</dd></div>
+        @endif
         <div><dt>Delivery</dt><dd data-fee-cell>{{ $summary->deliveryFee() }}</dd></div>
         <div><dt>Tax ({{ $summary->taxRateLabel }})</dt><dd data-tax>{{ $summary->tax() }}</dd></div>
         <div class="totals__total"><dt>Total</dt><dd data-total>{{ $summary->total() }}</dd></div>

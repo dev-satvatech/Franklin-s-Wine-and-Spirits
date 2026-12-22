@@ -191,8 +191,9 @@
                 </div>
               @endif
               <ul class="filter__opts" role="list">
-                @foreach ($filter['options'] as $i => [$label, $optionCount, $checked])
-                  <li class="filter__item{{ $i >= $visible ? ' filter__item--extra' : '' }}"><label class="filter__opt"><input type="checkbox" name="{{ $filter['param'] }}" value="{{ $label }}" form="filters" @checked($checked)><span class="filter__label">{{ $label }}</span><span class="filter__count">{{ number_format($optionCount) }}<span class="visually-hidden"> products</span></span></label></li>
+                @foreach ($filter['options'] as $i => $option)
+                  @php [$label, $optionCount, $checked] = $option; @endphp
+                  <li class="filter__item{{ $i >= $visible ? ' filter__item--extra' : '' }}"><label class="filter__opt"><input type="checkbox" name="{{ $filter['param'] }}" value="{{ $label }}" form="filters" @checked($checked)><span class="filter__label">{{ $option[3] ?? $label }}</span><span class="filter__count">{{ number_format($optionCount) }}<span class="visually-hidden"> products</span></span></label></li>
                 @endforeach
               </ul>
               @if ($filter['search'])

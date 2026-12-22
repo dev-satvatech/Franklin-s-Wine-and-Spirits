@@ -23,6 +23,9 @@
         </tr>
       @endforeach
       <tr><td style="padding:6px 0;">Subtotal</td><td style="text-align:right;">{{ $o['subtotal'] }}</td></tr>
+      @if ($o['discount'])
+        <tr><td style="padding:6px 0;">Promo{{ $o['promoCode'] ? ' ('.$o['promoCode'].')' : '' }}</td><td style="text-align:right;color:#15803d;">{{ $o['discount'] }}</td></tr>
+      @endif
       <tr><td style="padding:6px 0;">Delivery</td><td style="text-align:right;">{{ $o['fee'] }}</td></tr>
       <tr><td style="padding:6px 0;">Tax ({{ $o['taxRate'] }})</td><td style="text-align:right;">{{ $o['tax'] }}</td></tr>
       <tr><td style="padding:6px 0;font-weight:bold;">Total</td><td style="text-align:right;font-weight:bold;">{{ $o['total'] }}</td></tr>

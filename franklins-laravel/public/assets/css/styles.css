@@ -1611,7 +1611,11 @@ address { font-style: normal; }
   display: grid;
   gap: 24px;
   padding-top: 16px;
+  padding-bottom: var(--section-space); /* space under the product grid and pagination before the footer */
 }
+
+/* The "About" section below the listing brings its own top space; don't double it. */
+.catalog + .section { padding-top: 0; }
 
 .catalog__aside {
   display: flex;
@@ -3159,6 +3163,10 @@ address { font-style: normal; }
 .promo__applied-text strong { letter-spacing: 0.02em; }
 
 .promo__remove { flex: none; min-height: 44px; }
+
+.promo__applied > form { flex: none; }
+
+.promo__applied.is-inactive > .icon { color: var(--muted); }
 
 .promo [hidden] { display: none; }
 

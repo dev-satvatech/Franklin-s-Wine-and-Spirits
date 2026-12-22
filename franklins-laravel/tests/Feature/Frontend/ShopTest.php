@@ -333,4 +333,17 @@ class ShopTest extends TestCase
     {
         $this->get('/product/sample-bourbon')->assertOk()->assertViewIs('frontend.products.preview');
     }
+
+    public function test_country_filter_shows_full_names_and_still_filters_by_code(): void
+    {
+        $this->product('Napa Red', [['country' => 'US']]);
+        $this->product('Rioja Red', [['country' => 'ES']]);
+
+        $html = $this->get('/shop/wine')->assertOk()->getContent();
+
+        $this->assertMatchesRegularExpression('/name="country" value="US"[^>]*><span class="filter__label">United States<\/span>/', $html);
+        $this->assertStringContainsString('<span class="filter__label">Spain</span>', $html);
+        $this->assertStringNotContainsString('<span class="filter__label">US</span>', $html);
+        $this->assertSame(['Napa Red'], $this->names('country=US'));
+    }
 }

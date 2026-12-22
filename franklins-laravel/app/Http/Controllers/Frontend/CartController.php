@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Frontend;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Frontend\Cart\AddToCartRequest;
+use App\Http\Requests\Frontend\Cart\ApplyPromoCodeRequest;
 use App\Http\Requests\Frontend\Cart\UpdateCartItemRequest;
 use App\Models\CartItem;
 use App\Models\ProductItem;
@@ -70,6 +71,30 @@ class CartController extends Controller
         return $this->answer($request, true, $this->cart->mode() === 'delivery' ? 'Delivery chosen. Totals updated.' : 'Store pickup chosen. Totals updated.', flash: false);
     }
 
+    /** Apply a promo code (one per order). A refused code is shown under the box with the reason. */
+    public function applyPromo(ApplyPromoCodeRequest $request): JsonResponse|RedirectResponse
+    {
+        $change = $this->cart->applyCoupon($request->input('code'));
+
+        if ($request->expectsJson()) {
+            return $this->json($change->ok, $change->message, $change->ok ? 200 : 422, $change->ok ? [] : [
+                'promoError' => $change->message,
+                'promoCode' => (string) $request->input('code'),
+            ]);
+        }
+
+        return $change->ok
+            ? redirect()->route('cart')->with('status', $change->message)
+            : redirect()->route('cart')->withErrors(['code' => $change->message], 'promo')->withInput($request->only('code'));
+    }
+
+    public function removePromo(Request $request): JsonResponse|RedirectResponse
+    {
+        $change = $this->cart->removeCoupon();
+
+        return $this->answer($request, $change->ok, $change->message);
+    }
+
     /** A line of this shopper's cart; anyone else's (or a removed one) is "not found". */
     private function findLine(Request $request, int $item): CartItem|JsonResponse
     {
@@ -96,9 +121,12 @@ class CartController extends Controller
 
     /**
      * The structured answer for the cart page script: the message, the header count, the cart as data, and
-     * the new cart body (the same Blade partial as the page) to swap in.
+     * the new cart body (the same Blade partial as the page) to swap in. $view adds to the partial's data
+     * (the promo box's error and what was typed).
+     *
+     * @param  array<string, mixed>  $view
      */
-    private function json(bool $ok, string $message, int $status): JsonResponse
+    private function json(bool $ok, string $message, int $status, array $view = []): JsonResponse
     {
         $summary = $this->cart->summary();
 
@@ -107,7 +135,7 @@ class CartController extends Controller
             'message' => $message,
             'count' => $summary->itemCount,
             'cart' => $summary->toArray(),
-            'html' => view('frontend.cart.partials.body', ['summary' => $summary])->render(),
+            'html' => view('frontend.cart.partials.body', ['summary' => $summary] + $view)->render(),
         ], $status);
     }
 }

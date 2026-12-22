@@ -5,6 +5,7 @@ namespace App\Services\Catalog;
 use App\Models\Brand;
 use App\Models\Category;
 use App\Models\Department;
+use App\Support\Countries;
 use Illuminate\Support\Str;
 
 /**
@@ -254,6 +255,9 @@ class ShopListing
         foreach ($names as $name) {
             $options = $facets[$name] ?? [];
             $visible = array_values(array_filter($options, fn ($o) => $o[1] > 0 || $o[2]));
+            if ($name === 'country') {
+                $visible = $this->countryNames($visible);
+            }
             $isPrice = (bool) ($defined[$name]['price'] ?? false);
 
             if ($visible === [] && ! $isPrice) {
@@ -271,5 +275,20 @@ class ShopListing
         }
 
         return $filters;
+    }
+
+    /**
+     * Countries are stored as codes ("US"). Show the full name and sort by it; the checkbox value stays the
+     * code, so filtering and the URL are unchanged.
+     *
+     * @param  list<array{0: string, 1: int, 2: bool}>  $options
+     * @return list<array{0: string, 1: int, 2: bool, 3: string}>
+     */
+    private function countryNames(array $options): array
+    {
+        $options = array_map(fn ($o) => [$o[0], $o[1], $o[2], Countries::name($o[0])], $options);
+        usort($options, fn ($a, $b) => strcasecmp($a[3], $b[3]));
+
+        return $options;
     }
 }

@@ -6,7 +6,8 @@ use App\Support\Money;
 
 /**
  * The cart worked out for one way of getting the order (pickup or delivery): lines, item subtotal, delivery
- * fee, tax per line and in total, the order total, and anything that stops checkout. All amounts in cents.
+ * fee, any promo code discount, tax per line and in total, the order total, and anything that stops checkout.
+ * All amounts in cents. Total = subtotal − discount + delivery fee + tax.
  */
 final readonly class CartSummary
 {
@@ -25,7 +26,22 @@ final readonly class CartSummary
         public array $blockers,
         public string $taxRateLabel,
         public ?int $freeDeliveryRemainingCents,  // delivery only: how much more for free delivery, 0 when reached
+        public int $discountCents = 0,            // promo code discount on the items
+        public ?string $couponCode = null,        // the promo code applied to the cart, if any
+        public ?string $couponLabel = null,       // what it gives: "10% off"
+        public ?string $couponProblem = null,     // why the applied code gives nothing right now, if it doesn't
+        public bool $freeDeliveryByCoupon = false, // the delivery fee was waived by the code
     ) {}
+
+    public function hasDiscount(): bool
+    {
+        return $this->discountCents > 0;
+    }
+
+    public function discount(): string
+    {
+        return '−'.Money::format($this->discountCents);
+    }
 
     public function isEmpty(): bool
     {
@@ -43,8 +59,9 @@ final readonly class CartSummary
      */
     public function signature(): string
     {
-        $parts = array_map(fn (CartLine $l) => $l->posItemId.':'.$l->quantity.':'.$l->unitCents, $this->lines);
+        $parts = array_map(fn (CartLine $l) => $l->posItemId.':'.$l->quantity.':'.$l->unitCents.':'.$l->discountCents, $this->lines);
         sort($parts);
+        $parts[] = 'coupon:'.($this->couponCode ?? '');
 
         return hash('sha256', implode('|', $parts));
     }
@@ -74,6 +91,7 @@ final readonly class CartSummary
     {
         return [
             'fee' => $this->deliveryFee(),
+            'discount' => $this->hasDiscount() ? $this->discount() : '',
             'tax' => $this->tax(),
             'total' => $this->total(),
             'alert' => $this->blockers[0] ?? '',
@@ -93,6 +111,13 @@ final readonly class CartSummary
             'mode' => $this->mode,
             'item_count' => $this->itemCount,
             'subtotal' => ['cents' => $this->subtotalCents, 'text' => $this->subtotal()],
+            'discount' => ['cents' => $this->discountCents, 'text' => $this->hasDiscount() ? $this->discount() : ''],
+            'coupon' => $this->couponCode === null ? null : [
+                'code' => $this->couponCode,
+                'label' => $this->couponLabel,
+                'problem' => $this->couponProblem,
+                'free_delivery' => $this->freeDeliveryByCoupon,
+            ],
             'delivery_fee' => ['cents' => $this->deliveryFeeCents, 'text' => $this->deliveryFee()],
             'tax' => ['cents' => $this->taxCents, 'text' => $this->tax(), 'rate' => $this->taxRateLabel],
             'total' => ['cents' => $this->totalCents, 'text' => $this->total()],
@@ -109,6 +134,7 @@ final readonly class CartSummary
                 'unit' => $l->unit(),
                 'total' => $l->total(),
                 'tax' => $l->tax(),
+                'discount_cents' => $l->discountCents,
                 'problem' => $l->problem,
             ], $this->lines),
         ];
