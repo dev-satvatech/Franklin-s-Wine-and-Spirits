@@ -12,9 +12,21 @@ class RouteSeparationTest extends TestCase
         $this->assertContains('web', Route::getRoutes()->getByName('home')->gatherMiddleware());
     }
 
-    public function test_admin_area_has_no_routes_until_requirements_are_approved(): void
+    public function test_the_admin_panel_lives_under_portal_only(): void
     {
         $this->get('/admin')->assertNotFound();
+
+        $admin = collect(Route::getRoutes()->getRoutes())->filter(fn ($route) => str_starts_with((string) $route->getName(), 'admin.'));
+
+        $this->assertNotEmpty($admin);
+        foreach ($admin as $route) {
+            $this->assertTrue($route->uri() === 'portal' || str_starts_with($route->uri(), 'portal/'), $route->uri());
+            // Only the sign-in page is open to signed-out visitors.
+            if (! in_array($route->getName(), ['admin.login', 'admin.login.store'], true)) {
+                $this->assertContains('auth:admin', $route->gatherMiddleware(), $route->uri());
+                $this->assertContains('admin', $route->gatherMiddleware(), $route->uri());
+            }
+        }
     }
 
     public function test_no_api_routes_are_registered(): void

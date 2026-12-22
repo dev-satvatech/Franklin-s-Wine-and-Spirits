@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Middleware\EnsureUserIsAdmin;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -12,18 +13,24 @@ return Application::configure(basePath: dirname(__DIR__))
         web: __DIR__.'/../routes/frontend.php',
         commands: __DIR__.'/../routes/console.php',
         health: '/up',
-        // Administrative area: routes/backend.php, served under /admin with
-        // route names starting "admin." (for example admin.dashboard).
+        // Admin Panel: routes/backend.php, served under /portal with route
+        // names starting "admin." (for example admin.dashboard).
         then: function (): void {
             Route::middleware('web')
-                ->prefix('admin')
+                ->prefix('portal')
                 ->name('admin.')
                 ->group(base_path('routes/backend.php'));
         },
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        // Signed-in customers who open /login or /register go to their account instead.
-        $middleware->redirectUsersTo(fn () => route('account'));
+        $middleware->alias(['admin' => EnsureUserIsAdmin::class]);
+
+        // Signed-out visitors go to the sign-in page of the area they asked for: Admin Panel or customer site.
+        $middleware->redirectGuestsTo(fn (Request $request) => $request->is('portal', 'portal/*') ? route('admin.login') : route('login'));
+
+        // Signed-in customers who open /login or /register go to their account instead, and signed-in admins who
+        // open /portal/login go to the dashboard.
+        $middleware->redirectUsersTo(fn (Request $request) => $request->is('portal', 'portal/*') ? route('admin.dashboard') : route('account'));
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(

@@ -42,6 +42,13 @@ return [
             'driver' => 'session',
             'provider' => 'users',
         ],
+
+        // Admin Panel (/portal). Same users table, but its own sign-in: being signed in on the customer site
+        // never opens the Admin Panel, and the other way round.
+        'admin' => [
+            'driver' => 'session',
+            'provider' => 'users',
+        ],
     ],
 
     /*

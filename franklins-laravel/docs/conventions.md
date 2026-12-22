@@ -7,11 +7,11 @@ These are the rules the code already follows. New code should follow them too. W
 
 | What | Customer site | Admin |
 |---|---|---|
-| Routes | `routes/frontend.php` (names like `shop.category`) | `routes/backend.php` (URL prefix `/admin`, names start with `admin.`) |
+| Routes | `routes/frontend.php` (names like `shop.category`) | `routes/backend.php` (URL prefix `/portal`, names start with `admin.`) |
 | Controllers | `app/Http/Controllers/Frontend` | `app/Http/Controllers/Backend` |
 | Form requests | `app/Http/Requests/Frontend` | `app/Http/Requests/Backend` |
 | Views | `resources/views/frontend` | `resources/views/backend` |
-| Layouts | `frontend/layouts/app`, `frontend/layouts/checkout` | `backend/layouts/app` |
+| Layouts | `frontend/layouts/app`, `frontend/layouts/checkout` | `backend/layouts/app`, `backend/layouts/auth` |
 
 Business logic lives in `app/Services/<Area>` (for example `Services/Catalog/GtinNormalizer`), not in
 controllers or Blade views. Controllers stay thin: validate with a form request, call a service, return a view.
@@ -41,7 +41,7 @@ controllers or Blade views. Controllers stay thin: validate with a form request,
 
 - No Node.js, npm or Vite. CSS, JavaScript, fonts and images are plain files in `public/assets`, linked with
   `asset()`.
-- Shared page parts are partials in `frontend/partials` or components in `components/frontend`.
+- Shared page parts are partials in `frontend/partials` or components in `components/frontend`; the admin's are in `backend/partials` and `components/backend`.
 - Link to pages with `route()`, never a hard-coded path.
 
 ## Tests

@@ -173,7 +173,7 @@ Suggested URL conventions:
 - Cart: `/cart`
 - Checkout: `/checkout`
 - Customer account: `/account`
-- Backend: `/admin`
+- Backend: `/portal`
 
 These are proposed conventions. Inspect the existing website routes and confirm the final route structure before implementation.
 

@@ -136,7 +136,7 @@ The following is a proposed structure. Confirm it against the existing website b
 | Login | `/login` |
 | Forgot password | `/forgot-password` |
 | Customer account | `/account` |
-| Admin | `/admin` |
+| Admin | `/portal` |
 
 Use named routes.
 

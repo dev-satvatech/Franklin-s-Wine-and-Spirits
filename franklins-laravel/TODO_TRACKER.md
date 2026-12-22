@@ -329,7 +329,14 @@ Do not mark a task completed until it has been implemented and tested.
 - [ ] P182 — Decide admin roles and permissions.
 - [ ] P183 — Evaluate Filament or an alternative.
 - [ ] P184 — Obtain approval for admin implementation.
-- [ ] P185 — Implement approved admin functionality.
+- [/] P185 — Implement approved admin functionality. Note: started 2026-12-22 with P303–P306 (owner request); the rest is listed in P307–P309.
+- [x] P303 — Admin routes under `/portal` in `routes/backend.php` (owner request 2026-12-22; replaces the `/admin` prefix from P022). Note: names still start with `admin.`; only the sign-in page is public. Verified 2026-12-22: `RouteSeparationTest`, `AdminAuthTest`.
+- [x] P304 — Admin HTML templates converted to Blade: layouts, header, side menu, navigation, breadcrumbs, footer and page partials in `resources/views/backend`, small components in `components/backend`, CSS and JavaScript in `public/assets`. Note: login, dashboard, orders list and order details; parts whose feature is not built show switched off. Verified 2026-12-22: `BackendLayoutTest`; Chromium at 390, 768 and 1440 px next to the original HTML.
+- [x] P305 — Admin sign-in and sign-out. Note: own `admin` guard on the `users` table, `user_role` = `admin` only, role checked on every page, pause after 5 wrong passwords, sign-ins logged. Verified 2026-12-22: `AdminAuthTest` 8/8.
+- [x] P306 — Dashboard, orders list and order details with real data (read only). Note: figures, tabs, search, filters, sorting, pages; order found by `order_number`. No database changes. See `docs/admin-panel.md`. Verified 2026-12-22: `AdminDashboardTest` 6/6 and `AdminOrdersTest` 11/11 on SQLite and MySQL 8.
+- [?] P307 — Order actions for staff: accept, ready, delivered/picked up, cancel, edit, refund, resend email, staff notes, saved 21+ ID check, status times. Needs the owner's rules for status changes (D057) and new columns.
+- [ ] P308 — New-order check with sound, Export CSV, bulk actions on the orders list.
+- [ ] P309 — Admin pages not designed yet: customers, reports, products, categories, POS sync, promotions, pages and banners, hours and delivery, settings (staff and roles).
 
 # Phase 12 — Tax and Future Payment Methods
 
@@ -417,8 +424,8 @@ Keep this section updated as decisions are made.
 | D009 | Stock reservation rules | [x] D048: no reservation; stock checked at add-to-cart and again when the order is placed |
 | D010 | Order cancellation rules | [x] D048: no online cancellation; customers call the store |
 | D011 | Delivery and shipping rules | [x] D048: handover values in `config/store.php` (Lebanon, Mount Juliet, Gallatin; $5 fee, free from $100, $40 minimum; hours) |
-| D012 | Admin dashboard requirements | [?] |
-| D013 | Admin roles and permissions | [?] |
+| D012 | Admin dashboard requirements. Answered for login, dashboard, orders list and order details by the approved templates in `html templates/Admin-panel` (2026-12-22); the other pages are open | [?] |
+| D013 | Admin roles and permissions. Until decided only `admin` can sign in to `/portal`; may `shop_manager` too, and for what? | [?] |
 | D014 | Tax requirements | [x] D049 |
 | D015 | Future payment methods | [?] |
 | D016 | Future API requirements | [?] |
@@ -462,6 +469,7 @@ Keep this section updated as decisions are made.
 | D054 | Store holiday dates (closed all day; no pickup or delivery times offered). The setting exists but is empty | [?] Owner to give the dates |
 | D055 | The store's Google review link for My Account | [x] Owner gave the link (2026-12-22) |
 | D056 | Should some active coupons be hidden from `/deals` (private codes), and should coupons get their own title and terms columns? Today all active coupons show, with wording made from their rules | [?] |
+| D057 | Order status rules for staff: which changes are allowed, when an order can be cancelled or edited, whether the 21+ ID check must be ticked first, whether completing marks the payment paid, and which changes email the customer | [?] |
 
 # Implementation Notes
 
@@ -525,6 +533,7 @@ Add a new entry whenever a meaningful development task is completed.
 | 2026-12-22 | P299 | Wishlist hearts on product cards and product pages | 402/402 on SQLite; Feature 384/384 on MySQL 8; `pint --test` passed; Chromium 360/768/1280 |
 | 2026-12-22 | P301 | Wishlist heart shows a login message to signed-out shoppers instead of redirecting | 403/403 on SQLite; Feature 385/385 on MySQL 8; `pint --test` passed; Chromium 360/768/1280 |
 | 2026-12-22 | P302 | "Order again" shows at most 3 different products | 406/406 on SQLite; `HomeSectionsTest` 22/22 on MySQL 8.0; `pint --test` passed; Chromium 360/768/1280 |
+| 2026-12-22 | P303–P306 | Admin Panel at `/portal`: templates converted to Blade, admin sign-in, dashboard, orders list and order details | All test files 434/434 on SQLite; `tests/Feature/Backend` 30/30 on MySQL 8; `pint --test` passed; Chromium 390/768/1440 |
 
 # Instructions for Maintaining This Tracker
 

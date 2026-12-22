@@ -43,4 +43,10 @@ class UserFactory extends Factory
             'email_verified_at' => null,
         ]);
     }
+
+    /** Staff who may use the Admin Panel. */
+    public function admin(): static
+    {
+        return $this->state(['user_role' => User::ROLE_ADMIN]);
+    }
 }
