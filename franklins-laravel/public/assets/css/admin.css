@@ -442,6 +442,44 @@ h1, h2, p { margin: 0; }
 }
 
 
+/* ---------- Search suggestions (admin-search.js) ---------- */
+.search input::-webkit-search-cancel-button, .filters__search input::-webkit-search-cancel-button { cursor: pointer; }
+.live-search__spinner, .live-list.is-loading::after {
+  border: 2px solid var(--border-strong); border-top-color: var(--accent); border-radius: 50%; animation: spin .7s linear infinite;
+}
+/* The suggestions may hang below a short list. */
+.card--table:has([data-live-search]) { overflow: visible; }
+.live-search__spinner { position: absolute; right: 34px; top: 50%; width: 16px; height: 16px; margin-top: -8px; background: transparent; pointer-events: none; }
+.live-search__spinner[hidden], .live-search__panel[hidden], .live-search__note[hidden] { display: none; }
+[data-live-search]:has(.live-search__spinner:not([hidden])) input { padding-right: 58px; }
+.live-search__panel {
+  position: absolute; left: 0; right: 0; top: calc(100% + 6px); z-index: 20; min-width: 280px; max-height: min(440px, 60vh); overflow-y: auto;
+  padding: 6px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: 0 12px 24px rgba(16, 24, 40, .12);
+}
+.live-search__option {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 44px; padding: 8px 10px;
+  border-radius: var(--radius-sm); font-size: 14px; color: var(--text); text-decoration: none; cursor: pointer;
+}
+.live-search__option:hover, .live-search__option[aria-selected="true"] { background: var(--accent-soft); color: var(--text); }
+.live-search__option[aria-selected="true"] { box-shadow: inset 0 0 0 2px var(--accent); }
+.live-search__heading { margin: 0; padding: 8px 10px 4px; font-size: 12px; font-weight: 600; color: var(--subtle); }
+.live-search__option--all { color: var(--accent-hover); font-weight: 600; overflow-wrap: anywhere; }
+.live-search__text { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.live-search__text strong, .live-search__text small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.live-search__text strong { font-weight: 600; }
+.live-search__text small { font-size: 12px; color: var(--subtle); }
+.live-search__note { margin: 0; padding: 12px 10px; font-size: 14px; color: var(--muted); overflow-wrap: anywhere; }
+
+/* ---------- Lists that change without reloading (admin-list.js) ---------- */
+.filters__chip { display: contents; }
+.live-list { position: relative; }
+.live-list:focus { outline: none; }
+.live-list > * { transition: opacity .15s; }
+.live-list.is-loading { min-height: 160px; }
+.live-list.is-loading > * { opacity: .45; }
+.live-list.is-loading::after { content: ""; position: absolute; left: 50%; top: 72px; width: 28px; height: 28px; margin-left: -14px; border-width: 3px; }
+.live-list .empty .btn { margin-top: 10px; }
+
 /* ---------- Refresh ---------- */
 .refresh-meta { align-self: center; font-size: 13px; color: var(--subtle); white-space: nowrap; }
 [data-refresh].is-spinning svg { animation: spin .7s linear infinite; }

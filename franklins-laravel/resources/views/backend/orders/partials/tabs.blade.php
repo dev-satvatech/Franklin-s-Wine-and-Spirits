@@ -1,6 +1,6 @@
 @use('App\Services\Admin\OrderFilters')
 @use('App\Services\Admin\OrderStatusView')
-{{-- The status tabs. Drawn again after "Next Status". --}}
+{{-- The status tabs. Drawn again when the list changes. --}}
 <nav class="tabs" aria-label="Order status">
   @foreach (OrderStatusView::TABS as $tab => $status)
     <a href="{{ route('admin.orders.index', $filters->tabQuery($tab)) }}" class="tab" @if ($filters->status === $tab) aria-current="page" @endif>

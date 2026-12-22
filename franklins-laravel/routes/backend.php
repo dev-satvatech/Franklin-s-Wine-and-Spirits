@@ -25,6 +25,7 @@ use App\Http\Controllers\Backend\OrderEditController;
 use App\Http\Controllers\Backend\OrderNoteController;
 use App\Http\Controllers\Backend\OrderStatusController;
 use App\Http\Controllers\Backend\ProductSearchController;
+use App\Http\Controllers\Backend\SearchController;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware('guest:admin')->group(function () {
@@ -38,6 +39,9 @@ Route::middleware(['auth:admin', 'staff', 'cache.headers:no_store;private'])->gr
 
     Route::redirect('/', '/portal/dashboard')->name('home');
     Route::get('/dashboard', DashboardController::class)->name('dashboard');
+
+    // Suggestions under the top bar's search box, for admin-search.js.
+    Route::get('/search', SearchController::class)->name('search');
 
     Route::get('/orders', [OrderController::class, 'index'])->name('orders.index');
     // "Next Status" for the ticked orders, sent in the background by admin-orders.js.

@@ -1,4 +1,4 @@
-{{-- One page of orders. Drawn again after "Next Status". --}}
+{{-- One page of orders. Drawn again when a tab or filter changes and after "Next Status". --}}
 @if ($orders->isEmpty())
   <div class="empty">
     <strong>No orders here</strong>

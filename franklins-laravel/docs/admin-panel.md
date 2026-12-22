@@ -83,6 +83,19 @@ through `OrderWorkflow`, so mixed statuses are fine. The list, tabs and counts a
   not tried.
 - At most one page (25) at a time.
 
+## Search and filters without reloading
+
+- **Search boxes** (top bar, orders, customers): from two letters on, `admin-search.js` asks the list's own address with
+  `suggest=1` and shows up to 6 matches, with a spinner while waiting. The form's other choices count too, so on the orders
+  list the suggestions come from the open tab. Enter, or "Show all results", applies the search to the list.
+- **Lists**: `admin-list.js` opens tabs, filters, searches and pages in the background and draws the list again. Each
+  change goes in the address with `history.pushState`; Back and Forward set the filters from the address and load the list.
+  A newer choice cancels the request before it.
+- `OrderController@index` and `CustomerController@index` answer both ways: a page for the browser, and JSON with the same
+  Blade partials for the scripts. Without JavaScript the lists still work as links and a normal form.
+- The top bar suggests up to 4 orders and 4 customers (`GET /portal/search`, `admin.search`, `Backend\SearchController`). Enter
+  opens the orders list, or the customers list when only customers were found. An order number can be found by how it starts.
+
 ## Edit order
 
 New and Preparing orders can be edited, by admins and shop managers. The page saves in the background
@@ -149,7 +162,7 @@ Notes can't be edited or deleted. What the customer wrote at checkout (`orders.o
 | Shared parts | `backend/partials/`: `head`, `header`, `sidebar`, `navigation`, `breadcrumbs`, `footer`, `refresh` |
 | Pages | `backend/auth/login`, `backend/dashboard/`, `backend/orders/` |
 | Small pieces | `resources/views/components/backend/`: `icon`, `nav-link`, `status`, `fulfilment` |
-| CSS and JavaScript | `public/assets/css/admin*.css`, `public/assets/js/admin*.js`. `admin` and `admin-ajax` (background requests and messages) are shared, the rest are per page |
+| CSS and JavaScript | `public/assets/css/admin*.css`, `public/assets/js/admin*.js`. `admin`, `admin-ajax` (background requests and messages) and `admin-search` (suggestions) are shared, `admin-list` is for the lists, the rest are per page |
 | Figures and lists | `app/Services/Admin/` |
 
 To switch a menu link on when its page is built, add its `route` in `backend/partials/navigation.blade.php`.

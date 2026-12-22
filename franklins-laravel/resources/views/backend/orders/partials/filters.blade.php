@@ -1,18 +1,14 @@
 @use('App\Services\Admin\OrderFilters')
-{{-- A plain GET form. admin-orders.js sends it when a choice changes; Enter or Apply also work. --}}
-<form class="filters" method="get" action="{{ route('admin.orders.index') }}" data-order-filters>
-  <input type="hidden" name="status" value="{{ $filters->status }}">
-  @if ($filters->customer > 0)
-    <input type="hidden" name="customer" value="{{ $filters->customer }}">
-    <span class="filter-chip">
-      Customer: {{ $customer?->fullName() ?? 'not found' }}
-      <a href="{{ route('admin.orders.index', array_diff_key($filters->tabQuery($filters->status), ['customer' => 1])) }}" aria-label="Show orders of all customers">×</a>
-    </span>
-  @endif
-  <div class="filters__search">
+{{-- A plain GET form. admin-orders.js applies it without reloading: when a choice changes, or on Enter or Apply. --}}
+<form class="filters" method="get" autocomplete="off" action="{{ route('admin.orders.index') }}" data-order-filters>
+  <input type="hidden" name="status" value="{{ $filters->status }}" data-default="new">
+  <input type="hidden" name="customer" value="{{ $filters->customer ?: '' }}">
+  <span class="filters__chip" data-order-customer>@include('backend.orders.partials.customer-chip')</span>
+  <div class="filters__search" data-live-search>
     <x-backend.icon name="search" />
     <label for="order-search" class="sr-only">Search orders</label>
     <input id="order-search" name="q" type="search" value="{{ $filters->search }}" placeholder="Order #, name or phone">
+    @include('backend.partials.suggestions', ['id' => 'order-suggestions', 'label' => 'Orders found', 'where' => 'in this tab with these filters'])
   </div>
   @foreach ([
       ['type', 'Fulfilment', OrderFilters::TYPES, $filters->type],

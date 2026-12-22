@@ -17,6 +17,8 @@ class OrderListing
 
     public const RECENT = 6;
 
+    public const SUGGESTIONS = 6;
+
     public function __construct(private readonly OrderText $text) {}
 
     /** @return LengthAwarePaginator<int, array<string, mixed>> */
@@ -31,6 +33,13 @@ class OrderListing
 
         // The list is also drawn for the bulk button, whose own address must not end up in the page links.
         return $page->setCollection($this->rows($page->getCollection()))->withPath(route('admin.orders.index'))->withQueryString();
+    }
+
+    /** @return Collection<int, array<string, mixed>> the first orders the list would show for this search */
+    public function suggestions(OrderFilters $filters, int $limit = self::SUGGESTIONS): Collection
+    {
+        return $filters->search === '' ? collect() : $this->query($filters)->limit($limit)->get()
+            ->toBase()->map(fn (Order $order) => $this->text->row($order));
     }
 
     /**
@@ -97,7 +106,7 @@ class OrderListing
             ->when($filters->search !== '', fn ($q) => $this->search($q, $filters->search));
     }
 
-    /** Order number ("100001" or "#100001"), phone in any format, email, or every word in the customer's name. */
+    /** Order number ("100001", "#100001" or how it starts), phone in any format, email, or every word in the customer's name. */
     private function search(Builder $query, string $search): void
     {
         $like = fn (string $column) => "{$column} LIKE ? ESCAPE '".SearchTerms::LIKE_ESCAPE."'";
@@ -105,7 +114,7 @@ class OrderListing
 
         $query->where(function (Builder $q) use ($search, $digits, $like) {
             if ($digits !== '') {
-                $q->where('order_number', $digits);
+                $q->whereRaw('order_number LIKE ?', [$digits.'%']);
                 // Fewer digits would match nearly every phone number.
                 if (strlen($digits) >= 4) {
                     $q->orWhereRaw($like('order_phone'), [SearchTerms::contains($digits)]);
