@@ -1,0 +1,1196 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>Orders · Store Admin</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    /* ==========================================================
+       Design tokens — shared with login.html.
+       Move to resources/css/admin.css when wiring into Laravel.
+       ========================================================== */
+    :root {
+      --bg: #F6F7F9;
+      --surface: #FFFFFF;
+      --surface-2: #F9FAFB;
+      --surface-3: #F2F4F7;
+      --border: #EAECF0;
+      --border-strong: #D0D5DD;
+      --text: #101828;
+      --text-2: #344054;
+      --muted: #475467;
+      --subtle: #667085;
+      --faint: #98A2B3;
+      --ink: #101828;
+
+      --accent: #2B50E0;
+      --accent-hover: #1C3BB8;
+      --accent-soft: #EEF2FF;
+      --accent-light: #A4B5F5;
+      --focus-ring: 0 0 0 4px rgba(43, 80, 224, .14);
+
+      --success: #067647;  --success-soft: #ECFDF3;  --success-dot: #17B26A;
+      --warning: #B54708;  --warning-soft: #FFFAEB;  --warning-dot: #F79009;
+      --danger:  #B42318;  --danger-soft:  #FEF3F2;  --danger-dot:  #D92D20;
+      --violet:  #5925DC;  --violet-soft:  #F4F3FF;  --violet-dot:  #7A5AF8;
+
+      --sidebar-w: 256px;
+      --radius-sm: 8px;
+      --radius: 10px;
+      --radius-lg: 14px;
+      --shadow-sm: 0 1px 2px rgba(16, 24, 40, .06);
+      --font: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    html, body { margin: 0; }
+    body {
+      font-family: var(--font);
+      color: var(--text);
+      background: var(--bg);
+      -webkit-font-smoothing: antialiased;
+    }
+    a { color: var(--accent); text-decoration: none; }
+    a:hover { color: var(--accent-hover); }
+    button { font: inherit; }
+    h1, h2, p { margin: 0; }
+    [hidden] { display: none !important; }
+    .sr-only {
+      position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+      overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0;
+    }
+    .icon { width: 18px; height: 18px; flex: none; }
+
+    /* ==========================================================
+       App shell
+       ========================================================== */
+    .app {
+      display: grid;
+      grid-template-columns: var(--sidebar-w) minmax(0, 1fr);
+      min-height: 100vh;
+    }
+
+    /* ---------- Sidebar ---------- */
+    .sidebar {
+      position: sticky; top: 0;
+      height: 100vh;
+      overflow-y: auto;
+      background: var(--surface);
+      border-right: 1px solid var(--border);
+      padding: 20px 14px;
+      display: flex; flex-direction: column; gap: 20px;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; padding: 0 8px; color: var(--text); }
+    .brand:hover { color: var(--text); }
+    .brand__mark {
+      width: 32px; height: 32px; border-radius: var(--radius-sm); background: var(--ink); color: #fff;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .brand__logo { display: block; height: 40px; width: auto; }
+    .brand__name { font-weight: 700; font-size: 15px; }
+
+    .nav-group { display: flex; flex-direction: column; gap: 2px; }
+    .nav-group__label {
+      padding: 6px 10px;
+      font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase;
+      color: var(--subtle);
+    }
+    .nav-link {
+      display: flex; align-items: center; gap: 10px;
+      height: 40px; padding: 0 10px; border-radius: var(--radius-sm);
+      color: var(--text-2); font-size: 14px; font-weight: 500;
+    }
+    .nav-link:hover { background: var(--surface-3); color: var(--text); }
+    .nav-link:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+    .nav-link.is-active { background: var(--accent-soft); color: var(--accent-hover); font-weight: 600; }
+    .nav-link__label { flex: 1; }
+    .nav-link__count {
+      padding: 1px 8px; border-radius: 99px;
+      background: var(--accent); color: #fff; font-size: 12px; font-weight: 600;
+    }
+
+    .user {
+      margin-top: auto;
+      display: flex; align-items: center; gap: 10px;
+      padding: 12px 8px 0; border-top: 1px solid var(--border);
+    }
+    .user__avatar {
+      width: 36px; height: 36px; border-radius: 50%; flex: none;
+      background: #E0E7FF; color: var(--accent-hover); font-size: 13px; font-weight: 700;
+      display: flex; align-items: center; justify-content: center;
+    }
+    .user__text { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+    .user__name { font-size: 14px; font-weight: 600; }
+    .user__role { font-size: 12px; color: var(--subtle); }
+
+    /* ---------- Top bar ---------- */
+    .content { min-width: 0; display: flex; flex-direction: column; }
+    .topbar {
+      position: sticky; top: 0; z-index: 10;
+      display: flex; align-items: center; gap: 12px;
+      padding: 14px 32px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+    }
+    .search { position: relative; flex: 1 1 280px; max-width: 480px; }
+    .search svg { position: absolute; left: 14px; top: 14px; width: 16px; height: 16px; color: var(--subtle); }
+    .search input {
+      width: 100%; height: 44px; padding: 0 14px 0 40px;
+      border: 1px solid var(--border-strong); border-radius: var(--radius);
+      background: var(--surface-2); font: inherit; font-size: 14px; color: var(--text);
+    }
+    .search input:focus { outline: none; border-color: var(--accent); box-shadow: var(--focus-ring); background: var(--surface); }
+    .topbar__actions { margin-left: auto; display: flex; align-items: center; gap: 8px; }
+
+    /* ---------- Buttons ---------- */
+    .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+      height: 44px; padding: 0 14px;
+      border-radius: var(--radius);
+      font-size: 14px; font-weight: 600;
+      cursor: pointer; white-space: nowrap;
+    }
+    .btn:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+    .btn--secondary { border: 1px solid var(--border-strong); background: var(--surface); color: var(--text-2); }
+    .btn--secondary:hover { background: var(--surface-2); color: var(--text); }
+    .btn--icon { width: 44px; padding: 0; position: relative; }
+    .btn--block { width: 100%; }
+    .btn--ghost { border: 0; background: transparent; color: var(--subtle); width: 36px; height: 36px; padding: 0; }
+    .btn--ghost:hover { background: var(--surface-3); color: var(--text); }
+    .btn__dot {
+      position: absolute; top: 9px; right: 10px;
+      width: 8px; height: 8px; border-radius: 50%;
+      background: var(--danger-dot); border: 2px solid var(--surface);
+    }
+    .menu-toggle { display: none; }
+    .scrim { display: none; }
+
+    /* ==========================================================
+       Page
+       ========================================================== */
+    .page {
+      width: 100%; max-width: 1360px;
+      padding: 28px 32px 40px;
+      display: flex; flex-direction: column; gap: 24px;
+    }
+    .page-head { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 16px; }
+    .page-head__text { flex: 1 1 320px; display: flex; flex-direction: column; gap: 6px; }
+    .page-head__title { font-size: 26px; font-weight: 700; letter-spacing: -0.02em; }
+    .page-head__meta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; font-size: 14px; color: var(--muted); }
+
+    .segmented { display: flex; gap: 4px; padding: 4px; background: var(--border); border-radius: var(--radius); }
+    .segmented button {
+      height: 36px; padding: 0 14px; border: 0; border-radius: 7px;
+      background: transparent; color: var(--muted);
+      font-size: 14px; font-weight: 500; cursor: pointer;
+    }
+    .segmented button:hover { color: var(--text); }
+    .segmented button[aria-pressed="true"] {
+      background: var(--surface); color: var(--text); font-weight: 600; box-shadow: var(--shadow-sm);
+    }
+    .segmented button:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+
+    /* ---------- Badges / pills ---------- */
+    .pill {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 2px 10px; border-radius: 99px;
+      font-size: 12px; font-weight: 600; white-space: nowrap;
+    }
+    .pill--dot::before { content: ""; width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+    .pill--success { background: var(--success-soft); color: var(--success); }
+    .pill--danger  { background: var(--danger-soft);  color: var(--danger); }
+
+    .status { display: inline-block; padding: 3px 10px; border-radius: 99px; font-size: 12px; font-weight: 600; white-space: nowrap; }
+    .status--new       { background: var(--accent-soft);  color: var(--accent-hover); }
+    .status--preparing { background: var(--warning-soft); color: var(--warning); }
+    .status--ready     { background: var(--success-soft); color: var(--success); }
+    .status--delivery  { background: var(--violet-soft);  color: var(--violet); }
+    .status--completed { background: var(--surface-3);    color: var(--text-2); }
+
+    /* ---------- Cards ---------- */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 20px;
+      display: flex; flex-direction: column; gap: 14px;
+    }
+    .card__head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; }
+    .card__title { font-size: 16px; font-weight: 600; }
+    .card__sub { font-size: 13px; color: var(--subtle); margin-top: 4px; }
+    .card__link { font-size: 14px; font-weight: 600; }
+
+    /* ---------- KPI ---------- */
+    .kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; }
+    .kpi { gap: 10px; }
+    .kpi__label { font-size: 14px; font-weight: 500; color: var(--muted); }
+    .kpi__row { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+    .kpi__value { font-size: 28px; font-weight: 700; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+    .kpi__note { font-size: 13px; color: var(--subtle); }
+
+    /* ---------- Grids ---------- */
+    .split { display: grid; grid-template-columns: minmax(0, 2fr) minmax(300px, 1fr); gap: 16px; align-items: start; }
+    .split--stretch { align-items: stretch; }
+    .stack { display: flex; flex-direction: column; gap: 16px; }
+
+    /* ---------- Chart ---------- */
+    .legend { display: flex; gap: 16px; font-size: 13px; color: var(--muted); }
+    .legend span { display: flex; align-items: center; gap: 6px; }
+    .legend i { width: 10px; height: 10px; border-radius: 3px; }
+    .legend .is-pickup { background: var(--accent); }
+    .legend .is-delivery { background: var(--accent-light); }
+
+    .chart { display: flex; gap: 12px; }
+    .chart__y {
+      display: flex; flex-direction: column; justify-content: space-between;
+      height: 220px; font-size: 12px; color: var(--subtle); text-align: right;
+    }
+    .chart__body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 8px; }
+    .chart__plot {
+      height: 220px;
+      display: flex; align-items: flex-end; gap: 8px;
+      border-bottom: 1px solid var(--border-strong);
+      background-image: linear-gradient(var(--surface-3) 1px, transparent 1px);
+      background-size: 100% 55px;
+      background-position: 0 6px;
+    }
+    /* Each bar: set --p (pickup) and --d (delivery) as % of the y-axis max */
+    .bar { flex: 1; height: 100%; display: flex; flex-direction: column; justify-content: flex-end; }
+    .bar__d { height: var(--d); background: var(--accent-light); border-radius: 4px 4px 0 0; margin-bottom: 2px; }
+    .bar__p { height: var(--p); background: var(--accent); border-radius: 0 0 2px 2px; }
+    .bar:hover .bar__d, .bar:hover .bar__p { filter: brightness(.92); }
+    .chart__x { display: flex; gap: 8px; font-size: 11px; color: var(--subtle); }
+    .chart__x span { flex: 1; text-align: center; }
+
+    /* ---------- Order queue ---------- */
+    .queue { display: flex; flex-direction: column; gap: 8px; }
+    .queue__item {
+      display: flex; align-items: center; gap: 12px;
+      padding: 12px 14px; border-radius: var(--radius);
+      background: var(--surface-2); color: var(--text);
+    }
+    .queue__item:hover { background: var(--surface-3); color: var(--text); }
+    .queue__item.is-primary { background: var(--accent-soft); }
+    .queue__item.is-primary .queue__count { color: var(--accent-hover); }
+    .queue__dot { width: 8px; height: 8px; border-radius: 50%; flex: none; }
+    .queue__label { flex: 1; font-size: 14px; font-weight: 500; }
+    .queue__count { font-size: 20px; font-weight: 700; font-variant-numeric: tabular-nums; }
+
+    .callout {
+      display: flex; gap: 10px; align-items: flex-start;
+      padding: 12px 14px; border-radius: var(--radius);
+      border: 1px solid #FEDF89; background: var(--warning-soft);
+      font-size: 13px; line-height: 1.5; color: #93370D;
+    }
+    .callout svg { color: var(--warning); margin-top: 1px; }
+
+    /* ---------- Table ---------- */
+    .card--table { padding: 0; gap: 0; overflow: hidden; }
+    .card--table .card__head { padding: 18px 20px; }
+    .table-wrap { overflow-x: auto; }
+    .table { width: 100%; min-width: 640px; border-collapse: collapse; font-size: 14px; }
+    .table th {
+      padding: 10px 12px; text-align: left;
+      background: var(--surface-2); color: var(--muted);
+      font-size: 12px; font-weight: 600;
+      border-top: 1px solid var(--border); border-bottom: 1px solid var(--border);
+    }
+    .table td { padding: 12px; border-bottom: 1px solid var(--border); vertical-align: middle; }
+    .table tr:last-child td { border-bottom: 0; }
+    .table th:first-child, .table td:first-child { padding-left: 20px; }
+    .table th:last-child, .table td:last-child { padding-right: 20px; text-align: right; }
+    .table tbody tr { cursor: pointer; }
+    .table tbody tr:hover { background: var(--surface-2); }
+    .cell-stack { display: flex; flex-direction: column; gap: 2px; }
+    .cell-stack small { font-size: 12px; color: var(--subtle); }
+    .cell-strong { font-weight: 600; }
+    .cell-num { font-weight: 600; font-variant-numeric: tabular-nums; }
+    .table a { color: var(--text); }
+
+    /* ---------- POS sync ---------- */
+    .stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+    .stat { display: flex; flex-direction: column; gap: 2px; }
+    .stat dt { font-size: 12px; color: var(--subtle); }
+    .stat dd { margin: 0; font-size: 15px; font-weight: 600; }
+
+    /* ---------- Needs attention ---------- */
+    .todo { list-style: none; margin: 0; padding: 0; }
+    .todo li + li { border-top: 1px solid var(--surface-3); }
+    .todo a { display: flex; align-items: center; gap: 12px; padding: 10px 0; color: var(--text); }
+    .todo a:hover .todo__title { color: var(--accent); }
+    .todo__count {
+      width: 34px; height: 34px; border-radius: var(--radius-sm); flex: none;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 13px; font-weight: 700;
+    }
+    .todo__count--danger  { background: var(--danger-soft);  color: var(--danger); }
+    .todo__count--warning { background: var(--warning-soft); color: var(--warning); }
+    .todo__count--neutral { background: var(--surface-3);    color: var(--text-2); }
+    .todo__text { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+    .todo__title { font-size: 14px; font-weight: 500; }
+    .todo__desc { font-size: 12px; color: var(--subtle); }
+    .todo svg { width: 16px; height: 16px; color: var(--faint); }
+
+    .footnote { font-size: 12px; color: var(--subtle); }
+
+
+    /* ==========================================================
+       Orders page
+       ========================================================== */
+    .page-head__actions { display: flex; flex-wrap: wrap; gap: 8px; }
+    .btn--sm { height: 36px; padding: 0 14px; font-size: 13px; }
+    .btn--primary { border: 0; background: var(--accent); color: #fff; }
+    .btn--primary:hover { background: var(--accent-hover); color: #fff; }
+    .btn--link { border: 0; background: transparent; color: var(--accent); }
+    .btn.is-disabled { color: var(--faint); border-color: var(--border); pointer-events: none; }
+
+    .tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--border); overflow-x: auto; scrollbar-width: none; }
+    .tab {
+      display: flex; align-items: center; gap: 8px;
+      height: 44px; padding: 0 12px; margin-bottom: -1px;
+      border: 0; border-bottom: 2px solid transparent; background: transparent;
+      color: var(--muted); font-size: 14px; font-weight: 500; white-space: nowrap; cursor: pointer;
+    }
+    .tab:hover { color: var(--text); }
+    .tab[aria-selected="true"] { color: var(--accent-hover); font-weight: 600; border-bottom-color: var(--accent); }
+    .tab:focus-visible { outline: none; box-shadow: var(--focus-ring); border-radius: 6px 6px 0 0; }
+    .tab__count { padding: 1px 8px; border-radius: 99px; background: var(--surface-3); color: var(--text-2); font-size: 12px; font-weight: 600; }
+    .tab__count--accent { background: var(--accent); color: #fff; }
+
+    .filters { display: flex; flex-wrap: wrap; gap: 10px; padding: 16px 20px; border-bottom: 1px solid var(--border); }
+    .filters__search { position: relative; flex: 1 1 260px; max-width: 360px; }
+    .filters__search svg { position: absolute; left: 12px; top: 12px; width: 16px; height: 16px; color: var(--subtle); }
+    .filters__search input, .select select {
+      height: 40px; border: 1px solid var(--border-strong); border-radius: var(--radius-sm);
+      font: inherit; font-size: 14px; color: var(--text-2); background: var(--surface);
+    }
+    .filters__search input { width: 100%; padding: 0 12px 0 36px; }
+    .select select { padding: 0 32px 0 12px; }
+    .filters input:focus, .filters select:focus { outline: none; border-color: var(--accent); box-shadow: var(--focus-ring); }
+
+    .bulk {
+      display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
+      padding: 10px 20px; background: var(--accent-soft); border-bottom: 1px solid var(--border);
+    }
+    .bulk[hidden] { display: none; }
+    .bulk__count { font-size: 14px; color: var(--accent-hover); margin-right: 8px; }
+
+    .table--orders { min-width: 1080px; }
+    .table--orders th:last-child, .table--orders td:last-child { text-align: right; }
+    .table .col-check { width: 44px; padding-right: 0; }
+    .table .col-check input { width: 16px; height: 16px; margin: 0; accent-color: var(--accent); }
+    .table .col-num { text-align: right; }
+    .table .col-action { width: 1%; white-space: nowrap; padding-left: 24px; }
+    .actions { display: flex; justify-content: flex-end; gap: 8px; }
+    .actions form { margin: 0; }
+    .cell-stack--start { align-items: flex-start; }
+    .fulfil {
+      display: inline-flex; align-items: center; gap: 6px;
+      padding: 4px 10px 4px 8px; border-radius: 6px;
+      font-size: 13px; font-weight: 600; white-space: nowrap;
+    }
+    .fulfil svg { width: 15px; height: 15px; flex: none; }
+    .fulfil--pickup   { background: #E0F2FE; color: #026AA2; }
+    .fulfil--delivery { background: #FFE6D5; color: #B93815; }
+    .table--orders tbody tr { cursor: default; }
+    .table--orders tr[hidden] { display: none !important; }
+    .table--orders tr.is-new { background: #FAFBFF; }
+    .table--orders tr.is-selected { background: var(--accent-soft); }
+    .table--orders .col-num .cell-stack { align-items: flex-end; }
+    .table--orders tr:last-child td { border-bottom: 1px solid var(--border); }
+
+    .status--cancelled { background: var(--danger-soft); color: var(--danger); }
+    .table .order-count { font-weight: 400; font-size: 13px; color: var(--subtle); }
+    .table .order-count:hover { color: var(--accent); text-decoration: underline; }
+    .pay { font-size: 13px; font-weight: 500; white-space: nowrap; }
+    .pay--paid { color: var(--success); }
+    .pay--due { color: var(--muted); }
+    .pay--refunded { color: var(--danger); }
+
+    .empty { padding: 56px 20px; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 6px; font-size: 14px; color: var(--subtle); }
+    .empty strong { font-size: 15px; color: var(--text); }
+    .empty[hidden] { display: none; }
+
+    .pager { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; padding: 14px 20px; font-size: 14px; color: var(--muted); }
+    .pager__buttons { display: flex; gap: 8px; }
+
+    /* Orders table → stacked cards on phones */
+    @media (max-width: 760px) {
+      .filters { padding: 14px 16px; }
+      .filters__search { max-width: none; flex-basis: 100%; }
+      .select { flex: 1 1 140px; }
+      .select select { width: 100%; }
+      .table--orders { min-width: 0; }
+      .table--orders thead { display: none; }
+      .table--orders, .table--orders tbody, .table--orders tr, .table--orders td { display: block; }
+      .table--orders tr {
+        display: grid; grid-template-columns: 1fr 1fr; gap: 10px 16px;
+        padding: 14px 16px; border-bottom: 1px solid var(--border); position: relative;
+      }
+      .table--orders td { padding: 0 !important; border: 0 !important; text-align: left !important; }
+      .table--orders td[data-label]::before {
+        content: attr(data-label); display: block; margin-bottom: 2px;
+        font-size: 11px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--subtle);
+      }
+      .table--orders .col-check { position: absolute; top: 16px; right: 16px; width: auto; }
+      .table--orders .col-num .cell-stack { align-items: flex-start; }
+      .table--orders .col-action { grid-column: 1 / -1; }
+      .table--orders .col-action { width: auto; }
+      .table--orders .actions > * { flex: 1; }
+      .table--orders .actions .btn { width: 100%; }
+    }
+
+
+    /* ---------- Live orders: sound toggle, toast, new-row flash ---------- */
+    .sound-toggle { gap: 6px; }
+    .sound-toggle .icon { width: 16px; height: 16px; }
+    .sound-toggle[aria-pressed="true"] { border-color: var(--accent); color: var(--accent-hover); background: var(--accent-soft); }
+    .sound-toggle .sound-toggle__off { display: none; }
+    .sound-toggle[aria-pressed="false"] .sound-toggle__on { display: none; }
+    .sound-toggle[aria-pressed="false"] .sound-toggle__off { display: inline; }
+    .live-dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #12B76A; margin-right: 6px; vertical-align: 1px; box-shadow: 0 0 0 0 rgba(18,183,106,.5); animation: live-pulse 2s infinite; }
+    @keyframes live-pulse { 0% { box-shadow: 0 0 0 0 rgba(18,183,106,.5); } 70% { box-shadow: 0 0 0 6px rgba(18,183,106,0); } 100% { box-shadow: 0 0 0 0 rgba(18,183,106,0); } }
+    .toast-stack { position: fixed; right: 20px; bottom: 20px; z-index: 60; display: flex; flex-direction: column; gap: 10px; max-width: calc(100vw - 40px); }
+    .toast {
+      display: flex; align-items: center; gap: 12px; width: 360px; max-width: 100%;
+      padding: 14px 16px; border-radius: 12px; background: #101828; color: #fff;
+      box-shadow: 0 12px 32px rgba(16,24,40,.24); font-size: 14px;
+      animation: toast-in .25s ease-out;
+    }
+    .toast__icon { flex: none; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; background: var(--accent); }
+    .toast__icon svg { width: 18px; height: 18px; }
+    .toast__body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+    .toast__title { font-weight: 600; }
+    .toast__meta { color: #D0D5DD; font-size: 13px; }
+    .toast__link { color: #fff; font-weight: 600; text-decoration: underline; white-space: nowrap; }
+    .toast__close { flex: none; background: none; border: 0; color: #98A2B3; cursor: pointer; padding: 4px; font-size: 18px; line-height: 1; }
+    .toast__close:hover { color: #fff; }
+    @keyframes toast-in { from { transform: translateY(12px); opacity: 0; } to { transform: none; opacity: 1; } }
+    .table--orders tr.is-arrived { animation: row-arrive 3s ease-out; }
+    @keyframes row-arrive { 0%, 30% { background: #DCE4FF; } 100% { background: #FAFBFF; } }
+    @media (max-width: 640px) {
+      .sound-toggle__label { display: none; }
+      .toast-stack { left: 12px; right: 12px; bottom: 12px; }
+      .toast { width: auto; }
+    }
+
+    /* ---------- Refresh ---------- */
+    .refresh-meta { align-self: center; font-size: 13px; color: var(--subtle); white-space: nowrap; }
+    [data-refresh].is-spinning svg { animation: spin .7s linear infinite; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    @media (max-width: 640px) { .refresh-meta { display: none; } }
+
+    /* ==========================================================
+       Responsive
+       ========================================================== */
+    @media (max-width: 1180px) {
+      .split { grid-template-columns: minmax(0, 1fr); }
+    }
+    @media (max-width: 1024px) {
+      .app { grid-template-columns: minmax(0, 1fr); }
+      .sidebar {
+        position: fixed; inset: 0 auto 0 0; z-index: 40;
+        width: min(var(--sidebar-w), 86vw);
+        transform: translateX(-100%);
+        transition: transform .2s ease;
+      }
+      .app.is-nav-open .sidebar { transform: none; box-shadow: 0 10px 40px rgba(16, 24, 40, .18); }
+      .scrim {
+        position: fixed; inset: 0; z-index: 30;
+        background: rgba(16, 24, 40, .4);
+        display: none;
+      }
+      .app.is-nav-open .scrim { display: block; }
+      .menu-toggle { display: inline-flex; }
+    }
+    @media (max-width: 640px) {
+      .topbar { padding: 12px 16px; flex-wrap: wrap; }
+      .search { order: 3; flex-basis: 100%; max-width: none; }
+      .btn--view-store span { display: none; }
+      .page { padding: 20px 16px 32px; gap: 16px; }
+      .page-head__title { font-size: 22px; }
+      .segmented { width: 100%; }
+      .segmented button { flex: 1; }
+      .chart__plot, .chart__x { gap: 4px; }
+      .chart__x span:nth-child(even) { visibility: hidden; }
+    }
+  </style>
+</head>
+<body>
+<div class="app" id="app">
+
+  <!-- ==================== SIDEBAR ==================== -->
+  <aside class="sidebar" id="sidebar" aria-label="Main navigation">
+    <a href="/admin" class="brand">
+      <!-- Logo: in Laravel use <img src="{{ asset('images/franklins-logo.png') }}"> (file in assets/). Embedded here so the file opens on its own. -->
+      <img class="brand__logo" src="data:image/png;base64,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" alt="Franklin's Wine and Spirits" width="122" height="40">
+    </a>
+
+    <nav class="nav-group" aria-label="Overview">
+      <span class="nav-group__label">Overview</span>
+      <a href="/admin" class="nav-link">
+        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg>
+        <span class="nav-link__label">Dashboard</span>
+      </a>
+      <a href="/admin/orders" class="nav-link is-active" aria-current="page">
+        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>
+        <span class="nav-link__label">Orders</span>
+        <span class="nav-link__count" aria-label="6 open orders">6</span>
+      </a>
+      <a href="/admin/customers" class="nav-link">
+        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="4"/><path d="M2 21a7 7 0 0 1 14 0"/><path d="M17 4a4 4 0 0 1 0 8"/><path d="M22 21a7 7 0 0 0-4-6.3"/></svg>
+        <span class="nav-link__label">Customers</span>
+      </a>
+      <a href="/admin/reports" class="nav-link">
+        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 3v18h18"/><path d="M7 15l4-4 3 3 5-6"/></svg>
+        <span class="nav-link__label">Reports</span>
+      </a>
+    </nav>
+
+    <nav class="nav-group" aria-label="Catalog">
+      <span class="nav-group__label">Catalog</span>
+      <a href="/admin/products" class="nav-link">
+        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 2h4v4l2 3v12a1 1 0 0 1-1 1H9a1 1 0 0 1-1-1V9l2-3z"/></svg>
+        <span class="nav-link__label">Products</span>
+      </a>
+      <a href="/admin/categories" class="nav-link">
+        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h16"/><path d="M4 12h10"/><path d="M4 18h6"/></svg>
+        <span class="nav-link__label">Categories</span>
+      </a>
+      <a href="/admin/pos-sync" class="nav-link">
+        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 0 1-15.5 6.2L3 16"/><path d="M3 12a9 9 0 0 1 15.5-6.2L21 8"/><path d="M21 3v5h-5"/><path d="M3 21v-5h5"/></svg>
+        <span class="nav-link__label">POS sync</span>
+      </a>
+      <a href="/admin/promotions" class="nav-link">
+        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20.6 13.4l-7.2 7.2a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z"/><circle cx="7.5" cy="7.5" r="1.5"/></svg>
+        <span class="nav-link__label">Promotions</span>
+      </a>
+    </nav>
+
+    <nav class="nav-group" aria-label="Storefront">
+      <span class="nav-group__label">Storefront</span>
+      <a href="/admin/pages" class="nav-link">
+        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18"/></svg>
+        <span class="nav-link__label">Pages &amp; banners</span>
+      </a>
+      <a href="/admin/hours-delivery" class="nav-link">
+        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>
+        <span class="nav-link__label">Hours &amp; delivery</span>
+      </a>
+      <a href="/admin/settings" class="nav-link">
+        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-2.9 1.2V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-2.9-1.2l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1A1.7 1.7 0 0 0 3 15H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.2-2.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1A1.7 1.7 0 0 0 9 4.6V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 2.9 1.2l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0 1.2 2.9H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
+        <span class="nav-link__label">Settings</span>
+      </a>
+    </nav>
+
+    <div class="user">
+      <span class="user__avatar">HP</span>
+      <span class="user__text">
+        <span class="user__name">Harsh Patel</span>
+        <span class="user__role">Owner</span>
+      </span>
+      <!-- Laravel: POST to route('admin.logout') with @csrf -->
+      <form method="post" action="/admin/logout">
+        <button type="submit" class="btn btn--ghost" aria-label="Sign out">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><path d="M16 17l5-5-5-5"/><path d="M21 12H9"/></svg>
+        </button>
+      </form>
+    </div>
+  </aside>
+  <div class="scrim" data-nav-close></div>
+
+  <!-- ==================== CONTENT ==================== -->
+  <div class="content">
+    <header class="topbar">
+      <button type="button" class="btn btn--secondary btn--icon menu-toggle" aria-label="Open menu" aria-controls="sidebar" aria-expanded="false" data-nav-toggle>
+        <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 6h16"/><path d="M4 12h16"/><path d="M4 18h16"/></svg>
+      </button>
+
+      <form class="search" role="search" action="/admin/search">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+        <label for="q" class="sr-only">Search</label>
+        <input id="q" name="q" type="search" placeholder="Search orders, products, customers">
+      </form>
+
+      <div class="topbar__actions">
+        <a href="/" target="_blank" rel="noopener" class="btn btn--secondary btn--view-store" aria-label="View store">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:16px;height:16px"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/><path d="M15 3h6v6"/><path d="M10 14L21 3"/></svg>
+          <span>View store</span>
+        </a>
+        <button type="button" class="btn btn--secondary btn--icon" aria-label="Notifications, 3 new">
+          <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg>
+          <span class="btn__dot"></span>
+        </button>
+      </div>
+    </header>
+
+    <main class="page">
+
+      <!-- ---------- Page head ---------- -->
+      <div class="page-head">
+        <div class="page-head__text">
+          <h1 class="page-head__title">Orders</h1>
+          <p class="page-head__meta">Pickup and delivery orders from the website. New orders need accepting.</p>
+        </div>
+        <div class="page-head__actions">
+          <!-- New-order sound on/off. Browsers only allow sound after a click on the page,
+               so staff press this once per shift (the choice is remembered in localStorage). -->
+          <button type="button" class="btn btn--secondary sound-toggle" data-sound-toggle aria-pressed="false" title="Play a sound when a new order comes in">
+            <svg class="icon sound-toggle__on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M19 5a10 10 0 0 1 0 14"/></svg>
+            <svg class="icon sound-toggle__off" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 5L6 9H2v6h4l5 4V5z"/><path d="M23 9l-6 6"/><path d="M17 9l6 6"/></svg>
+            <span class="sound-toggle__label" data-sound-label>Sound off</span>
+          </button>
+          <!-- Refresh: manual re-pull. The page also checks for new orders on its own every 30s (see "Live orders" script). -->
+          <span class="refresh-meta" data-refresh-meta><span class="live-dot" aria-hidden="true"></span>Live · updated just now</span>
+          <button type="button" class="btn btn--secondary btn--icon" data-refresh aria-label="Refresh orders" title="Refresh">
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 0 1-15.5 6.2L3 16"/><path d="M3 12a9 9 0 0 1 15.5-6.2L21 8"/><path d="M21 3v5h-5"/><path d="M3 21v-5h5"/></svg>
+          </button>
+          <a href="/admin/orders/export" class="btn btn--secondary">
+            <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="width:16px;height:16px"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><path d="M7 10l5 5 5-5"/><path d="M12 15V3"/></svg>
+            Export CSV
+          </a>
+        </div>
+      </div>
+
+      <!-- ---------- Status tabs ----------
+           Default view = New orders only (?status=new). Completed and cancelled orders
+           are reached through their own tabs or "All orders".
+           Laravel: render as links (?status=new) so filters survive reloads; the JS below
+           filters client-side only for this static mock. -->
+      <div class="tabs" role="tablist" aria-label="Order status">
+        <button type="button" class="tab" role="tab" aria-selected="true" data-tab="new">New <span class="tab__count tab__count--accent">3</span></button>
+        <button type="button" class="tab" role="tab" aria-selected="false" data-tab="preparing">Preparing <span class="tab__count">2</span></button>
+        <button type="button" class="tab" role="tab" aria-selected="false" data-tab="ready">Ready for pickup <span class="tab__count">4</span></button>
+        <button type="button" class="tab" role="tab" aria-selected="false" data-tab="out_for_delivery">Out for delivery <span class="tab__count">1</span></button>
+        <button type="button" class="tab" role="tab" aria-selected="false" data-tab="completed">Completed</button>
+        <button type="button" class="tab" role="tab" aria-selected="false" data-tab="cancelled">Cancelled</button>
+        <button type="button" class="tab" role="tab" aria-selected="false" data-tab="all">All orders</button>
+      </div>
+
+      <section class="card card--table" aria-label="Orders list">
+
+        <!-- ---------- Filters (GET form) ---------- -->
+        <form class="filters" method="get" action="/admin/orders">
+          <div class="filters__search">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+            <label for="order-search" class="sr-only">Search orders</label>
+            <input id="order-search" name="q" type="search" placeholder="Order #, name or phone">
+          </div>
+          <label class="select">
+            <span class="sr-only">Fulfilment</span>
+            <select name="type">
+              <option value="">Pickup &amp; delivery</option>
+              <option value="pickup">Pickup only</option>
+              <option value="delivery">Delivery only</option>
+            </select>
+          </label>
+          <label class="select">
+            <span class="sr-only">Payment</span>
+            <select name="payment">
+              <option value="">All payments</option>
+              <option value="paid">Paid online</option>
+              <option value="pay_at_pickup">Pay at pickup</option>
+              <option value="pay_at_door">Pay at door</option>
+              <option value="refunded">Refunded</option>
+            </select>
+          </label>
+          <label class="select">
+            <span class="sr-only">Date</span>
+            <select name="date">
+              <option value="today">Today</option>
+              <option value="yesterday">Yesterday</option>
+              <option value="7d">Last 7 days</option>
+              <option value="30d">Last 30 days</option>
+              <option value="custom">Custom range…</option>
+            </select>
+          </label>
+          <label class="select">
+            <span class="sr-only">Sort</span>
+            <select name="sort">
+              <option value="updated_desc">Sort: Last update</option>
+              <option value="created_desc">Sort: Newest first</option>
+              <option value="created_asc">Sort: Oldest first</option>
+              <option value="total_desc">Sort: Total, high to low</option>
+            </select>
+          </label>
+        </form>
+
+        <!-- ---------- Bulk bar (shown when rows are selected) ---------- -->
+        <div class="bulk" hidden>
+          <span class="bulk__count"><strong data-selected-count>0</strong> selected</span>
+          <button type="button" class="btn btn--sm btn--secondary">Accept</button>
+          <button type="button" class="btn btn--sm btn--secondary">Mark ready</button>
+          <button type="button" class="btn btn--sm btn--link" data-clear-selection>Clear</button>
+        </div>
+
+        <div class="table-wrap">
+          <table class="table table--orders">
+            <thead>
+              <tr>
+                <th scope="col" class="col-check"><input type="checkbox" id="check-all" aria-label="Select all orders"></th>
+                <th scope="col">Order</th>
+                <th scope="col">Fulfilment</th>
+                <th scope="col">Customer</th>
+                <th scope="col">Payment</th>
+                <th scope="col">Status</th>
+                <th scope="col" class="col-num">Total</th>
+                <th scope="col" class="col-action"><span class="sr-only">Actions</span></th>
+              </tr>
+            </thead>
+            <tbody>
+              <!-- Laravel: @foreach ($orders as $order) ... @endforeach
+                   Row action by status:
+                   new → POST /admin/orders/{id}/accept (primary "Accept")
+                   preparing → POST .../ready ("Mark ready")
+                   ready / out_for_delivery → POST .../complete ("Picked up" / "Delivered")
+                   Customer "(n)" = total orders placed by that customer (withCount), links to their profile.
+                   Every row also gets a "View" link to the order detail page first.
+                   completed / cancelled → "View" only -->
+                <tr data-status="new" class="is-new">
+                  <td class="col-check"><input type="checkbox" class="row-check" aria-label="Select order #10482"></td>
+                  <td data-label="Order"><span class="cell-stack"><a class="cell-strong" href="/admin/orders/10482">#10482</a><small>2 min ago</small></span></td>
+                  <td data-label="Fulfilment"><span class="cell-stack cell-stack--start"><span class="fulfil fulfil--delivery"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 4h13v12H1z"/><path d="M14 9h4l3 3v4h-7"/><circle cx="5.5" cy="18.5" r="2"/><circle cx="17.5" cy="18.5" r="2"/></svg>Delivery</span><small>Lebanon</small></span></td>
+                  <td data-label="Customer"><span class="cell-stack"><span>Maria Lopez <a class="order-count" href="/admin/customers?search=Maria+Lopez" title="Orders placed by this customer">(4)</a></span><small>(615) 555-0142</small></span></td>
+                  <td data-label="Payment"><span class="pay pay--paid">Paid · Card</span></td>
+                  <td data-label="Status"><span class="status status--new">New</span></td>
+                  <td data-label="Total" class="col-num"><span class="cell-stack"><span class="cell-num">$86.47</span><small>3 items</small></span></td>
+                  <td class="col-action">
+                    <div class="actions">
+                      <a href="/admin/orders/10482" class="btn btn--sm btn--secondary">View</a>
+                      <form method="post" action="/admin/orders/10482/accept"><button type="submit" class="btn btn--sm btn--primary">Accept</button></form>
+                    </div>
+                  </td>
+                </tr>
+                <tr data-status="new" class="is-new">
+                  <td class="col-check"><input type="checkbox" class="row-check" aria-label="Select order #10481"></td>
+                  <td data-label="Order"><span class="cell-stack"><a class="cell-strong" href="/admin/orders/10481">#10481</a><small>6 min ago</small></span></td>
+                  <td data-label="Fulfilment"><span class="cell-stack cell-stack--start"><span class="fulfil fulfil--pickup"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>Pickup</span><small>In store</small></span></td>
+                  <td data-label="Customer"><span class="cell-stack"><span>James Carter <a class="order-count" href="/admin/customers?search=James+Carter" title="Orders placed by this customer">(12)</a></span><small>(615) 555-0188</small></span></td>
+                  <td data-label="Payment"><span class="pay pay--due">Pay at pickup</span></td>
+                  <td data-label="Status"><span class="status status--new">New</span></td>
+                  <td data-label="Total" class="col-num"><span class="cell-stack"><span class="cell-num">$42.99</span><small>1 item</small></span></td>
+                  <td class="col-action">
+                    <div class="actions">
+                      <a href="/admin/orders/10481" class="btn btn--sm btn--secondary">View</a>
+                      <form method="post" action="/admin/orders/10481/accept"><button type="submit" class="btn btn--sm btn--primary">Accept</button></form>
+                    </div>
+                  </td>
+                </tr>
+                <tr data-status="new" class="is-new">
+                  <td class="col-check"><input type="checkbox" class="row-check" aria-label="Select order #10480"></td>
+                  <td data-label="Order"><span class="cell-stack"><a class="cell-strong" href="/admin/orders/10480">#10480</a><small>9 min ago</small></span></td>
+                  <td data-label="Fulfilment"><span class="cell-stack cell-stack--start"><span class="fulfil fulfil--pickup"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>Pickup</span><small>In store</small></span></td>
+                  <td data-label="Customer"><span class="cell-stack"><span>Kevin Brooks <a class="order-count" href="/admin/customers?search=Kevin+Brooks" title="Orders placed by this customer">(1)</a></span><small>(615) 555-0117</small></span></td>
+                  <td data-label="Payment"><span class="pay pay--paid">Paid · Card</span></td>
+                  <td data-label="Status"><span class="status status--new">New</span></td>
+                  <td data-label="Total" class="col-num"><span class="cell-stack"><span class="cell-num">$61.20</span><small>2 items</small></span></td>
+                  <td class="col-action">
+                    <div class="actions">
+                      <a href="/admin/orders/10480" class="btn btn--sm btn--secondary">View</a>
+                      <form method="post" action="/admin/orders/10480/accept"><button type="submit" class="btn btn--sm btn--primary">Accept</button></form>
+                    </div>
+                  </td>
+                </tr>
+                <tr data-status="preparing">
+                  <td class="col-check"><input type="checkbox" class="row-check" aria-label="Select order #10479"></td>
+                  <td data-label="Order"><span class="cell-stack"><a class="cell-strong" href="/admin/orders/10479">#10479</a><small>11 min ago</small></span></td>
+                  <td data-label="Fulfilment"><span class="cell-stack cell-stack--start"><span class="fulfil fulfil--pickup"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>Pickup</span><small>In store</small></span></td>
+                  <td data-label="Customer"><span class="cell-stack"><span>Priya Shah <a class="order-count" href="/admin/customers?search=Priya+Shah" title="Orders placed by this customer">(10)</a></span><small>(615) 555-0163</small></span></td>
+                  <td data-label="Payment"><span class="pay pay--paid">Paid · Card</span></td>
+                  <td data-label="Status"><span class="status status--preparing">Preparing</span></td>
+                  <td data-label="Total" class="col-num"><span class="cell-stack"><span class="cell-num">$128.35</span><small>5 items</small></span></td>
+                  <td class="col-action">
+                    <div class="actions">
+                      <a href="/admin/orders/10479" class="btn btn--sm btn--secondary">View</a>
+                      <form method="post" action="/admin/orders/10479/ready"><button type="submit" class="btn btn--sm btn--secondary">Mark ready</button></form>
+                    </div>
+                  </td>
+                </tr>
+                <tr data-status="preparing">
+                  <td class="col-check"><input type="checkbox" class="row-check" aria-label="Select order #10478"></td>
+                  <td data-label="Order"><span class="cell-stack"><a class="cell-strong" href="/admin/orders/10478">#10478</a><small>15 min ago</small></span></td>
+                  <td data-label="Fulfilment"><span class="cell-stack cell-stack--start"><span class="fulfil fulfil--delivery"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 4h13v12H1z"/><path d="M14 9h4l3 3v4h-7"/><circle cx="5.5" cy="18.5" r="2"/><circle cx="17.5" cy="18.5" r="2"/></svg>Delivery</span><small>Mt. Juliet</small></span></td>
+                  <td data-label="Customer"><span class="cell-stack"><span>Lauren Kim <a class="order-count" href="/admin/customers?search=Lauren+Kim" title="Orders placed by this customer">(3)</a></span><small>(615) 555-0124</small></span></td>
+                  <td data-label="Payment"><span class="pay pay--due">Pay at door</span></td>
+                  <td data-label="Status"><span class="status status--preparing">Preparing</span></td>
+                  <td data-label="Total" class="col-num"><span class="cell-stack"><span class="cell-num">$58.40</span><small>2 items</small></span></td>
+                  <td class="col-action">
+                    <div class="actions">
+                      <a href="/admin/orders/10478" class="btn btn--sm btn--secondary">View</a>
+                      <form method="post" action="/admin/orders/10478/ready"><button type="submit" class="btn btn--sm btn--secondary">Mark ready</button></form>
+                    </div>
+                  </td>
+                </tr>
+                <tr data-status="out_for_delivery">
+                  <td class="col-check"><input type="checkbox" class="row-check" aria-label="Select order #10477"></td>
+                  <td data-label="Order"><span class="cell-stack"><a class="cell-strong" href="/admin/orders/10477">#10477</a><small>18 min ago</small></span></td>
+                  <td data-label="Fulfilment"><span class="cell-stack cell-stack--start"><span class="fulfil fulfil--delivery"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 4h13v12H1z"/><path d="M14 9h4l3 3v4h-7"/><circle cx="5.5" cy="18.5" r="2"/><circle cx="17.5" cy="18.5" r="2"/></svg>Delivery</span><small>Lebanon</small></span></td>
+                  <td data-label="Customer"><span class="cell-stack"><span>Derek Hill <a class="order-count" href="/admin/customers?search=Derek+Hill" title="Orders placed by this customer">(7)</a></span><small>(615) 555-0196</small></span></td>
+                  <td data-label="Payment"><span class="pay pay--paid">Paid · Card</span></td>
+                  <td data-label="Status"><span class="status status--delivery">Out for delivery</span></td>
+                  <td data-label="Total" class="col-num"><span class="cell-stack"><span class="cell-num">$104.10</span><small>2 items</small></span></td>
+                  <td class="col-action">
+                    <div class="actions">
+                      <a href="/admin/orders/10477" class="btn btn--sm btn--secondary">View</a>
+                      <form method="post" action="/admin/orders/10477/complete"><button type="submit" class="btn btn--sm btn--secondary">Delivered</button></form>
+                    </div>
+                  </td>
+                </tr>
+                <tr data-status="ready">
+                  <td class="col-check"><input type="checkbox" class="row-check" aria-label="Select order #10476"></td>
+                  <td data-label="Order"><span class="cell-stack"><a class="cell-strong" href="/admin/orders/10476">#10476</a><small>24 min ago</small></span></td>
+                  <td data-label="Fulfilment"><span class="cell-stack cell-stack--start"><span class="fulfil fulfil--pickup"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>Pickup</span><small>In store</small></span></td>
+                  <td data-label="Customer"><span class="cell-stack"><span>Ashley Moore <a class="order-count" href="/admin/customers?search=Ashley+Moore" title="Orders placed by this customer">(22)</a></span><small>(615) 555-0151</small></span></td>
+                  <td data-label="Payment"><span class="pay pay--paid">Paid · Card</span></td>
+                  <td data-label="Status"><span class="status status--ready">Ready for pickup</span></td>
+                  <td data-label="Total" class="col-num"><span class="cell-stack"><span class="cell-num">$67.80</span><small>4 items</small></span></td>
+                  <td class="col-action">
+                    <div class="actions">
+                      <a href="/admin/orders/10476" class="btn btn--sm btn--secondary">View</a>
+                      <form method="post" action="/admin/orders/10476/complete"><button type="submit" class="btn btn--sm btn--secondary">Picked up</button></form>
+                    </div>
+                  </td>
+                </tr>
+                <tr data-status="ready">
+                  <td class="col-check"><input type="checkbox" class="row-check" aria-label="Select order #10475"></td>
+                  <td data-label="Order"><span class="cell-stack"><a class="cell-strong" href="/admin/orders/10475">#10475</a><small>32 min ago</small></span></td>
+                  <td data-label="Fulfilment"><span class="cell-stack cell-stack--start"><span class="fulfil fulfil--pickup"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>Pickup</span><small>In store</small></span></td>
+                  <td data-label="Customer"><span class="cell-stack"><span>Marcus Reed <a class="order-count" href="/admin/customers?search=Marcus+Reed" title="Orders placed by this customer">(2)</a></span><small>(615) 555-0109</small></span></td>
+                  <td data-label="Payment"><span class="pay pay--due">Pay at pickup</span></td>
+                  <td data-label="Status"><span class="status status--ready">Ready for pickup</span></td>
+                  <td data-label="Total" class="col-num"><span class="cell-stack"><span class="cell-num">$29.99</span><small>1 item</small></span></td>
+                  <td class="col-action">
+                    <div class="actions">
+                      <a href="/admin/orders/10475" class="btn btn--sm btn--secondary">View</a>
+                      <form method="post" action="/admin/orders/10475/complete"><button type="submit" class="btn btn--sm btn--secondary">Picked up</button></form>
+                    </div>
+                  </td>
+                </tr>
+                <tr data-status="ready">
+                  <td class="col-check"><input type="checkbox" class="row-check" aria-label="Select order #10474"></td>
+                  <td data-label="Order"><span class="cell-stack"><a class="cell-strong" href="/admin/orders/10474">#10474</a><small>38 min ago</small></span></td>
+                  <td data-label="Fulfilment"><span class="cell-stack cell-stack--start"><span class="fulfil fulfil--pickup"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>Pickup</span><small>In store</small></span></td>
+                  <td data-label="Customer"><span class="cell-stack"><span>Sandra Diaz <a class="order-count" href="/admin/customers?search=Sandra+Diaz" title="Orders placed by this customer">(5)</a></span><small>(615) 555-0172</small></span></td>
+                  <td data-label="Payment"><span class="pay pay--paid">Paid · Card</span></td>
+                  <td data-label="Status"><span class="status status--ready">Ready for pickup</span></td>
+                  <td data-label="Total" class="col-num"><span class="cell-stack"><span class="cell-num">$74.25</span><small>3 items</small></span></td>
+                  <td class="col-action">
+                    <div class="actions">
+                      <a href="/admin/orders/10474" class="btn btn--sm btn--secondary">View</a>
+                      <form method="post" action="/admin/orders/10474/complete"><button type="submit" class="btn btn--sm btn--secondary">Picked up</button></form>
+                    </div>
+                  </td>
+                </tr>
+                <tr data-status="ready">
+                  <td class="col-check"><input type="checkbox" class="row-check" aria-label="Select order #10473"></td>
+                  <td data-label="Order"><span class="cell-stack"><a class="cell-strong" href="/admin/orders/10473">#10473</a><small>47 min ago</small></span></td>
+                  <td data-label="Fulfilment"><span class="cell-stack cell-stack--start"><span class="fulfil fulfil--pickup"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>Pickup</span><small>In store</small></span></td>
+                  <td data-label="Customer"><span class="cell-stack"><span>Ben Turner <a class="order-count" href="/admin/customers?search=Ben+Turner" title="Orders placed by this customer">(9)</a></span><small>(615) 555-0135</small></span></td>
+                  <td data-label="Payment"><span class="pay pay--paid">Paid · Card</span></td>
+                  <td data-label="Status"><span class="status status--ready">Ready for pickup</span></td>
+                  <td data-label="Total" class="col-num"><span class="cell-stack"><span class="cell-num">$48.50</span><small>2 items</small></span></td>
+                  <td class="col-action">
+                    <div class="actions">
+                      <a href="/admin/orders/10473" class="btn btn--sm btn--secondary">View</a>
+                      <form method="post" action="/admin/orders/10473/complete"><button type="submit" class="btn btn--sm btn--secondary">Picked up</button></form>
+                    </div>
+                  </td>
+                </tr>
+                <tr data-status="completed">
+                  <td class="col-check"><input type="checkbox" class="row-check" aria-label="Select order #10472"></td>
+                  <td data-label="Order"><span class="cell-stack"><a class="cell-strong" href="/admin/orders/10472">#10472</a><small>1 hr ago</small></span></td>
+                  <td data-label="Fulfilment"><span class="cell-stack cell-stack--start"><span class="fulfil fulfil--pickup"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>Pickup</span><small>In store</small></span></td>
+                  <td data-label="Customer"><span class="cell-stack"><span>Tom Nguyen <a class="order-count" href="/admin/customers?search=Tom+Nguyen" title="Orders placed by this customer">(15)</a></span><small>(615) 555-0110</small></span></td>
+                  <td data-label="Payment"><span class="pay pay--paid">Paid · Card</span></td>
+                  <td data-label="Status"><span class="status status--completed">Completed</span></td>
+                  <td data-label="Total" class="col-num"><span class="cell-stack"><span class="cell-num">$55.98</span><small>2 items</small></span></td>
+                  <td class="col-action">
+                    <div class="actions">
+                      <a href="/admin/orders/10472" class="btn btn--sm btn--secondary">View</a>
+                    </div>
+                  </td>
+                </tr>
+                <tr data-status="completed">
+                  <td class="col-check"><input type="checkbox" class="row-check" aria-label="Select order #10471"></td>
+                  <td data-label="Order"><span class="cell-stack"><a class="cell-strong" href="/admin/orders/10471">#10471</a><small>1 hr ago</small></span></td>
+                  <td data-label="Fulfilment"><span class="cell-stack cell-stack--start"><span class="fulfil fulfil--delivery"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 4h13v12H1z"/><path d="M14 9h4l3 3v4h-7"/><circle cx="5.5" cy="18.5" r="2"/><circle cx="17.5" cy="18.5" r="2"/></svg>Delivery</span><small>Watertown</small></span></td>
+                  <td data-label="Customer"><span class="cell-stack"><span>Rachel Ford <a class="order-count" href="/admin/customers?search=Rachel+Ford" title="Orders placed by this customer">(31)</a></span><small>(615) 555-0147</small></span></td>
+                  <td data-label="Payment"><span class="pay pay--paid">Paid · Card</span></td>
+                  <td data-label="Status"><span class="status status--completed">Completed</span></td>
+                  <td data-label="Total" class="col-num"><span class="cell-stack"><span class="cell-num">$162.30</span><small>6 items</small></span></td>
+                  <td class="col-action">
+                    <div class="actions">
+                      <a href="/admin/orders/10471" class="btn btn--sm btn--secondary">View</a>
+                    </div>
+                  </td>
+                </tr>
+                <tr data-status="cancelled">
+                  <td class="col-check"><input type="checkbox" class="row-check" aria-label="Select order #10470"></td>
+                  <td data-label="Order"><span class="cell-stack"><a class="cell-strong" href="/admin/orders/10470">#10470</a><small>2 hr ago</small></span></td>
+                  <td data-label="Fulfilment"><span class="cell-stack cell-stack--start"><span class="fulfil fulfil--delivery"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 4h13v12H1z"/><path d="M14 9h4l3 3v4h-7"/><circle cx="5.5" cy="18.5" r="2"/><circle cx="17.5" cy="18.5" r="2"/></svg>Delivery</span><small>Lebanon</small></span></td>
+                  <td data-label="Customer"><span class="cell-stack"><span>Omar Haddad <a class="order-count" href="/admin/customers?search=Omar+Haddad" title="Orders placed by this customer">(1)</a></span><small>(615) 555-0183</small></span></td>
+                  <td data-label="Payment"><span class="pay pay--refunded">Refunded</span></td>
+                  <td data-label="Status"><span class="status status--cancelled">Cancelled</span></td>
+                  <td data-label="Total" class="col-num"><span class="cell-stack"><span class="cell-num">$44.99</span><small>1 item</small></span></td>
+                  <td class="col-action">
+                    <div class="actions">
+                      <a href="/admin/orders/10470" class="btn btn--sm btn--secondary">View</a>
+                    </div>
+                  </td>
+                </tr>
+                <tr data-status="completed">
+                  <td class="col-check"><input type="checkbox" class="row-check" aria-label="Select order #10469"></td>
+                  <td data-label="Order"><span class="cell-stack"><a class="cell-strong" href="/admin/orders/10469">#10469</a><small>2 hr ago</small></span></td>
+                  <td data-label="Fulfilment"><span class="cell-stack cell-stack--start"><span class="fulfil fulfil--pickup"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>Pickup</span><small>In store</small></span></td>
+                  <td data-label="Customer"><span class="cell-stack"><span>Emily Clark <a class="order-count" href="/admin/customers?search=Emily+Clark" title="Orders placed by this customer">(6)</a></span><small>(615) 555-0129</small></span></td>
+                  <td data-label="Payment"><span class="pay pay--due">Pay at pickup</span></td>
+                  <td data-label="Status"><span class="status status--completed">Completed</span></td>
+                  <td data-label="Total" class="col-num"><span class="cell-stack"><span class="cell-num">$91.15</span><small>3 items</small></span></td>
+                  <td class="col-action">
+                    <div class="actions">
+                      <a href="/admin/orders/10469" class="btn btn--sm btn--secondary">View</a>
+                    </div>
+                  </td>
+                </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="empty" hidden>
+          <strong>No orders here</strong>
+          <span>Orders in this status will show up here.</span>
+        </div>
+
+        <!-- ---------- Pagination ---------- -->
+        <nav class="pager" aria-label="Pagination">
+          <span data-summary>Showing 3 new orders</span>
+          <div class="pager__buttons">
+            <a class="btn btn--sm btn--secondary is-disabled" aria-disabled="true">Previous</a>
+            <a href="/admin/orders?page=2" class="btn btn--sm btn--secondary">Next</a>
+          </div>
+        </nav>
+      </section>
+
+      <p class="footnote">Orders shown are sample data for layout review.</p>
+    </main>
+  </div>
+</div>
+
+<!-- New-order alerts appear here (bottom right; full width on phones) -->
+<div class="toast-stack" data-toasts aria-live="polite" aria-atomic="false"></div>
+
+<script>
+  /* ---------- Mobile sidebar ---------- */
+  (function () {
+    var app = document.getElementById('app');
+    var toggle = document.querySelector('[data-nav-toggle]');
+    function setOpen(open) {
+      app.classList.toggle('is-nav-open', open);
+      toggle.setAttribute('aria-expanded', open ? 'true' : 'false');
+    }
+    toggle.addEventListener('click', function () { setOpen(!app.classList.contains('is-nav-open')); });
+    document.querySelector('[data-nav-close]').addEventListener('click', function () { setOpen(false); });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape') setOpen(false); });
+  })();
+
+  /* ---------- Status tabs (client-side filter for the static mock) ---------- */
+  (function () {
+    var tabs = document.querySelectorAll('[data-tab]');
+    var rows = document.querySelectorAll('.table--orders tbody tr');
+    var empty = document.querySelector('.empty');
+    var summary = document.querySelector('[data-summary]');
+    function show(tab) {
+      var key = tab.dataset.tab, shown = 0;
+      tabs.forEach(function (t) { t.setAttribute('aria-selected', t === tab ? 'true' : 'false'); });
+      rows.forEach(function (r) {
+        var match = key === 'all' || r.dataset.status === key;
+        r.hidden = !match;
+        if (match) shown++;
+      });
+      empty.hidden = shown !== 0;
+      summary.textContent = key === 'all' ? 'Showing 1–14 of 214 orders'
+        : key === 'new' ? 'Showing ' + shown + ' new orders'
+        : 'Showing ' + shown + ' of ' + shown + ' orders';
+    }
+    tabs.forEach(function (tab) { tab.addEventListener('click', function () { show(tab); }); });
+    show(document.querySelector('[data-tab][aria-selected="true"]'));  // default: New
+  })();
+
+  /* ---------- Row selection + bulk bar ---------- */
+  (function () {
+    var all = document.getElementById('check-all');
+    var checks = document.querySelectorAll('.row-check');
+    var bulk = document.querySelector('.bulk');
+    var count = document.querySelector('[data-selected-count]');
+    function update() {
+      var n = 0;
+      checks.forEach(function (c) {
+        c.closest('tr').classList.toggle('is-selected', c.checked);
+        if (c.checked) n++;
+      });
+      count.textContent = n;
+      bulk.hidden = n === 0;
+      all.checked = n > 0 && n === checks.length;
+      all.indeterminate = n > 0 && n < checks.length;
+    }
+    all.addEventListener('change', function () {
+      checks.forEach(function (c) { if (!c.closest('tr').hidden) c.checked = all.checked; });
+      update();
+    });
+    checks.forEach(function (c) { c.addEventListener('change', update); });
+    document.querySelector('[data-clear-selection]').addEventListener('click', function () {
+      checks.forEach(function (c) { c.checked = false; });
+      update();
+    });
+  })();
+
+  /* ---------- Refresh (Laravel: location.reload() or re-fetch the list/stats as JSON) ---------- */
+  (function () {
+    var btn = document.querySelector('[data-refresh]');
+    var meta = document.querySelector('[data-refresh-meta]');
+    if (!btn) return;
+    btn.addEventListener('click', function () {
+      btn.classList.add('is-spinning');
+      setTimeout(function () {
+        btn.classList.remove('is-spinning');
+        if (meta) meta.innerHTML = '<span class="live-dot" aria-hidden="true"></span>Live · updated ' + new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+      }, 700);
+    });
+  })();
+
+  /* ---------- Live orders: auto-check + sound for new orders ----------
+     How it works in Laravel:
+       - Every 30s the page calls GET /admin/orders/poll?after={last_order_id}
+         which returns JSON: { "new_count": 4, "orders": [ { id, number, fulfilment: "pickup"|"delivery",
+           town, customer, customer_orders, phone, payment, payment_label, total, items, placed_at } ] }
+       - Each returned order is added to the top of the list (render it with the same Blade
+         partial as the rows above, e.g. return rendered HTML from the endpoint), the New tab
+         count is updated, a chime plays and an alert pops up with a link to the order.
+       - Polling pauses while the browser tab is hidden and runs again (immediately) when staff come back.
+       - Optional later: Laravel Reverb / Pusher broadcasting instead of polling.
+       - Chime is generated with the Web Audio API (no file). Swap for an .mp3 if you prefer:
+         new Audio('/sounds/new-order.mp3').play()
+     In this static mock, one sample order "arrives" 8 seconds after the page loads, so you can see and hear it. */
+  (function () {
+    var POLL_MS = 30000;
+    var toggle = document.querySelector('[data-sound-toggle]');
+    var label = document.querySelector('[data-sound-label]');
+    var meta = document.querySelector('[data-refresh-meta]');
+    var toasts = document.querySelector('[data-toasts]');
+    var tbody = document.querySelector('.table--orders tbody');
+    var newCount = document.querySelector('[data-tab="new"] .tab__count');
+    var baseTitle = document.title, unseen = 0;
+    var ctx = null;
+    var soundOn = localStorage.getItem('admin.orderSound') === 'on';
+
+    function audio() {
+      if (!ctx) { var AC = window.AudioContext || window.webkitAudioContext; if (AC) ctx = new AC(); }
+      if (ctx && ctx.state === 'suspended') ctx.resume();
+      return ctx;
+    }
+    function chime() {
+      if (!soundOn) return;
+      var c = audio(); if (!c) return;
+      var t = c.currentTime;
+      [[880, 0], [1175, 0.16], [1568, 0.32]].forEach(function (n) {
+        var o = c.createOscillator(), g = c.createGain();
+        o.type = 'sine'; o.frequency.value = n[0];
+        g.gain.setValueAtTime(0.0001, t + n[1]);
+        g.gain.exponentialRampToValueAtTime(0.35, t + n[1] + 0.02);
+        g.gain.exponentialRampToValueAtTime(0.0001, t + n[1] + 0.45);
+        o.connect(g); g.connect(c.destination);
+        o.start(t + n[1]); o.stop(t + n[1] + 0.5);
+      });
+    }
+    function paintToggle() {
+      toggle.setAttribute('aria-pressed', soundOn ? 'true' : 'false');
+      label.textContent = soundOn ? 'Sound on' : 'Sound off';
+    }
+    toggle.addEventListener('click', function () {
+      soundOn = !soundOn;
+      localStorage.setItem('admin.orderSound', soundOn ? 'on' : 'off');
+      paintToggle();
+      if (soundOn) { audio(); chime(); }   // test chime so staff know the volume is up
+    });
+    // Sound was left on last shift: browsers still need one click before audio can play.
+    if (soundOn) document.addEventListener('pointerdown', function unlock() { audio(); document.removeEventListener('pointerdown', unlock); });
+    paintToggle();
+
+    function stamp() {
+      meta.innerHTML = '<span class="live-dot" aria-hidden="true"></span>Live · updated ' +
+        new Date().toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+    }
+
+    var ICON_PICKUP = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/></svg>';
+    var ICON_DELIVERY = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M1 4h13v12H1z"/><path d="M14 9h4l3 3v4h-7"/><circle cx="5.5" cy="18.5" r="2"/><circle cx="17.5" cy="18.5" r="2"/></svg>';
+
+    function rowHtml(o) {
+      var pickup = o.fulfilment === 'pickup';
+      return '<td class="col-check"><input type="checkbox" class="row-check" aria-label="Select order #' + o.number + '"></td>' +
+        '<td data-label="Order"><span class="cell-stack"><a class="cell-strong" href="/admin/orders/' + o.number + '">#' + o.number + '</a><small>Just now</small></span></td>' +
+        '<td data-label="Fulfilment"><span class="cell-stack cell-stack--start"><span class="fulfil fulfil--' + o.fulfilment + '">' + (pickup ? ICON_PICKUP + 'Pickup' : ICON_DELIVERY + 'Delivery') + '</span><small>' + o.town + '</small></span></td>' +
+        '<td data-label="Customer"><span class="cell-stack"><span>' + o.customer + ' <a class="order-count" href="/admin/customers?search=' + encodeURIComponent(o.customer) + '" title="Orders placed by this customer">(' + o.customer_orders + ')</a></span><small>' + o.phone + '</small></span></td>' +
+        '<td data-label="Payment"><span class="pay pay--' + o.payment + '">' + o.payment_label + '</span></td>' +
+        '<td data-label="Status"><span class="status status--new">New</span></td>' +
+        '<td data-label="Total" class="col-num"><span class="cell-stack"><span class="cell-num">' + o.total + '</span><small>' + o.items + (o.items === 1 ? ' item' : ' items') + '</small></span></td>' +
+        '<td class="col-action"><div class="actions"><a href="/admin/orders/' + o.number + '" class="btn btn--sm btn--secondary">View</a>' +
+        '<form method="post" action="/admin/orders/' + o.number + '/accept"><button type="submit" class="btn btn--sm btn--primary">Accept</button></form></div></td>';
+    }
+
+    function toast(o) {
+      var el = document.createElement('div');
+      el.className = 'toast'; el.setAttribute('role', 'status');
+      el.innerHTML = '<span class="toast__icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg></span>' +
+        '<span class="toast__body"><span class="toast__title">New order #' + o.number + '</span>' +
+        '<span class="toast__meta">' + (o.fulfilment === 'pickup' ? 'Pickup' : 'Delivery') + ' · ' + o.customer + ' · ' + o.total + '</span></span>' +
+        '<a class="toast__link" href="/admin/orders/' + o.number + '">View</a>' +
+        '<button type="button" class="toast__close" aria-label="Dismiss">×</button>';
+      el.querySelector('.toast__close').addEventListener('click', function () { el.remove(); });
+      toasts.appendChild(el);
+      setTimeout(function () { el.remove(); }, 15000);
+    }
+
+    function addOrders(list) {
+      if (!list.length) return;
+      list.forEach(function (o) {
+        var tr = document.createElement('tr');
+        tr.dataset.status = 'new';
+        tr.className = 'is-new is-arrived';
+        tr.innerHTML = rowHtml(o);
+        var current = document.querySelector('[data-tab][aria-selected="true"]').dataset.tab;
+        tr.hidden = !(current === 'new' || current === 'all');
+        tbody.insertBefore(tr, tbody.firstChild);
+        toast(o);
+      });
+      if (newCount) newCount.textContent = parseInt(newCount.textContent, 10) + list.length;
+      if (document.hidden) { unseen += list.length; document.title = '(' + unseen + ') New order · ' + baseTitle; }
+      document.querySelector('.empty').hidden = true;
+      var sum = document.querySelector('[data-summary]');
+      if (sum && /new orders/.test(sum.textContent)) sum.textContent = 'Showing ' + newCount.textContent + ' new orders';
+      chime();
+    }
+    document.addEventListener('visibilitychange', function () {
+      if (!document.hidden) { unseen = 0; document.title = baseTitle; check(); }
+    });
+
+    function check() {
+      // Laravel: fetch('/admin/orders/poll?after=' + lastId, { headers: { Accept: 'application/json' } })
+      //   .then(function (r) { return r.json(); }).then(function (d) { addOrders(d.orders); stamp(); });
+      stamp();
+    }
+    setInterval(function () { if (!document.hidden) check(); }, POLL_MS);
+
+    // ---- Mock only: one sample order arrives 8s after load ----
+    setTimeout(function () {
+      addOrders([{ number: 10483, fulfilment: 'pickup', town: 'In store', customer: 'Dana Whitfield', customer_orders: 3,
+        phone: '(615) 555-0163', payment: 'paid', payment_label: 'Paid · Card', total: '$54.98', items: 2 }]);
+      stamp();
+    }, 8000);
+  })();
+</script>
+</body>
+</html>
