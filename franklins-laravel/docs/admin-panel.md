@@ -12,6 +12,7 @@ The staff area at `/portal`, converted from `html templates/Admin-panel/`. The d
 | Dashboard | `GET /portal/dashboard` (`/portal` goes there) | `admin.dashboard` | `Backend\DashboardController` |
 | Orders | `GET /portal/orders` | `admin.orders.index` | `Backend\OrderController@index` |
 | Change an order | `POST /portal/orders/{order_number}/status`, `/cancel`, `/refund` | `admin.orders.advance`, `.cancel`, `.refund` | `Backend\OrderStatusController` |
+| Edit order | `PUT /portal/orders/{order_number}/edit`, `POST .../edit/preview`, `GET /portal/products/search` | `admin.orders.edit.update`, `.edit.preview`, `admin.products.search` | `Backend\OrderEditController`, `ProductSearchController` |
 | Delivery method, notes | `POST /portal/orders/{order_number}/delivery-method`, `/notes` | `admin.orders.delivery-method`, `.notes.store` | `Backend\OrderStatusController`, `OrderNoteController` |
 | Order details | `GET /portal/orders/{order_number}` | `admin.orders.show` | `Backend\OrderController@show` |
 
@@ -65,6 +66,20 @@ page or a double click can't make a wrong change.
 - BottlePOS stock and used promo codes are not changed.
 - The customer sees "Being packed" while a delivery is Ready for pickup, because it waits for the driver.
 
+## Edit order
+
+New and Preparing orders can be edited, by admins and shop managers. The page saves in the background
+(`PUT /portal/orders/{order_number}/edit`, `Backend\OrderEditController`) and shows the result without reloading.
+The rules are in `app/Services/Orders/OrderEditor.php`; the total comes from `OrderPricer`, never from the browser.
+
+- **Can change:** items, contact details, pickup or delivery, time, delivery and billing address, the customer's order note.
+- **Can't change here:** status, payment, refunds, item prices, the discount, fee and tax (they are worked out).
+- Items already on the order keep their price; added ones get today's BottlePOS price. Going up needs enough stock.
+- Changing items or pickup/delivery works out promo codes (with the terms they had when the order was placed), delivery
+  fee and tax again, with the shop's $40 delivery minimum. Other changes leave the total alone.
+- A paid order's total can't change. A page opened before someone else's change can't overwrite it.
+- Every save is kept in `order_edits` and shows under Activity. The customer is not emailed, and BottlePOS is not written to.
+
 ## Delivery method
 
 On a delivery order, staff choose Self delivery, Uber or DoorDash while the order is Ready for pickup. "Save method" saves
@@ -110,7 +125,7 @@ To switch a menu link on when its page is built, add its `route` in `backend/par
 These are in the design and show on the pages, switched off:
 
 - Accept and Mark ready for several orders at once.
-- Edit order, Resend confirmation email, partial refunds.
+- Resend confirmation email, partial refunds.
 - Choosing a driver by name, and booking Uber or DoorDash couriers.
 - New-order check with sound, Export CSV, Sync now.
 - The menu pages other than Dashboard and Orders.

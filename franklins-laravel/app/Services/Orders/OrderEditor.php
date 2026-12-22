@@ -1,0 +1,329 @@
+<?php
+
+namespace App\Services\Orders;
+
+use App\Enums\AddressType;
+use App\Enums\Fulfilment;
+use App\Enums\OrderStatus;
+use App\Enums\PaymentStatus;
+use App\Models\Order;
+use App\Models\OrderAddress;
+use App\Models\OrderItem;
+use App\Models\PosItem;
+use App\Models\ProductItem;
+use App\Models\User;
+use App\Services\Cart\CartLine;
+use App\Services\Cart\CartService;
+use App\Support\Money;
+use App\Support\UsPhone;
+use Carbon\CarbonImmutable;
+use Illuminate\Support\Facades\DB;
+
+/**
+ * "Edit order" in the Admin Panel: items, contact details, pickup or delivery, time, addresses and notes, while the order
+ * is New or Preparing. Status, payment and refunds are never changed here (OrderWorkflow does that).
+ *
+ * Items already on the order keep the price the customer agreed to; added items get today's price. The total is worked
+ * out again only when the items or pickup/delivery change. Nothing is written to BottlePOS.
+ */
+class OrderEditor
+{
+    public const EDITABLE = [OrderStatus::Received, OrderStatus::BeingPacked];
+
+    private const ADDRESS = ['first_name' => 'first name', 'last_name' => 'last name', 'company' => 'company', 'phone' => 'phone', 'line_1' => 'street', 'line_2' => 'apartment', 'city' => 'city', 'state' => 'state', 'postal_code' => 'ZIP code', 'delivery_instructions' => 'instructions'];
+
+    public function __construct(
+        private readonly OrderPricer $pricer,
+        private readonly TaxCalculator $tax,
+        private readonly CartService $carts,
+        private readonly FulfilmentSlots $slots,
+    ) {}
+
+    public static function canEdit(Order $order): bool
+    {
+        return in_array($order->order_status, self::EDITABLE, true);
+    }
+
+    /** Changes with every save, so a page opened before someone else's change can't overwrite it. */
+    public static function version(Order $order): string
+    {
+        return hash('sha256', json_encode([$order->order_status, $order->order_updated_at?->getTimestamp(), $order->order_total, $order->edits()->max('order_edit_id')]));
+    }
+
+    /**
+     * What the order would cost, without saving. Null: the items and pickup/delivery are unchanged, so is the price.
+     *
+     * @param  array{items: array<int, int>, new_items: array<int, int>, fulfilment: Fulfilment}  $data
+     *
+     * @throws OrderWorkflowException
+     */
+    public function price(Order $order, array $data): ?OrderPrice
+    {
+        $order->loadMissing('items.productItem.family.department', 'appliedCoupons', 'payments');
+        $kept = $order->items->filter(fn (OrderItem $item) => isset($data['items'][$item->getKey()]));
+        $itemsChanged = $data['new_items'] !== [] || $kept->count() !== $order->items->count()
+            || $kept->contains(fn (OrderItem $item) => $item->order_item_quantity !== $data['items'][$item->getKey()]);
+
+        if (! $itemsChanged && $data['fulfilment'] === $order->order_fulfilment) {
+            return null;
+        }
+
+        $lines = [...$kept->map(fn (OrderItem $item) => $this->keptLine($item, $data['items'][$item->getKey()]))->values(), ...$this->newLines($order, $data['new_items'])];
+        if ($lines === []) {
+            throw new OrderWorkflowException('An order needs at least one item. To drop everything, cancel the order instead.');
+        }
+
+        $delivery = $data['fulfilment'] === Fulfilment::Delivery;
+        $price = $this->pricer->price($order, $lines, $delivery);
+        $minimum = Money::toCents(config('store.delivery.minimum'));
+        if ($delivery && $price->subtotalCents < $minimum) {
+            throw new OrderWorkflowException('Delivery needs items for '.Money::format($minimum).' or more. This order has '.Money::format($price->subtotalCents).'.');
+        }
+        if ($price->totalCents !== Money::toCents($order->order_total) && $order->payments->contains('payment_status', PaymentStatus::Paid)) {
+            throw new OrderWorkflowException('This order is already paid, so its total can’t be changed.');
+        }
+
+        return $price;
+    }
+
+    /**
+     * Save everything in one go, or nothing.
+     *
+     * @param  array<string, mixed>  $data  UpdateOrderRequest::orderData()
+     * @return list<string> what changed, as shown under Activity; empty when nothing did
+     *
+     * @throws OrderWorkflowException
+     */
+    public function save(Order $order, array $data, User $staff): array
+    {
+        $changes = DB::transaction(function () use ($order, $data, $staff) {
+            $locked = Order::query()->lockForUpdate()->findOrFail($order->getKey());
+            if (! self::canEdit($locked)) {
+                throw new OrderWorkflowException('Only New and Preparing orders can be edited.');
+            }
+            if (! hash_equals(self::version($locked), $data['version'])) {
+                throw new OrderWorkflowException('Someone changed this order after you opened it. Refresh the page and make your changes again.');
+            }
+            PosItem::whereIn('pos_item_id', $locked->items()->pluck('pos_item_id')->filter())->lockForUpdate()->get();
+
+            $price = $this->price($locked, $data);
+            $changes = [
+                ...($price ? $this->saveItems($locked, $price) : []),
+                ...$this->saveDetails($locked, $data),
+                ...$this->saveAddress($locked, AddressType::Shipping, $data['address']),
+                ...$this->saveAddress($locked, AddressType::Billing, $data['billing']),
+                ...($price ? $this->savePrice($locked, $price) : []),
+            ];
+            if ($changes !== []) {
+                $locked->order_updated_at = now();
+                $locked->save();
+                $locked->edits()->create(['user_id' => $staff->getKey(), 'order_edit_changes' => $changes]);
+            }
+
+            return $changes;
+        });
+
+        $order->setRelations([])->refresh();
+
+        return $changes;
+    }
+
+    private function keptLine(OrderItem $item, int $quantity): CartLine
+    {
+        if ($quantity > $item->order_item_quantity) {
+            $pos = $item->posItem;
+            $stock = $pos?->pos_item_is_active ? (int) $pos->pos_item_qty_on_hand : 0;
+            if ($quantity > $stock) {
+                throw new OrderWorkflowException($stock > 0 ? "Only {$stock} of {$item->order_item_name} in stock." : "{$item->order_item_name} is sold out, so its quantity can’t go up.");
+            }
+        }
+        $unit = Money::toCents($item->order_item_unit_price);
+        $taxable = (float) $item->order_item_tax_rate > 0;
+
+        return new CartLine(
+            cartItemId: $item->getKey(),
+            posItemId: (int) $item->pos_item_id,
+            productItemId: $item->product_item_id,
+            name: $item->order_item_name,
+            sizeLabel: (string) $item->order_item_size_label,
+            url: null,
+            image: '',
+            unitCents: $unit,
+            regularCents: Money::toCents($item->order_item_regular_price),
+            quantity: $quantity,
+            maxQuantity: $quantity,
+            lineCents: $unit * $quantity,
+            taxRate: $taxable ? $this->tax->rate() : 0.0,
+            taxCents: 0,
+            problem: null,
+            departmentSlug: $item->productItem?->family?->department?->department_slug,
+        );
+    }
+
+    /**
+     * @param  array<int, int>  $wanted  product_item_id => quantity
+     * @return list<CartLine> with a negative cartItemId: they are not on the order yet
+     */
+    private function newLines(Order $order, array $wanted): array
+    {
+        $products = ProductItem::with('family.department', 'family.category.parent', 'family.items', 'posItems', 'meta')->findMany(array_keys($wanted))->keyBy('product_item_id');
+        $lines = [];
+        foreach ($wanted as $id => $quantity) {
+            $pos = isset($products[$id]) ? $this->carts->sellableRecord($products[$id]) : null;
+            if ($pos === null) {
+                throw new OrderWorkflowException('A product you added is not available any more. Remove it and try again.');
+            }
+            if ($order->items->contains('pos_item_id', $pos->getKey())) {
+                throw new OrderWorkflowException("{$products[$id]->family->product_family_name} is already on this order. Change its quantity instead.");
+            }
+            $line = $this->carts->lineFor($pos->setRelation('productItem', $products[$id]), $quantity, -count($lines) - 1);
+            if ($line->problem !== null) {
+                $stock = max(0, (int) $pos->pos_item_qty_on_hand);
+                throw new OrderWorkflowException($stock > 0 ? "Only {$stock} of {$line->name} in stock." : "{$line->name} is sold out.");
+            }
+            $lines[] = $line;
+        }
+
+        return $lines;
+    }
+
+    /** @return list<string> */
+    private function saveItems(Order $order, OrderPrice $price): array
+    {
+        $changes = [];
+        $lines = collect($price->lines)->keyBy('cartItemId');
+
+        foreach ($order->items as $item) {
+            $line = $lines->pull($item->getKey());
+            if ($line === null) {
+                $changes[] = "Removed {$item->order_item_name}";
+                $item->delete();
+
+                continue;
+            }
+            if ($line->quantity !== $item->order_item_quantity) {
+                $changes[] = "{$item->order_item_name}: {$item->order_item_quantity} to {$line->quantity}";
+            }
+            $item->update([
+                'order_item_quantity' => $line->quantity,
+                'order_item_line_total' => Money::toDecimal($line->lineCents),
+                'order_item_tax_rate' => number_format($line->taxRate, 4, '.', ''),
+                'order_item_tax_amount' => Money::toDecimal($line->taxCents),
+            ]);
+        }
+        $records = PosItem::with('productItem')->findMany($lines->pluck('posItemId'))->keyBy('pos_item_id');
+        foreach ($lines as $line) {
+            $order->items()->create(OrderPlacer::itemAttributes($line, $records[$line->posItemId]));
+            $changes[] = "Added {$line->quantity} × {$line->name}";
+        }
+
+        return $changes;
+    }
+
+    /** @return list<string> */
+    private function savePrice(Order $order, OrderPrice $price): array
+    {
+        $changes = [];
+        foreach ($order->appliedCoupons as $coupon) {
+            $promo = $price->promos[$coupon->getKey()];
+            if ($promo['problem'] !== null && Money::toCents($coupon->order_applied_coupon_discount_amount) > 0) {
+                $changes[] = "Promo {$coupon->order_applied_coupon_code} no longer applies";
+            }
+            $coupon->update(['order_applied_coupon_discount_amount' => Money::toDecimal($promo['discount'])]);
+        }
+
+        $total = Money::toCents($order->order_total);
+        if ($price->totalCents !== $total) {
+            $changes[] = 'Total: '.Money::format($total).' to '.Money::format($price->totalCents);
+        }
+        $order->fill([
+            'order_subtotal' => Money::toDecimal($price->subtotalCents),
+            'order_discount_total' => Money::toDecimal($price->discountCents),
+            'order_delivery_fee' => Money::toDecimal($price->feeCents),
+            'order_tax_total' => Money::toDecimal($price->taxCents),
+            'order_total' => Money::toDecimal($price->totalCents),
+        ]);
+        $order->payments()->where('payment_status', PaymentStatus::Pending)->get()
+            ->each(fn ($payment) => $payment->update(['payment_amount' => Money::toDecimal($price->totalCents)]));
+
+        return $changes;
+    }
+
+    /** @return list<string> */
+    private function saveDetails(Order $order, array $data): array
+    {
+        $changes = [];
+        $labels = ['first_name' => 'First name', 'last_name' => 'Last name', 'email' => 'Email', 'phone' => 'Phone', 'notes' => 'Customer’s order note'];
+        foreach ($labels as $field => $label) {
+            $old = $order->{'order_'.$field};
+            if ($this->same($field, $old, $data[$field])) {
+                continue;
+            }
+            $changes[] = $this->sentence($label, $old, $data[$field]);
+            $order->{'order_'.$field} = $data[$field];
+        }
+
+        if ($data['fulfilment'] !== $order->order_fulfilment) {
+            $changes[] = 'Changed to '.$data['fulfilment']->value;
+            $order->order_fulfilment = $data['fulfilment'];
+        }
+        if ($order->order_scheduled_for?->getTimestamp() !== $data['scheduled_for']?->getTimestamp()) {
+            $changes[] = 'Time: '.($data['scheduled_for'] ? $this->slots->describe($data['fulfilment']->value, CarbonImmutable::instance($data['scheduled_for'])) : 'as soon as possible');
+            $order->order_scheduled_for = $data['scheduled_for'];
+        }
+        $order->order_billing_same_as_shipping = $data['billing'] === null;
+
+        return $changes;
+    }
+
+    /**
+     * @param  array<string, string|null>|null  $new  null: the order has no such address
+     * @return list<string>
+     */
+    private function saveAddress(Order $order, AddressType $type, ?array $new): array
+    {
+        /** @var OrderAddress|null $address */
+        $address = $order->addresses()->where('order_address_type', $type)->first();
+        $name = $type === AddressType::Shipping ? 'Delivery' : 'Billing';
+
+        if ($new === null) {
+            $address?->delete();
+
+            return $address ? ["{$name} address removed"] : [];
+        }
+        if ($address === null) {
+            $order->addresses()->create(['order_address_type' => $type, 'order_address_country' => 'US'] + $this->columns($new));
+
+            return ["{$name} address added"];
+        }
+
+        $changes = [];
+        foreach ($new as $field => $value) {
+            if ($this->same($field, $address->{'order_address_'.$field}, $value)) {
+                unset($new[$field]);
+            } else {
+                $changes[] = $this->sentence($name.' '.self::ADDRESS[$field], $address->{'order_address_'.$field}, $value);
+            }
+        }
+        $address->update($this->columns($new));
+
+        return $changes;
+    }
+
+    /** @return array<string, string|null> */
+    private function columns(array $fields): array
+    {
+        return array_combine(array_map(fn (string $f) => 'order_address_'.$f, array_keys($fields)), $fields);
+    }
+
+    /** The same number in another format is no change. */
+    private function same(string $field, ?string $old, ?string $new): bool
+    {
+        return $field === 'phone' ? UsPhone::digits($old) === UsPhone::digits($new) : (string) $old === (string) $new;
+    }
+
+    private function sentence(string $label, ?string $old, ?string $new): string
+    {
+        return "{$label}: ".($old ?: 'empty').' to '.($new ?: 'empty');
+    }
+}

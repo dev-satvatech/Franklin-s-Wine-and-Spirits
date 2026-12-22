@@ -119,6 +119,12 @@ class Order extends Model
         return $this->hasMany(OrderStaffNote::class, 'order_id', 'order_id')->orderBy('order_staff_note_id');
     }
 
+    /** What staff changed with "Edit order", oldest first. @return HasMany<OrderEdit, $this> */
+    public function edits(): HasMany
+    {
+        return $this->hasMany(OrderEdit::class, 'order_id', 'order_id')->orderBy('order_edit_id');
+    }
+
     /** The staff notes the customer may read. @return HasMany<OrderStaffNote, $this> */
     public function customerNotes(): HasMany
     {

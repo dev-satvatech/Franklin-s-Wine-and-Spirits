@@ -1,6 +1,6 @@
 <section class="card" id="activity" aria-labelledby="activity-title">
   <h2 class="card__title" id="activity-title">Activity</h2>
-  <form method="post" action="{{ route('admin.orders.notes.store', $o['number']) }}" class="note-form" data-once>
+  <form method="post" action="{{ route('admin.orders.notes.store', $o['number']) }}" class="note-form" data-once data-view>
     @csrf
     <label for="note" class="sr-only">Note</label>
     <textarea id="note" name="note" rows="2" maxlength="1000" placeholder="Write a note" required>{{ old('note') }}</textarea>

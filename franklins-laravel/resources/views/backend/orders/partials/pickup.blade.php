@@ -1,4 +1,4 @@
-<section class="card" aria-labelledby="pickup-title">
+<section class="card" data-view aria-labelledby="pickup-title">
   <h2 class="card__title" id="pickup-title">Pickup</h2>
   <div class="info-grid">
     <div class="info">
