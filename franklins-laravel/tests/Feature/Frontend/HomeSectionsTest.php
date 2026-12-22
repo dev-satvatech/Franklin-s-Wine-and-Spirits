@@ -266,6 +266,12 @@ class HomeSectionsTest extends TestCase
         $this->assertSame([], $names('100%'));                                         // % is not a wildcard
     }
 
+    public function test_header_search_has_a_hidden_loader_before_the_button(): void
+    {
+        $this->get(route('home'))->assertOk()
+            ->assertSeeInOrder(['data-search-input', 'data-search-loader hidden', 'class="search__submit"'], false);
+    }
+
     public function test_search_finds_a_barcode_with_leading_zeros(): void
     {
         $this->product('Barcode Bottle', gtin: '00080432400432');

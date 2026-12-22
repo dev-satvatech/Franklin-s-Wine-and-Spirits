@@ -293,6 +293,11 @@ Do not mark a task completed until it has been implemented and tested.
 - [ ] P288 — Choose a saved address at checkout (not part of P285; checkout still asks for the address).
 - [ ] P289 — Signed-in shoppers can be refused at checkout (429): Laravel counts all of a user's plain `throttle:n,1` routes together, so 10 cart changes in a minute use up checkout's limit of 10. Found and confirmed 2026-12-22 while building P285; it was there before. Fix: give each route its own throttle prefix, as the account routes have.
 
+# Phase 10i — Header Search Loader, Category Link Width (owner request 2026-12-22)
+
+- [x] P290 — Loading spinner before the header Search button. Note: shows only while a suggestions request is running; hidden when the suggestions appear, the box is emptied or the request fails. Typing on cancels the running request, words already shown are not asked for again, and a failed search can be retried. Verified 2026-12-22: full suite 362/362 on SQLite; `pint --test` passed; Chromium at 360, 768 and 1280 px (typing, slow answer, emptied box, 500 and network failure, keyboard, submit).
+- [x] P291 — Fixed widths removed from `.cat-link` (84px, and 92px from 768px). Verified 2026-12-22: full suite 362/362 on SQLite; `pint --test` passed; Chromium at 360, 768 and 1280 px (no overflow).
+
 # Phase 11 — Admin Panel Planning
 
 - [ ] P172 — Decide admin panel requirements.
@@ -496,6 +501,7 @@ Add a new entry whenever a meaningful development task is completed.
 | 2026-12-22 | P279 | Login/Register or Account link by sign-in status, brand images from `brand_logo_img`, cart badge without `min-width`, versioned stylesheet address | `php artisan test` 319/319 on SQLite; `pint --test` passed; Chromium 360/640/768/1280 |
 | 2026-12-22 | P280, P281 | Create account form sent without a page reload; live password strength indicator | Test suites 322/322 on SQLite; `pint --test` passed; Chromium 360/768/1280 |
 | 2026-12-22 | P282–P286 | My Account: tabs, order history and details, personal details, password, addresses, wishlist | `php artisan test` suites 361/361 on SQLite; Feature 343/343 on MySQL 8; `pint --test` passed; Chromium 360/768/1024/1280 |
+| 2026-12-22 | P290, P291 | Header search loading spinner, no repeated suggestion requests; `.cat-link` fixed widths removed | Test suites 362/362 on SQLite; `pint --test` passed; Chromium 360/768/1280 |
 
 # Instructions for Maintaining This Tracker
 

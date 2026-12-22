@@ -55,6 +55,7 @@
       <input class="search__input" id="site-search" name="q" type="search" placeholder="Search wine, spirits, beer" autocomplete="off" enterkeyhint="search"
              maxlength="100" value="{{ request()->routeIs('search') ? request()->query('q') : '' }}"
              role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="search-suggestions" data-search-input>
+      <span class="search__loader" aria-hidden="true" data-search-loader hidden></span>
       <button class="search__submit" type="submit">
         <span class="search__submit-label">Search</span>
         <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-arrow-right"></use></svg>
