@@ -1,4 +1,4 @@
-{{-- Simplified header for checkout and confirmation. --}}
+{{-- Simplified header for the order confirmation. --}}
 <header class="checkout-header">
   <div class="container checkout-header__inner">
     <a class="checkout-header__logo" href="{{ route('home') }}">

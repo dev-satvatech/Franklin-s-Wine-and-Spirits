@@ -322,6 +322,11 @@ Do not mark a task completed until it has been implemented and tested.
 - [x] P318 — Cart button says "Proceed to Checkout" (link and styling unchanged). Verified 2026-12-22: all test files 469/469 on SQLite; `pint --test` passed; Chromium at 360, 768 and 1280 px.
 - [x] P319 — Show/Hide button on the password in the checkout sign-in box. Note: the existing `:reveal` field; its script is now `frontend/partials/password-reveal` and its styles are in `styles.css`; background sign-in unchanged. Verified 2026-12-22: all test files 469/469 on SQLite; `pint --test` passed; Chromium at 360, 768 and 1280 px.
 
+# Phase 10m — Deals Grid and Checkout Header (owner request 2026-12-22)
+
+- [x] P320 — `/deals`: "Products On Sale" heading removed, 5 products per row on desktop (1200 px and wider; tablet 3 and phone 2 as before), 15 per page (`shop.deals_per_page`; other listings stay at 24). Verified 2026-12-22: all test files 471/471 on SQLite; `pint --test` passed; Chromium at 390, 768, 1024 and 1280 px, pages 1 and 2.
+- [x] P321 — Checkout uses the global layout (`frontend/layouts/app`: header, category strip, footer, phone menu). Note: signing in on the page also updates the header and phone menu links and the cart count. The order confirmation keeps the short header and footer (`frontend/layouts/checkout`). Verified 2026-12-22: all test files 471/471 on SQLite; `pint --test` passed; Chromium at 390, 768, 1024 and 1280 px: error summary, sign-in box, header search and a pickup order placed at each size.
+
 # Phase 11 — Admin Panel Planning
 
 - [ ] P172 — Decide admin panel requirements.
@@ -553,6 +558,7 @@ Add a new entry whenever a meaningful development task is completed.
 | 2026-12-22 | P311 | Status emails with an opt-out box, delivery method choice, admin and customer notes | Full suite 456/456 on SQLite; `tests/Feature/Backend` 52/52 on MySQL 8, migration up, down, up; `pint --test` passed; Chromium 390/1440 |
 | 2026-12-22 | P314 | Edit order in the Admin Panel, saved in the background | Full suite 467/467 on SQLite; `tests/Feature/Backend` 63/63 on MySQL 8, migration up, down, up; `pint --test` passed; Chromium 390/1440 |
 | 2026-12-22 | P315–P319 | Search shadow removed, password strength on Change password, billing address on Order Details, "Proceed to Checkout", Show/Hide in the checkout sign-in box | All test files 469/469 on SQLite; `pint --test` passed; Chromium 360/768/1280 |
+| 2026-12-22 | P320, P321 | Deals grid: no heading, 5 per row, 15 per page; checkout on the global header and footer | All test files 471/471 on SQLite; `pint --test` passed; Chromium 390/768/1024/1280 |
 
 # Instructions for Maintaining This Tracker
 

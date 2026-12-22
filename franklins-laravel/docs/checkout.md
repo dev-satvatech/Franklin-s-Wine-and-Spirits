@@ -71,7 +71,7 @@ post and redirect to `/cart` as before.
 
 **Signing in on the page.** "Sign in" opens a box on the checkout page. `order.js` posts it to the normal sign-in route
 (same rules and limit on failed tries), then loads `/checkout` again in the background and takes over the contact
-details, date of birth, saved addresses, order summary and signature. The time, notes and an address already typed stay.
+details, date of birth, saved addresses, order summary, signature and the header's account and cart links. The time, notes and an address already typed stay.
 Without JavaScript the link goes to `/login?to=checkout`, which returns here.
 
 **Signed-in customers.** Name, email, phone and date of birth are filled in and can be changed for the order; the account

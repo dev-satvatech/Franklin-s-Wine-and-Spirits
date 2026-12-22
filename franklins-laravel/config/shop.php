@@ -19,6 +19,9 @@
 return [
     'per_page' => 24,
 
+    // Our Deals (/deals): three rows of 5 on desktop.
+    'deals_per_page' => 15,
+
     /*
     | Collections (D052, owner decision 2026-12-21): staff choose the products by tagging them.
     | /collections/{slug} lists every product with the tag; the home page tabs show the first few.

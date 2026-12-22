@@ -69,12 +69,13 @@ class ShopQuery
      * Any listing: department, category, brand, collection or search results.
      *
      * @param  list<string>  $filterNames
+     * @param  int|null  $perPage  products per page; shop.per_page when not given
      */
-    public function listingIn(ShopScope $scope, ShopFilters $filters, array $filterNames): ShopResult
+    public function listingIn(ShopScope $scope, ShopFilters $filters, array $filterNames, ?int $perPage = null): ShopResult
     {
         $base = fn () => $this->base($scope);
 
-        $perPage = (int) config('shop.per_page', 24);
+        $perPage ??= (int) config('shop.per_page', 24);
         $total = (int) $this->applyFilters($base(), $filters)
             ->selectRaw('COUNT(DISTINCT f.product_family_id) AS aggregate')
             ->value('aggregate');
