@@ -24,7 +24,8 @@ other; Logout then has no Yes/No question.
 
 - Every route needs sign-in and a confirmed email. Orders, addresses and wishlist entries are looked up through the
   signed-in customer, so another customer's record is a 404. Pages are sent with `no-store`.
-- Only orders placed while signed in are listed. Guest orders are not added, even with the same email address.
+- Orders placed while signed in are listed, and guest orders placed with the account's confirmed email. A guest order from
+  before the email was confirmed joins when it is. See "Who is checking out" in `docs/checkout.md`.
 - Email can't be changed. Date of birth keeps the sign-up rule (a real date, 21 or older).
 - A password change needs the current password (6 tries a minute). It deletes the customer's other sessions and ends
   "Keep me signed in" elsewhere. Deleting sessions relies on `SESSION_DRIVER=database`, the project's setting.

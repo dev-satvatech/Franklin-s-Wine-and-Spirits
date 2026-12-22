@@ -16,7 +16,7 @@
 @endpush
 
 @push('scripts')
-  <script src="{{ asset('assets/js/order.js') }}" defer></script>
+  <script src="{{ asset('assets/js/order.js') }}?v={{ filemtime(public_path('assets/js/order.js')) }}" defer></script>
 @endpush
 
 @section('content')

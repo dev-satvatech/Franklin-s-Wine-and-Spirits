@@ -55,7 +55,8 @@ post and redirect to `/cart` as before.
 1. `GET /checkout` shows the form, the server-built time slots (`FulfilmentSlots`) and a signature of the cart
    (each BottlePOS record, quantity and price).
 2. `POST /checkout` validates the form (`CheckoutRequest`): name, email, 10-digit phone, town and 5-digit ZIP for
-   delivery, an offered time slot when "later" is chosen, date of birth 21+ (checked, not stored) and the ID box.
+   delivery, an offered time slot when "later" is chosen, date of birth 21+ and the ID box. The date of
+   birth is never stored on the order; it is saved only on an account created for a guest.
 3. `OrderPlacer` opens a transaction, locks the BottlePOS rows, works the cart out again and stops if anything
    changed (price or stock) or a rule fails. Then it saves the order (status *received*), the delivery address,
    a snapshot of every line, and a `payments` row: method `cod`, status `pending`. The order is not paid yet.
@@ -65,6 +66,37 @@ post and redirect to `/cart` as before.
    never undoes the order.
 6. `/order/{number}` shows the confirmation only to the browser session that placed it or the account that owns
    it; anyone else gets 404.
+
+## Who is checking out (P288, P295–P297)
+
+**Signing in on the page.** "Sign in" opens a box on the checkout page. `order.js` posts it to the normal sign-in route
+(same rules and limit on failed tries), then loads `/checkout` again in the background and takes over the contact
+details, date of birth, saved addresses, order summary and signature. The time, notes and an address already typed stay.
+Without JavaScript the link goes to `/login?to=checkout`, which returns here.
+
+**Signed-in customers.** Name, email, phone and date of birth are filled in and can be changed for the order; the account
+stays as it was. Delivery lists every saved shipping address, the default first. An address outside the delivery towns
+(`Services\Orders\DeliveryArea`; "Mt. Juliet" counts as Mount Juliet) is shown but can't be chosen. The form sends
+`address_id`, and the server reads that address from the customer's own account. A new address is saved to the account
+only when the box is ticked. The page is sent with `no-store`, so it can't be seen after signing out.
+
+**Guests** (`Services\Orders\GuestAccounts`). The guest is never signed in, because anyone can type anyone's email.
+
+| The email | The order | The customer gets |
+|---|---|---|
+| has no account | goes to a new account with the name, phone, date of birth and delivery address from checkout | `FinishYourAccount`: a link to set a password |
+| has an account with a confirmed email | goes to that account; nothing else about it changes | the order email, saying so |
+| has an account without a confirmed email | has no account until the email is confirmed, then joins it | `FinishYourAccount` |
+
+The account is created in the order's transaction, so a failed order leaves none behind. The link is a normal password
+reset link (60 minutes; "Forgot your password?" sends a new one). Using it also confirms the email and signs the account
+out everywhere. When an email is confirmed, every guest order with that email joins the account. The confirmation page
+says the same in all three cases, so it never reveals which emails have an account.
+
+## Rate limits
+
+Every `throttle` in `routes/frontend.php` has its own name. Without one, Laravel adds up all of a visitor's requests,
+and ten cart changes in a minute blocked the checkout (P289).
 
 Customers cancel by calling the store; there is no online cancellation (D048).
 
@@ -78,4 +110,5 @@ Open questions: D050 ("as soon as possible" orders while the store is closed) an
 
 `tests/Feature/Frontend/CartCheckoutTest.php` (cart, limits, merge, tax rounding, exemptions, delivery fee and
 minimum, price and stock recheck, stored COD order, validation, confirmation access) and
-`tests/Feature/Frontend/FulfilmentSlotsTest.php` (time slots in store time).
+`tests/Feature/Frontend/FulfilmentSlotsTest.php` (time slots in store time) and
+`tests/Feature/Frontend/CheckoutCustomerTest.php` (sign-in, date of birth, saved addresses, guest accounts, rate limits).

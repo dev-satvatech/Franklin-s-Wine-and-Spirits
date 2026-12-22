@@ -83,10 +83,10 @@ is chosen. Codes will be stored hashed and expire (CLAUDE.md §8).
 | Step | Route name | Controller | Notes |
 |---|---|---|---|
 | Create account | `register` | `Frontend\Auth\RegisterController` | `RegisterRequest` validates; `Services\Authentication\CustomerRegistrar` creates the user with role `customer` (never from the form), lowercases the email, stores date of birth and promotions consent time, then fires `Registered` (sends the confirmation email). Signs the customer in and shows "Confirm your email". 10 sign-ups per minute per IP. |
-| Sign in | `login` | `Frontend\Auth\LoginController@store` | `LoginRequest::authenticate()`: one message for wrong email or password; 5 failures per email + IP pause sign-in for 60 seconds; new session ID after sign-in; "Keep me signed in" uses Laravel's remember cookie. Goes to the page the customer wanted, or `/account`. |
+| Sign in | `login` | `Frontend\Auth\LoginController@store` | `LoginRequest::authenticate()`: one message for wrong email or password; 5 failures per email + IP pause sign-in for 60 seconds; new session ID after sign-in; "Keep me signed in" uses Laravel's remember cookie. Goes to the page the customer wanted, or `/account`. The checkout page signs in with JSON instead (`docs/checkout.md`). |
 | Sign out | `logout` (POST only) | `LoginController@destroy` | Ends the session and issues a new CSRF token. |
 | Forgot password | `password.request`, `password.email` | `PasswordResetLinkController` | Same message whether or not the email has an account. 6 requests per minute per IP; Laravel also waits 60 s before emailing the same address again. |
-| Reset password | `password.reset`, `password.update` | `NewPasswordController` | Link works for 60 minutes and once. Changing the password also signs out "Keep me signed in" on other devices. |
+| Reset password | `password.reset`, `password.update` | `NewPasswordController` | Link works for 60 minutes and once. Changing the password signs out every device and confirms the email, because the link came from that inbox. |
 | Confirm email | `verification.notice`, `verification.verify`, `verification.send` | `EmailVerificationController` | Signed link that expires after 60 minutes and only works for the signed-in account it was sent to. |
 | Account | `account` | `Frontend\AccountController` | Needs sign-in **and** a confirmed email. See `docs/account.md`. |
 
@@ -100,10 +100,12 @@ pages. After a failed submit, focus moves to the error summary, and each error l
 
 Seeded test accounts (`UserSeeder`) are already confirmed, so they can sign in straight away.
 
+A guest's order creates an account too (`CustomerRegistrar::registerGuest`); see `docs/checkout.md`.
+
 Tests: `tests/Feature/Auth/*` (registration, login, password reset, email verification) and
 `tests/Unit/NotCommonPasswordTest`.
 
-Not built yet: phone verification (optional, waits for an SMS provider), "create an account" after guest checkout, and admin sign-in rules (D012, D013).
+Not built yet: phone verification (optional, waits for an SMS provider) and admin sign-in rules (D012, D013).
 
 ## Page design (Phase 10c)
 

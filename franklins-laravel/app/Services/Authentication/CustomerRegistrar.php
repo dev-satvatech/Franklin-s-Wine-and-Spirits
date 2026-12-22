@@ -3,19 +3,41 @@
 namespace App\Services\Authentication;
 
 use App\Models\User;
+use Carbon\CarbonInterface;
 use Illuminate\Auth\Events\Registered;
-use Illuminate\Support\Carbon;
+use Illuminate\Support\Str;
 
 /**
- * Creates a customer account from validated sign-up data. Kept out of the controller so the same
- * step can be reused later (for example "create an account" after a guest checkout).
+ * Creates a customer account, from validated sign-up data or from a guest's checkout.
  */
 class CustomerRegistrar
 {
     /**
-     * @param  array{first_name: string, last_name: string, email: string, phone?: string|null, password: string, dob: Carbon, agree_promotions?: bool}  $data
+     * @param  array{first_name: string, last_name: string, email: string, phone?: string|null, password: string, dob: CarbonInterface, agree_promotions?: bool}  $data
      */
     public function register(array $data): User
+    {
+        $user = $this->create($data);
+
+        // Sends the verification email (Laravel listens for this event on MustVerifyEmail users).
+        event(new Registered($user));
+
+        return $user;
+    }
+
+    /**
+     * An account for a guest's order: a random password nobody knows and no marketing consent. The caller emails the
+     * link that sets a password (App\Services\Orders\GuestAccounts), so no separate confirmation email is sent.
+     *
+     * @param  array{first_name: string, last_name: string, email: string, phone?: string|null, dob: CarbonInterface}  $data
+     */
+    public function registerGuest(array $data): User
+    {
+        return $this->create(['password' => Str::password(40), 'agree_promotions' => false] + $data);
+    }
+
+    /** @param  array<string, mixed>  $data */
+    private function create(array $data): User
     {
         $promotions = (bool) ($data['agree_promotions'] ?? false);
 
@@ -32,9 +54,6 @@ class CustomerRegistrar
         // New sign-ups are always customers; roles are never taken from the form.
         $user->user_role = 'customer';
         $user->save();
-
-        // Sends the verification email (Laravel listens for this event on MustVerifyEmail users).
-        event(new Registered($user));
 
         return $user;
     }
