@@ -67,9 +67,10 @@
     </form>
 
     <div class="site-header__actions">
-      <a class="header-action" href="{{ route('account') }}">
+      {{-- The sign-in page also links to registration. --}}
+      <a class="header-action" href="{{ auth()->check() ? route('account') : route('login') }}">
         <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-user"></use></svg>
-        <span class="header-action__label">Account</span>
+        <span class="header-action__label">{{ auth()->check() ? 'Account' : 'Login/Register' }}</span>
       </a>
       <a class="header-action" href="{{ route('cart') }}">
         <span class="header-action__icon">

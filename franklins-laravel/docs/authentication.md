@@ -113,7 +113,7 @@ Sign in and Create account show the form beside a brand panel (`auth/partials/as
 (`<x-frontend.field ... :reveal="true">`), added by the page script and hidden without JavaScript; the field is
 switched back to a password field before the form is sent.
 
-## Create account without a page reload (Phase 10f)
+## Create account without a page reload (Phase 10g)
 
 `public/assets/js/register.js` (loaded only on `/register`) sends the form in the background. The route, CSRF check,
 rate limit, `RegisterRequest` and `CustomerRegistrar` are the same as before; the controller answers `201` with

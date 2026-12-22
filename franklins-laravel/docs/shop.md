@@ -35,7 +35,7 @@ A product is listed only when the family **and** at least one of its items are `
 |---|---|---|
 | `subtype` | `product_item_subtype` | `?subtype=Red` |
 | `varietal` | `product_item_varietal` | `?varietal=Merlot` |
-| `style` | `product_item_style` | `?style=Hazy` |
+| `style` | `product_item_origin` (shown as "Origin") | `?style=Craft` |
 | `brands` | `brands.brand_name` | `?brands=Barefoot` |
 | `country`, `state`, `region` | the item columns of the same name | `?country=US` |
 | `size` | unit volume (1.5L = 1500 ml) | `?size=750ml` |

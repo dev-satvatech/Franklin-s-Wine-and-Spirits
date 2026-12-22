@@ -1,8 +1,4 @@
-{{-- Shared <head> additions for account pages: never indexed, plus the small account stylesheet. --}}
-@push('meta')
-  <meta name="robots" content="noindex, nofollow">
-@endpush
-
+{{-- Shared <head> additions for account pages: the small account stylesheet and form script. --}}
 @push('scripts')
   <link rel="stylesheet" href="{{ asset('assets/css/auth.css') }}?v={{ filemtime(public_path('assets/css/auth.css')) }}">
   <script>

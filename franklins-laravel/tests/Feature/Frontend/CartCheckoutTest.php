@@ -318,6 +318,7 @@ class CartCheckoutTest extends TestCase
 
         $this->get(route('checkout'))->assertOk()
             ->assertViewIs('frontend.checkout.index')
+            ->assertSee('<meta name="robots" content="noindex, nofollow">', false)
             ->assertSee('Tax (9.75%)')
             ->assertSee('$2.92')
             ->assertSee('$32.91')
@@ -369,6 +370,7 @@ class CartCheckoutTest extends TestCase
         Mail::assertSentCount(1);
 
         $this->get(route('order.confirmation', $order->order_number))->assertOk()
+            ->assertSee('<meta name="robots" content="noindex, nofollow">', false)
             ->assertSee('#100001')
             ->assertSee('Not paid yet')
             ->assertSee('$65.83');

@@ -255,6 +255,7 @@ class ProductSeeder extends Seeder
                 'product_item_abv' => $abv,
                 'product_item_thc_mg' => $branded ? null : ($profile['thc_mg'] ?? null),
                 'product_item_country' => $branded ? null : $profile['country'],
+                ...$this->beerDetails($group, $position, $branded),
                 'product_item_subtype' => $group['profile'] === 'wine' ? (self::WINE_TYPES[$position][0] ?? null) : null,
                 'product_item_varietal' => $group['profile'] === 'wine' ? (self::WINE_TYPES[$position][1] ?? null) : null,
                 'product_item_status' => ProductStatus::Published,
@@ -291,6 +292,25 @@ class ProductSeeder extends Seeder
         );
 
         $this->seedMeta($item, $group, $position, $profile, $sizeLabel, $abv, $branded);
+    }
+
+    /**
+     * Made-up style, origin, brewery, state and bitterness for the sample beers, so every row of the product
+     * page's Details panel can be tried out. Nothing is guessed for real products.
+     *
+     * @return array<string, mixed>
+     */
+    private function beerDetails(array $group, int $position, bool $branded): array
+    {
+        $sample = $group['department'] === 'beer' && ! $branded;
+
+        return [
+            'product_item_style' => $sample ? $group['label'] : null,
+            'product_item_origin' => $sample ? 'Craft' : null,
+            'product_item_brewery' => $sample ? sprintf('Sample Brewery %02d', $position) : null,
+            'product_item_state' => $sample ? 'Tennessee' : null,
+            'product_item_ibu' => $sample ? 10 + $position * 5 : null,
+        ];
     }
 
     /** Meta is rebuilt on every run, so it never piles up; only this seeder's test items are touched. */

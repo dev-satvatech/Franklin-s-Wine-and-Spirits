@@ -3,7 +3,8 @@
     Data from App\Services\Catalog\ProductPage: website content from the PIM, and each size's
     price and stock from BottlePOS. Every size of the family is an option on this one page.
 
-    $sizes / $selected: [item_id, label, price, was, save, amount, in_stock, max_qty, gtin]
+    $sizes / $selected: [item_id, label, price, was, save, amount, in_stock, max_qty, gtin, details]
+    $details: Details panel rows, label => the chosen size's value (null = hidden for this size)
 --}}
 @extends('frontend.layouts.app')
 
@@ -24,7 +25,7 @@
 @endpush
 
 @push('scripts')
-  <script src="{{ asset('assets/js/product.js') }}" defer></script>
+  <script src="{{ asset('assets/js/product.js') }}?v={{ filemtime(public_path('assets/js/product.js')) }}" defer></script>
 @endpush
 
 @push('structured-data')
@@ -135,7 +136,7 @@
               <label class="size-opt">
                 <input type="radio" name="size" value="{{ $size['label'] }}" @checked($size['item_id'] === $selected['item_id']) data-size
                   data-item-id="{{ $size['item_id'] }}" data-price="{{ $size['price'] }}" data-was="{{ $size['was'] }}" data-save="{{ $size['save'] }}"
-                  data-stock="{{ $size['in_stock'] ? 'in' : 'out' }}" data-max-qty="{{ $size['max_qty'] }}">
+                  data-stock="{{ $size['in_stock'] ? 'in' : 'out' }}" data-max-qty="{{ $size['max_qty'] }}" data-details="{{ json_encode($size['details']) }}">
                 <span class="size-opt__box"><span class="size-opt__size">{{ $size['label'] }}</span><span class="size-opt__price">{{ $size['in_stock'] ? $size['price'] : 'Sold out' }}</span></span>
               </label>
             @endforeach
@@ -195,21 +196,17 @@
         </div>
       @endif
       @if ($tastingNotes)
-        <div>
-          <h2 class="section-title">Tasting notes</h2>
+        <section aria-labelledby="tasting-notes">
+          <h2 class="section-title" id="tasting-notes">Tasting Notes</h2>
           <p class="pdp-more__text">{{ $tastingNotes }}</p>
-        </div>
+        </section>
       @endif
     </div>
     <div class="panel specs">
       <h2 class="specs__title">Details</h2>
       <dl class="specs__list">
-        @foreach ($details as [$label, $value])
-          @if ($value === null)
-            <div><dt>{{ $label }}</dt><dd data-size-label>{{ $selected['label'] }}</dd></div>
-          @else
-            <div><dt>{{ $label }}</dt><dd>{{ $value }}</dd></div>
-          @endif
+        @foreach ($details as $label => $value)
+          <div data-detail="{{ $label }}" @if ($value === null) hidden @endif><dt>{{ $label }}</dt><dd>{{ $value }}</dd></div>
         @endforeach
       </dl>
     </div>

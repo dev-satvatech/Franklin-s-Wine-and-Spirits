@@ -430,7 +430,6 @@ address { font-style: normal; }
   position: absolute;
   top: -6px;
   right: -9px;
-  min-width: 20px;
   height: 20px;
   padding: 0 5px;
   font-size: 0.75rem;
@@ -3345,6 +3344,9 @@ address { font-style: normal; }
 .party-card__list { display: grid; gap: 12px; }
 
 .party-card__list li { display: flex; gap: 12px; align-items: flex-start; }
+
+/* A long email address wraps instead of widening the page on phones. */
+.party-card__list a { min-width: 0; overflow-wrap: anywhere; }
 
 .party-card__list .icon { flex: none; width: 20px; height: 20px; margin-top: 2px; color: var(--brand); }
 
