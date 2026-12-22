@@ -46,9 +46,10 @@ class AppServiceProvider extends ServiceProvider
 
         Password::defaults(fn () => Password::min(8)->max(255)->rules([new NotCommonPassword]));
 
-        // A guest's cart moves into their account when they sign in (or register).
+        // A guest's cart moves into their account when they sign in (or register) on the customer site. Signing in to
+        // the Admin Panel (the "admin" guard) leaves the cart alone.
         Event::listen(Login::class, function (Login $event) {
-            if ($event->user instanceof User) {
+            if ($event->guard !== 'admin' && $event->user instanceof User) {
                 app(CartService::class)->mergeGuestCart($event->user);
             }
         });

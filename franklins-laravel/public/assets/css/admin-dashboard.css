@@ -1,0 +1,6 @@
+/* Store Admin: dashboard only, where dashboard.html differs from the other pages */
+.page-head__actions { align-items: center; }
+@media (max-width: 640px) {
+  .page-head__actions { width: 100%; flex-wrap: nowrap; }
+  .segmented { width: auto; flex: 1; min-width: 0; }
+}

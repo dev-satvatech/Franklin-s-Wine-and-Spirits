@@ -35,6 +35,8 @@ class User extends Authenticatable implements MustVerifyEmail
     /** @use HasFactory<UserFactory> */
     use HasFactory, Notifiable;
 
+    public const ROLE_ADMIN = 'admin';
+
     /**
      * Get the attributes that should be cast.
      *
@@ -50,6 +52,12 @@ class User extends Authenticatable implements MustVerifyEmail
             'user_agree_promotions_at' => 'datetime',
             'password' => 'hashed',
         ];
+    }
+
+    /** May this account use the Admin Panel? Only the admin role for now; what shop_manager may do is open (D013). */
+    public function isAdmin(): bool
+    {
+        return $this->user_role === self::ROLE_ADMIN;
     }
 
     /** @return HasMany<UserAddress, $this> */

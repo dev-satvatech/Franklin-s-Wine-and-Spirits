@@ -1,31 +1,25 @@
 {{--
-  Backend (admin) base layout: placeholder only (P024).
-  No admin pages or routes exist yet. The admin panel's look, navigation and tools wait for the admin
-  requirements (D012, D013). It is kept separate from the customer layouts on purpose, and it never
-  loads the customer site's scripts.
+  Admin Panel layout for every signed-in page: side menu, top bar and content. Kept apart from the customer
+  layouts: it never loads the customer site's CSS or scripts. A page passes the extra files it needs:
+  @extends('backend.layouts.app', ['css' => ['admin-orders'], 'js' => ['admin-orders']])
 --}}
 <!DOCTYPE html>
 <html lang="en">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="robots" content="noindex, nofollow">
-  <meta name="csrf-token" content="{{ csrf_token() }}">
-  <title>@hasSection('title')@yield('title') | @endif{{ 'Admin | '.config('app.name') }}</title>
-  <link rel="icon" href="{{ asset('assets/img/favicon-32.png') }}" sizes="32x32" type="image/png">
-  @stack('styles')
-</head>
+@include('backend.partials.head', ['css' => ['admin', ...($css ?? [])], 'js' => ['admin', ...($js ?? [])]])
 <body>
-  <a href="#main">Skip to main content</a>
+<a class="skip-link" href="#main">Skip to main content</a>
+<div class="app" id="app">
 
-  <header>
-    <p>{{ config('app.name') }} admin</p>
-  </header>
+  @include('backend.partials.sidebar')
+  <div class="scrim" data-nav-close></div>
 
-  <main id="main">
-    @yield('content')
-  </main>
+  <div class="content">
+    @include('backend.partials.header')
 
-  @stack('scripts')
+    <main id="main" class="page @yield('page_class')">
+      @yield('content')
+    </main>
+  </div>
+</div>
 </body>
 </html>
