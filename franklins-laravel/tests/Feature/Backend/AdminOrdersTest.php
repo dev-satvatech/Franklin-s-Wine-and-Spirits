@@ -79,6 +79,13 @@ class AdminOrdersTest extends TestCase
         $this->assertSame(8, substr_count($this->get('/portal/orders')->getContent(), 'class="tab__count'));
         $this->get('/portal/orders')->assertSeeInOrder(['aria-label="Order status"', 'All orders', 'New', 'Preparing', 'Ready for pickup', 'Out for delivery', 'Completed', 'Cancelled', 'Refunded', '</nav>'], false);
 
+        // Only the open tab's number is blue.
+        foreach (['all', 'new', 'cancelled'] as $tab) {
+            $html = $this->get('/portal/orders?status='.$tab)->getContent();
+            $this->assertSame(1, substr_count($html, 'tab__count--accent'));
+            $this->assertMatchesRegularExpression('/aria-current="page"\s*>[^<]*<span class="tab__count tab__count--accent"/', $html);
+        }
+
         // The numbers follow the filters, whichever tab is open.
         foreach ([['type' => 'pickup'], ['q' => '100003'], ['date' => 'yesterday'], ['payment' => 'pay_at_door']] as $filter) {
             foreach ($counts($filter + ['status' => 'cancelled']) as $tab => $count) {
