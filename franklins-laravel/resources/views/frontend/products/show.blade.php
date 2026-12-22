@@ -181,7 +181,7 @@
         <input type="hidden" name="from" value="product">
         <input type="hidden" name="product_item_id" value="{{ $selected['item_id'] }}" data-wish-item>
         <button class="link-icon pdp__wish-btn{{ $isSaved ? ' is-saved' : '' }}" type="submit" data-wish-button>
-          <svg class="icon" aria-hidden="true" focusable="false" viewBox="0 0 24 24"><path d="M12 20s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7a4.3 4.3 0 0 1 7.5 2.8C19.5 15.4 12 20 12 20z"/></svg>
+          <x-frontend.wish-heart />
           <span data-wish-label>{{ $isSaved ? 'Saved. Remove from wishlist' : 'Save to wishlist' }}</span>
         </button>
       </form>

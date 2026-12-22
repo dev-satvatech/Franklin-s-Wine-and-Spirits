@@ -16,7 +16,7 @@
   <link rel="stylesheet" href="{{ asset('assets/css/styles.css') }}?v={{ filemtime(public_path('assets/css/styles.css')) }}">
   @stack('styles')
   <script src="{{ asset('assets/js/boot.js') }}"></script>
-  <script src="{{ asset('assets/js/main.js') }}" defer></script>
+  <script src="{{ asset('assets/js/main.js') }}?v={{ filemtime(public_path('assets/js/main.js')) }}" defer></script>
   @stack('scripts')
   @stack('structured-data')
 </head>

@@ -2,7 +2,7 @@
 
 @if ($entries === [])
   <div class="panel account-empty">
-    <p>Your wishlist is empty. Choose "Save to wishlist" on a product page to keep it here.</p>
+    <p>Your wishlist is empty. Choose the heart on a product to keep it here.</p>
     <a class="btn btn--primary" href="{{ route('shop') }}">Browse the shop</a>
   </div>
 @else

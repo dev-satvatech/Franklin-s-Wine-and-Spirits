@@ -14,7 +14,7 @@ class WishlistController extends Controller
 
     public function __construct(private readonly WishlistService $wishlist) {}
 
-    /** "Save to wishlist" on a product page. */
+    /** The heart on a product page or product card. */
     public function store(Request $request): JsonResponse|RedirectResponse
     {
         $data = $request->validate(['product_item_id' => ['required', 'integer']]);
@@ -31,6 +31,14 @@ class WishlistController extends Controller
         return $request->input('from') === 'product'
             ? $this->answer($request, 'Removed from your wishlist.', false)
             : $this->changed($request, 'wishlist', 'Removed from your wishlist.', ['wishlist', 'dashboard']);
+    }
+
+    /** The filled heart on a product card: takes every saved size of the product off the list. */
+    public function destroyProduct(Request $request, int $product): JsonResponse|RedirectResponse
+    {
+        $this->wishlist->removeProduct($request->user(), $product);
+
+        return $this->answer($request, 'Removed from your wishlist.', false);
     }
 
     private function answer(Request $request, string $message, bool $saved): JsonResponse|RedirectResponse

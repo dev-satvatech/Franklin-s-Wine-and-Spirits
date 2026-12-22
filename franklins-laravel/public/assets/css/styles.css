@@ -2373,7 +2373,34 @@ address { font-style: normal; }
 
 /* Save to wishlist: a text button under Add to cart */
 .pdp__wish-btn { padding: 0; font: inherit; font-weight: 700; background: none; border: 0; cursor: pointer; }
-.pdp__wish-btn.is-saved .icon { fill: currentcolor; }
+
+/* The wishlist heart: on every product card and on the product page */
+.wish-heart {
+  display: inline-grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  color: var(--brand);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: 50%;
+}
+
+.wish-heart .icon { width: 20px; height: 20px; }
+
+.is-saved .wish-heart { color: var(--accent); }
+
+.is-saved .wish-heart .icon { fill: currentcolor; }
+
+.product-card__wish { position: absolute; top: 6px; right: 6px; z-index: 1; }
+
+/* 44px to tap, 36px to see */
+.wish-btn { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; background: none; border: 0; border-radius: 50%; cursor: pointer; }
+
+@media (hover: hover) {
+  .wish-btn:hover .wish-heart,
+  .pdp__wish-btn:hover .wish-heart { border-color: var(--brand); }
+}
 
 /* Size options: radio buttons drawn as cards */
 .pdp__form { display: flex; flex-direction: column; gap: 20px; }

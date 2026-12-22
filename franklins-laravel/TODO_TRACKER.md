@@ -310,7 +310,7 @@ Do not mark a task completed until it has been implemented and tested.
 - [x] P297 — A guest's order creates an account (`GuestAccounts`). Note: new email: account plus an emailed link that sets the password and confirms the email; confirmed account: the order joins it; unconfirmed account: the order joins once the email is confirmed. The guest is never signed in. A password set by link signs out every device. See `docs/checkout.md`. Real emails wait for SMTP (P076). Verified 2026-12-22: `CheckoutCustomerTest` 18/18; all test files 389/389 on SQLite, Feature tests 371/371 on MySQL 8; `pint --test` passed; Chromium at 360, 768 and 1280 px.
 - [x] P298 — Product ratings and reviews (Module 2 of the approved plan). Note: new table `product_reviews`; reviews, Write a Review and Edit Review on product pages; average and count on every product card. See `docs/reviews.md`. Verified 2026-12-22: `ProductReviewTest` 8/8; all test files 397/397 on SQLite, Feature tests 379/379 on MySQL 8; migration up, down and up on MySQL 8; `pint --test` passed; Chromium at 360, 768 and 1280 px.
 - [ ] P300 — Staff screen to hide reviews (part of the admin panel, D012); until then see `docs/reviews.md`.
-- [ ] P299 — Wishlist heart on product cards and product pages (Module 3 of the approved plan).
+- [x] P299 — Wishlist heart on product cards and product pages (Module 3 of the approved plan). Note: uses the existing `wishlists` table; a card heart saves the size whose price is shown and removes every saved size. See "Wishlist hearts" in `docs/account.md`. Verified 2026-12-22: `WishlistHeartTest` 4/4; all test files 402/402 on SQLite, Feature tests 384/384 on MySQL 8; `pint --test` passed; Chromium at 360, 768 and 1280 px.
 
 # Phase 11 — Admin Panel Planning
 
@@ -520,6 +520,7 @@ Add a new entry whenever a meaningful development task is completed.
 | 2026-12-22 | P292 | Our Deals page: products on sale and in stock, current coupons with copy button | Full suite 370/370 on SQLite; `DealsPageTest` on MySQL 8.0; `pint --test` passed; Chromium 360/768/1280 |
 | 2026-12-22 | P288, P289, P295–P297 | Checkout: sign-in on the page, date of birth, saved addresses, accounts for guests, separate rate limits | 389/389 on SQLite; Feature 371/371 on MySQL 8; `pint --test` passed; Chromium 360/768/1280 |
 | 2026-12-22 | P298 | Ratings and reviews on product pages, stars on product cards | 397/397 on SQLite; Feature 379/379 on MySQL 8; `pint --test` passed; Chromium 360/768/1280 |
+| 2026-12-22 | P299 | Wishlist hearts on product cards and product pages | 402/402 on SQLite; Feature 384/384 on MySQL 8; `pint --test` passed; Chromium 360/768/1280 |
 
 # Instructions for Maintaining This Tracker
 

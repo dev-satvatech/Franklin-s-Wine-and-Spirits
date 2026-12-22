@@ -93,7 +93,7 @@ class AccountTest extends TestCase
             'GET /account', 'GET /account/orders', 'GET /account/orders/900001', 'GET /account/addresses/new/billing',
             'GET /account/addresses/1/edit', 'PATCH /account/profile', 'PUT /account/password', 'POST /account/addresses/shipping',
             'PATCH /account/addresses/1', 'PATCH /account/addresses/1/default', 'DELETE /account/addresses/1',
-            'POST /account/wishlist', 'DELETE /account/wishlist/1',
+            'POST /account/wishlist', 'DELETE /account/wishlist/1', 'DELETE /account/wishlist/products/1',
         ]);
     }
 

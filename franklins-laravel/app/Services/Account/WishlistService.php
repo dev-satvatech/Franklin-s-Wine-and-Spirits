@@ -9,10 +9,13 @@ use App\Models\Wishlist;
 use App\Services\Catalog\ItemOffer;
 use App\Services\Products\ProductImageResolver;
 use App\Support\ProductLabels;
+use Illuminate\Http\Request;
 
 /** The customer's wishlist: one entry per product size (wishlists: unique user + product item). */
 class WishlistService
 {
+    private const SAVED_PRODUCTS = 'wishlist.saved_products';
+
     public function __construct(private readonly ProductImageResolver $images) {}
 
     /** Save a size that is on the website. Saving it twice keeps one entry. 404 when it isn't on the website. */
@@ -35,6 +38,36 @@ class WishlistService
     public function remove(User $user, int $productItemId): void
     {
         $user->wishlists()->where('product_item_id', $productItemId)->delete();
+    }
+
+    /** Take every size of a product off this customer's wishlist (the filled heart on a product card). */
+    public function removeProduct(User $user, int $productFamilyId): void
+    {
+        $user->wishlists()
+            ->whereIn('product_item_id', ProductItem::where('product_family_id', $productFamilyId)->select('product_item_id'))
+            ->delete();
+    }
+
+    /**
+     * The products (families) this request's customer has saved in any size, for the hearts on product cards. Read
+     * once per request, however many cards the page has.
+     *
+     * @return list<int>
+     */
+    public function savedProducts(Request $request): array
+    {
+        $user = $request->user();
+        if ($user === null) {
+            return [];
+        }
+
+        if (! $request->attributes->has(self::SAVED_PRODUCTS)) {
+            $request->attributes->set(self::SAVED_PRODUCTS, ProductItem::query()
+                ->whereIn('product_item_id', $user->wishlists()->select('product_item_id'))
+                ->distinct()->pluck('product_family_id')->map(fn ($id) => (int) $id)->all());
+        }
+
+        return $request->attributes->get(self::SAVED_PRODUCTS);
     }
 
     /**

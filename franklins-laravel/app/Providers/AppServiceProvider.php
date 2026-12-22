@@ -6,6 +6,7 @@ use App\Models\ProductFamily;
 use App\Models\ProductItem;
 use App\Models\User;
 use App\Rules\NotCommonPassword;
+use App\Services\Account\WishlistService;
 use App\Services\Cart\CartService;
 use App\Services\Orders\GuestAccounts;
 use App\Services\Settings\StoreDetails;
@@ -87,6 +88,12 @@ class AppServiceProvider extends ServiceProvider
             if ($event->user instanceof User) {
                 app(GuestAccounts::class)->claim($event->user);
             }
+        });
+
+        // Which hearts are filled on product cards (one query per page). Kept out of the card data itself, which is
+        // the same for every visitor and may be cached one day.
+        View::composer('components.frontend.product-card', function ($view) {
+            $view->with('savedProducts', app(WishlistService::class)->savedProducts(request()));
         });
 
         // The cart count in the header (one query per page).
