@@ -6,8 +6,10 @@ use App\Enums\ProductStatus;
 use App\Models\ProductFamily;
 use App\Models\ProductItem;
 use App\Services\Products\ProductImageResolver;
+use App\Support\Countries;
 use App\Support\ProductLabels;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Str;
 
 /**
  * Data for one product family page (/product/{slug}): every size that can be sold, each with its own
@@ -22,6 +24,12 @@ class ProductPage
     public const MAX_QTY = 12;
 
     private const ROW_SIZE = 5;
+
+    /** The Details panel's rows, in order. */
+    private const DETAIL_LABELS = [
+        'Type', 'Varietal', 'Style', 'Origin', 'Brand', 'Brewery', 'Country', 'State', 'Region', 'Age', 'Container',
+        'Bottle Size', 'Size', 'Alcohol (ABV)', 'Bitterness (IBU)', 'Strength', 'Pack',
+    ];
 
     public function __construct(
         private readonly ProductCardBuilder $cards,
@@ -45,7 +53,7 @@ class ProductPage
     public function build(ProductFamily $family, ?string $askedSize = null): ?array
     {
         $sizes = $family->items
-            ->map(fn (ProductItem $item) => $this->size($item))
+            ->map(fn (ProductItem $item) => $this->size($family, $item))
             ->filter()
             ->values();
 
@@ -90,7 +98,7 @@ class ProductPage
             'placeholder' => $department?->department_slug ?? 'spirits',
             'metaLine' => implode(' · ', array_filter([
                 $item->product_item_subtype,
-                implode(', ', array_filter([$item->product_item_state, $item->product_item_country])),
+                implode(', ', array_filter([$item->product_item_state, Countries::name($item->product_item_country)])),
                 $item->product_item_abv !== null ? ProductLabels::abv($item->product_item_abv).' ABV' : null,
             ])),
             'optionLabel' => $sizes->contains(fn ($s) => $s['item']->product_item_volume === null) ? 'Option' : 'Size',
@@ -98,7 +106,7 @@ class ProductPage
             'selected' => array_diff_key($selected, ['item' => 1]),
             'description' => $family->product_family_description,
             'tastingNotes' => $family->product_family_tasting_notes,
-            'details' => $this->details($family, $item),
+            'details' => $this->detailRows($sizes->all(), $selected),
             'moreFromBrand' => $brand ? $this->row(
                 ProductFamily::query()->where('brand_id', $brand->brand_id),
                 $family,
@@ -116,7 +124,7 @@ class ProductPage
     }
 
     /** One size option, or null when it cannot be sold. */
-    private function size(ProductItem $item): ?array
+    private function size(ProductFamily $family, ProductItem $item): ?array
     {
         $offer = ItemOffer::for($item);
         if ($offer === null) {
@@ -134,27 +142,62 @@ class ProductPage
             'in_stock' => $offer->inStock(),
             'max_qty' => max(1, min(self::MAX_QTY, $offer->quantity)),
             'gtin' => $item->product_item_gtin,
+            'details' => $this->details($family, $item),
         ];
     }
 
-    /** Facts about the product, from its website content. Empty values are left out. @return list<array{0: string, 1: string|null}> */
+    /**
+     * Facts about one size for the Details panel, from its website content: label => value (labels:
+     * DETAIL_LABELS). Empty values are left out, never guessed.
+     *
+     * @return array<string, string>
+     */
     private function details(ProductFamily $family, ProductItem $item): array
     {
-        $rows = [
-            ['Type', $item->product_item_subtype],
-            ['Varietal', $item->product_item_varietal],
-            ['Style', $item->product_item_style],
-            ['Brand', $family->brand?->brand_name],
-            ['Country', $item->product_item_country],
-            ['State', $item->product_item_state],
-            ['Region', $item->product_item_region],
-            ['Age', ProductLabels::age($item->product_item_age_years)],
-            ['Alcohol (ABV)', ProductLabels::abv($item->product_item_abv)],
-            ['Strength', ProductLabels::strength($item->product_item_thc_mg)],
-        ];
+        $packed = $item->product_item_pack_count > 1;
+        // In a pack, the size of one bottle or can; otherwise the item's own size.
+        $bottleSize = $packed
+            ? ProductLabels::volume($item->product_item_single_volume, $item->product_item_single_volume_unit)
+            : ProductLabels::volume($item->product_item_volume, $item->product_item_volume_unit);
 
-        $rows = array_values(array_filter($rows, fn ($row) => $row[1] !== null && $row[1] !== ''));
-        $rows[] = ['Size', null]; // filled in by the chosen size
+        return array_filter([
+            'Type' => $item->product_item_subtype,
+            'Varietal' => $item->product_item_varietal,
+            'Style' => $item->product_item_style,
+            'Origin' => $item->product_item_origin,
+            'Brand' => $family->brand?->brand_name,
+            'Brewery' => $item->product_item_brewery,
+            'Country' => Countries::name($item->product_item_country),
+            'State' => $item->product_item_state,
+            'Region' => $item->product_item_region,
+            'Age' => ProductLabels::age($item->product_item_age_years),
+            'Container' => $item->product_item_container !== null ? Str::ucfirst($item->product_item_container) : null,
+            'Bottle Size' => $bottleSize,
+            // Items not sold by volume, e.g. "10 lb bag".
+            'Size' => $bottleSize === null && ! $packed ? $item->product_item_pack_note : null,
+            'Alcohol (ABV)' => ProductLabels::abv($item->product_item_abv),
+            'Bitterness (IBU)' => $item->product_item_ibu !== null ? ProductLabels::number($item->product_item_ibu) : null,
+            'Strength' => ProductLabels::strength($item->product_item_thc_mg),
+            'Pack' => ProductLabels::pack($item->product_item_pack_count),
+        ], fn (?string $value) => $value !== null && trim($value) !== '');
+    }
+
+    /**
+     * Every row the panel can show for any size, in one fixed order, with the chosen size's value (null
+     * when it has none: the row is hidden until a size that has one is chosen).
+     *
+     * @param  list<array<string, mixed>>  $sizes
+     * @param  array<string, mixed>  $selected
+     * @return array<string, string|null>
+     */
+    private function detailRows(array $sizes, array $selected): array
+    {
+        $rows = [];
+        foreach (self::DETAIL_LABELS as $label) {
+            if (array_filter($sizes, fn ($size) => isset($size['details'][$label])) !== []) {
+                $rows[$label] = $selected['details'][$label] ?? null;
+            }
+        }
 
         return $rows;
     }

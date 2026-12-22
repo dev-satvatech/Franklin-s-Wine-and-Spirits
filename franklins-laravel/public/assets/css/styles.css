@@ -3346,6 +3346,9 @@ address { font-style: normal; }
 
 .party-card__list li { display: flex; gap: 12px; align-items: flex-start; }
 
+/* A long email address wraps instead of widening the page on phones. */
+.party-card__list a { min-width: 0; overflow-wrap: anywhere; }
+
 .party-card__list .icon { flex: none; width: 20px; height: 20px; margin-top: 2px; color: var(--brand); }
 
 .party-card__list a { font-weight: 600; }

@@ -3,7 +3,7 @@
  * Plain JavaScript, no dependencies. Load after main.js.
  *   1. Size choice updates the size, price, stock and quantity limit shown, and ?size= in the address
  *      (one page per product family; each size radio carries its own data-price, data-was, data-save,
- *      data-stock, data-max-qty and data-item-id from the server)
+ *      data-stock, data-max-qty, data-item-id and data-details from the server)
  *   2. Quantity − / + within the allowed range
  *   3. Add to cart: posts the chosen size to the server cart and shows the answer
  *   4. Phones and tablets: a bottom bar with Add to cart once the main button scrolls away
@@ -72,6 +72,17 @@
     sizeLabels.forEach(function (el) { el.textContent = value; });
   }
 
+  // Details panel: each radio carries its own values (label => text); a row the size has no value for is hidden.
+  function showDetails(radio) {
+    var values = JSON.parse(radio.getAttribute('data-details') || 'null');
+    if (!values) return; // preview pages
+    document.querySelectorAll('[data-detail]').forEach(function (row) {
+      var value = values[row.getAttribute('data-detail')];
+      row.hidden = !value;
+      row.querySelector('dd').textContent = value || '';
+    });
+  }
+
   // Real product pages: each radio carries the size's own price and stock.
   function showOffer(radio) {
     if (!radio.hasAttribute('data-price')) return; // preview pages have no prices
@@ -99,6 +110,7 @@
     radio.addEventListener('change', function () {
       showSize(radio.value);
       showOffer(radio);
+      showDetails(radio);
       resetAdded();
       var url = new URL(window.location.href);
       url.searchParams.set('size', radio.value);

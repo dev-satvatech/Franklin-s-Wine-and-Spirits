@@ -4,6 +4,10 @@
 
 @include('frontend.auth.partials.head')
 
+@push('meta')
+  <meta name="robots" content="noindex, nofollow">
+@endpush
+
 @section('content')
 <main id="main" class="container auth-page">
   <section class="step auth-card" aria-labelledby="auth-title">

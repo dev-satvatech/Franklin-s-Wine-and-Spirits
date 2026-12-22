@@ -32,7 +32,7 @@ same rules instead of writing their own. Highlights:
 - Status: `draft`, `published` or `hidden`.
 - A family's category must be in the family's department (`App\Rules\CategoryInDepartment`).
 - Volume units: `ml`, `l` or `oz` (D039). A unit is required when a volume is given.
-- ABV 0–100, pack count 1 or more, age 0–200 years.
+- ABV 0–100, IBU 0–1000, pack count 1 or more, age 0–200 years.
 
 All 162 seeded test families and 216 items pass these rules (`ProductContentTest`).
 

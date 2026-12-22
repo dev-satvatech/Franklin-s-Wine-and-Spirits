@@ -67,6 +67,7 @@ return [
     'filters' => [
         'subtype' => ['name' => 'Type', 'open' => true],
         'varietal' => ['name' => 'Varietal', 'open' => true],
+        // Origin (product_item_origin: Domestic, Imported, Craft); the design's address name for it is "style".
         'style' => ['name' => 'Origin', 'open' => true],
         'brands' => ['name' => 'Brand', 'open' => false, 'search' => true],
         'country' => ['name' => 'Country', 'open' => false],

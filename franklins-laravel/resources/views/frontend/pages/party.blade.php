@@ -1,6 +1,8 @@
 {{-- Weddings and parties enquiry (from party-orders.html). --}}
 @extends('frontend.layouts.app')
 
+@use('App\Models\EventEnquiry')
+
 @section('title', 'Wedding and Party Drinks | Franklin\'s Wine and Spirits, Lebanon TN')
 
 @push('meta')
@@ -131,17 +133,23 @@
   <section class="section section--tint" id="enquiry" aria-labelledby="enquiry-title" tabindex="-1">
     <div class="container party-layout">
       <div class="party-main">
+        @php($sent = session('enquiry_sent'))
         <h2 class="section-title" id="enquiry-title">Tell us about your event</h2>
-        <p class="party-main__intro">Fields marked optional can be left blank. We'll use your details only to reply about this event.</p>
+        <p class="party-main__intro" data-party-intro @if ($sent) hidden @endif>Fields marked optional can be left blank. We'll use your details only to reply about this event.</p>
 
-        <div class="error-summary" role="alert" tabindex="-1" data-error-summary hidden>
-          <h3 class="error-summary__title">Please check these details</h3>
-          <ul class="error-summary__list" role="list" data-error-list></ul>
+        {{-- party.js fills this in; without JavaScript the server's errors are listed here after the redirect. --}}
+        <div class="error-summary" role="alert" tabindex="-1" data-error-summary @if ($errors->isEmpty()) hidden @endif>
+          <h3 class="error-summary__title" data-error-title>Please check these details</h3>
+          <ul class="error-summary__list" role="list" data-error-list>
+            @foreach ($errors->all() as $message)
+              <li>{{ $message }}</li>
+            @endforeach
+          </ul>
         </div>
 
-        <form class="party-form" action="{{ url('/weddings-and-parties/enquiry') }}" method="post" novalidate data-party-form>
-          {{-- Laravel: @csrf, server-side validation, rate limiting and a spam check (the hidden field below,
-               plus Cloudflare Turnstile or similar if spam gets through). Email the enquiry to the store. --}}
+        <form class="party-form" action="{{ route('party.enquiry') }}" method="post" novalidate data-party-form @if ($sent) hidden @endif>
+          @csrf
+          {{-- Spam trap: hidden from people. EventEnquiryRequest drops anything that fills it in. --}}
           <div class="hp" aria-hidden="true">
             <label for="website">Leave this empty</label>
             <input id="website" name="website" type="text" tabindex="-1" autocomplete="off">
@@ -152,31 +160,31 @@
             <div class="field-grid">
         <div class="field-wrap field-wrap--half">
           <label class="field-wrap__label" for="first-name">First name</label>
-          <input class="field" id="first-name" name="first-name" type="text" autocomplete="given-name" required aria-describedby="first-name-error">
+          <input class="field" id="first-name" name="first_name" type="text" value="{{ old('first_name') }}" autocomplete="given-name" required aria-describedby="first-name-error">
           <p class="field-wrap__error" id="first-name-error" data-error-for="first-name" hidden></p>
         </div>
         <div class="field-wrap field-wrap--half">
           <label class="field-wrap__label" for="last-name">Last name</label>
-          <input class="field" id="last-name" name="last-name" type="text" autocomplete="family-name" required aria-describedby="last-name-error">
+          <input class="field" id="last-name" name="last_name" type="text" value="{{ old('last_name') }}" autocomplete="family-name" required aria-describedby="last-name-error">
           <p class="field-wrap__error" id="last-name-error" data-error-for="last-name" hidden></p>
         </div>
         <div class="field-wrap field-wrap--half">
           <label class="field-wrap__label" for="email">Email</label>
-          <input class="field" id="email" name="email" type="email" autocomplete="email" required aria-describedby="email-error">
+          <input class="field" id="email" name="email" type="email" value="{{ old('email') }}" autocomplete="email" required aria-describedby="email-error">
           <p class="field-wrap__error" id="email-error" data-error-for="email" hidden></p>
         </div>
         <div class="field-wrap field-wrap--half">
           <label class="field-wrap__label" for="phone">Phone</label>
-          <input class="field" id="phone" name="phone" type="tel" autocomplete="tel" required aria-describedby="phone-error">
+          <input class="field" id="phone" name="phone" type="tel" value="{{ old('phone') }}" autocomplete="tel" required aria-describedby="phone-error">
           <p class="field-wrap__error" id="phone-error" data-error-for="phone" hidden></p>
         </div>
             </div>
             <fieldset class="chips-field">
               <legend class="field-wrap__label">Best way to reach you</legend>
               <div class="chips-field__list">
-                <label class="check-chip"><input type="radio" name="contact-by" value="Call" checked><span>Call</span></label>
-                <label class="check-chip"><input type="radio" name="contact-by" value="Text"><span>Text</span></label>
-                <label class="check-chip"><input type="radio" name="contact-by" value="Email"><span>Email</span></label>
+                @foreach (EventEnquiry::CONTACT_BY as $option)
+                  <label class="check-chip"><input type="radio" name="contact_by" value="{{ $option }}" @checked(old('contact_by', 'Call') === $option)><span>{{ $option }}</span></label>
+                @endforeach
               </div>
             </fieldset>
           </section>
@@ -187,17 +195,11 @@
               <div class="field-wrap field-wrap--half">
                 <label class="field-wrap__label" for="event-type">Type of event</label>
                 <span class="select select--block">
-                  <select id="event-type" name="event-type" required aria-describedby="event-type-error">
+                  <select id="event-type" name="event_type" required aria-describedby="event-type-error">
                     <option value="">Choose one</option>
-                  <option>Wedding or reception</option>
-                  <option>Rehearsal dinner</option>
-                  <option>Engagement party</option>
-                  <option>Birthday or anniversary</option>
-                  <option>Graduation</option>
-                  <option>Holiday party</option>
-                  <option>Company event</option>
-                  <option>Tailgate or game day</option>
-                  <option>Other</option>
+                    @foreach (EventEnquiry::TYPES as $option)
+                      <option @selected(old('event_type') === $option)>{{ $option }}</option>
+                    @endforeach
                   </select>
                   <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-chevron-down"></use></svg>
                 </span>
@@ -205,31 +207,29 @@
               </div>
         <div class="field-wrap field-wrap--half">
           <label class="field-wrap__label" for="event-date">Event date</label>
-          <input class="field" id="event-date" name="event-date" type="date" required aria-describedby="event-date-error">
+          <input class="field" id="event-date" name="event_date" type="date" value="{{ old('event_date') }}" required aria-describedby="event-date-error">
           <p class="field-wrap__error" id="event-date-error" data-error-for="event-date" hidden></p>
         </div>
         <div class="field-wrap field-wrap--half">
           <label class="field-wrap__label" for="guests">Number of guests</label>
-          <input class="field" id="guests" name="guests" type="number" required inputmode="numeric" min="1" max="2000" placeholder="e.g. 120" aria-describedby="guests-error">
+          <input class="field" id="guests" name="guests" type="number" value="{{ old('guests') }}" required inputmode="numeric" min="1" max="{{ EventEnquiry::MAX_GUESTS }}" placeholder="e.g. 120" aria-describedby="guests-error">
           <p class="field-wrap__error" id="guests-error" data-error-for="guests" hidden></p>
         </div>
               <div class="field-wrap field-wrap--half">
                 <label class="field-wrap__label" for="event-hours">How long is the event? <span class="field-wrap__opt">(optional)</span></label>
                 <span class="select select--block">
-                  <select id="event-hours" name="event-hours">
+                  <select id="event-hours" name="event_hours">
                     <option value="">Not sure</option>
-                    <option>2 hours</option>
-                    <option>3 hours</option>
-                    <option>4 hours</option>
-                    <option>5 hours</option>
-                    <option>6 hours or more</option>
+                    @foreach (EventEnquiry::HOURS as $option)
+                      <option @selected(old('event_hours') === $option)>{{ $option }}</option>
+                    @endforeach
                   </select>
                   <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-chevron-down"></use></svg>
                 </span>
               </div>
         <div class="field-wrap field-wrap--wide">
           <label class="field-wrap__label" for="venue">Venue or town <span class="field-wrap__opt">(optional)</span></label>
-          <input class="field" id="venue" name="venue" type="text" autocomplete="off" aria-describedby="venue-error">
+          <input class="field" id="venue" name="venue" type="text" value="{{ old('venue') }}" autocomplete="off" aria-describedby="venue-error">
           <p class="field-wrap__error" id="venue-error" data-error-for="venue" hidden></p>
         </div>
             </div>
@@ -240,12 +240,9 @@
             <fieldset class="chips-field">
               <legend class="field-wrap__label">What would you like to serve? <span class="field-wrap__opt">(choose any)</span></legend>
               <div class="chips-field__list">
-            <label class="check-chip"><input type="checkbox" name="drinks" value="Wine"><span>Wine</span></label>
-            <label class="check-chip"><input type="checkbox" name="drinks" value="Champagne and sparkling"><span>Champagne and sparkling</span></label>
-            <label class="check-chip"><input type="checkbox" name="drinks" value="Beer"><span>Beer</span></label>
-            <label class="check-chip"><input type="checkbox" name="drinks" value="Spirits and cocktails"><span>Spirits and cocktails</span></label>
-            <label class="check-chip"><input type="checkbox" name="drinks" value="Seltzers and ready-to-drink"><span>Seltzers and ready-to-drink</span></label>
-            <label class="check-chip"><input type="checkbox" name="drinks" value="Not sure yet"><span>Not sure yet</span></label>
+                @foreach (EventEnquiry::DRINKS as $option)
+                  <label class="check-chip"><input type="checkbox" name="drinks[]" value="{{ $option }}" @checked(in_array($option, (array) old('drinks', []), true))><span>{{ $option }}</span></label>
+                @endforeach
               </div>
             </fieldset>
             <div class="field-grid">
@@ -254,12 +251,9 @@
                 <span class="select select--block">
                   <select id="budget" name="budget">
                     <option value="">Choose a range</option>
-                  <option>Under $250</option>
-                  <option>$250 to $500</option>
-                  <option>$500 to $1,000</option>
-                  <option>$1,000 to $2,500</option>
-                  <option>$2,500 or more</option>
-                  <option>Not sure yet</option>
+                    @foreach (EventEnquiry::BUDGETS as $option)
+                      <option @selected(old('budget') === $option)>{{ $option }}</option>
+                    @endforeach
                   </select>
                   <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-chevron-down"></use></svg>
                 </span>
@@ -267,35 +261,35 @@
               <fieldset class="chips-field field-wrap--half">
                 <legend class="field-wrap__label">Pickup or delivery?</legend>
                 <div class="chips-field__list">
-                  <label class="check-chip"><input type="radio" name="fulfilment" value="Pickup"><span>Pickup</span></label>
-                  <label class="check-chip"><input type="radio" name="fulfilment" value="Delivery"><span>Delivery</span></label>
-                  <label class="check-chip"><input type="radio" name="fulfilment" value="Not sure" checked><span>Not sure</span></label>
+                  @foreach (EventEnquiry::FULFILMENT as $option)
+                    <label class="check-chip"><input type="radio" name="fulfilment" value="{{ $option }}" @checked(old('fulfilment', 'Not sure') === $option)><span>{{ $option }}</span></label>
+                  @endforeach
                 </div>
               </fieldset>
               <div class="field-wrap field-wrap--wide">
                 <label class="field-wrap__label" for="details">Anything else? <span class="field-wrap__opt">(optional)</span></label>
                 <p class="field-wrap__hint" id="details-hint">Favorite brands, a signature cocktail, a bar service you're working with, or questions for us.</p>
-                <textarea class="field field--area" id="details" name="details" rows="4" aria-describedby="details-hint"></textarea>
+                <textarea class="field field--area" id="details" name="details" rows="4" maxlength="2000" aria-describedby="details-hint">{{ old('details') }}</textarea>
               </div>
             </div>
           </section>
 
           <div class="party-submit">
             <label class="check">
-              <input type="checkbox" id="age-confirm" name="age-confirm" required aria-describedby="age-confirm-error">
+              <input type="checkbox" id="age-confirm" name="age_confirm" value="1" @checked(old('age_confirm')) required aria-describedby="age-confirm-error">
               <span>I'm 21 or older. The person collecting or receiving the order will show a valid photo ID.</span>
             </label>
             <p class="field-wrap__error" id="age-confirm-error" data-error-for="age-confirm" hidden></p>
-            <button class="btn btn--primary btn--lg" type="submit"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-send"></use></svg><span>Send enquiry</span></button>
+            <button class="btn btn--primary btn--lg" type="submit" data-submit><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-send"></use></svg><span data-submit-label>Send enquiry</span></button>
             <p class="party-submit__fine">Sending this doesn't place an order or commit you to anything. We'll reply with suggestions and a quote.</p>
           </div>
         </form>
 
-        <div class="party-done panel" role="status" tabindex="-1" data-party-done hidden>
+        <div class="party-done panel" role="status" tabindex="-1" data-party-done @if (! $sent) hidden @endif>
           <span class="confirm-hero__icon" aria-hidden="true"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-check"></use></svg></span>
           <div>
-            <h3 class="party-done__title">Thanks, <span data-done-name>there</span>! We've got your enquiry.</h3>
-            <p>We'll reply within [RESPONSE TIME] by <span data-done-via>phone</span>. If your event is soon, call us at <a href="tel:+16157844023" class="nowrap">(615) 784-4023</a>.</p>
+            <h3 class="party-done__title">Thanks, <span data-done-name>{{ $sent['name'] ?? 'there' }}</span>! We've got your enquiry.</h3>
+            <p>We'll reply by <span data-done-via>{{ ['Text' => 'text', 'Email' => 'email'][$sent['via'] ?? ''] ?? 'phone' }}</span>. If your event is soon, call us at <a href="tel:+16157844023" class="nowrap">(615) 784-4023</a>.</p>
           </div>
         </div>
       </div>
@@ -305,7 +299,9 @@
           <h2 class="party-card__title">Prefer to talk?</h2>
           <ul class="party-card__list" role="list">
             <li><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-phone"></use></svg><a href="tel:+16157844023" class="nowrap">(615) 784-4023</a></li>
-            <li><svg class="icon" aria-hidden="true" focusable="false" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg><a href="mailto:events@example.com">[EVENTS EMAIL]</a></li>
+            @if ($storeEmail)
+              <li><svg class="icon" aria-hidden="true" focusable="false" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg><a href="mailto:{{ $storeEmail }}">{{ $storeEmail }}</a></li>
+            @endif
             <li><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-pin"></use></svg><span>3961 Lebanon Road, Lebanon, TN</span></li>
             <li><svg class="icon" aria-hidden="true" focusable="false" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span>Mon–Thu 9 AM–9 PM · Fri–Sat 9 AM–10 PM · Sun 10 AM–7 PM</span></li>
           </ul>

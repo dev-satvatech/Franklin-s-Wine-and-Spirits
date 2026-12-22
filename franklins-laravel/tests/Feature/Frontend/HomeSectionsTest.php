@@ -12,8 +12,10 @@ use App\Models\ProductFamily;
 use App\Models\ProductItem;
 use App\Models\ProductTag;
 use App\Models\User;
+use Database\Seeders\BrandSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Tests\TestCase;
 
@@ -351,5 +353,40 @@ class HomeSectionsTest extends TestCase
         $this->assertLessThan(strpos($html, '</head>'), strpos($html, '.hero__track {'));  // styles in <head>
         $this->assertStringNotContainsString('.hero__track', file_get_contents(public_path('assets/css/styles.css')));
         $this->assertStringNotContainsString('initCarousel', file_get_contents(public_path('assets/js/main.js')));
+    }
+
+    public function test_brand_logos_come_from_the_brand_logo_img_column(): void
+    {
+        Storage::fake('public');
+        Storage::disk('public')->put('brands/acme.webp', 'x');
+
+        $cases = [
+            'Path' => ['assets/img/logo.webp', asset('assets/img/logo.webp')],
+            'Slash' => ['/assets/img/logo.webp', asset('assets/img/logo.webp')],
+            'Upload' => ['brands/acme.webp', Storage::disk('public')->url('brands/acme.webp')],
+            'Address' => ['https://cdn.example.com/a.png', 'https://cdn.example.com/a.png'],
+            'Missing' => ['brands/nope.webp', null],
+            'Placeholder' => ['assets/img/placeholders/beer.svg', null],
+        ];
+        foreach ($cases as $name => [$logo]) {
+            $this->product($name.' product', family: ['brand_id' => $this->brand($name, $logo)->brand_id]);
+        }
+
+        $brands = array_column($this->get(route('home'))->assertOk()->viewData('brands'), 'logo', 'name');
+
+        foreach ($cases as $name => [, $url]) {
+            $this->assertSame($url, $brands[$name], $name);
+        }
+    }
+
+    public function test_seeding_brands_again_keeps_a_real_logo(): void
+    {
+        $this->seed(BrandSeeder::class);
+        Brand::where('brand_slug', 'heineken')->update(['brand_logo_img' => 'brands/heineken.webp']);
+
+        $this->seed(BrandSeeder::class);
+
+        $this->assertSame('brands/heineken.webp', Brand::where('brand_slug', 'heineken')->value('brand_logo_img'));
+        $this->assertSame('assets/img/placeholders/beer.svg', Brand::where('brand_slug', 'corona')->value('brand_logo_img'));
     }
 }

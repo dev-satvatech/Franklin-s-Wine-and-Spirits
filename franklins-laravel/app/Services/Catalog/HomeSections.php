@@ -11,6 +11,7 @@ use App\Services\Products\ProductImageResolver;
 use App\Support\ProductLabels;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 
 /**
  * The database-driven parts of the home page (Phase 11): the Featured / Best Sellers / New Arrivals tabs,
@@ -155,18 +156,29 @@ class HomeSections
     }
 
     /**
-     * A logo stored as a path under public/ that exists, or a full https URL; otherwise null (the name shows).
+     * The web address of brands.brand_logo_img, or null when there is no logo to show (the name shows). The
+     * column may hold a full web address, a path under public/ ("assets/img/brands/acme.webp"), a file
+     * uploaded to the public disk ("brands/acme.webp"), or just the name of a file in assets/img/brands.
      * The generic product placeholders are not logos, so they count as none.
      */
     private function logo(?string $path): ?string
     {
-        if ($path === null || $path === '' || str_starts_with($path, 'assets/img/placeholders/')) {
-            return null;
-        }
-        if (str_starts_with($path, 'https://')) {
+        $path = trim((string) $path);
+        if (preg_match('#^https?://#i', $path)) {
             return $path;
         }
 
-        return is_file(public_path($path)) ? asset($path) : null;
+        $path = ltrim($path, '/');
+        if ($path === '' || str_starts_with($path, 'assets/img/placeholders/')) {
+            return null;
+        }
+
+        foreach ([$path, 'assets/img/brands/'.$path] as $file) {
+            if (is_file(public_path($file))) {
+                return asset($file);
+            }
+        }
+
+        return Storage::disk('public')->exists($path) ? Storage::disk('public')->url($path) : null;
     }
 }

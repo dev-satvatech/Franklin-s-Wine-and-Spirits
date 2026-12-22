@@ -28,7 +28,7 @@ class ShopQuery
     private const TEXT_COLUMNS = [
         'subtype' => 'i.product_item_subtype',
         'varietal' => 'i.product_item_varietal',
-        'style' => 'i.product_item_style',
+        'style' => 'i.product_item_origin',
         'country' => 'i.product_item_country',
         'state' => 'i.product_item_state',
         'region' => 'i.product_item_region',
