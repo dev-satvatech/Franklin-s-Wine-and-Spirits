@@ -72,6 +72,7 @@ class OrderDetails
             'canChooseMethod' => OrderWorkflow::canChooseMethod($order),
             'activity' => $this->activity($order),
             'paidAt' => ($paid = $order->payments->sortByDesc('payment_id')->first()?->payment_paid_at) ? $this->text->local($paid)->format('M j, g:i A') : null,
+            'canReturn' => OrderWorkflow::canReturn($order),
             'canCancel' => OrderWorkflow::canCancel($order),
             'canRefund' => OrderWorkflow::canRefund($order),
             'idChecked' => $order->order_id_checked_at ? implode(' · ', array_filter([$this->staffName($order->idCheckedBy), $this->text->local($order->order_id_checked_at)->format('M j, g:i A')])) : null,
@@ -101,7 +102,8 @@ class OrderDetails
     }
 
     /**
-     * A step's time is when the order reached it. Orders changed before the history existed show no time.
+     * A step's time is when the order reached it. Orders changed before the history existed show no time, and neither do
+     * steps still to come (a failed delivery was out for delivery once already).
      *
      * @return list<array{label: string, time: string, done: bool, current: bool}>
      */
@@ -115,7 +117,7 @@ class OrderDetails
         return array_map(fn (OrderStatus $step, int $i) => [
             'label' => $step !== OrderStatus::Completed ? OrderStatusView::label($step)
                 : ($order->order_fulfilment === Fulfilment::Delivery ? 'Delivered' : 'Picked up'),
-            'time' => $i === 0 ? $placed->format('g:i A') : (isset($reached[$step->value]) ? $this->stepTime($reached[$step->value], $placed) : '—'),
+            'time' => $i === 0 ? $placed->format('g:i A') : (isset($reached[$step->value]) && ($at === false || $i <= $at) ? $this->stepTime($reached[$step->value], $placed) : '—'),
             'done' => $at !== false && ($i < $at || $finished),
             'current' => $i === $at && ! $finished,
         ], $steps, array_keys($steps));

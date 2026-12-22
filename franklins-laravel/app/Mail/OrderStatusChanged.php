@@ -14,7 +14,7 @@ use Illuminate\Mail\Mailables\Envelope;
 /** Tells the customer about their order's new status. Never contains the staff's own reason or admin notes. */
 class OrderStatusChanged extends Mailable
 {
-    public function __construct(public Order $order, public OrderStatus $status) {}
+    public function __construct(public Order $order, public OrderStatus $status, public bool $deliveryFailed = false) {}
 
     public function envelope(): Envelope
     {
@@ -44,6 +44,10 @@ class OrderStatusChanged extends Mailable
 
     private function heading(): string
     {
+        if ($this->deliveryFailed) {
+            return 'we could not deliver your order';
+        }
+
         return match ($this->status) {
             OrderStatus::Received => 'we have your order',
             OrderStatus::BeingPacked => 'we’re packing your order',
@@ -57,6 +61,10 @@ class OrderStatusChanged extends Mailable
 
     private function sentence(string $total): string
     {
+        if ($this->deliveryFailed) {
+            return 'It is back at our store. Please call us to arrange what happens next.';
+        }
+
         return match ($this->status) {
             OrderStatus::Received => 'We will start on it soon.',
             OrderStatus::BeingPacked => 'We have accepted your order and are getting it ready.',

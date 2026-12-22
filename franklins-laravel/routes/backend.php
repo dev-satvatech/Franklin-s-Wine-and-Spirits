@@ -51,6 +51,7 @@ Route::middleware(['auth:admin', 'staff', 'cache.headers:no_store;private'])->gr
     Route::prefix('/orders/{order:order_number}')->whereNumber('order')->name('orders.')->group(function () {
         Route::post('/status', [OrderStatusController::class, 'advance'])->name('advance');
         Route::post('/cancel', [OrderStatusController::class, 'cancel'])->name('cancel');
+        Route::post('/delivery-failed', [OrderStatusController::class, 'deliveryFailed'])->name('delivery-failed');
         Route::post('/delivery-method', [OrderStatusController::class, 'deliveryMethod'])->name('delivery-method');
         Route::post('/notes', [OrderNoteController::class, 'store'])->name('notes.store');
         // Edit order, sent in the background by admin-order.js. OrderEditor decides what may change.

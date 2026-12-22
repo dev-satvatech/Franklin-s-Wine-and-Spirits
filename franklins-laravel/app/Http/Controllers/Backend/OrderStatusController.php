@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Backend;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Backend\Orders\AdvanceOrderRequest;
 use App\Http\Requests\Backend\Orders\CancelOrderRequest;
+use App\Http\Requests\Backend\Orders\DeliveryFailedRequest;
 use App\Http\Requests\Backend\Orders\DeliveryMethodRequest;
 use App\Http\Requests\Backend\Orders\RefundOrderRequest;
 use App\Models\Order;
@@ -43,6 +44,11 @@ class OrderStatusController extends Controller
     public function cancel(CancelOrderRequest $request, Order $order): RedirectResponse|JsonResponse
     {
         return $this->run($request, $order, fn () => $this->workflow->cancel($order, $request->user(), $request->validated('reason')));
+    }
+
+    public function deliveryFailed(DeliveryFailedRequest $request, Order $order): RedirectResponse|JsonResponse
+    {
+        return $this->run($request, $order, fn () => $this->workflow->returnToStore($order, $request->user(), $request->validated('reason')));
     }
 
     public function refund(RefundOrderRequest $request, Order $order): RedirectResponse|JsonResponse

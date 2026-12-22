@@ -356,6 +356,7 @@ Do not mark a task completed until it has been implemented and tested.
 - [x] P323 — Promo codes in Edit order (owner request 2026-12-22): staff add an existing code, the discount and total are worked out at once. Note: rules shared with the cart (`CouponCalculator::conflict`, `evaluate`), copy shared with checkout (`OrderPlacer::couponAttributes`). Verified 2026-12-22: `OrderPageTest`, `OrderEditTest` on SQLite and MySQL 8; Chromium 390/1440.
 - [x] P324 — Add note, the main status button and "Save method" work without reloading, with messages and no double sending (owner request 2026-12-22). Verified 2026-12-22: `OrderPageTest`, `OrderEditTest` on SQLite and MySQL 8; Chromium 390/1440.
 - [x] P325 — "View profile" opens a view-only customer page (owner request 2026-12-22). Note: `/portal/customers/{id}`, or `/guest/{order}` without an account; the customers list is still P309. Verified 2026-12-22: `OrderPageTest`, `OrderEditTest` on SQLite and MySQL 8; Chromium 390/1440.
+- [x] P326 — "Delivery failed" button (owner approved 2026-12-22, D058): Out for delivery back to Ready for pickup, with an optional staff-only reason and the customer email box. Note: `OrderWorkflow::returnToStore`; cancelling from Out for delivery stays blocked. Verified 2026-12-22: `OrderWorkflowTest` on SQLite and MySQL 8; Chromium 390/1440.
 - [ ] P310 — Rest of the order page: resend confirmation email, choosing a driver by name, booking couriers (D034), partial refunds.
 - [ ] P308 — New-order check with sound, Export CSV, bulk actions on the orders list.
 - [ ] P309 — Admin pages not designed yet: customers, reports, products, categories, POS sync, promotions, pages and banners, hours and delivery, settings (staff and roles).
@@ -492,9 +493,9 @@ Keep this section updated as decisions are made.
 | D055 | The store's Google review link for My Account | [x] Owner gave the link (2026-12-22) |
 | D056 | Should some active coupons be hidden from `/deals` (private codes), and should coupons get their own title and terms columns? Today all active coupons show, with wording made from their rules | [?] |
 | D057 | Order status rules. Owner 2026-12-22: delivery New → Preparing → Ready for pickup → Out for delivery → Completed; pickup the same without Out for delivery; no skipping or going back; cancel only from New, Preparing or Ready for pickup; paid orders can be Refunded after the refund is made | [x] Implemented (P307) |
-| D058 | Confirm three choices made in P307: completing an order needs the 21+ ID check and marks the payment paid; Refunded is allowed from Completed or Cancelled, full amount only. (Emails on a status change: answered 2026-12-22, see P311.) Also: what happens to a delivery that fails at the door (no valid ID, nobody home), as it can no longer be cancelled? | [?] |
+| D058 | Confirm two choices made in P307: completing an order needs the 21+ ID check and marks the payment paid; Refunded is allowed from Completed or Cancelled, full amount only. Answered 2026-12-22: emails on a status change (P311); a delivery that fails at the door goes from Out for delivery back to Ready for pickup, the only backward step (P326) | [?] |
 | D059 | Confirm the Edit order choices made in P314: only New and Preparing orders; shop managers may edit; item prices can't be typed in; the $40 delivery minimum also counts for staff; the customer is not emailed about an edit | [?] |
-| D060 | Confirm the promo code choices made in P323: staff follow the same code rules as customers (no overriding limits or expiry), and a code saved on an order can't be removed again | [?] |
+| D060 | Promo codes in Edit order (P323): staff follow the same code rules as customers (no overriding limits or expiry), and a code saved on an order can't be removed again | [x] Owner confirmed both (2026-12-22); already built this way |
 
 # Implementation Notes
 
@@ -566,6 +567,7 @@ Add a new entry whenever a meaningful development task is completed.
 | 2026-12-22 | P320, P321 | Deals grid: no heading, 5 per row, 15 per page; checkout on the global header and footer | All test files 471/471 on SQLite; `pint --test` passed; Chromium 390/768/1024/1280 |
 | 2026-12-22 | P322 | Order confirmation on the global header and footer; unused short header and footer removed | All test files 470/470 on SQLite; `pint --test` passed; Chromium 360/390/768/1280 |
 | 2026-12-22 | P323–P325 | Order page: promo codes in Edit order, background notes and status button, customer profile | Full suite 478/478 on SQLite; `tests/Feature/Backend` 71/71 on MySQL 8; `pint --test` passed; Chromium 390/1440 |
+| 2026-12-22 | P326 | Delivery failed: back to Ready for pickup | Full suite 479 on SQLite and `tests/Feature/Backend` 72 on MySQL 8: one wrong assertion in the new test, fixed, then `OrderWorkflowTest` 13/13 on both; `pint --test` passed; Chromium 390/1440 |
 
 # Instructions for Maintaining This Tracker
 
