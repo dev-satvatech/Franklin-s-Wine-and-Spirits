@@ -223,7 +223,7 @@ class HomeSectionsTest extends TestCase
 
         $brands = $this->get(route('home'))->assertOk()
             ->assertSee('<img class="brand-tile__logo" src="'.asset('assets/img/logo.webp').'" alt="Big Brand"', false)
-            ->assertSee('<span class="brand-tile__name">Small Brand</span>', false)
+            ->assertSeeInOrder(['<span class="brand-tile__name">', '<img class="brand-tile__logo"', '<span class="brand-tile__name">', 'Small Brand'], false)
             ->assertDontSee('Empty Brand')
             ->viewData('brands');
 
@@ -366,7 +366,7 @@ class HomeSectionsTest extends TestCase
             'Upload' => ['brands/acme.webp', Storage::disk('public')->url('brands/acme.webp')],
             'Address' => ['https://cdn.example.com/a.png', 'https://cdn.example.com/a.png'],
             'Missing' => ['brands/nope.webp', null],
-            'Placeholder' => ['assets/img/placeholders/beer.svg', null],
+            'Placeholder' => ['assets/img/placeholders/beer.svg', asset('assets/img/placeholders/beer.svg')],
         ];
         foreach ($cases as $name => [$logo]) {
             $this->product($name.' product', family: ['brand_id' => $this->brand($name, $logo)->brand_id]);

@@ -229,8 +229,8 @@
   </section>
   @endif
 
-  {{-- Shop by brand: brands with products on the website, most products first. A logo when there is one,
-       otherwise the brand name in the same tile. --}}
+  {{-- Shop by brand: brands with products on the website, most products first. The image from
+       brands.brand_logo_img, or the brand name when there is no image. --}}
   @if ($brands !== [])
   <section class="section" aria-labelledby="brands-title">
     <div class="container">
@@ -239,11 +239,13 @@
         @foreach ($brands as $brand)
           <li>
             <a class="ph ph--brand brand-tile" href="{{ $brand['url'] }}">
-              @if ($brand['logo'])
-                <img class="brand-tile__logo" src="{{ $brand['logo'] }}" alt="{{ $brand['name'] }}" loading="lazy" decoding="async">
-              @else
-                <span class="brand-tile__name">{{ $brand['name'] }}</span>
-              @endif
+              <span class="brand-tile__name">
+                @if ($brand['logo'])
+                  <img class="brand-tile__logo" src="{{ $brand['logo'] }}" alt="{{ $brand['name'] }}" loading="lazy" decoding="async">
+                @else
+                  {{ $brand['name'] }}
+                @endif
+              </span>
             </a>
           </li>
         @endforeach
