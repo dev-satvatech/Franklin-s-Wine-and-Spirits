@@ -1,6 +1,6 @@
 /*
  * Admin Panel search boxes: suggestions while typing. Loaded on every signed-in page, for the top bar and the lists.
- * The form's own address is asked, with the form's other choices and suggest=1, so the suggestions are the first rows
+ * The form's own address (or its data-suggest-url) is asked, with the form's other choices and suggest=1, so the suggestions are the first rows
  * the list would show. Up and Down move through them, Enter opens the marked one, Escape closes them. Enter with
  * nothing marked sends the form.
  */
@@ -56,9 +56,14 @@
       note.textContent = message;
       note.hidden = !message;
       mark(null);
-      var found = list.querySelectorAll('[role="option"]:not([data-search-all])').length;
+      var found = list.querySelectorAll('[role="option"]:not(.live-search__option--all)').length;
       status.textContent = message || found + (found === 1 ? ' suggestion' : ' suggestions') + '. Use the up and down arrows to choose.';
       toggle(document.activeElement === input);
+    }
+    function address() {
+      var query = AdminAjax.query(form);
+      query.set('suggest', '1');
+      return (form.dataset.suggestUrl || form.action) + '?' + query;
     }
     function find(url) {
       var request = running = { url: url, controller: new AbortController() };
@@ -86,9 +91,7 @@
         toggle(false);
         return;
       }
-      var query = AdminAjax.query(form);
-      query.set('suggest', '1');
-      var url = form.action + '?' + query;
+      var url = address();
       if (running && running.url === url) return; // already on its way
       stop();
       if (shown === url) { toggle(true); return; }
@@ -120,7 +123,13 @@
     // Pressing on a suggestion must not take the focus out of the box, which would close the panel before the click.
     panel.addEventListener('mousedown', function (e) { e.preventDefault(); });
     input.addEventListener('blur', function () { toggle(false); });
-    form.addEventListener('submit', function () { stop(); toggle(false); });
+    form.addEventListener('submit', function (e) {
+      // The top bar found customers but no orders: open their list, not an empty orders list.
+      var other = shown === address() && !list.querySelector('[data-search-all]') && list.querySelector('.live-search__option--all');
+      stop();
+      toggle(false);
+      if (other) { e.preventDefault(); window.location.assign(other.href); }
+    });
     // Other choices give other suggestions.
     form.addEventListener('change', function (e) {
       if (e.target === input) return;

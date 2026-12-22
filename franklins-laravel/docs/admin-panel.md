@@ -93,7 +93,8 @@ through `OrderWorkflow`, so mixed statuses are fine. The list, tabs and counts a
   A newer choice cancels the request before it.
 - `OrderController@index` and `CustomerController@index` answer both ways: a page for the browser, and JSON with the same
   Blade partials for the scripts. Without JavaScript the lists still work as links and a normal form.
-- The top bar searches orders only. An order number can be found by how it starts.
+- The top bar suggests up to 4 orders and 4 customers (`GET /portal/search`, `admin.search`, `Backend\SearchController`). Enter
+  opens the orders list, or the customers list when only customers were found. An order number can be found by how it starts.
 
 ## Edit order
 

@@ -97,11 +97,34 @@ class LiveListTest extends TestCase
         $this->assertSame(CustomerListing::SUGGESTIONS + 1, substr_count($suggest('q=hill'), 'role="option"'));
     }
 
+    public function test_the_top_bar_suggests_orders_and_customers(): void
+    {
+        $ana = User::factory()->create(['user_first_name' => 'Ana', 'user_last_name' => 'Hill']);
+        $staff = User::factory()->shopManager()->create(['user_first_name' => 'Ana', 'user_last_name' => 'Staff']);
+        Order::factory()->create(['order_number' => 100001, 'order_first_name' => 'Maria', 'order_last_name' => 'Hill', 'order_status' => OrderStatus::Completed]);
+        $suggest = fn (string $q) => $this->getJson('/portal/search?q='.$q)->assertOk()->json('html');
+
+        $both = $suggest('hill');
+        foreach ([route('admin.orders.show', 100001), route('admin.customers.show', $ana), '/portal/orders?status=all&amp;q=hill"', '/portal/customers?q=hill"'] as $link) {
+            $this->assertStringContainsString($link, $both);
+        }
+        $this->assertStringNotContainsString('/portal/orders', $suggest('ana'));
+        $this->assertStringNotContainsString(route('admin.customers.show', $staff), $suggest('ana'));
+        $this->assertStringNotContainsString('/portal/customers', $suggest('maria'));
+        $this->assertSame('', trim($suggest('nobody')));
+        $this->assertSame('', trim($suggest('')));
+
+        Order::factory()->count(5)->create(['order_last_name' => 'Hill']);
+        User::factory()->count(5)->create(['user_last_name' => 'Hill']);
+        $this->assertSame(10, substr_count($suggest('hill'), 'role="option"')); // 4 of each and two "Show all" links
+    }
+
     public function test_a_signed_out_request_is_refused(): void
     {
         auth('admin')->logout();
 
         $this->getJson('/portal/orders?suggest=1&q=maria')->assertUnauthorized();
         $this->getJson('/portal/customers')->assertUnauthorized();
+        $this->getJson('/portal/search?q=maria')->assertUnauthorized();
     }
 }

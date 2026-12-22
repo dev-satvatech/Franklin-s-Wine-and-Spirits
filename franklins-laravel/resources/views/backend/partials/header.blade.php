@@ -1,15 +1,15 @@
-{{-- Top bar. The search covers orders only until the products and customers pages exist. --}}
+{{-- Top bar. The search suggests orders and customers; Enter opens the orders list, or the customers list when only customers match. --}}
 <header class="topbar">
   <button type="button" class="btn btn--secondary btn--icon menu-toggle" aria-label="Open menu" aria-controls="sidebar" aria-expanded="false" data-nav-toggle>
     <x-backend.icon name="menu" class="icon" />
   </button>
 
-  <form class="search" role="search" action="{{ route('admin.orders.index') }}" autocomplete="off" data-live-search data-header-search>
+  <form class="search" role="search" action="{{ route('admin.orders.index') }}" autocomplete="off" data-live-search data-header-search data-suggest-url="{{ route('admin.search') }}">
     <x-backend.icon name="search" />
     <input type="hidden" name="status" value="all">
-    <label for="q" class="sr-only">Search orders</label>
-    <input id="q" name="q" type="search" placeholder="Search orders">
-    @include('backend.partials.suggestions', ['id' => 'header-suggestions', 'label' => 'Orders found'])
+    <label for="q" class="sr-only">Search orders and customers</label>
+    <input id="q" name="q" type="search" placeholder="Search orders and customers">
+    @include('backend.partials.suggestions', ['id' => 'header-suggestions', 'label' => 'Orders and customers found'])
   </form>
 
   <div class="topbar__actions">

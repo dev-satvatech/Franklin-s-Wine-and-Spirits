@@ -64,9 +64,10 @@
       document.querySelector('.refresh-meta').textContent = body.updated;
     }
   });
-  // The top bar's search covers orders, so here it changes this list.
+  // The top bar's search opens orders, so here it changes this list (unless admin-search.js opens the customers).
   var top = document.querySelector('[data-header-search]');
   top.addEventListener('submit', function (e) {
+    if (e.defaultPrevented) return;
     e.preventDefault();
     orders.open(top);
     top.reset();

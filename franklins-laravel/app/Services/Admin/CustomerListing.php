@@ -38,9 +38,9 @@ class CustomerListing
     }
 
     /** @return Collection<int, array<string, mixed>> the first customers the list would show for this search */
-    public function suggestions(CustomerFilters $filters): Collection
+    public function suggestions(CustomerFilters $filters, int $limit = self::SUGGESTIONS): Collection
     {
-        return $filters->search === '' ? collect() : $this->query($filters)->limit(self::SUGGESTIONS)->get()
+        return $filters->search === '' ? collect() : $this->query($filters)->limit($limit)->get()
             ->toBase()->map(fn (User $user) => $this->row($user));
     }
 
