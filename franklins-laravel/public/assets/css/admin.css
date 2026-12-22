@@ -170,7 +170,7 @@ h1, h2, p { margin: 0; }
    Page
    ========================================================== */
 .page {
-  width: 100%; max-width: 1360px;
+  width: 100%;
   padding: 28px 32px 40px;
   display: flex; flex-direction: column; gap: 24px;
 }
