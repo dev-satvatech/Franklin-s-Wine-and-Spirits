@@ -42,7 +42,7 @@ final class OrderFilters
         $day = fn (string $key) => self::day($text($key)) ? $text($key) : '';
 
         return new self(
-            status: $choice('status', OrderStatusView::TABS + [self::ALL => null], 'new'),
+            status: $choice('status', OrderStatusView::TABS + [self::ALL => null], self::ALL),
             search: mb_substr($text('q'), 0, 100),
             customer: ctype_digit($text('customer')) ? (int) $text('customer') : 0,
             type: $choice('type', self::TYPES, ''),

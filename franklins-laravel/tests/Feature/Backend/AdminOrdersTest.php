@@ -46,14 +46,16 @@ class AdminOrdersTest extends TestCase
         return $this->get(route('admin.orders.index', $query))->assertOk()->viewData('orders')->pluck('number')->all();
     }
 
-    public function test_the_list_opens_on_new_orders_and_each_tab_shows_its_status(): void
+    public function test_the_list_opens_on_all_orders_and_each_tab_shows_its_status(): void
     {
         foreach (array_values(OrderStatus::cases()) as $i => $status) {
             $this->order(100001 + $i, ['order_status' => $status]);
         }
 
-        $this->assertSame([100001], $this->listed([]));
-        $this->assertSame([100001], $this->listed(['status' => 'nonsense']));
+        $this->assertCount(7, $this->listed([]));
+        $this->assertCount(7, $this->listed(['status' => 'nonsense']));
+        $this->assertMatchesRegularExpression('/status=all" class="tab"\s+aria-current="page"/', $this->get('/portal/orders')->getContent());
+        $this->assertSame([100001], $this->listed(['status' => 'new']));
         $this->assertSame([100002], $this->listed(['status' => 'preparing']));
         $this->assertSame([100003], $this->listed(['status' => 'ready']));
         $this->assertSame([100004], $this->listed(['status' => 'out_for_delivery']));
@@ -75,6 +77,7 @@ class AdminOrdersTest extends TestCase
         $counts = fn (array $query) => $this->get('/portal/orders?'.http_build_query($query))->assertOk()->viewData('counts');
         $this->assertSame(['new' => 1, 'preparing' => 0, 'ready' => 0, 'out_for_delivery' => 0, 'completed' => 2, 'cancelled' => 1, 'refunded' => 1, 'all' => 5], $counts([]));
         $this->assertSame(8, substr_count($this->get('/portal/orders')->getContent(), 'class="tab__count'));
+        $this->get('/portal/orders')->assertSeeInOrder(['aria-label="Order status"', 'All orders', 'New', 'Preparing', 'Ready for pickup', 'Out for delivery', 'Completed', 'Cancelled', 'Refunded', '</nav>'], false);
 
         // The numbers follow the filters, whichever tab is open.
         foreach ([['type' => 'pickup'], ['q' => '100003'], ['date' => 'yesterday'], ['payment' => 'pay_at_door']] as $filter) {
