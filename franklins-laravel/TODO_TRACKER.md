@@ -338,7 +338,7 @@ Do not mark a task completed until it has been implemented and tested.
 - [ ] P177 — Decide inventory visibility requirements.
 - [ ] P178 — Decide category and brand management.
 - [ ] P179 — Decide image management requirements.
-- [ ] P180 — Decide customer management requirements.
+- [x] P180 — Decide customer management requirements. Note: decided by the owner 2026-12-22 (D061). Verified: owner's request and approval in the project thread.
 - [ ] P181 — Decide order management requirements.
 - [ ] P182 — Decide admin roles and permissions.
 - [ ] P183 — Evaluate Filament or an alternative.
@@ -357,9 +357,11 @@ Do not mark a task completed until it has been implemented and tested.
 - [x] P324 — Add note, the main status button and "Save method" work without reloading, with messages and no double sending (owner request 2026-12-22). Verified 2026-12-22: `OrderPageTest`, `OrderEditTest` on SQLite and MySQL 8; Chromium 390/1440.
 - [x] P325 — "View profile" opens a view-only customer page (owner request 2026-12-22). Note: `/portal/customers/{id}`, or `/guest/{order}` without an account; the customers list is still P309. Verified 2026-12-22: `OrderPageTest`, `OrderEditTest` on SQLite and MySQL 8; Chromium 390/1440.
 - [x] P326 — "Delivery failed" button (owner approved 2026-12-22, D058): Out for delivery back to Ready for pickup, with an optional staff-only reason and the customer email box. Note: `OrderWorkflow::returnToStore`; cancelling from Out for delivery stays blocked. Verified 2026-12-22: `OrderWorkflowTest` on SQLite and MySQL 8; Chromium 390/1440.
+- [x] P327 — Customers list and account buttons (owner approved 2026-12-22, D061): search, status filter, pages; personal details, account status, set password, reset link to copy or email, verification email, block and unblock, link to the customer's orders. Note: two migrations (`users.user_blocked_at`, `password_reset_tokens.made_by_staff`). Verified 2026-12-22: `CustomersTest` on SQLite and MySQL 8; Chromium 390/1440.
+- [x] P328 — "Next Status" for several orders on the orders list, without reloading (owner approved 2026-12-22). Note: `OrderBulkAdvance` uses `OrderWorkflow`; orders that need the 21+ ID check are left and named. Verified 2026-12-22: `OrderBulkTest` on SQLite and MySQL 8; Chromium 390/1440.
 - [ ] P310 — Rest of the order page: resend confirmation email, choosing a driver by name, booking couriers (D034), partial refunds.
-- [ ] P308 — New-order check with sound, Export CSV, bulk actions on the orders list.
-- [ ] P309 — Admin pages not designed yet: customers, reports, products, categories, POS sync, promotions, pages and banners, hours and delivery, settings (staff and roles).
+- [ ] P308 — New-order check with sound, Export CSV.
+- [ ] P309 — Admin pages not designed yet: reports, products, categories, POS sync, promotions, pages and banners, hours and delivery, settings (staff and roles).
 
 # Phase 12 — Tax and Future Payment Methods
 
@@ -496,6 +498,7 @@ Keep this section updated as decisions are made.
 | D058 | Confirm two choices made in P307: completing an order needs the 21+ ID check and marks the payment paid; Refunded is allowed from Completed or Cancelled, full amount only. Answered 2026-12-22: emails on a status change (P311); a delivery that fails at the door goes from Out for delivery back to Ready for pickup, the only backward step (P326) | [?] |
 | D059 | Confirm the Edit order choices made in P314: only New and Preparing orders; shop managers may edit; item prices can't be typed in; the $40 delivery minimum also counts for staff; the customer is not emailed about an edit | [?] |
 | D060 | Promo codes in Edit order (P323): staff follow the same code rules as customers (no overriding limits or expiry), and a code saved on an order can't be removed again | [x] Owner confirmed both (2026-12-22); already built this way |
+| D061 | Customer management. Owner approved 2026-12-22: customers are Active or Blocked (blocking stops sign-in, not guest checkout); shop managers can look, only admins can set passwords, send or copy links and block; never on staff accounts | [x] Implemented (P327) |
 
 # Implementation Notes
 
@@ -568,6 +571,7 @@ Add a new entry whenever a meaningful development task is completed.
 | 2026-12-22 | P322 | Order confirmation on the global header and footer; unused short header and footer removed | All test files 470/470 on SQLite; `pint --test` passed; Chromium 360/390/768/1280 |
 | 2026-12-22 | P323–P325 | Order page: promo codes in Edit order, background notes and status button, customer profile | Full suite 478/478 on SQLite; `tests/Feature/Backend` 71/71 on MySQL 8; `pint --test` passed; Chromium 390/1440 |
 | 2026-12-22 | P326 | Delivery failed: back to Ready for pickup | Full suite 479 on SQLite and `tests/Feature/Backend` 72 on MySQL 8: one wrong assertion in the new test, fixed, then `OrderWorkflowTest` 13/13 on both; `pint --test` passed; Chromium 390/1440 |
+| 2026-12-22 | P327, P328 | Customers list and account buttons; Next Status for several orders | Full suite 496 on SQLite and `tests/Feature/Backend` + `Auth` 126 on MySQL 8: 7 failed (6 test expectations, 1 non-numeric order number), fixed, then those 4 test files 31/31 on both; `pint --test` passed; Chromium 390/1440 |
 
 # Instructions for Maintaining This Tracker
 

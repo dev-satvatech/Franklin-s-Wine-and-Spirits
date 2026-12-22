@@ -16,8 +16,10 @@
 */
 
 use App\Http\Controllers\Backend\AuthController;
+use App\Http\Controllers\Backend\CustomerAccountController;
 use App\Http\Controllers\Backend\CustomerController;
 use App\Http\Controllers\Backend\DashboardController;
+use App\Http\Controllers\Backend\OrderBulkController;
 use App\Http\Controllers\Backend\OrderController;
 use App\Http\Controllers\Backend\OrderEditController;
 use App\Http\Controllers\Backend\OrderNoteController;
@@ -38,12 +40,25 @@ Route::middleware(['auth:admin', 'staff', 'cache.headers:no_store;private'])->gr
     Route::get('/dashboard', DashboardController::class)->name('dashboard');
 
     Route::get('/orders', [OrderController::class, 'index'])->name('orders.index');
+    // "Next Status" for the ticked orders, sent in the background by admin-orders.js.
+    Route::post('/orders/bulk/next-status', OrderBulkController::class)->name('orders.bulk.next');
     // {order} is the order number customers see (100001, 100002, ...), not the internal order_id.
     Route::get('/orders/{order:order_number}', [OrderController::class, 'show'])->whereNumber('order')->name('orders.show');
 
+    Route::get('/customers', [CustomerController::class, 'index'])->name('customers.index');
     // The guest page is found by an order, so no email address is ever in a web address.
     Route::get('/customers/{user}', [CustomerController::class, 'show'])->whereNumber('user')->name('customers.show');
     Route::get('/customers/guest/{order:order_number}', [CustomerController::class, 'guest'])->whereNumber('order')->name('customers.guest');
+    // Only admins, and never on a staff account.
+    Route::prefix('/customers/{user}')->whereNumber('user')->name('customers.')->middleware(['can:manage-customer,user', 'throttle:20,1,manage-customer'])->group(function () {
+        // Fewer tries, so an admin's own password can't be guessed from a screen left open.
+        Route::put('/password', [CustomerAccountController::class, 'password'])->middleware('throttle:6,1,customer-password')->name('password');
+        Route::post('/reset-link', [CustomerAccountController::class, 'resetLink'])->name('reset-link');
+        Route::post('/reset-email', [CustomerAccountController::class, 'emailResetLink'])->name('reset-email');
+        Route::post('/verification-email', [CustomerAccountController::class, 'emailVerification'])->name('verification-email');
+        Route::post('/block', [CustomerAccountController::class, 'block'])->name('block');
+        Route::post('/unblock', [CustomerAccountController::class, 'unblock'])->name('unblock');
+    });
 
     Route::get('/products/search', ProductSearchController::class)->name('products.search');
 

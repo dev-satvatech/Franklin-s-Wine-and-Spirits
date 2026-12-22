@@ -1,10 +1,10 @@
-{{-- "Showing 1–25 of 80 orders" with Previous and Next. $orders: a page of orders. --}}
+{{-- "Showing 1–25 of 80 orders" with Previous and Next. $orders: a page of orders, or of what $noun says. --}}
 <nav class="pager" aria-label="Pagination">
   <span>
     @if ($orders->total() > 0)
-      Showing {{ $orders->firstItem() }}–{{ $orders->lastItem() }} of {{ number_format($orders->total()) }} {{ Str::plural('order', $orders->total()) }}
+      Showing {{ $orders->firstItem() }}–{{ $orders->lastItem() }} of {{ number_format($orders->total()) }} {{ Str::plural($noun ?? 'order', $orders->total()) }}
     @else
-      Showing 0 orders
+      Showing 0 {{ Str::plural($noun ?? 'order') }}
     @endif
   </span>
   <div class="pager__buttons">

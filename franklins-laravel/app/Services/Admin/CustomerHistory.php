@@ -12,6 +12,9 @@ use Illuminate\Database\Eloquent\Builder;
 /** A customer's orders and figures: by account, or by email address for orders without one. */
 class CustomerHistory
 {
+    /** Cancelled and refunded orders are not money spent. */
+    public const NOT_SPENT = [OrderStatus::Cancelled->value, OrderStatus::Refunded->value];
+
     public function __construct(private readonly OrderText $text) {}
 
     /** @return Builder<Order> */
@@ -27,7 +30,7 @@ class CustomerHistory
     {
         $orders = $this->orders($userId, $email)->toBase();
         $all = (clone $orders)->selectRaw('COUNT(*) AS n, MAX(order_placed_at) AS last')->first();
-        $kept = $orders->whereNotIn('order_status', [OrderStatus::Cancelled->value, OrderStatus::Refunded->value])
+        $kept = $orders->whereNotIn('order_status', self::NOT_SPENT)
             ->selectRaw('COUNT(*) AS n, COALESCE(SUM(order_total), 0) AS spent')->first();
         $spent = Money::toCents($kept->spent);
 

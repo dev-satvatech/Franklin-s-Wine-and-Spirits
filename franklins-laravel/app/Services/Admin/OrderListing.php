@@ -29,7 +29,8 @@ class OrderListing
             $page = $query->paginate(self::PER_PAGE, page: $page->lastPage());
         }
 
-        return $page->setCollection($this->rows($page->getCollection()))->withQueryString();
+        // The list is also drawn for the bulk button, whose own address must not end up in the page links.
+        return $page->setCollection($this->rows($page->getCollection()))->withPath(route('admin.orders.index'))->withQueryString();
     }
 
     /**
@@ -85,6 +86,7 @@ class OrderListing
         $unpaid = fn (Builder $query) => $query->whereHas('payments', fn ($p) => $p->where('payment_status', PaymentStatus::Pending));
 
         return $query
+            ->when($filters->customer > 0, fn ($q) => $q->where('user_id', $filters->customer))
             ->when($filters->type !== '', fn ($q) => $q->where('order_fulfilment', $filters->type))
             ->when($filters->payment === 'paid', fn ($q) => $q->whereHas('payments', fn ($p) => $p->where('payment_status', PaymentStatus::Paid)))
             ->when($filters->payment === 'refunded', fn ($q) => $q->whereHas('payments', fn ($p) => $p->where('payment_status', PaymentStatus::Refunded)))

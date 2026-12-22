@@ -1,4 +1,4 @@
-@extends('backend.layouts.app', ['css' => ['admin-order']])
+@extends('backend.layouts.app', ['css' => ['admin-order'], 'js' => ['admin-customer']])
 
 @section('title', $c['name'])
 @section('page_class', 'page--detail')
@@ -19,6 +19,9 @@
     <section class="card card--table" aria-labelledby="orders-title">
       <div class="card__head">
         <h2 class="card__title" id="orders-title">Orders</h2>
+        @if ($c['ordersUrl'])
+          <a class="card__link" href="{{ $c['ordersUrl'] }}">View all orders</a>
+        @endif
       </div>
       @if ($c['orders']->isEmpty())
         <div class="empty">
@@ -72,14 +75,21 @@
       </div>
     </section>
 
-    @if ($c['account'])
-      <section class="card" aria-labelledby="account-title">
-        <h2 class="card__title" id="account-title">Account</h2>
+    @if ($c['personal'])
+      <section class="card" aria-labelledby="personal-title">
+        <h2 class="card__title" id="personal-title">Personal details</h2>
         <dl class="kv kv--rows">
-          @foreach ($c['account'] as $label => $value)
+          @foreach ($c['personal'] as $label => $value)
             <div><dt>{{ $label }}</dt><dd>{{ $value }}</dd></div>
           @endforeach
         </dl>
+      </section>
+    @endif
+
+    {{-- admin-customer.js puts the new content in here after each button. --}}
+    @if ($c['account'])
+      <section class="card" aria-labelledby="account-title" data-account>
+        @include('backend.customers.partials.account', ['a' => $c['account']])
       </section>
     @endif
 
@@ -98,4 +108,10 @@
     </section>
   </div>
 </div>
+
+@if ($user)
+  @can('manage-customer', $user)
+    @include('backend.customers.partials.dialogs', ['name' => $c['name']])
+  @endcan
+@endif
 @endsection

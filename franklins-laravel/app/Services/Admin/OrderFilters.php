@@ -5,7 +5,7 @@ namespace App\Services\Admin;
 use Carbon\CarbonImmutable;
 
 /**
- * The orders list's query string (?status=&q=&type=&payment=&date=&from=&to=&sort=), cleaned up. A value that is
+ * The orders list's query string (?status=&q=&customer=&type=&payment=&date=&from=&to=&sort=), cleaned up. A value that is
  * not one of the choices falls back to the default instead of showing an error.
  */
 final class OrderFilters
@@ -24,6 +24,8 @@ final class OrderFilters
     private function __construct(
         public readonly string $status,
         public readonly string $search,
+        /** A customer's account id, or 0 for everyone's orders. */
+        public readonly int $customer,
         public readonly string $type,
         public readonly string $payment,
         public readonly string $date,
@@ -42,6 +44,7 @@ final class OrderFilters
         return new self(
             status: $choice('status', OrderStatusView::TABS + [self::ALL => null], 'new'),
             search: mb_substr($text('q'), 0, 100),
+            customer: ctype_digit($text('customer')) ? (int) $text('customer') : 0,
             type: $choice('type', self::TYPES, ''),
             payment: $choice('payment', self::PAYMENTS, ''),
             date: $choice('date', self::DATES, ''),
@@ -56,6 +59,7 @@ final class OrderFilters
     {
         return ['status' => $status] + array_filter([
             'q' => $this->search,
+            'customer' => $this->customer > 0 ? (string) $this->customer : '',
             'type' => $this->type,
             'payment' => $this->payment,
             'date' => $this->date,

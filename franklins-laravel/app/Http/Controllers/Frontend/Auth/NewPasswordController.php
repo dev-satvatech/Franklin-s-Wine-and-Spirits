@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Frontend\Auth\ResetPasswordRequest;
 use App\Models\User;
 use App\Services\Authentication\CustomerSessions;
+use App\Services\Authentication\StaffResetLinks;
 use Illuminate\Auth\Events\PasswordReset;
 use Illuminate\Auth\Events\Verified;
 use Illuminate\Http\RedirectResponse;
@@ -27,10 +28,11 @@ class NewPasswordController extends Controller
     }
 
     /**
-     * The link was sent to the account's inbox, so using it also confirms the email. Every device is signed out:
+     * The link was sent to the account's inbox, so using it also confirms the email (not for a link that staff
+     * copied in the Admin Panel, which can reach the customer another way). Every device is signed out:
      * someone who signed up with another person's address must not stay in once its owner takes the account over.
      */
-    public function store(ResetPasswordRequest $request, CustomerSessions $sessions): RedirectResponse
+    public function store(ResetPasswordRequest $request, CustomerSessions $sessions, StaffResetLinks $staffLinks): RedirectResponse
     {
         $status = Password::reset(
             [
@@ -39,7 +41,7 @@ class NewPasswordController extends Controller
                 'password_confirmation' => $request->input('password_confirmation'),
                 'token' => $request->validated('token'),
             ],
-            function (User $user, string $password) use ($sessions) {
+            function (User $user, string $password) use ($sessions, $staffLinks) {
                 $user->forceFill([
                     'password' => $password, // hashed by the model cast
                     'remember_token' => Str::random(60), // signs out "remember me" on other devices
@@ -49,7 +51,7 @@ class NewPasswordController extends Controller
 
                 event(new PasswordReset($user));
 
-                if (! $user->hasVerifiedEmail() && $user->markEmailAsVerified()) {
+                if (! $staffLinks->isCurrent($user) && ! $user->hasVerifiedEmail() && $user->markEmailAsVerified()) {
                     event(new Verified($user));
                 }
             },

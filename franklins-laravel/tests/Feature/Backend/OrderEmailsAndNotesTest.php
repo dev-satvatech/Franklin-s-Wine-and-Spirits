@@ -100,9 +100,9 @@ class OrderEmailsAndNotesTest extends TestCase
     public function test_the_box_is_ticked_by_default_next_to_every_status_button(): void
     {
         $new = $this->order();
-        // Next step and cancel dialog on the order page; the row's button on the list.
+        // Next step and cancel dialog on the order page; the row's button and "Next Status" on the list.
         $this->assertSame(2, substr_count($this->get(route('admin.orders.show', $new))->getContent(), self::BOX));
-        $this->assertSame(1, substr_count($this->get('/portal/orders')->getContent(), self::BOX));
+        $this->assertSame(2, substr_count($this->get('/portal/orders')->getContent(), self::BOX));
 
         $done = $this->order(OrderStatus::Completed, payment: PaymentStatus::Paid);
         $this->assertSame(1, substr_count($this->get(route('admin.orders.show', $done))->getContent(), self::BOX));

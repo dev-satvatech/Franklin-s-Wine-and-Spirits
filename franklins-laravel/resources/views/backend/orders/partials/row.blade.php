@@ -1,6 +1,6 @@
 {{-- One row of the orders list. $order: OrderListing's row. --}}
 <tr @class(['is-new' => $order['status'] === \App\Enums\OrderStatus::Received])>
-  <td class="col-check"><input type="checkbox" class="row-check" aria-label="Select order #{{ $order['number'] }}"></td>
+  <td class="col-check"><input type="checkbox" class="row-check" value="{{ $order['number'] }}" data-status="{{ $order['status']->value }}" aria-label="Select order #{{ $order['number'] }}"></td>
   <td data-label="Order"><span class="cell-stack"><a class="cell-strong" href="{{ $order['url'] }}">#{{ $order['number'] }}</a><small>{{ $order['placed'] }}</small></span></td>
   <td data-label="Fulfilment"><span class="cell-stack cell-stack--start"><x-backend.fulfilment :delivery="$order['delivery']" /><small>{{ $order['town'] }}</small></span></td>
   <td data-label="Customer"><span class="cell-stack"><span>{{ $order['customer'] }} <a class="order-count" href="{{ route('admin.orders.index', ['status' => 'all', 'q' => $order['email']]) }}" title="Orders placed by this customer">({{ $order['customerOrders'] }})</a></span><small>{{ $order['phone'] }}</small></span></td>

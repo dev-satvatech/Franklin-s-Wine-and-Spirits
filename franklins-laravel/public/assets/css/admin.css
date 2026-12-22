@@ -545,3 +545,15 @@ a[aria-disabled="true"], a[aria-disabled="true"]:hover { cursor: not-allowed; }
   .toast-stack { left: 12px; right: 12px; bottom: 12px; }
   .toast { width: auto; }
 }
+
+/* Orders of one customer (?customer=...) */
+.filter-chip { display: inline-flex; align-items: center; gap: 4px; min-height: 40px; padding: 0 4px 0 14px; border-radius: 99px; background: var(--accent-soft); color: var(--accent-hover); font-size: 14px; font-weight: 600; overflow-wrap: anywhere; }
+.filter-chip a { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; font-size: 18px; }
+.filter-chip a:hover { background: var(--surface); }
+
+/* Customers list: the orders table without checkboxes */
+.table--customers { min-width: 980px; }
+@media (max-width: 760px) {
+  .table--customers { min-width: 0; }
+  .table--customers .col-wide { grid-column: 1 / -1; overflow-wrap: anywhere; }
+}
