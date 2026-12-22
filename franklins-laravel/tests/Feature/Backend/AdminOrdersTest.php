@@ -46,14 +46,16 @@ class AdminOrdersTest extends TestCase
         return $this->get(route('admin.orders.index', $query))->assertOk()->viewData('orders')->pluck('number')->all();
     }
 
-    public function test_the_list_opens_on_new_orders_and_each_tab_shows_its_status(): void
+    public function test_the_list_opens_on_all_orders_and_each_tab_shows_its_status(): void
     {
         foreach (array_values(OrderStatus::cases()) as $i => $status) {
             $this->order(100001 + $i, ['order_status' => $status]);
         }
 
-        $this->assertSame([100001], $this->listed([]));
-        $this->assertSame([100001], $this->listed(['status' => 'nonsense']));
+        $this->assertCount(7, $this->listed([]));
+        $this->assertCount(7, $this->listed(['status' => 'nonsense']));
+        $this->assertMatchesRegularExpression('/status=all" class="tab"\s+aria-current="page"/', $this->get('/portal/orders')->getContent());
+        $this->assertSame([100001], $this->listed(['status' => 'new']));
         $this->assertSame([100002], $this->listed(['status' => 'preparing']));
         $this->assertSame([100003], $this->listed(['status' => 'ready']));
         $this->assertSame([100004], $this->listed(['status' => 'out_for_delivery']));

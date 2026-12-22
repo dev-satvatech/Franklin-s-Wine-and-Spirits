@@ -1,7 +1,7 @@
 @use('App\Services\Admin\OrderFilters')
 {{-- A plain GET form. admin-orders.js applies it without reloading: when a choice changes, or on Enter or Apply. --}}
 <form class="filters" method="get" autocomplete="off" action="{{ route('admin.orders.index') }}" data-order-filters>
-  <input type="hidden" name="status" value="{{ $filters->status }}" data-default="new">
+  <input type="hidden" name="status" value="{{ $filters->status }}" data-default="{{ OrderFilters::ALL }}">
   <input type="hidden" name="customer" value="{{ $filters->customer ?: '' }}">
   <span class="filters__chip" data-order-customer>@include('backend.orders.partials.customer-chip')</span>
   <div class="filters__search" data-live-search>

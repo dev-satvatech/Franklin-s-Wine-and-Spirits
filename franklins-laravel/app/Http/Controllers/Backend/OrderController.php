@@ -16,7 +16,7 @@ use Illuminate\Http\Request;
 class OrderController extends Controller
 {
     /**
-     * /portal/orders: opens on the New tab. Tabs, filters, sorting and pages are all in the query string. The page's
+     * /portal/orders: opens on All orders. Tabs, filters, sorting and pages are all in the query string. The page's
      * scripts ask the same address for JSON: the parts to draw again, or with ?suggest=1 the search suggestions.
      */
     public function index(Request $request, OrderListing $listing, OrderQueue $queue): View|JsonResponse
