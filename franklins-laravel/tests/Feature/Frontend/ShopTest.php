@@ -124,7 +124,7 @@ class ShopTest extends TestCase
     {
         $brand = Brand::factory()->create(['brand_name' => 'Acme']);
         $this->product('Match', [[
-            'subtype' => 'Red', 'varietal' => 'Merlot', 'style' => 'Old World', 'country' => 'France', 'state' => 'Bordeaux',
+            'subtype' => 'Red', 'varietal' => 'Merlot', 'origin' => 'Old World', 'country' => 'France', 'state' => 'Bordeaux',
             'region' => 'Left Bank', 'abv' => 13.5, 'age_years' => 12, 'thc_mg' => 5, 'price' => 20,
         ]], ['brand_id' => $brand->brand_id]);
         $this->product('Other', [['price' => 80, 'volume' => 1500, 'pack_count' => 6, 'single_volume' => 12, 'single_volume_unit' => 'oz']]);
@@ -345,5 +345,39 @@ class ShopTest extends TestCase
         $this->assertStringContainsString('<span class="filter__label">Spain</span>', $html);
         $this->assertStringNotContainsString('<span class="filter__label">US</span>', $html);
         $this->assertSame(['Napa Red'], $this->names('country=US'));
+    }
+
+    public function test_the_details_panel_shows_every_field_from_the_database(): void
+    {
+        $brand = Brand::factory()->create(['brand_name' => 'Acme']);
+        $this->product('Hazy One', [
+            ['subtype' => 'Ale', 'style' => 'IPA', 'origin' => 'Craft', 'brewery' => 'Acme Brewing', 'country' => 'US', 'state' => 'Tennessee',
+                'container' => 'can', 'abv' => 6.5, 'ibu' => 45, 'pack_count' => 6, 'volume' => 72, 'volume_unit' => 'oz', 'single_volume' => 12, 'single_volume_unit' => 'oz'],
+            ['container' => 'bottle', 'volume' => 22, 'volume_unit' => 'oz'],
+        ], ['brand_id' => $brand->brand_id, 'product_family_tasting_notes' => 'Mango and pine.']);
+
+        $response = $this->get('/product/hazy-one')->assertOk();
+
+        $this->assertSame([
+            'Type' => 'Ale', 'Style' => 'IPA', 'Origin' => 'Craft', 'Brand' => 'Acme', 'Brewery' => 'Acme Brewing',
+            'Country' => 'United States', 'State' => 'Tennessee', 'Container' => 'Can', 'Bottle Size' => '12oz',
+            'Alcohol (ABV)' => '6.5%', 'Bitterness (IBU)' => '45', 'Pack' => '6-pack',
+        ], $response->viewData('details'));
+        $response->assertSee('<dt>Bitterness (IBU)</dt><dd>45</dd>', false)
+            ->assertSeeInOrder(['id="tasting-notes">Tasting Notes</h2>', 'Mango and pine.'], false);
+
+        // The other size keeps the same rows, with only its own values; the rest are hidden.
+        $other = $this->get('/product/hazy-one?size=22oz')->assertOk();
+        $this->assertSame(['Brand' => 'Acme', 'Container' => 'Bottle', 'Bottle Size' => '22oz', 'Pack' => 'Single'], array_filter($other->viewData('details')));
+        $this->assertMatchesRegularExpression('#<div data-detail="Style"\s+hidden\s*><dt>Style</dt><dd></dd></div>#', $other->getContent());
+    }
+
+    public function test_details_without_data_are_left_out(): void
+    {
+        $this->product('Ice', [['volume' => null, 'volume_unit' => null, 'container' => null, 'pack_note' => '10 lb bag']], ['product_family_tasting_notes' => null]);
+
+        $response = $this->get('/product/ice')->assertOk()->assertDontSee('Tasting Notes')->assertDontSee('Brewery');
+
+        $this->assertSame(['Size' => '10 lb bag', 'Pack' => 'Single'], $response->viewData('details'));
     }
 }

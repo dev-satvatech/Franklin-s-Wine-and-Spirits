@@ -70,6 +70,7 @@ Route::post('/checkout', [CheckoutController::class, 'store'])->middleware('thro
 Route::get('/order/{number}', [OrderController::class, 'confirmation'])->name('order.confirmation');
 
 Route::get('/weddings-and-parties', [PartyController::class, 'show'])->name('party');
+Route::post('/weddings-and-parties/enquiry', [PartyController::class, 'store'])->middleware('throttle:6,1')->name('party.enquiry');
 
 /*
 | Customer accounts (Phase 5, D045: Laravel's built-in auth). Guest checkout does not need any of these.

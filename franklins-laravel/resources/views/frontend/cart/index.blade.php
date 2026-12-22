@@ -12,7 +12,7 @@
 
 @push('meta')
   <meta name="description" content="Your cart at Franklin's Wine and Spirits, Lebanon, TN.">
-  <meta name="robots" content="noindex, follow">
+  <meta name="robots" content="noindex, nofollow">
 @endpush
 
 @push('scripts')

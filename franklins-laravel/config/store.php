@@ -24,6 +24,9 @@ return [
     // New-order emails go here. Empty: no store email is sent (the customer still gets theirs).
     'order_email' => env('STORE_ORDER_EMAIL'),
 
+    // Wedding, party and event enquiries go here. Empty: the store's email from the options table (store_email).
+    'events_email' => env('STORE_EVENTS_EMAIL'),
+
     // Most of one item a shopper can have in the cart (the design's quantity limit), and never more than in stock.
     'max_quantity' => 12,
 

@@ -10,7 +10,8 @@ use Illuminate\Support\Facades\DB;
  * 25 real brands, five per department. Only widely documented facts are filled in
  * (founding year, origin, official website). Anything not verified is left empty
  * rather than guessed, and licence details are never filled in. Logos and banners
- * use the local department placeholders until approved brand artwork is supplied.
+ * use the local department placeholders until approved brand artwork is supplied; a real logo
+ * already saved on a brand is kept when this seeder runs again.
  */
 class BrandSeeder extends Seeder
 {
@@ -59,6 +60,11 @@ class BrandSeeder extends Seeder
     public function run(): void
     {
         DB::transaction(function () {
+            $logos = Brand::whereNotNull('brand_logo_img')
+                ->where('brand_logo_img', '!=', '')
+                ->where('brand_logo_img', 'not like', 'assets/img/placeholders/%')
+                ->pluck('brand_logo_img', 'brand_slug');
+
             foreach (self::BRANDS as $slug => [$name, $department, $since, $website, $short]) {
                 Brand::updateOrCreate(
                     ['brand_slug' => $slug],
@@ -68,7 +74,7 @@ class BrandSeeder extends Seeder
                         'brand_website' => $website,
                         'brand_short_description' => $short,
                         'brand_description' => $short,
-                        'brand_logo_img' => "assets/img/placeholders/{$department}.svg",
+                        'brand_logo_img' => $logos[$slug] ?? "assets/img/placeholders/{$department}.svg",
                         'brand_banner_img' => self::BANNERS[$department],
                         'brand_license' => null,
                         'brand_meta_title' => $name.' | Franklin\'s Wine and Spirits',
