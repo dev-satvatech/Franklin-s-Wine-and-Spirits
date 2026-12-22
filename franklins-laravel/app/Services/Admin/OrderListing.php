@@ -32,6 +32,20 @@ class OrderListing
         return $page->setCollection($this->rows($page->getCollection()))->withQueryString();
     }
 
+    /**
+     * The number on every tab: the orders its list would show with the same search and filters.
+     *
+     * @return array<string, int> tab => orders, "all" included
+     */
+    public function tabCounts(OrderFilters $filters): array
+    {
+        $byStatus = $this->filtered(Order::query(), $filters)->toBase()
+            ->groupBy('order_status')->selectRaw('order_status, COUNT(*) AS orders')->pluck('orders', 'order_status');
+
+        return array_map(fn ($status) => (int) ($byStatus[$status->value] ?? 0), OrderStatusView::TABS)
+            + [OrderFilters::ALL => (int) $byStatus->sum()];
+    }
+
     /** @return Collection<int, array<string, mixed>> the newest orders */
     public function recent(): Collection
     {
@@ -40,11 +54,24 @@ class OrderListing
 
     private function query(OrderFilters $filters): Builder
     {
+        $query = $this->filtered($this->withRowData(Order::query()), $filters)
+            ->when($filters->status !== OrderFilters::ALL, fn ($q) => $q->where('order_status', OrderStatusView::TABS[$filters->status]));
+
+        return match ($filters->sort) {
+            'created_desc' => $query->orderByDesc('order_placed_at')->orderByDesc('order_id'),
+            'created_asc' => $query->orderBy('order_placed_at')->orderBy('order_id'),
+            'total_desc' => $query->orderByDesc('order_total')->orderByDesc('order_id'),
+            default => $query->orderByDesc('order_updated_at')->orderByDesc('order_id'),
+        };
+    }
+
+    /** The search and every filter except the tab. */
+    private function filtered(Builder $query, OrderFilters $filters): Builder
+    {
         [$from, $until] = $filters->period();
         $unpaid = fn (Builder $query) => $query->whereHas('payments', fn ($p) => $p->where('payment_status', PaymentStatus::Pending));
 
-        $query = $this->withRowData(Order::query())
-            ->when($filters->status !== OrderFilters::ALL, fn ($q) => $q->where('order_status', OrderStatusView::TABS[$filters->status]))
+        return $query
             ->when($filters->type !== '', fn ($q) => $q->where('order_fulfilment', $filters->type))
             ->when($filters->payment === 'paid', fn ($q) => $q->whereHas('payments', fn ($p) => $p->where('payment_status', PaymentStatus::Paid)))
             ->when($filters->payment === 'refunded', fn ($q) => $q->whereHas('payments', fn ($p) => $p->where('payment_status', PaymentStatus::Refunded)))
@@ -53,13 +80,6 @@ class OrderListing
             ->when($from, fn ($q) => $q->where('order_placed_at', '>=', $from))
             ->when($until, fn ($q) => $q->where('order_placed_at', '<', $until))
             ->when($filters->search !== '', fn ($q) => $this->search($q, $filters->search));
-
-        return match ($filters->sort) {
-            'created_desc' => $query->orderByDesc('order_placed_at')->orderByDesc('order_id'),
-            'created_asc' => $query->orderBy('order_placed_at')->orderBy('order_id'),
-            'total_desc' => $query->orderByDesc('order_total')->orderByDesc('order_id'),
-            default => $query->orderByDesc('order_updated_at')->orderByDesc('order_id'),
-        };
     }
 
     /** Order number ("100001" or "#100001"), phone in any format, email, or every word in the customer's name. */

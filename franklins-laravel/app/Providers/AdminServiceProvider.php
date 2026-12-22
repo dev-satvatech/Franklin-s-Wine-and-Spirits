@@ -14,7 +14,7 @@ class AdminServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
-        // One per request, so the counts in the side menu, the tabs and the dashboard take one query together.
+        // One per request, so the counts in the side menu, the header and the dashboard take one query together.
         $this->app->scoped(OrderQueue::class);
     }
 
@@ -25,7 +25,7 @@ class AdminServiceProvider extends ServiceProvider
         Gate::define('refund-orders', fn (User $user) => $user->isAdmin());
         Gate::define('export-orders', fn (User $user) => $user->isAdmin());
 
-        View::composer(['backend.partials.sidebar', 'backend.partials.header', 'backend.dashboard.index', 'backend.orders.index'], function ($view) {
+        View::composer(['backend.partials.sidebar', 'backend.partials.header', 'backend.dashboard.index'], function ($view) {
             $view->with('admin', Auth::guard('admin')->user());
             $view->with('queue', app(OrderQueue::class));
         });

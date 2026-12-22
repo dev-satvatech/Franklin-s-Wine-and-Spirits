@@ -20,6 +20,7 @@ class OrderController extends Controller
         return view('backend.orders.index', [
             'filters' => $filters,
             'orders' => $listing->paginate($filters),
+            'counts' => $listing->tabCounts($filters),
         ]);
     }
 

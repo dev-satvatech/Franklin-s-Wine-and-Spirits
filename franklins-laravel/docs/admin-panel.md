@@ -96,6 +96,8 @@ To switch a menu link on when its page is built, add its `route` in `backend/par
 
 ## What the figures mean
 
+- **Numbers on the order tabs** follow the search and filters, so each one matches the list its tab opens. The number next to
+  Orders in the side menu always counts every open order.
 - **Online sales**: the total of website orders placed (tax and delivery included), without cancelled and refunded orders. With cash on
   delivery this is not money received.
 - **Today** is compared with the same day last week up to the same time; 7 and 30 days with the days before them.

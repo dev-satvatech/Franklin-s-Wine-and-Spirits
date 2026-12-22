@@ -66,6 +66,24 @@ class AdminOrdersTest extends TestCase
         $this->get('/portal/orders')->assertSee('4 open orders');
     }
 
+    public function test_every_tab_shows_a_count_that_matches_its_list(): void
+    {
+        foreach ([OrderStatus::Received, OrderStatus::Completed, OrderStatus::Completed, OrderStatus::Cancelled, OrderStatus::Refunded] as $i => $status) {
+            $this->order(100001 + $i, ['order_status' => $status, 'order_fulfilment' => $i === 1 ? 'delivery' : 'pickup']);
+        }
+
+        $counts = fn (array $query) => $this->get('/portal/orders?'.http_build_query($query))->assertOk()->viewData('counts');
+        $this->assertSame(['new' => 1, 'preparing' => 0, 'ready' => 0, 'out_for_delivery' => 0, 'completed' => 2, 'cancelled' => 1, 'refunded' => 1, 'all' => 5], $counts([]));
+        $this->assertSame(8, substr_count($this->get('/portal/orders')->getContent(), 'class="tab__count'));
+
+        // The numbers follow the filters, whichever tab is open.
+        foreach ([['type' => 'pickup'], ['q' => '100003'], ['date' => 'yesterday'], ['payment' => 'pay_at_door']] as $filter) {
+            foreach ($counts($filter + ['status' => 'cancelled']) as $tab => $count) {
+                $this->assertCount($count, $this->listed($filter + ['status' => $tab]), json_encode($filter).$tab);
+            }
+        }
+    }
+
     public function test_a_row_shows_the_order_and_links_to_it(): void
     {
         $user = User::factory()->create();
