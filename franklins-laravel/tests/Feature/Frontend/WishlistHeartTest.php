@@ -86,6 +86,17 @@ class WishlistHeartTest extends TestCase
         $this->assertSame(1, $stranger->wishlists()->count());
     }
 
+    public function test_pages_carry_the_login_message_for_guests(): void
+    {
+        $family = $this->product([750 => 20]);
+
+        foreach (['/shop/'.$this->department->department_slug, '/product/'.$family->product_family_slug] as $url) {
+            $this->get($url)->assertOk()
+                ->assertSeeInOrder(['data-toast-login', 'Login required to add items to your wishlist.', 'href="'.route('login').'"'], false)
+                ->assertDontSee('data-signed-in', false);
+        }
+    }
+
     public function test_guests_are_sent_to_sign_in_and_back_to_the_same_page(): void
     {
         $family = $this->product([750 => 20]);

@@ -180,7 +180,7 @@
 
   /* ---------- 5. Save to wishlist ----------
      One entry per size. The form always holds the address and method for the chosen size, so it also works when it
-     posts normally: signed-out shoppers are sent to sign in that way and then come back to this page. */
+     posts normally. Signed-out shoppers get a message with a Login link (askLogin in main.js). */
   var wishForm = product.querySelector('[data-wish-form]');
   if (wishForm) (function wishlist() {
     var saved = JSON.parse(wishForm.getAttribute('data-saved')).map(String);
@@ -208,8 +208,12 @@
 
     wishForm.addEventListener('submit', function (event) {
       var toast = window.FWS_CART && window.FWS_CART.toast;
-      if (!wishForm.hasAttribute('data-signed-in') || !toast || !window.fetch) return;
+      if (!toast || !window.fetch) return;
       event.preventDefault();
+      if (!wishForm.hasAttribute('data-signed-in')) {
+        window.FWS_CART.askLogin(wishForm);
+        return;
+      }
       if (busy) return;
       busy = true;
       var id = item.value; // the size may change before the answer comes
@@ -219,8 +223,12 @@
         credentials: 'same-origin',
         headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' }
       }).then(function (response) {
-        // Signed out in the meantime, or the email isn't confirmed yet: post normally, and the server leads on.
-        if (response.status === 401 || response.status === 403) {
+        if (response.status === 401) { // signed out in the meantime
+          busy = false;
+          window.FWS_CART.askLogin(wishForm);
+          return;
+        }
+        if (response.status === 403) { // email not confirmed yet: post normally, and the server leads on
           wishForm.submit();
           return;
         }

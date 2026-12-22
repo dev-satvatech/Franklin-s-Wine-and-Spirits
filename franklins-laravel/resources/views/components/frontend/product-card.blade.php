@@ -31,7 +31,7 @@
     @endif
   </a>
   @unless ($preview)
-    {{-- Wishlist heart. main.js posts it in the background; signed-out shoppers go to sign in and come back here. --}}
+    {{-- Wishlist heart. main.js posts it in the background; signed-out shoppers get a message with a Login link. --}}
     @php($saved = in_array($card['family_id'], $savedProducts, true))
     <form class="product-card__wish" method="post" action="{{ $saved ? route('account.wishlist.destroy-product', $card['family_id']) : route('account.wishlist.store') }}"
       data-wish-card="{{ $card['family_id'] }}" data-add-url="{{ route('account.wishlist.store') }}" data-remove-url="{{ route('account.wishlist.destroy-product', $card['family_id']) }}" @auth data-signed-in @endauth>
