@@ -15,6 +15,7 @@ The staff area at `/portal`, converted from `html templates/Admin-panel/`. The d
 | Edit order | `PUT /portal/orders/{order_number}/edit`, `POST .../edit/preview`, `GET /portal/products/search` | `admin.orders.edit.update`, `.edit.preview`, `admin.products.search` | `Backend\OrderEditController`, `ProductSearchController` |
 | Delivery method, notes | `POST /portal/orders/{order_number}/delivery-method`, `/notes` | `admin.orders.delivery-method`, `.notes.store` | `Backend\OrderStatusController`, `OrderNoteController` |
 | Order details | `GET /portal/orders/{order_number}` | `admin.orders.show` | `Backend\OrderController@show` |
+| Customer profile | `GET /portal/customers/{user id}`, `/portal/customers/guest/{order_number}` | `admin.customers.show`, `.guest` | `Backend\CustomerController` |
 
 Routes are in `routes/backend.php`. The number in the order address is `orders.order_number`, the one customers see
 (100001, 100002, ...), not the internal `order_id`.
@@ -75,10 +76,24 @@ The rules are in `app/Services/Orders/OrderEditor.php`; the total comes from `Or
 - **Can change:** items, contact details, pickup or delivery, time, delivery and billing address, the customer's order note.
 - **Can't change here:** status, payment, refunds, item prices, the discount, fee and tax (they are worked out).
 - Items already on the order keep their price; added ones get today's BottlePOS price. Going up needs enough stock.
+- **Promo codes:** staff can add existing codes. `CouponCalculator` checks them with the cart's rules (expiry, limits, spend,
+  products, combining), for this customer. A code is refused when it takes nothing off. Saving copies its terms onto the order
+  and counts one use. A code that is saved on the order can't be taken off again (D060).
 - Changing items or pickup/delivery works out promo codes (with the terms they had when the order was placed), delivery
   fee and tax again, with the shop's $40 delivery minimum. Other changes leave the total alone.
 - A paid order's total can't change. A page opened before someone else's change can't overwrite it.
 - Every save is kept in `order_edits` and shows under Activity. The customer is not emailed, and BottlePOS is not written to.
+
+## Buttons that don't reload the page
+
+On the order page, `admin-order.js` sends Add note, the main status button, "Save method" and Save changes in the background and
+shows the result in a corner message. The same routes answer JSON to the script and redirect for a normal form (the orders
+list, the cancel and refund boxes). While one is being sent, every button that saves something is off.
+
+## Customer profile
+
+"View profile" on an order opens a view-only page: contact details, figures, addresses and orders. A customer without an
+account is found by the order's email address. Staff accounts have no profile unless they placed an order.
 
 ## Delivery method
 

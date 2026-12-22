@@ -3,15 +3,18 @@
 namespace Tests\Feature\Backend;
 
 use App\Enums\AddressType;
+use App\Enums\CouponDiscountType;
 use App\Enums\OrderStatus;
 use App\Enums\PaymentMethod;
 use App\Enums\PaymentStatus;
 use App\Enums\ProductStatus;
+use App\Models\Coupon;
 use App\Models\Order;
 use App\Models\PosItem;
 use App\Models\ProductFamily;
 use App\Models\ProductItem;
 use App\Models\User;
+use App\Services\Coupons\CouponCalculator;
 use App\Services\Orders\OrderEditor;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Mail;
@@ -219,6 +222,72 @@ class OrderEditTest extends TestCase
 
         $this->save($order, ['items' => [$id => 1]])->assertOk()->assertJsonPath('details.0', 'Promo TEN no longer applies');
         $this->assertSame(['0.00', '27.44'], [$order->fresh()->order_discount_total, $order->fresh()->order_total]);
+    }
+
+    public function test_staff_can_add_an_existing_promo_code(): void
+    {
+        $order = $this->order();
+        $ten = Coupon::factory()->create(['coupon_code' => 'TEN', 'coupon_amount' => 10]);
+        Coupon::factory()->create(['coupon_code' => 'FIVE', 'coupon_discount_type' => CouponDiscountType::Fixed, 'coupon_amount' => 5]);
+
+        // 50 − 5 = 45, tax 4.39, total 49.39. Checking saves nothing.
+        $this->postJson(route('admin.orders.edit.preview', $order), ['fulfilment' => 'pickup', 'items' => $this->form($order)['items'], 'new_coupons' => [' ten ']])->assertOk()
+            ->assertJsonPath('coupons', [['code' => 'TEN', 'label' => '10% off']])->assertJsonPath('difference', 'New total $49.39, $5.49 less to collect.');
+        $this->assertSame([0, 0], [$order->appliedCoupons()->count(), $ten->fresh()->coupon_used]);
+
+        $this->save($order, ['new_coupons' => ['ten']])->assertOk()->assertJsonPath('details', ['Promo TEN added: 10% off', 'Total: $54.88 to $49.39']);
+        $order->refresh();
+        $this->assertSame(['5.00', '4.39', '49.39', '49.39'], [$order->order_discount_total, $order->order_tax_total, $order->order_total, $order->payments()->sole()->payment_amount]);
+        $saved = $order->appliedCoupons()->sole();
+        $this->assertSame([$ten->getKey(), '5.00', '10% off'], [$saved->coupon_id, $saved->order_applied_coupon_discount_amount, $saved->order_applied_coupon_snapshot['label']]);
+        $this->assertSame(1, $ten->fresh()->coupon_used);
+
+        // A second code works on what the first one left, as in the cart.
+        $this->save($order, ['new_coupons' => ['TEN']])->assertStatus(422)->assertJsonPath('message', 'TEN is already applied.');
+        $this->save($order, ['new_coupons' => ['FIVE']])->assertOk();
+        $this->assertSame('10.00', $order->fresh()->order_discount_total);
+        $this->assertSame(1, $ten->fresh()->coupon_used);
+    }
+
+    public function test_a_promo_code_follows_the_shops_rules(): void
+    {
+        $coupon = fn (string $code, array $also) => Coupon::factory()->create(['coupon_code' => $code] + $also);
+        $coupon('OLD', ['coupon_expiry_date' => '2026-12-01']);
+        $coupon('FULL', ['coupon_usage_limit' => 1, 'coupon_used' => 1]);
+        $coupon('BIG', ['coupon_minimum_spend' => 80]);
+        $coupon('ONCE', ['coupon_usage_per_user' => 1]);
+        $coupon('SOLO', ['coupon_individual_use' => true]);
+        $coupon('OTHER', []);
+        $coupon('SHIP', ['coupon_amount' => 0, 'coupon_allow_free_delivery' => true]);
+
+        $this->save($this->order(), ['new_coupons' => ['ONCE']])->assertOk(); // sam@example.com has now used it
+        $order = $this->order();
+        $cases = [
+            [['NOPE'], CouponCalculator::NOT_FOUND],
+            [['OLD'], 'OLD: '.CouponCalculator::NOT_FOUND],
+            [['FULL'], 'FULL: This code has reached its limit and can’t be used any more.'],
+            [['BIG'], 'BIG: This code needs an order of $80.00 or more. Add $30.00 more.'],
+            [['ONCE'], 'ONCE: This customer has already used this code as many times as it allows.'],
+            [['SOLO', 'OTHER'], 'SOLO can’t be combined with other codes. Remove it to use OTHER.'],
+            [['OTHER', 'SOLO'], 'This code can’t be combined with other codes. Remove OTHER to use it.'],
+            [['SHIP'], 'SHIP takes nothing off this order.'], // pickup has no delivery fee
+        ];
+        foreach ($cases as [$codes, $message]) {
+            $this->save($order, ['new_coupons' => $codes])->assertStatus(422)->assertJsonPath('message', $message);
+        }
+        $this->assertSame(['54.88', 0], [$order->fresh()->order_total, $order->appliedCoupons()->count()]);
+
+        // With delivery the free-delivery code counts: no 5.00 fee.
+        $this->save($order, ['fulfilment' => 'delivery', 'new_coupons' => ['SHIP']] + self::ADDRESS)->assertOk();
+        $this->assertSame(['0.00', '54.88'], [$order->fresh()->order_delivery_fee, $order->fresh()->order_total]);
+
+        // A code saved with an order keeps its "no other codes" rule.
+        $solo = $this->order();
+        $this->save($solo, ['new_coupons' => ['SOLO']])->assertOk();
+        $this->save($solo, ['new_coupons' => ['OTHER']])->assertStatus(422)->assertJsonPath('message', 'SOLO can’t be combined with other codes. Remove it to use OTHER.');
+
+        $paid = $this->order(payment: PaymentStatus::Paid);
+        $this->save($paid, ['new_coupons' => ['OTHER']])->assertStatus(422)->assertJsonPath('message', 'This order is already paid, so its total can’t be changed.');
     }
 
     public function test_a_paid_total_is_locked_and_an_old_page_cannot_overwrite(): void

@@ -14,7 +14,8 @@ use App\Support\Money;
 /**
  * Works out an order's discount, delivery fee, tax and total again after staff changed its items or switched it between
  * pickup and delivery. The rules are the cart's (CartService::summary). Promo codes keep the terms copied onto the order
- * when it was placed, so a code that has expired or been used up since still counts.
+ * when it was placed, so a code that has expired or been used up since still counts. Codes staff add now go last and
+ * follow every rule of the cart, usage limits included.
  */
 class OrderPricer
 {
@@ -23,8 +24,11 @@ class OrderPricer
         private readonly CouponCalculator $coupons,
     ) {}
 
-    /** @param  list<CartLine>  $lines */
-    public function price(Order $order, array $lines, bool $delivery): OrderPrice
+    /**
+     * @param  list<CartLine>  $lines
+     * @param  array<int, Coupon>  $added  codes that are not on the order yet, by negative id
+     */
+    public function price(Order $order, array $lines, bool $delivery, array $added = [], ?string $email = null): OrderPrice
     {
         $subtotal = array_sum(array_map(fn (CartLine $l) => $l->lineCents, $lines));
         $remaining = [];
@@ -34,15 +38,15 @@ class OrderPricer
 
         $promos = [];
         $freeDelivery = false;
-        foreach ($this->coupons($order) as $id => $coupon) {
-            $result = $this->coupons->evaluate($coupon, $lines, $subtotal, remaining: $remaining);
+        foreach ($this->coupons($order) + $added as $id => $coupon) {
+            $result = $this->coupons->evaluate($coupon, $lines, $subtotal, $order->user, $email ?? $order->order_email, $remaining);
             $taken = [];
             foreach ($result->lineDiscounts as $lineId => $cents) {
                 $taken[$lineId] = min($cents, $remaining[$lineId]);
                 $remaining[$lineId] -= $taken[$lineId];
             }
             $freeDelivery = $freeDelivery || $result->freeDelivery;
-            $promos[$id] = ['discount' => array_sum($taken), 'problem' => $result->problem, 'lines' => array_filter($taken)];
+            $promos[$id] = ['discount' => array_sum($taken), 'problem' => $result->problem, 'freeDelivery' => $result->freeDelivery, 'lines' => array_filter($taken)];
         }
 
         $fee = $delivery && ! $freeDelivery && $subtotal < Money::toCents(config('store.delivery.free_over'))
@@ -55,11 +59,11 @@ class OrderPricer
         }
         $discount = $subtotal - array_sum($remaining);
 
-        return new OrderPrice($lines, $promos, $subtotal, $discount, $fee, $tax, $subtotal - $discount + $fee + $tax);
+        return new OrderPrice($lines, $promos, $subtotal, $discount, $fee, $tax, $subtotal - $discount + $fee + $tax, $added);
     }
 
     /** @return array<int, Coupon> order_applied_coupon_id => the code as it was; 0 = a discount saved without a code */
-    private function coupons(Order $order): array
+    public function coupons(Order $order): array
     {
         $terms = ['coupon_status' => CouponStatus::Active, 'coupon_usage_limit' => 0, 'coupon_usage_per_user' => 0, 'coupon_used' => 0, 'coupon_usage_limit_product' => 0, 'coupon_minimum_spend' => 0];
         if ($order->appliedCoupons->isEmpty()) {
@@ -76,6 +80,7 @@ class OrderPricer
                 'coupon_discount_type' => $row->order_applied_coupon_discount_type,
                 'coupon_amount' => $row->order_applied_coupon_discount_value,
                 'coupon_allow_free_delivery' => $row->order_applied_coupon_free_delivery,
+                'coupon_individual_use' => $saved['individual_use'] ?? false,
                 'coupon_minimum_spend' => $saved['minimum_spend'] ?? 0,
                 'coupon_maximum_spend' => $saved['maximum_spend'] ?? null,
                 'coupon_products' => $saved['products'] ?? null,

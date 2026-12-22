@@ -37,6 +37,15 @@
       </div>
       <ul class="add-product__results" data-add-results hidden></ul>
     </div>
+    <div class="add-coupon" data-edit hidden>
+      <label for="add-coupon">Promo code</label>
+      <div class="add-coupon__row">
+        <input id="add-coupon" type="text" class="input-select" maxlength="100" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-describedby="add-coupon-error" data-coupon-input>
+        <button type="button" class="btn btn--secondary" data-coupon-apply>Apply</button>
+      </div>
+      <p class="edit-field__error" id="add-coupon-error" role="alert" data-coupon-error></p>
+      <ul class="add-coupon__list" aria-label="Codes you are adding" data-coupons></ul>
+    </div>
   @endif
 
   <div class="totals-wrap" data-totals>

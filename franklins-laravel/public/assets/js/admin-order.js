@@ -1,4 +1,4 @@
-/* Admin Panel order page: Print, the "More actions" menu, its dialogs, the ID check and "Edit order". */
+/* Admin Panel order page: Print, the "More actions" menu, its dialogs, the ID check, notes, the main status button and "Edit order". */
 (function () {
   'use strict';
 
@@ -22,6 +22,89 @@
     toasts.replaceChildren(el);
     if (!failed) setTimeout(function () { el.remove(); }, 6000);
   }
+
+  /** What the server says about a failed request, in words staff can act on. */
+  function problem(response, body) {
+    if (response.status === 401 || response.status === 419) return 'You were signed out. Sign in again in another tab, then refresh this page.';
+    if (response.status === 422 && body.message) return body.message;
+    return 'That didn’t work. Please try again.';
+  }
+
+  function request(url, options) {
+    options.headers = { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' };
+    return fetch(url, options).then(function (response) {
+      return response.json().catch(function () { return {}; }).then(function (body) { return { response: response, body: body }; });
+    });
+  }
+
+  /** Put new content in the page. A note that is still being written stays. */
+  function replace(html) {
+    var note = root.querySelector('#note').value;
+    var type = root.querySelector('#note-type').value;
+    root.innerHTML = html;
+    root.querySelector('#note').value = note;
+    root.querySelector('#note-type').value = type;
+    start();
+  }
+
+  /** The order counts outside the replaced content: the side menu and the bell. */
+  function setCounts(counts) {
+    var open = document.querySelector('.nav-link__count');
+    if (open) {
+      open.textContent = counts.open;
+      open.setAttribute('aria-label', counts.open + ' open orders');
+      open.hidden = counts.open === 0;
+    }
+    var bell = document.querySelector('[data-new-orders]');
+    bell.setAttribute('aria-label', 'Notifications, ' + counts.new + ' new ' + (counts.new === 1 ? 'order' : 'orders'));
+    var dot = bell.querySelector('.btn__dot');
+    if (dot) dot.hidden = counts.new === 0;
+  }
+
+  // Notes, the main status button and "Save method" are sent in the background, one at a time: until the answer is
+  // here, no button on the page can send anything else.
+  var sending = false;
+  root.addEventListener('submit', function (e) {
+    var form = e.target;
+    if (!form.matches('[data-ajax]')) return;
+    e.preventDefault();
+    if (sending) return;
+    sending = true;
+
+    var button = e.submitter || root.querySelector('[data-next]');
+    var url = button.getAttribute('formaction') || form.getAttribute('action');
+    var data = new FormData(form);
+    var label = button.textContent;
+    var locked = Array.from(root.querySelectorAll('[type="submit"], [data-edit-start]')).filter(function (b) { return !b.disabled; });
+    locked.forEach(function (b) { b.disabled = true; });
+    button.textContent = 'Saving…';
+    var free = function () {
+      sending = false;
+      locked.forEach(function (b) { b.disabled = false; });
+      button.textContent = label;
+    };
+    var isNote = form.dataset.ajax === 'note';
+    var failed = isNote ? 'The note was not added' : 'The order was not changed';
+
+    request(url, { method: 'POST', body: data }).then(function (r) {
+      free();
+      if (!r.response.ok) { toast(failed, [problem(r.response, r.body)], true); return; }
+      if (isNote) {
+        root.querySelector('[data-timeline]').innerHTML = r.body.timeline;
+        root.querySelector('#note').value = '';
+        root.querySelector('#note').focus();
+      } else {
+        replace(r.body.html);
+        setCounts(r.body.counts);
+        root.querySelector('[data-heading]').focus();
+      }
+      toast(r.body.message, r.body.details);
+    }).catch(function () {
+      free();
+      // The answer got lost, so the change may have been saved after all.
+      toast('No answer from the server', ['Check your connection, then refresh the page to see if it was saved.'], true);
+    });
+  });
 
   // The menu closes on any click or Escape, also after the page's content was replaced.
   function setMenu(open) {
@@ -70,8 +153,11 @@
     var search = root.querySelector('[data-add-search]');
     var results = root.querySelector('[data-add-results]');
     var template = root.querySelector('[data-item-template]');
-    var original = root.innerHTML;
-    var initial = '', priced = '', previewing = null, searching = null, timer, searchTimer;
+    var couponInput = root.querySelector('[data-coupon-input]');
+    var couponApply = root.querySelector('[data-coupon-apply]');
+    var couponError = root.querySelector('[data-coupon-error]');
+    var coupons = root.querySelector('[data-coupons]');
+    var original = '', initial = '', priced = '', previewing = null, searching = null, timer, searchTimer;
 
     var state = function () { return new URLSearchParams(new FormData(form)).toString(); };
     var money = function (cents) { return '$' + (cents / 100).toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ','); };
@@ -88,23 +174,9 @@
       diff.classList.toggle('is-error', !!failed);
     }
 
-    /** What the server says about a failed request, in words staff can act on. */
-    function problem(response, body) {
-      if (response.status === 401 || response.status === 419) return 'You were signed out. Sign in again in another tab, then refresh this page.';
-      if (response.status === 422 && body.message) return body.message;
-      return 'That didn’t work. Please try again.';
-    }
-
-    function request(url, options) {
-      options.headers = { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' };
-      return fetch(url, options).then(function (response) {
-        return response.json().catch(function () { return {}; }).then(function (body) { return { response: response, body: body }; });
-      });
-    }
-
     /** The parts that decide the price, to ask for new totals only when one of them changed. */
     function priceState() {
-      return Array.from(new FormData(form)).filter(function (e) { return /^(items|new_items|fulfilment)/.test(e[0]); }).join('&');
+      return Array.from(new FormData(form)).filter(function (e) { return /^(items|new_items|new_coupons|fulfilment)/.test(e[0]); }).join('&');
     }
 
     function changed() {
@@ -121,6 +193,7 @@
       if (priceState() !== priced) {
         priced = priceState();
         clearTimeout(timer);
+        totals.classList.add('is-loading');
         timer = setTimeout(preview, 250);
       } else if (!diff.classList.contains('is-error') && diff.dataset.priced !== 'yes') {
         setDiff(isDirty() ? 'You have unsaved changes.' : 'No changes yet.');
@@ -157,13 +230,66 @@
       if (first) { first.focus(); first.scrollIntoView({ block: 'center' }); }
     }
 
-    function replace(html) {
-      root.innerHTML = html;
-      start();
+    function leave(html) {
+      replace(html);
       root.querySelector('[data-edit-start]').focus();
     }
 
+    function setCouponError(text) {
+      couponError.textContent = text;
+      if (text) couponInput.setAttribute('aria-invalid', 'true'); else couponInput.removeAttribute('aria-invalid');
+    }
+
+    function showCoupon(coupon) {
+      var li = document.createElement('li');
+      li.innerHTML = '<span></span><input type="hidden" name="new_coupons[]" form="edit-order"><button type="button" class="icon-btn">×</button>';
+      li.querySelector('span').textContent = coupon.code + ' · ' + coupon.label;
+      li.querySelector('input').value = coupon.code;
+      li.querySelector('button').setAttribute('aria-label', 'Remove ' + coupon.code);
+      li.querySelector('button').addEventListener('click', function () { li.remove(); couponInput.focus(); changed(); });
+      coupons.appendChild(li);
+    }
+
+    /** Ask the server for the total with this code too. It joins the order's codes only when the server accepts it. */
+    function applyCoupon() {
+      var code = couponInput.value.trim();
+      if (couponApply.disabled) return;
+      if (!code) { setCouponError('Enter a promo code.'); couponInput.focus(); return; }
+      setCouponError('');
+      clearTimeout(timer);
+      if (previewing) previewing.abort();
+      couponApply.disabled = true;
+      couponApply.textContent = 'Checking…';
+      var sent = priceState();
+      var data = new FormData(form);
+      data.delete('_method');
+      data.append('new_coupons[]', code);
+      request(form.dataset.preview, { method: 'POST', body: data }).then(function (r) {
+        if (!r.response.ok) { setCouponError(problem(r.response, r.body)); couponInput.focus(); return; }
+        showCoupon(r.body.coupons[r.body.coupons.length - 1]);
+        couponInput.value = '';
+        // Items changed while waiting: changed() asks again. Otherwise this answer is the new total.
+        if (priceState().replace(/&?new_coupons[^&]*/g, '') === sent.replace(/&?new_coupons[^&]*/g, '')) {
+          totals.innerHTML = r.body.totals;
+          totals.classList.remove('is-loading');
+          diff.dataset.priced = 'yes';
+          setDiff(r.body.difference);
+          priced = priceState();
+        }
+      }).catch(function () {
+        setCouponError('The code could not be checked. Check your connection.');
+      }).then(function () {
+        couponApply.disabled = false;
+        couponApply.textContent = 'Apply';
+        if (priced !== priceState()) changed(); else if (totals.classList.contains('is-loading')) preview();
+      });
+    }
+    couponApply.addEventListener('click', applyCoupon);
+    couponInput.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); applyCoupon(); } });
+    couponInput.addEventListener('input', function () { setCouponError(''); });
+
     root.querySelector('[data-edit-start]').addEventListener('click', function () {
+      original = root.innerHTML; // now, not when the page opened: notes may have been added since
       show(true);
       initial = state();
       priced = priceState();
@@ -175,19 +301,25 @@
     root.querySelector('[data-edit-cancel]').addEventListener('click', function () {
       clearTimeout(timer);
       if (previewing) previewing.abort();
-      replace(original);
+      leave(original);
     });
 
     form.addEventListener('submit', function (e) {
       e.preventDefault();
-      if (save.disabled) return;
+      if (save.disabled || couponApply.disabled) return;
+      if (couponInput.value.trim()) {
+        setCouponError('Apply this code first, or clear the field.');
+        couponInput.focus();
+        couponInput.scrollIntoView({ block: 'center' });
+        return;
+      }
       clearTimeout(timer);
       save.disabled = true;
       save.textContent = 'Saving…';
       var free = function () { save.disabled = false; save.textContent = 'Save changes'; };
       request(form.action, { method: 'POST', body: new FormData(form) }).then(function (r) {
         if (r.response.ok) {
-          replace(r.body.html);
+          leave(r.body.html);
           toast(r.body.message, r.body.details);
           return;
         }

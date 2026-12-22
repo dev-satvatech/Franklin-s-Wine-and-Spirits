@@ -45,6 +45,27 @@ class CouponCalculator
     }
 
     /**
+     * Why this code can't join the ones already applied, or null when it can.
+     *
+     * @param  array<int, Coupon>  $applied
+     */
+    public function conflict(Coupon $coupon, array $applied): ?string
+    {
+        foreach ($applied as $other) {
+            if (self::normalize($other->coupon_code) === self::normalize($coupon->coupon_code)) {
+                return "{$coupon->coupon_code} is already applied.";
+            }
+            if ($other->coupon_individual_use) {
+                return "{$other->coupon_code} can’t be combined with other codes. Remove it to use {$coupon->coupon_code}.";
+            }
+        }
+
+        return $coupon->coupon_individual_use && $applied !== []
+            ? 'This code can’t be combined with other codes. Remove '.implode(' and ', array_map(fn (Coupon $c) => $c->coupon_code, $applied)).' to use it.'
+            : null;
+    }
+
+    /**
      * @param  list<CartLine>  $lines
      * @param  array<int, int>|null  $remaining  cart item id => what is left of the line after earlier codes (cents);
      *                                           null when this is the first code

@@ -52,6 +52,19 @@ class OrderListing
         return $this->rows($this->withRowData(Order::query())->orderByDesc('order_placed_at')->orderByDesc('order_id')->limit(self::RECENT)->get());
     }
 
+    /**
+     * One customer's orders, newest first.
+     *
+     * @param  Builder<Order>  $orders  CustomerHistory::orders()
+     * @return LengthAwarePaginator<int, array<string, mixed>>
+     */
+    public function forCustomer(Builder $orders): LengthAwarePaginator
+    {
+        $page = $this->withRowData($orders)->orderByDesc('order_placed_at')->orderByDesc('order_id')->paginate(self::PER_PAGE);
+
+        return $page->setCollection($this->rows($page->getCollection()))->withQueryString();
+    }
+
     private function query(OrderFilters $filters): Builder
     {
         $query = $this->filtered($this->withRowData(Order::query()), $filters)

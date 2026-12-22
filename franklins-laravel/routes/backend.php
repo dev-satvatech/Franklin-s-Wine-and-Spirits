@@ -16,6 +16,7 @@
 */
 
 use App\Http\Controllers\Backend\AuthController;
+use App\Http\Controllers\Backend\CustomerController;
 use App\Http\Controllers\Backend\DashboardController;
 use App\Http\Controllers\Backend\OrderController;
 use App\Http\Controllers\Backend\OrderEditController;
@@ -39,6 +40,10 @@ Route::middleware(['auth:admin', 'staff', 'cache.headers:no_store;private'])->gr
     Route::get('/orders', [OrderController::class, 'index'])->name('orders.index');
     // {order} is the order number customers see (100001, 100002, ...), not the internal order_id.
     Route::get('/orders/{order:order_number}', [OrderController::class, 'show'])->whereNumber('order')->name('orders.show');
+
+    // The guest page is found by an order, so no email address is ever in a web address.
+    Route::get('/customers/{user}', [CustomerController::class, 'show'])->whereNumber('user')->name('customers.show');
+    Route::get('/customers/guest/{order:order_number}', [CustomerController::class, 'guest'])->whereNumber('order')->name('customers.guest');
 
     Route::get('/products/search', ProductSearchController::class)->name('products.search');
 

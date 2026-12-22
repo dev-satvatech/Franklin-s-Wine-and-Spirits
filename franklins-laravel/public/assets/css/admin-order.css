@@ -280,3 +280,20 @@
 .add-product__empty { padding: 10px; font-size: 14px; color: var(--subtle); }
 .totals-wrap.is-loading { opacity: .5; }
 @media (max-width: 480px) { .edit-grid { grid-template-columns: minmax(0, 1fr); } }
+
+/* Promo codes while editing an order */
+.add-coupon { display: flex; flex-direction: column; gap: 6px; padding: 14px 20px; border-bottom: 1px solid var(--surface-3); }
+.add-coupon label { font-size: 13px; font-weight: 600; color: var(--text-2); }
+.add-coupon__row { display: flex; gap: 8px; }
+.add-coupon__row input { flex: 1 1 200px; min-width: 0; max-width: 320px; text-transform: uppercase; }
+.add-coupon__row input[aria-invalid="true"] { border-color: var(--danger); }
+.add-coupon__row .btn { height: 40px; }
+.add-coupon p { margin: 0; }
+.add-coupon__list { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+.add-coupon__list:empty { display: none; }
+.add-coupon__list li { display: flex; align-items: center; gap: 4px; padding-left: 12px; border-radius: 99px; background: var(--accent-soft); color: var(--accent-hover); font-size: 13px; font-weight: 600; }
+.add-coupon__list .icon-btn { font-size: 18px; border-radius: 50%; }
+[data-heading]:focus { outline: none; }
+
+/* Customer profile: on small screens the contact card comes before the long orders list. */
+@media (max-width: 1180px) { .detail-grid .card--first { order: -1; } }
