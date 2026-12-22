@@ -182,7 +182,17 @@ class HomeSectionsTest extends TestCase
         $this->actingAs(User::factory()->create())->get(route('home'))->assertOk()->assertDontSee('Order again');
     }
 
-    public function test_order_again_shows_products_from_the_three_latest_orders_once_each(): void
+    /** The names in "Order again" on the home page, after checking the page shows one card for each. */
+    private function orderAgainNames(User $user): array
+    {
+        $response = $this->actingAs($user)->get(route('home'))->assertOk()->assertSee('Order again');
+        $names = array_column($response->viewData('orderAgain'), 'name');
+        $this->assertSame(count($names), substr_count($response->getContent(), '<article class="again-card">'));
+
+        return $names;
+    }
+
+    public function test_order_again_shows_the_three_most_recently_ordered_products_once_each(): void
     {
         $user = User::factory()->create();
         $a = $this->product('Product A');
@@ -192,20 +202,61 @@ class HomeSectionsTest extends TestCase
         $e = $this->product('Product E');
         $gone = $this->product('Gone');
 
-        $this->order($user, [$e], '2026-11-01 10:00:00');          // fourth newest: left out
-        $this->order($user, [$c, $a], '2026-12-01 10:00:00');
-        $this->order($user, [$b, $gone], '2026-12-10 10:00:00');
+        $this->order($user, [$c, $a], '2026-12-01 10:00:00');      // fourth product: left out
+        $this->order($user, [$gone, $a, $b], '2026-12-10 10:00:00');
         $this->order($user, [$a, $d], '2026-12-20 10:00:00');       // newest
         $this->order(User::factory()->create(), [$e], '2026-12-21 10:00:00');  // someone else's
         $gone->update(['product_item_status' => ProductStatus::Hidden]);
 
-        $cards = $this->actingAs($user)->get(route('home'))->assertOk()
-            ->assertSee('Order again')
-            ->assertSee(route('product.show', 'product-a').'?size=750ml', false)
-            ->viewData('orderAgain');
+        $this->assertSame(['Product A', 'Product D', 'Product B'], $this->orderAgainNames($user));
 
-        $this->assertSame(['Product A', 'Product D', 'Product B', 'Product C'], array_column($cards, 'name'));
-        $this->assertSame('$20.00', $cards[0]['price']);
+        $response = $this->get(route('home'))->assertSee(route('product.show', 'product-a').'?size=750ml', false);
+        $this->assertSame('$20.00', $response->viewData('orderAgain')[0]['price']);
+        $this->assertDatabaseCount('order_items', 8);
+    }
+
+    public function test_order_again_shows_a_product_bought_in_two_sizes_once_in_the_size_bought_last(): void
+    {
+        $user = User::factory()->create();
+        $small = $this->product('Product A');
+        $large = ProductItem::factory()->create([
+            'product_family_id' => $small->product_family_id,
+            'product_item_status' => ProductStatus::Published,
+            'product_item_volume' => 1750,
+            'product_item_volume_unit' => 'ml',
+        ]);
+        PosItem::factory()->create(['product_item_id' => $large->product_item_id, 'pos_item_is_active' => true, 'pos_item_price' => 35]);
+
+        $this->order($user, [$small], '2026-12-10 10:00:00');
+        $this->order($user, [$large, $small], '2026-12-20 10:00:00');
+
+        $this->assertSame(['Product A'], $this->orderAgainNames($user));
+        $this->assertSame($large->product_item_id, $this->get(route('home'))->viewData('orderAgain')[0]['item_id']);
+    }
+
+    public function test_order_again_looks_past_repeat_orders_for_other_products(): void
+    {
+        $user = User::factory()->create();
+        $usual = $this->product('The Usual');
+        $older = $this->product('Older Buy');
+
+        $this->order($user, [$older], '2026-10-01 10:00:00');
+        foreach (['2026-11-01', '2026-11-15', '2026-12-01', '2026-12-15'] as $day) {
+            $this->order($user, [$usual], $day.' 10:00:00');
+        }
+
+        // Two different products in all: two cards, no repeats to fill the third place.
+        $this->assertSame(['The Usual', 'Older Buy'], $this->orderAgainNames($user));
+    }
+
+    public function test_order_again_skips_a_long_run_of_products_no_longer_on_the_website(): void
+    {
+        $user = User::factory()->create();
+        $this->order($user, [$this->product('Still Here')], '2026-10-01 10:00:00');
+        $gone = array_map(fn (int $n) => $this->product("Gone {$n}", family: ['product_family_status' => ProductStatus::Draft]), range(1, 13));
+        $this->order($user, $gone, '2026-12-01 10:00:00');
+
+        $this->assertSame(['Still Here'], $this->orderAgainNames($user));
     }
 
     // Brands ------------------------------------------------------------------------------------------

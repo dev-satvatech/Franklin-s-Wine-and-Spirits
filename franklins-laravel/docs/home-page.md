@@ -33,9 +33,11 @@ Staff choose the products by tagging a size with `featured`, `best-seller` or `n
 
 ## Order again
 
-Shown only to a signed-in customer with orders. It lists the sizes from their three most recent orders, newest
-first, each once, with today's price and stock (`HomeSections::orderAgain`). Sizes no longer on the website are
-left out; sold-out sizes show a disabled button.
+Shown only to a signed-in customer with orders. It shows up to 3 different products
+(`shop.home_order_again_limit`) from all their past orders, most recently ordered first, with today's price and
+stock (`HomeSections::orderAgain`). A product bought in several orders or sizes shows once, in the size bought
+last. With fewer than 3 products only those show. Sizes no longer on the website are left out; sold-out sizes
+show a disabled button.
 
 ## Shop by brand (D053)
 

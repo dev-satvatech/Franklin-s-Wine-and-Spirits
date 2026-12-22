@@ -44,8 +44,10 @@ return [
     // Filters on pages that mix departments: collections, brand pages and search results.
     'mixed_filters' => ['subtype', 'brands', 'country', 'size', 'price_range'],
 
-    // Home page: products per tab (one row of 5, as in the design) and brands in "Shop by brand" (6 tiles).
+    // Home page: products per tab (one row of 5, as in the design), products in "Order again" and brands in
+    // "Shop by brand" (6 tiles).
     'home_tab_limit' => 5,
+    'home_order_again_limit' => 3,
     'home_brand_limit' => 6,
 
     // Live search suggestions under the header search box.

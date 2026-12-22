@@ -181,8 +181,8 @@
     </ul>
   </section>
 
-  {{-- Order again: only for signed-in customers with past orders (handover section 7). The sizes they bought
-       in their three most recent orders, each once, with today's price and stock. --}}
+  {{-- Order again: only for signed-in customers with past orders (handover section 7). Up to three
+       different products, most recently ordered first, with today's price and stock. --}}
   @if ($orderAgain !== [])
   <section class="section" aria-labelledby="again-title">
     <div class="container">

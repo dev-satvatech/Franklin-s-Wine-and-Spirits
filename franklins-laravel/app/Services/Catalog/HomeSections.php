@@ -4,7 +4,6 @@ namespace App\Services\Catalog;
 
 use App\Enums\ProductStatus;
 use App\Models\Brand;
-use App\Models\Order;
 use App\Models\ProductItem;
 use App\Models\User;
 use App\Services\Products\ProductImageResolver;
@@ -50,9 +49,10 @@ class HomeSections
     }
 
     /**
-     * "Order again": the sizes the customer bought in their three most recent orders, newest first, each
-     * once, with today's price and stock. Empty for guests and customers without orders; sizes that are
-     * no longer on the website are left out.
+     * "Order again": up to three different products (shop.home_order_again_limit) from the customer's past
+     * orders, most recently ordered first, with today's price and stock. A product bought in several orders
+     * or sizes shows once, in the size bought last. Empty for guests and customers without orders; sizes
+     * that are no longer on the website are left out.
      *
      * @return list<array{product: string, name: string, size: string, image: string, price: string, was: string|null, item_id: int, in_stock: bool}>
      */
@@ -62,57 +62,55 @@ class HomeSections
             return [];
         }
 
-        $orderIds = Order::where('user_id', $user->getKey())
-            ->orderByDesc('order_placed_at')->orderByDesc('order_id')
-            ->limit(3)
-            ->pluck('order_id');
-
-        if ($orderIds->isEmpty()) {
-            return [];
-        }
-
-        // Product items in order (newest order first, then its lines), each once.
-        $lines = DB::table('order_items')
-            ->whereIn('order_id', $orderIds)
-            ->whereNotNull('product_item_id')
-            ->get(['order_id', 'order_item_id', 'product_item_id']);
-        $rank = array_flip($orderIds->all());
-        $itemIds = $lines
-            ->sortBy(fn ($line) => [$rank[$line->order_id], $line->order_item_id])
-            ->pluck('product_item_id')
+        // Every size the customer bought, newest order first, then its lines.
+        $itemIds = DB::table('order_items as l')
+            ->join('orders as o', 'o.order_id', '=', 'l.order_id')
+            ->where('o.user_id', $user->getKey())
+            ->whereNotNull('l.product_item_id')
+            ->orderByDesc('o.order_placed_at')->orderByDesc('o.order_id')->orderBy('l.order_item_id')
+            ->pluck('l.product_item_id')
             ->map(fn ($id) => (int) $id)
-            ->unique()
-            ->values()
-            ->all();
+            ->unique();
 
-        $items = ProductItem::query()
-            ->whereIn('product_item_id', $itemIds)
-            ->where('product_item_status', ProductStatus::Published->value)
-            ->whereHas('family', fn ($q) => $q->where('product_family_status', ProductStatus::Published->value))
-            ->with(['family.media', 'family.department', 'posItems', 'meta'])
-            ->get()
-            ->keyBy('product_item_id');
+        $limit = (int) config('shop.home_order_again_limit', 3);
+        $cards = [];  // keyed by product family, so each product is there once
 
-        $cards = [];
-        foreach ($itemIds as $id) {
-            $item = $items[$id] ?? null;
-            $offer = $item ? ItemOffer::for($item) : null;
-            if ($offer === null) {
-                continue;
+        // A few at a time: the newest sizes are nearly always enough to fill the section.
+        foreach ($itemIds->chunk(12) as $ids) {
+            $items = ProductItem::query()
+                ->whereIn('product_item_id', $ids)
+                ->where('product_item_status', ProductStatus::Published->value)
+                ->whereHas('family', fn ($q) => $q->where('product_family_status', ProductStatus::Published->value))
+                ->with(['family.media', 'family.department', 'posItems', 'meta'])
+                ->get()
+                ->keyBy('product_item_id');
+
+            foreach ($ids as $id) {
+                $item = $items[$id] ?? null;
+                if ($item === null || isset($cards[$item->product_family_id])) {
+                    continue;
+                }
+                $offer = ItemOffer::for($item);
+                if ($offer === null) {
+                    continue;
+                }
+                $cards[$item->product_family_id] = [
+                    'product' => $item->family->product_family_slug,
+                    'name' => $item->family->product_family_name,
+                    'size' => ProductLabels::size($item),
+                    'image' => $this->images->url($item->family, 'card'),
+                    'price' => ProductLabels::money($offer->price),
+                    'was' => $offer->onSale() ? ProductLabels::money($offer->regular) : null,
+                    'item_id' => $item->product_item_id,
+                    'in_stock' => $offer->inStock(),
+                ];
+                if (count($cards) >= $limit) {
+                    break 2;
+                }
             }
-            $cards[] = [
-                'product' => $item->family->product_family_slug,
-                'name' => $item->family->product_family_name,
-                'size' => ProductLabels::size($item),
-                'image' => $this->images->url($item->family, 'card'),
-                'price' => ProductLabels::money($offer->price),
-                'was' => $offer->onSale() ? ProductLabels::money($offer->regular) : null,
-                'item_id' => $item->product_item_id,
-                'in_stock' => $offer->inStock(),
-            ];
         }
 
-        return $cards;
+        return array_values($cards);
     }
 
     /**
