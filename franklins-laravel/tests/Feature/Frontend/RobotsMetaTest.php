@@ -34,7 +34,7 @@ class RobotsMetaTest extends TestCase
     {
         $this->seed(DatabaseSeeder::class);
 
-        foreach (['/', '/shop', '/shop/beer', '/shop/wine?subtype=Red', '/on-sale', '/new-arrivals', '/brands/heineken', '/search?q=beer',
+        foreach (['/', '/shop', '/shop/beer', '/shop/wine?subtype=Red', '/on-sale', '/deals', '/new-arrivals', '/brands/heineken', '/search?q=beer',
             '/product/test-ipa-1-sample-ipa-01', '/weddings-and-parties', '/login', '/register', '/reset-password/token'] as $url) {
             $this->get($url)->assertOk()->assertDontSee(self::TAG, false);
         }

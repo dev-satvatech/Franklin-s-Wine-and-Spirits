@@ -29,6 +29,7 @@ use App\Http\Controllers\Frontend\BrandController;
 use App\Http\Controllers\Frontend\CartController;
 use App\Http\Controllers\Frontend\CheckoutController;
 use App\Http\Controllers\Frontend\CollectionController;
+use App\Http\Controllers\Frontend\DealsController;
 use App\Http\Controllers\Frontend\HomeController;
 use App\Http\Controllers\Frontend\OrderController;
 use App\Http\Controllers\Frontend\PartyController;
@@ -53,6 +54,8 @@ Route::get('/product/{slug}', [ProductController::class, 'show'])->name('product
 Route::get('/collections/{slug}', [CollectionController::class, 'show'])->name('collections.show');
 Route::get('/new-arrivals', [CollectionController::class, 'show'])->defaults('slug', 'new-arrivals')->name('new-arrivals');
 Route::get('/on-sale', [CollectionController::class, 'show'])->defaults('slug', 'on-sale')->name('on-sale');
+// Our Deals: products on sale and in stock, plus the coupons that can be used today.
+Route::get('/deals', DealsController::class)->name('deals');
 Route::get('/brands/{slug}', [BrandController::class, 'show'])->name('brands.show');
 Route::get('/search', [SearchController::class, 'index'])->name('search');
 Route::get('/search/suggest', [SearchController::class, 'suggest'])->middleware('throttle:60,1')->name('search.suggest');

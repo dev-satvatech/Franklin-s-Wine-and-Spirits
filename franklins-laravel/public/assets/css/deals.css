@@ -1,0 +1,57 @@
+/* ==========================================================================
+   Our Deals (/deals). Loaded only on that page, after styles.css.
+   ========================================================================== */
+.deals-empty { padding: 8px 0 24px; color: var(--text); }
+
+.coupons__intro { margin: -8px 0 20px; color: var(--text); }
+.coupons__intro a { font-weight: 600; color: var(--brand); text-underline-offset: 3px; }
+
+.coupon-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+
+@media (min-width: 640px) {
+  .coupon-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (min-width: 1024px) {
+  .coupon-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; }
+}
+
+.coupon {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  padding: 20px;
+  overflow-wrap: anywhere;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-card);
+}
+
+.coupon__title { font-size: var(--price-lg); font-weight: var(--weight-heading); line-height: 1.2; color: var(--brand); }
+.coupon__text { color: var(--text); }
+
+.coupon__facts { display: grid; gap: 4px; }
+.coupon__facts > div { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0 12px; }
+.coupon__facts dt { color: var(--muted); }
+.coupon__facts dd { font-weight: 600; }
+
+.coupon__terms { font-size: 0.9375rem; color: var(--muted); }
+.coupon__terms-title { margin: 0 0 4px; font-size: inherit; font-weight: 600; color: var(--text); }
+.coupon__terms ul { margin: 0; padding-left: 20px; }
+
+/* The code and button line up along the bottom of a row of coupons. */
+.coupon__action { display: grid; gap: 8px; margin-top: auto; padding-top: 4px; }
+
+.coupon__code {
+  padding: 10px 12px;
+  font-size: 1.125rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-align: center;
+  background: var(--brand-tint-3);
+  border: 1.5px dashed var(--brand-line);
+  border-radius: var(--radius-sm);
+}
+
+html:not(.js) .coupon__copy { display: none; }

@@ -255,7 +255,7 @@ Do not mark a task completed until it has been implemented and tested.
 - [x] P262 — `/shop` 404 fixed. Cause: no `/shop` route existed (only `/shop/{department}`). Note: `ShopController@index` lists every published product of every active department with the departments as pills, shared filters, sorting, pagination and an empty state. Verified: `StoreInfoShopPagesTest` 20/20; full suite 262/262 on SQLite, Feature suite 244/244 on MySQL 8; `pint --test` passed; Chromium at 360 and 1280 px.
 - [x] P263 — "Name: Z to A" sort (`sort=name-desc`) on every listing, the Wine page included; existing sorts unchanged; kept in pagination with filters. As with the other sorts, in-stock products come first (D047). Verified: `StoreInfoShopPagesTest` 20/20; full suite 262/262 on SQLite, Feature suite 244/244 on MySQL 8; `pint --test` passed; Chromium at 360 and 1280 px.
 - [x] P264 — Top bar from the options table. Note: phone, address, promo line, and the "Open" badge's hours and holiday dates (badge stays hidden on a holiday) come from `StoreDetails`/`StoreHours` via a View composer on the header (and the phone menu's contact links). The links (Our Deals, Tasting & Events, Store Info) stay in code as routes. Layout unchanged. Verified: `StoreInfoShopPagesTest` 20/20; full suite 262/262 on SQLite, Feature suite 244/244 on MySQL 8; `pint --test` passed; Chromium at 360 and 1280 px.
-- [ ] P265 — Header/footer links that still go nowhere: `/deals` ("Our Deals"), `/delivery` ("Check your address"), `/account/notifications` (footer). `/account/orders` works since P283. Needs the owner's content or a decision (see P253).
+- [ ] P265 — Header/footer links that still go nowhere: `/delivery` ("Check your address"), `/account/notifications` (footer). `/account/orders` works since P283, `/deals` since P292. Needs the owner's content or a decision (see P253).
 
 # Phase 10e — Promo Codes in the Cart, Shop Country Names, Pagination Spacing (owner request 2026-12-21)
 
@@ -297,6 +297,12 @@ Do not mark a task completed until it has been implemented and tested.
 
 - [x] P290 — Loading spinner before the header Search button. Note: shows only while a suggestions request is running; hidden when the suggestions appear, the box is emptied or the request fails. Typing on cancels the running request, words already shown are not asked for again, and a failed search can be retried. Verified 2026-12-22: full suite 362/362 on SQLite; `pint --test` passed; Chromium at 360, 768 and 1280 px (typing, slow answer, emptied box, 500 and network failure, keyboard, submit).
 - [x] P291 — Fixed widths removed from `.cat-link` (84px, and 92px from 768px). Verified 2026-12-22: full suite 362/362 on SQLite; `pint --test` passed; Chromium at 360, 768 and 1280 px (no overflow).
+
+# Phase 10j — Our Deals Page (owner request 2026-12-22)
+
+- [x] P292 — `/deals`. Note: "Products On Sale" uses the shop query and product card (BottlePOS sale price below the regular price, published, active department, in stock; sold-out sale sizes are left out, unlike `/on-sale`), 24 per page. "Current Deals – Coupons" lists every coupon that is active, not expired, not used up and worth something (`Coupon::available()`), ending soonest first, with a Copy Coupon Code button (toast and button text; works on plain http too). The `coupons` table has no title or terms column, so the title is the discount wording and the terms are written from the coupon's own rules (`CouponOffers`). No migration. Verified: `DealsPageTest` 8/8 on SQLite and MySQL 8.0; full suite 370/370 on SQLite; `pint --test` passed; Chromium at 360, 768 and 1280 px.
+- [?] P293 — Coupons meant for a few customers only: every active coupon is public on `/deals`, and there is no "hidden" setting. Needs a decision (D056).
+- [ ] P294 — Coupons end at midnight UTC, which is 6 PM (7 PM in summer) store time on the expiry date, in the cart as well as on `/deals` (`Coupon::isExpired()`). Found while building P292; not changed.
 
 # Phase 11 — Admin Panel Planning
 
@@ -418,7 +424,7 @@ Keep this section updated as decisions are made.
 | D026 | Phone verification required at sign-up or optional. Approved 2026-12-21: phone optional, no phone verification for now; email verification required | [x] |
 | D027 | Show or hide sold-out items; show or hide items without an approved photo | [x] Resolved by D047: sold-out shown, marked and last; no photo shows the department placeholder |
 | D028 | How web orders reach the till (store process) | [/] D048: new-order email to the store (`STORE_ORDER_EMAIL`); the address is still needed |
-| D029 | Scope of linked but undesigned pages: search, deals, events, brands, store info, policies, account. Account done 2026-12-22 (P282–P286) | [?] |
+| D029 | Scope of linked but undesigned pages: search, deals, events, brands, store info, policies, account. Account done 2026-12-22 (P282–P286), deals done 2026-12-22 (P292) | [?] |
 | D030 | Multi-store support (`stores` table for J&L Liquors later). Resolved 2026-12-21: single store and single website only; `stores` removed | [x] |
 | D031 | Product filter attributes as fixed columns on `product_items` (recommended) or a generic attribute/value table; confirm the `content` filter maps to `container`. Approved 2026-12-18: filter attributes are fixed columns on `product_items`; `content` filter maps to `container` | [x] |
 | D032 | Carts stored in the database (recommended) or only in the session. Approved 2026-12-18: carts stored in the database | [x] |
@@ -445,6 +451,7 @@ Keep this section updated as decisions are made.
 | D053 | Shop by brand: which brands show and where they link. Implemented: brands with at least one product on the website, most products first, linking to `/brands/{slug}` | [?] Confirm, or name the brands to show |
 | D054 | Store holiday dates (closed all day; no pickup or delivery times offered). The setting exists but is empty | [?] Owner to give the dates |
 | D055 | The store's Google review link for My Account | [?] Owner to give the link |
+| D056 | Should some active coupons be hidden from `/deals` (private codes), and should coupons get their own title and terms columns? Today all active coupons show, with wording made from their rules | [?] |
 
 # Implementation Notes
 
@@ -502,6 +509,7 @@ Add a new entry whenever a meaningful development task is completed.
 | 2026-12-22 | P280, P281 | Create account form sent without a page reload; live password strength indicator | Test suites 322/322 on SQLite; `pint --test` passed; Chromium 360/768/1280 |
 | 2026-12-22 | P282–P286 | My Account: tabs, order history and details, personal details, password, addresses, wishlist | `php artisan test` suites 361/361 on SQLite; Feature 343/343 on MySQL 8; `pint --test` passed; Chromium 360/768/1024/1280 |
 | 2026-12-22 | P290, P291 | Header search loading spinner, no repeated suggestion requests; `.cat-link` fixed widths removed | Test suites 362/362 on SQLite; `pint --test` passed; Chromium 360/768/1280 |
+| 2026-12-22 | P292 | Our Deals page: products on sale and in stock, current coupons with copy button | Full suite 370/370 on SQLite; `DealsPageTest` on MySQL 8.0; `pint --test` passed; Chromium 360/768/1280 |
 
 # Instructions for Maintaining This Tracker
 
