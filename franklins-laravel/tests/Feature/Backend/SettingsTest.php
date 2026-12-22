@@ -57,10 +57,11 @@ class SettingsTest extends TestCase
         $this->actingAs(User::factory()->shopManager()->create(), 'admin');
 
         $this->get('/portal/settings')->assertForbidden();
+        $this->get('/portal/hours')->assertForbidden();
         $this->save(['store_name' => 'Hacked'])->assertForbidden();
         $this->switchCache(true)->assertForbidden();
         $this->postJson('/portal/settings/cache/flush')->assertForbidden();
-        $this->get('/portal/dashboard')->assertDontSee('/portal/settings"', false);
+        $this->get('/portal/dashboard')->assertDontSee('/portal/settings"', false)->assertDontSee('/portal/hours"', false);
         $this->assertSame("Franklin's Wine and Spirits", $this->stored('store_name'));
         $this->assertFalse($this->stored('cache_enabled'));
     }
@@ -82,13 +83,18 @@ class SettingsTest extends TestCase
         app(OptionService::class)->set('one.off "key"', '<script>alert(1)</script>');
 
         $page = $this->get('/portal/settings')->assertOk()
-            ->assertSeeInOrder(['Store details', 'Address', 'Hours and holidays', 'Links and map', 'Top bar', 'Social links', 'Loyalty', 'Other settings'])
+            ->assertSeeInOrder(['Store details', 'Address', 'Links and map', 'Top bar', 'Social links', 'Loyalty', 'Other settings'])
             ->assertSee('<script>alert(1)</script>')
             ->assertDontSee('<script>alert(1)</script>', false);
 
+        $hours = $this->get('/portal/hours')->assertOk()->assertSee('Hours and holidays')->getContent();
+        $page->assertDontSee('Hours and holidays');
+        $onHours = ['store_opening_hours', 'store_delivery_hours', 'store_holiday_dates'];
+
         foreach (Option::all() as $option) {
+            $this->assertSame(in_array($option->option_key, $onHours, true), str_contains($hours, 'name="options['.$option->option_id.']'), $option->option_key);
             $shown = str_contains($page->getContent(), 'name="options['.$option->option_id.']');
-            $this->assertSame(! in_array($option->option_key, CacheSettings::KEYS, true), $shown, $option->option_key);
+            $this->assertSame(! in_array($option->option_key, [...CacheSettings::KEYS, ...$onHours], true), $shown, $option->option_key);
         }
     }
 
@@ -138,7 +144,7 @@ class SettingsTest extends TestCase
         $this->assertNull($this->stored('store_opening_hours')['sunday']);
         $this->save(['store_opening_hours' => $hours])->assertJson(['message' => 'Nothing was changed.']);
         $this->get('/')->assertSee('10:00 AM to 8:00 PM');
-        $this->get('/portal/settings')->assertOk();
+        $this->get('/portal/hours')->assertOk();
 
         $id = $this->id('store_opening_hours');
         $this->save(['store_opening_hours' => ['monday' => ['open' => '21:00', 'close' => '09:00']] + $hours])
@@ -207,6 +213,7 @@ class SettingsTest extends TestCase
         $this->put('/portal/settings/options', ['options' => [$id => 'new@example.com']])->assertRedirect('/portal/settings')->assertSessionHas('status', 'Settings saved.');
         $this->from('/portal/settings')->followingRedirects()->put('/portal/settings/options', ['options' => [$id => 'wrong']])
             ->assertOk()->assertSee('Enter an email address')->assertSee('value="wrong"', false);
+        $this->from('/portal/hours')->put('/portal/settings/options', ['options' => [$this->id('store_holiday_dates') => '2026-12-25']])->assertRedirect('/portal/hours');
         $this->put('/portal/settings/cache', ['enabled' => 1])->assertRedirect('/portal/settings')->assertSessionHas('status', 'Caching is on.');
     }
 

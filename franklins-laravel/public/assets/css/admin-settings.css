@@ -1,4 +1,6 @@
 /* Admin Panel Settings page. The fields themselves are .edit-field in admin-order.css. */
+/* Room to scroll the last Save button clear of a message in the corner; an error stays there until it is closed. */
+.page.page--settings { padding-bottom: 140px; }
 .settings-grid { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 16px; align-items: start; }
 .settings-grid > .stack { grid-column: 1; grid-row: 1; min-width: 0; }
 .settings-cache { grid-column: 2; grid-row: 1; gap: 16px; }

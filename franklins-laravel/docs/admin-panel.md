@@ -20,6 +20,7 @@ The staff area at `/portal`, converted from `html templates/Admin-panel/`. The d
 | Customer account buttons | `/portal/customers/{user id}/password` (`PUT`), `/reset-link`, `/reset-email`, `/verification-email`, `/block`, `/unblock` (`POST`) | `admin.customers.*` | `Backend\CustomerAccountController` |
 | Customer profile | `GET /portal/customers/{user id}`, `/portal/customers/guest/{order_number}` | `admin.customers.show`, `.guest` | `Backend\CustomerController` |
 | Settings | `GET /portal/settings`; `PUT .../options`, `PUT .../cache`, `POST .../cache/flush` | `admin.settings.*` | `Backend\SettingsController` |
+| Hours & delivery | `GET /portal/hours` (saves to `.../settings/options`) | `admin.hours.index` | `Backend\SettingsController@hours` |
 
 Routes are in `routes/backend.php`. The number in the order address is `orders.order_number`, the one customers see
 (100001, 100002, ...), not the internal `order_id`.
@@ -28,7 +29,7 @@ Routes are in `routes/backend.php`. The number in the order address is `orders.o
 
 - Accounts in the `users` table with `user_role` = `admin` or `shop_manager`. Everyone else gets the same "incorrect"
   message as a wrong password.
-- Shop managers can't refund or export orders, can't change customer accounts, can't open Settings, and won't manage staff accounts when that page is built. These limits
+- Shop managers can't refund or export orders, can't change customer accounts, can't open Settings or Hours & delivery, and won't manage staff accounts when that page is built. These limits
   are gates in `AdminServiceProvider`, checked on the route as well as on the page.
 - The Admin Panel has its own guard (`admin` in `config/auth.php`) on the same table. Signing in to the shop never
   opens the Admin Panel, and signing out of one leaves the other signed in.
@@ -144,6 +145,9 @@ with who did it, never the password or link.
 
 Only admins (gate `manage-settings`). `admin-settings.js` saves in the background; without JavaScript the forms still work.
 
+**Hours & delivery** is a page of its own with the opening hours, delivery hours and holiday dates; the rest is on Settings. Delivery
+towns, fee, minimum and time windows are not options: they are in `config/store.php`.
+
 **Options.** Every row of the `options` table is a field, without a list of fields in the code. A new option shows up by itself:
 
 - The field follows from the saved value: switch, number, text, list (one per line), opening hours, or JSON for other arrays.
@@ -211,7 +215,7 @@ These are in the design and show on the pages, switched off:
 - Resend confirmation email, partial refunds.
 - Choosing a driver by name, and booking Uber or DoorDash couriers.
 - New-order check with sound, Export CSV, Sync now.
-- The menu pages other than Dashboard, Orders, Customers and Settings.
+- The menu pages other than Dashboard, Orders, Customers, Hours & delivery and Settings.
 
 Two parts of the design have nothing behind them in this shop: tips and store credit. Tips are left out and store
 credit shows a dash. "Paid online" is left out of the payment filter, because the shop only takes payment at the door

@@ -65,7 +65,8 @@ Route::middleware(['auth:admin', 'staff', 'cache.headers:no_store;private'])->gr
         Route::post('/unblock', [CustomerAccountController::class, 'unblock'])->name('unblock');
     });
 
-    // Only admins. The buttons are sent in the background by admin-settings.js.
+    // Only admins. The buttons are sent in the background by admin-settings.js. Both pages save to settings.options.update.
+    Route::get('/hours', [SettingsController::class, 'hours'])->middleware('can:manage-settings')->name('hours.index');
     Route::prefix('/settings')->name('settings.')->middleware('can:manage-settings')->group(function () {
         Route::get('/', [SettingsController::class, 'index'])->name('index');
         Route::put('/options', [SettingsController::class, 'updateOptions'])->name('options.update');
