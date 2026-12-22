@@ -6,6 +6,7 @@
     <label class="dialog__check"><input type="checkbox" name="refund_given" value="1" required> I have given {{ $o['total'] }} back to the customer</label>
     <label for="refund-reason">Reason (optional, staff only)</label>
     <input id="refund-reason" name="reason" type="text" maxlength="500">
+    @include('backend.orders.partials.email-customer')
     <div class="dialog__actions">
       <button type="button" class="btn btn--secondary" data-dialog-close>Go back</button>
       <button type="submit" class="btn btn--danger-outline">Record refund</button>

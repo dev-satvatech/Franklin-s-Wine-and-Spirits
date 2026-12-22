@@ -81,10 +81,15 @@
 .timeline__dot { width: 8px; height: 8px; margin-top: 6px; border-radius: 50%; background: var(--faint); flex: none; }
 .timeline__text { display: flex; flex-direction: column; gap: 2px; font-size: 14px; }
 .timeline__text small { font-size: 12px; color: var(--subtle); }
-.note-form { display: flex; gap: 8px; padding-top: 14px; border-top: 1px solid var(--surface-3); }
-.note-form input { flex: 1 1 0; width: 100%; min-width: 0; height: 40px; padding: 0 12px; border: 1px solid var(--border-strong); border-radius: var(--radius-sm); font: inherit; font-size: 14px; }
-.note-form input:focus { outline: none; border-color: var(--accent); box-shadow: var(--focus-ring); }
+.note-form { display: flex; flex-direction: column; gap: 8px; padding-bottom: 14px; border-bottom: 1px solid var(--surface-3); }
+.note-form textarea { width: 100%; min-height: 64px; padding: 10px 12px; border: 1px solid var(--border-strong); border-radius: var(--radius-sm); font: inherit; font-size: 14px; line-height: 1.5; resize: vertical; }
+.note-form textarea:focus { outline: none; border-color: var(--accent); box-shadow: var(--focus-ring); }
+.note-form__row { display: flex; flex-wrap: wrap; gap: 8px; }
+.note-form__row .input-select { flex: 1 1 240px; min-width: 0; }
 .note-form .btn { height: 40px; }
+.note-tag { align-self: flex-start; padding: 2px 8px; border-radius: 99px; background: var(--surface-3); color: var(--text-2); font-size: 12px; font-weight: 600; }
+.note-tag--customer { background: var(--accent-soft); color: var(--accent-hover); }
+.timeline__note { white-space: pre-line; overflow-wrap: anywhere; }
 
 .id-card { background: var(--warning-soft); border-color: #FEDF89; color: #93370D; gap: 12px; }
 .id-card.is-verified { background: var(--success-soft); border-color: #ABEFC6; color: var(--success); }
@@ -141,7 +146,7 @@
   .item__total { margin-left: auto; }
 }
 @media print {
-  .sidebar, .topbar, .back-link, .detail-head__actions, .edit-bar, .add-product, .method, .method-panel, .note-form, .footnote { display: none !important; }
+  .sidebar, .topbar, .back-link, .detail-head__actions, .edit-bar, .add-product, .method, .method-panel, .note-form, .timeline .is-staff-only, .footnote { display: none !important; }
   .app { display: block; }
   body { background: #fff; }
 }
@@ -250,3 +255,6 @@
 .dialog__check { display: flex; align-items: center; gap: 10px; min-height: 44px; font-weight: 600; }
 .dialog__check input { width: 18px; height: 18px; margin: 0; flex: none; accent-color: var(--accent); }
 .dialog__actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-top: 4px; }
+
+.dialog__form .email-check { font-size: 14px; }
+.method__save { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-top: 4px; }

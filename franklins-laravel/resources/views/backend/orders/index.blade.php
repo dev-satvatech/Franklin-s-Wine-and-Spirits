@@ -30,10 +30,13 @@
   @foreach (OrderStatusView::TABS as $tab => $status)
     <a href="{{ route('admin.orders.index', $filters->tabQuery($tab)) }}" class="tab" @if ($filters->status === $tab) aria-current="page" @endif>
       {{ OrderStatusView::label($status) }}
-      @if (in_array($tab, OrderStatusView::OPEN, true))<span @class(['tab__count', 'tab__count--accent' => $tab === 'new'])>{{ $queue->count($tab) }}</span>@endif
+      <span @class(['tab__count', 'tab__count--accent' => $tab === 'new'])>{{ $counts[$tab] }}</span>
     </a>
   @endforeach
-  <a href="{{ route('admin.orders.index', $filters->tabQuery(OrderFilters::ALL)) }}" class="tab" @if ($filters->status === OrderFilters::ALL) aria-current="page" @endif>All orders</a>
+  <a href="{{ route('admin.orders.index', $filters->tabQuery(OrderFilters::ALL)) }}" class="tab" @if ($filters->status === OrderFilters::ALL) aria-current="page" @endif>
+    All orders
+    <span class="tab__count">{{ $counts[OrderFilters::ALL] }}</span>
+  </a>
 </nav>
 
 <section class="card card--table" aria-label="Orders list">

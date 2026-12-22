@@ -12,6 +12,7 @@ The staff area at `/portal`, converted from `html templates/Admin-panel/`. The d
 | Dashboard | `GET /portal/dashboard` (`/portal` goes there) | `admin.dashboard` | `Backend\DashboardController` |
 | Orders | `GET /portal/orders` | `admin.orders.index` | `Backend\OrderController@index` |
 | Change an order | `POST /portal/orders/{order_number}/status`, `/cancel`, `/refund` | `admin.orders.advance`, `.cancel`, `.refund` | `Backend\OrderStatusController` |
+| Delivery method, notes | `POST /portal/orders/{order_number}/delivery-method`, `/notes` | `admin.orders.delivery-method`, `.notes.store` | `Backend\OrderStatusController`, `OrderNoteController` |
 | Order details | `GET /portal/orders/{order_number}` | `admin.orders.show` | `Backend\OrderController@show` |
 
 Routes are in `routes/backend.php`. The number in the order address is `orders.order_number`, the one customers see
@@ -57,8 +58,28 @@ page or a double click can't make a wrong change.
 - **Cancelled** voids a payment that was not made yet. A paid one stays paid until it is refunded.
 - **Refunded** records money staff have already given back. It moves no money.
 - Every change is saved in `order_status_changes` with the staff member and time, and shows under Activity.
-- No emails are sent, and BottlePOS stock and used promo codes are not changed.
+- **Email the customer** is a box next to every status button, on the list and the order page, ticked by default. When it
+  is ticked, `OrderStatusNotifier` sends `App\Mail\OrderStatusChanged` after the change is saved, and Activity shows
+  "Customer emailed". An email that fails is logged and never undoes the change. Cancel reasons are not in the email.
+  Until SMTP is set up, emails are written to `storage/logs`.
+- BottlePOS stock and used promo codes are not changed.
 - The customer sees "Being packed" while a delivery is Ready for pickup, because it waits for the driver.
+
+## Delivery method
+
+On a delivery order, staff choose Self delivery, Uber or DoorDash while the order is Ready for pickup. "Save method" saves
+it on its own, and "Out for delivery" saves it too. It is kept in `orders.order_delivery_method`. It is a record only: no
+courier is booked, because the Uber and DoorDash connections are not approved (D034).
+
+## Notes
+
+Staff add notes in the Activity card. They are kept in `order_staff_notes`.
+
+- **Admin note**: only in the Admin Panel, and left out when the order page is printed.
+- **Customer note**: also under "Notes from the store" on the customer's Order Details page, without the staff name. The
+  customer is not emailed about it.
+
+Notes can't be edited or deleted. What the customer wrote at checkout (`orders.order_notes`) shows as "From the customer".
 
 ## Files
 
@@ -75,6 +96,8 @@ To switch a menu link on when its page is built, add its `route` in `backend/par
 
 ## What the figures mean
 
+- **Numbers on the order tabs** follow the search and filters, so each one matches the list its tab opens. The number next to
+  Orders in the side menu always counts every open order.
 - **Online sales**: the total of website orders placed (tax and delivery included), without cancelled and refunded orders. With cash on
   delivery this is not money received.
 - **Today** is compared with the same day last week up to the same time; 7 and 30 days with the days before them.
@@ -87,8 +110,8 @@ To switch a menu link on when its page is built, add its `route` in `backend/par
 These are in the design and show on the pages, switched off:
 
 - Accept and Mark ready for several orders at once.
-- Edit order, Resend confirmation email, staff notes, partial refunds.
-- Choosing a driver, Uber or DoorDash.
+- Edit order, Resend confirmation email, partial refunds.
+- Choosing a driver by name, and booking Uber or DoorDash couriers.
 - New-order check with sound, Export CSV, Sync now.
 - The menu pages other than Dashboard and Orders.
 

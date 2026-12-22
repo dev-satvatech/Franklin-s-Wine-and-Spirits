@@ -33,6 +33,7 @@ class OrderStatusChange extends Model
         return [
             'order_status_change_from' => OrderStatus::class,
             'order_status_change_to' => OrderStatus::class,
+            'order_status_change_emailed_at' => 'datetime',
         ];
     }
 

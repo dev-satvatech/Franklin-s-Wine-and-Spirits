@@ -1,4 +1,7 @@
-{{-- Choosing a driver or a courier is not built yet, so nothing is selected unless a courier trip is on record. --}}
+{{--
+  The delivery method can be chosen while the order is Ready for pickup. The choices belong to the "next step" form, so
+  "Out for delivery" saves them too. Nothing is sent to Uber or DoorDash (D034).
+--}}
 <section class="card" aria-labelledby="delivery-title">
   <div class="card__head">
     <h2 class="card__title" id="delivery-title">Delivery</h2>
@@ -28,14 +31,22 @@
   <div class="method">
     <span class="info__label" id="method-label">Delivery method</span>
     <div class="method__options" role="radiogroup" aria-labelledby="method-label">
-      @foreach (['self' => ['Self delivery', 'Store driver'], 'uber' => ['Uber', 'Uber Direct courier'], 'doordash' => ['DoorDash', 'DoorDash Drive Dasher']] as $code => [$title, $sub])
-        <label class="method__opt" title="Coming later">
-          <input type="radio" name="delivery_method" value="{{ $code }}" disabled @checked($code === ($o['courier']['code'] ?? null))>
-          <span class="method__title">{{ $title }}</span>
-          <span class="method__sub">{{ $sub }}</span>
+      @foreach (\App\Enums\DeliveryMethod::cases() as $method)
+        <label class="method__opt">
+          <input type="radio" name="delivery_method" value="{{ $method->value }}" @if ($o['canChooseMethod']) form="next-step" @else disabled @endif @checked($method->value === $o['method'])>
+          <span class="method__title">{{ $method->label() }}</span>
+          <span class="method__sub">{{ $method->description() }}</span>
         </label>
       @endforeach
     </div>
+    @if ($o['canChooseMethod'])
+      <div class="method__save">
+        <button type="submit" form="next-step" formaction="{{ route('admin.orders.delivery-method', $o['number']) }}" class="btn btn--sm btn--secondary">Save method</button>
+        <span class="info__muted">Book Uber or DoorDash in their own app. This page only saves your choice.</span>
+      </div>
+    @elseif (in_array($o['status'], [\App\Enums\OrderStatus::Received, \App\Enums\OrderStatus::BeingPacked], true))
+      <span class="info__muted">You can choose this once the order is Ready for pickup.</span>
+    @endif
   </div>
 
   @if ($courier = $o['courier'])

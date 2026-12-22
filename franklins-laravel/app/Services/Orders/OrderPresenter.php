@@ -9,6 +9,7 @@ use App\Enums\PaymentStatus;
 use App\Enums\ProductStatus;
 use App\Models\Order;
 use App\Models\OrderAddress;
+use App\Models\OrderStaffNote;
 use App\Models\Payment;
 use App\Services\Products\ProductImageResolver;
 use App\Support\Money;
@@ -110,6 +111,10 @@ class OrderPresenter
             'instructions' => $order->shippingAddress()?->order_address_delivery_instructions,
             'billing' => $this->addressLines($order->billingAddress()),
             'billingSame' => $order->order_billing_same_as_shipping,
+            'storeNotes' => $order->customerNotes->map(fn (OrderStaffNote $note) => [
+                'text' => $note->order_staff_note_body,
+                'time' => $note->order_staff_note_created_at->timezone($timezone)->format('F j, Y, g:i A'),
+            ])->all(),
             'payments' => $order->payments->map(fn (Payment $payment) => [
                 'method' => match ($payment->payment_method) {
                     PaymentMethod::Cod => $o['delivery'] ? 'Cash on delivery (pay the driver)' : 'Pay at pickup',

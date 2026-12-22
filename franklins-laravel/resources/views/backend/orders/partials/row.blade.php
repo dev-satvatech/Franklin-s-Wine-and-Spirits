@@ -15,10 +15,11 @@
           {{-- Handing over needs the ID check, which is on the order page. --}}
           <a href="{{ $order['url'] }}#id-check" class="btn btn--sm btn--secondary">{{ $order['nextAction'] }}</a>
         @else
-          <form method="post" action="{{ route('admin.orders.advance', $order['number']) }}" data-once>
+          <form method="post" class="actions__form" action="{{ route('admin.orders.advance', $order['number']) }}" data-once>
             @csrf
             <input type="hidden" name="status" value="{{ $order['next']->value }}">
             <button type="submit" @class(['btn btn--sm', $order['next'] === \App\Enums\OrderStatus::BeingPacked ? 'btn--primary' : 'btn--secondary'])>{{ $order['nextAction'] }}</button>
+            <label class="email-check"><input type="checkbox" name="email_customer" value="1" checked aria-label="Email the customer about order #{{ $order['number'] }}"> Email customer</label>
           </form>
         @endif
       @endif
