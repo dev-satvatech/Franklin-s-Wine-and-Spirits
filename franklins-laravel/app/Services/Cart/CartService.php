@@ -161,17 +161,9 @@ class CartService
             return new CartChange(false, 0, CouponCalculator::NOT_FOUND);
         }
 
-        $applied = $cart->couponsInOrder();
-        foreach ($applied as $other) {
-            if ($other->getKey() === $coupon->getKey()) {
-                return new CartChange(false, 0, "{$coupon->coupon_code} is already applied.");
-            }
-            if ($other->coupon_individual_use) {
-                return new CartChange(false, 0, "{$other->coupon_code} can’t be combined with other codes. Remove it to use {$coupon->coupon_code}.");
-            }
-        }
-        if ($coupon->coupon_individual_use && $applied !== []) {
-            return new CartChange(false, 0, 'This code can’t be combined with other codes. Remove '.implode(' and ', array_map(fn ($c) => $c->coupon_code, $applied)).' to use it.');
+        $conflict = $this->coupons->conflict($coupon, $cart->couponsInOrder());
+        if ($conflict !== null) {
+            return new CartChange(false, 0, $conflict);
         }
 
         $summary = $this->summary($cart, coupon: $coupon);

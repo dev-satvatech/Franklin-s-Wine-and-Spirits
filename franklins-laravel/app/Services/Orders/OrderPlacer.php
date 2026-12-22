@@ -20,6 +20,7 @@ use App\Services\Cart\CartService;
 use App\Services\Cart\CartSummary;
 use App\Support\Money;
 use Carbon\CarbonImmutable;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
@@ -182,35 +183,46 @@ class OrderPlacer
                 continue;
             }
 
-            $order->appliedCoupons()->create([
-                'coupon_id' => $coupon->getKey(),
-                'order_applied_coupon_code' => $coupon->coupon_code,
-                'order_applied_coupon_description' => $coupon->coupon_description,
-                'order_applied_coupon_discount_type' => $coupon->coupon_discount_type,
-                'order_applied_coupon_discount_value' => $coupon->coupon_amount,
-                'order_applied_coupon_free_delivery' => $freeDelivery,
-                'order_applied_coupon_discount_amount' => Money::toDecimal($promo->discountCents),
-                'order_applied_coupon_snapshot' => [
-                    'position' => $position + 1,
-                    'label' => $promo->label,
-                    'minimum_spend' => $coupon->coupon_minimum_spend,
-                    'maximum_spend' => $coupon->coupon_maximum_spend,
-                    'individual_use' => $coupon->coupon_individual_use,
-                    'products' => $coupon->coupon_products,
-                    'exclude_products' => $coupon->coupon_exclude_products,
-                    'product_type' => $coupon->coupon_product_type,
-                    'exclude_product_type' => $coupon->coupon_exclude_product_type,
-                    'usage_limit_product' => $coupon->coupon_usage_limit_product,
-                    'lines' => array_values(array_map(fn ($id, $cents) => [
-                        'pos_item_id' => $lines[$id]?->posItemId,
-                        'product_item_id' => $lines[$id]?->productItemId,
-                        'discount' => Money::toDecimal($cents),
-                    ], array_keys($promo->lineDiscounts), $promo->lineDiscounts)),
-                ],
-            ]);
-
+            $order->appliedCoupons()->create(self::couponAttributes($coupon, $promo->label, $position + 1, $freeDelivery, $promo->lineDiscounts, $lines));
             $coupon->increment('coupon_used');
         }
+    }
+
+    /**
+     * The copy of a promo code kept on an order: its terms and what it took off.
+     *
+     * @param  array<int, int>  $lineDiscounts  line id => discount (cents)
+     * @param  Collection<int, CartLine>  $lines  by line id
+     * @return array<string, mixed>
+     */
+    public static function couponAttributes(Coupon $coupon, string $label, int $position, bool $freeDelivery, array $lineDiscounts, Collection $lines): array
+    {
+        return [
+            'coupon_id' => $coupon->getKey(),
+            'order_applied_coupon_code' => $coupon->coupon_code,
+            'order_applied_coupon_description' => $coupon->coupon_description,
+            'order_applied_coupon_discount_type' => $coupon->coupon_discount_type,
+            'order_applied_coupon_discount_value' => $coupon->coupon_amount,
+            'order_applied_coupon_free_delivery' => $freeDelivery,
+            'order_applied_coupon_discount_amount' => Money::toDecimal(array_sum($lineDiscounts)),
+            'order_applied_coupon_snapshot' => [
+                'position' => $position,
+                'label' => $label,
+                'minimum_spend' => $coupon->coupon_minimum_spend,
+                'maximum_spend' => $coupon->coupon_maximum_spend,
+                'individual_use' => $coupon->coupon_individual_use,
+                'products' => $coupon->coupon_products,
+                'exclude_products' => $coupon->coupon_exclude_products,
+                'product_type' => $coupon->coupon_product_type,
+                'exclude_product_type' => $coupon->coupon_exclude_product_type,
+                'usage_limit_product' => $coupon->coupon_usage_limit_product,
+                'lines' => array_values(array_map(fn ($id, $cents) => [
+                    'pos_item_id' => $lines[$id]?->posItemId,
+                    'product_item_id' => $lines[$id]?->productItemId,
+                    'discount' => Money::toDecimal($cents),
+                ], array_keys($lineDiscounts), $lineDiscounts)),
+            ],
+        ];
     }
 
     /** Confirmation to the customer (with the link to finish their account, if they need one) and, when an address is set, a new-order email to the store. A failed email never undoes the order. */

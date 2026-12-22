@@ -6,6 +6,7 @@ use App\Enums\AddressType;
 use App\Enums\Fulfilment;
 use App\Enums\OrderStatus;
 use App\Enums\PaymentStatus;
+use App\Models\Coupon;
 use App\Models\Order;
 use App\Models\OrderAddress;
 use App\Models\OrderItem;
@@ -14,6 +15,7 @@ use App\Models\ProductItem;
 use App\Models\User;
 use App\Services\Cart\CartLine;
 use App\Services\Cart\CartService;
+use App\Services\Coupons\CouponCalculator;
 use App\Support\Money;
 use App\Support\UsPhone;
 use Carbon\CarbonImmutable;
@@ -24,7 +26,7 @@ use Illuminate\Support\Facades\DB;
  * is New or Preparing. Status, payment and refunds are never changed here (OrderWorkflow does that).
  *
  * Items already on the order keep the price the customer agreed to; added items get today's price. The total is worked
- * out again only when the items or pickup/delivery change. Nothing is written to BottlePOS.
+ * out again only when the items, promo codes or pickup/delivery change. Nothing is written to BottlePOS.
  */
 class OrderEditor
 {
@@ -37,6 +39,7 @@ class OrderEditor
         private readonly TaxCalculator $tax,
         private readonly CartService $carts,
         private readonly FulfilmentSlots $slots,
+        private readonly CouponCalculator $coupons,
     ) {}
 
     public static function canEdit(Order $order): bool
@@ -51,20 +54,21 @@ class OrderEditor
     }
 
     /**
-     * What the order would cost, without saving. Null: the items and pickup/delivery are unchanged, so is the price.
+     * What the order would cost, without saving. Null: nothing that decides the price has changed.
      *
-     * @param  array{items: array<int, int>, new_items: array<int, int>, fulfilment: Fulfilment}  $data
+     * @param  array{items: array<int, int>, new_items: array<int, int>, new_coupons: list<string>, fulfilment: Fulfilment, email?: string}  $data
+     * @param  bool  $lock  lock the added codes until they are saved, so their usage limits can't be passed
      *
      * @throws OrderWorkflowException
      */
-    public function price(Order $order, array $data): ?OrderPrice
+    public function price(Order $order, array $data, bool $lock = false): ?OrderPrice
     {
         $order->loadMissing('items.productItem.family.department', 'appliedCoupons', 'payments');
         $kept = $order->items->filter(fn (OrderItem $item) => isset($data['items'][$item->getKey()]));
         $itemsChanged = $data['new_items'] !== [] || $kept->count() !== $order->items->count()
             || $kept->contains(fn (OrderItem $item) => $item->order_item_quantity !== $data['items'][$item->getKey()]);
 
-        if (! $itemsChanged && $data['fulfilment'] === $order->order_fulfilment) {
+        if (! $itemsChanged && $data['new_coupons'] === [] && $data['fulfilment'] === $order->order_fulfilment) {
             return null;
         }
 
@@ -74,7 +78,7 @@ class OrderEditor
         }
 
         $delivery = $data['fulfilment'] === Fulfilment::Delivery;
-        $price = $this->pricer->price($order, $lines, $delivery);
+        $price = $this->pricer->price($order, $lines, $delivery, $this->newCoupons($order, $data['new_coupons'], $lock), $data['email'] ?? null);
         $minimum = Money::toCents(config('store.delivery.minimum'));
         if ($delivery && $price->subtotalCents < $minimum) {
             throw new OrderWorkflowException('Delivery needs items for '.Money::format($minimum).' or more. This order has '.Money::format($price->subtotalCents).'.');
@@ -82,6 +86,7 @@ class OrderEditor
         if ($price->totalCents !== Money::toCents($order->order_total) && $order->payments->contains('payment_status', PaymentStatus::Paid)) {
             throw new OrderWorkflowException('This order is already paid, so its total can’t be changed.');
         }
+        $this->checkNewCoupons($price, $delivery);
 
         return $price;
     }
@@ -106,7 +111,7 @@ class OrderEditor
             }
             PosItem::whereIn('pos_item_id', $locked->items()->pluck('pos_item_id')->filter())->lockForUpdate()->get();
 
-            $price = $this->price($locked, $data);
+            $price = $this->price($locked, $data, lock: true);
             $changes = [
                 ...($price ? $this->saveItems($locked, $price) : []),
                 ...$this->saveDetails($locked, $data),
@@ -187,6 +192,56 @@ class OrderEditor
         return $lines;
     }
 
+    /**
+     * The codes staff are adding. The rules for finding and combining them are the cart's.
+     *
+     * @param  list<string>  $codes
+     * @return array<int, Coupon> by negative id: they are not on the order yet
+     */
+    private function newCoupons(Order $order, array $codes, bool $lock): array
+    {
+        $applied = array_filter($this->pricer->coupons($order), fn (Coupon $c) => $c->coupon_code !== null);
+        $added = [];
+        foreach ($codes as $code) {
+            $coupon = $this->coupons->find($code);
+            if ($coupon !== null && $lock) {
+                $coupon = Coupon::query()->lockForUpdate()->find($coupon->getKey());
+            }
+            $problem = $coupon === null ? CouponCalculator::NOT_FOUND : $this->coupons->conflict($coupon, [...$applied, ...$added]);
+            if ($problem !== null) {
+                throw new OrderWorkflowException($problem);
+            }
+            $added[-count($added) - 1] = $coupon;
+        }
+
+        return $added;
+    }
+
+    /** A code staff add must give the order something. The cart's messages talk to the customer, so they are reworded. */
+    private function checkNewCoupons(OrderPrice $price, bool $delivery): void
+    {
+        $paysFee = $this->paysFee($price, $delivery);
+        foreach ($price->added as $id => $coupon) {
+            $promo = $price->promos[$id];
+            if ($promo['problem'] !== null) {
+                throw new OrderWorkflowException($coupon->coupon_code.': '.strtr($promo['problem'], [
+                    'You’ve already' => 'This customer has already',
+                    'items in your cart' => 'items on this order',
+                    'Your other codes' => 'The other codes',
+                ]));
+            }
+            if ($promo['discount'] === 0 && ! ($promo['freeDelivery'] && $paysFee)) {
+                throw new OrderWorkflowException("{$coupon->coupon_code} takes nothing off this order.");
+            }
+        }
+    }
+
+    /** Would this order pay a delivery fee without a free-delivery code? */
+    private function paysFee(OrderPrice $price, bool $delivery): bool
+    {
+        return $delivery && $price->subtotalCents < Money::toCents(config('store.delivery.free_over'));
+    }
+
     /** @return list<string> */
     private function saveItems(Order $order, OrderPrice $price): array
     {
@@ -230,6 +285,16 @@ class OrderEditor
                 $changes[] = "Promo {$coupon->order_applied_coupon_code} no longer applies";
             }
             $coupon->update(['order_applied_coupon_discount_amount' => Money::toDecimal($promo['discount'])]);
+        }
+        $position = $order->appliedCoupons->count();
+        $lines = collect($price->lines)->keyBy('cartItemId');
+        foreach ($price->added as $id => $coupon) {
+            $promo = $price->promos[$id];
+            $label = $this->coupons->label($coupon);
+            $freeDelivery = $promo['freeDelivery'] && $this->paysFee($price, $order->order_fulfilment === Fulfilment::Delivery);
+            $order->appliedCoupons()->create(OrderPlacer::couponAttributes($coupon, $label, ++$position, $freeDelivery, $promo['lines'], $lines));
+            $coupon->increment('coupon_used');
+            $changes[] = "Promo {$coupon->coupon_code} added: {$label}";
         }
 
         $total = Money::toCents($order->order_total);

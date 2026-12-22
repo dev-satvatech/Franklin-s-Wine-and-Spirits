@@ -18,7 +18,7 @@ class OrderEditController extends Controller
 {
     public function __construct(private readonly OrderEditor $editor) {}
 
-    /** The new totals while staff change items. Saves nothing. */
+    /** The new totals while staff change items or add a promo code. Saves nothing. */
     public function preview(PreviewOrderRequest $request, Order $order, OrderEditForm $form, OrderText $text): JsonResponse
     {
         try {
@@ -31,6 +31,7 @@ class OrderEditController extends Controller
 
         return response()->json([
             'totals' => view('backend.orders.partials.totals', ['o' => $totals])->render(),
+            'coupons' => $form->addedCoupons($price),
             'difference' => $form->difference($order, $price),
         ]);
     }

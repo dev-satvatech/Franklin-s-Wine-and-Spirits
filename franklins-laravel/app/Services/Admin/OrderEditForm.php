@@ -3,8 +3,10 @@
 namespace App\Services\Admin;
 
 use App\Enums\AddressType;
+use App\Models\Coupon;
 use App\Models\Order;
 use App\Models\OrderAddress;
+use App\Services\Coupons\CouponCalculator;
 use App\Services\Orders\FulfilmentSlots;
 use App\Services\Orders\OrderEditor;
 use App\Services\Orders\OrderPresenter;
@@ -18,6 +20,7 @@ class OrderEditForm
     public function __construct(
         private readonly FulfilmentSlots $slots,
         private readonly OrderPresenter $presenter,
+        private readonly CouponCalculator $coupons,
     ) {}
 
     /** @return array<string, mixed> */
@@ -55,7 +58,8 @@ class OrderEditForm
         if ($price === null) {
             return array_intersect_key($o, array_flip(['subtotal', 'promos', 'fee', 'tax', 'taxRate', 'total', 'delivery']));
         }
-        $codes = $order->appliedCoupons->pluck('order_applied_coupon_code', 'order_applied_coupon_id');
+        $codes = $order->appliedCoupons->pluck('order_applied_coupon_code', 'order_applied_coupon_id')->all()
+            + array_map(fn (Coupon $c) => $c->coupon_code, $price->added);
         $promos = [];
         foreach ($price->promos as $id => $promo) {
             if ($promo['discount'] > 0) {
@@ -72,6 +76,12 @@ class OrderEditForm
             'total' => Money::format($price->totalCents),
             'delivery' => $delivery,
         ];
+    }
+
+    /** @return list<array{code: string, label: string}> the codes staff are adding, checked and in the shop's spelling */
+    public function addedCoupons(?OrderPrice $price): array
+    {
+        return array_values(array_map(fn (Coupon $c) => ['code' => $c->coupon_code, 'label' => $this->coupons->label($c)], $price?->added ?? []));
     }
 
     /** "New total $62.00, $12.00 more to collect." */

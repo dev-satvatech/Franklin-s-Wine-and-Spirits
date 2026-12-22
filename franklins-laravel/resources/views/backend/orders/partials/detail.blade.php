@@ -7,7 +7,7 @@
 <div class="detail-head">
   <div class="detail-head__text">
     <div class="detail-head__title-row">
-      <h1 class="page-head__title">Order #{{ $o['number'] }}</h1>
+      <h1 class="page-head__title" tabindex="-1" data-heading>Order #{{ $o['number'] }}</h1>
       <x-backend.fulfilment :delivery="$o['delivery']" />
       <x-backend.status :status="$o['status']" />
     </div>
@@ -46,7 +46,7 @@
 </div>
 
 @if ($o['next'])
-  <form id="next-step" hidden method="post" action="{{ route('admin.orders.advance', $o['number']) }}" data-once>
+  <form id="next-step" hidden method="post" action="{{ route('admin.orders.advance', $o['number']) }}" data-once data-ajax="status">
     @csrf
     <input type="hidden" name="status" value="{{ $o['next']->value }}">
   </form>

@@ -1,7 +1,7 @@
 <section class="card" aria-labelledby="customer-title">
   <div class="card__head">
     <h2 class="card__title" id="customer-title">Customer</h2>
-    <a class="card__link" role="link" aria-disabled="true" title="Coming later">View profile</a>
+    <a class="card__link" href="{{ $o['person']['url'] }}">View profile</a>
   </div>
   <div class="person">
     <span class="person__avatar" aria-hidden="true">{{ $o['person']['initials'] }}</span>

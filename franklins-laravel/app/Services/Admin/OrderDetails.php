@@ -27,6 +27,7 @@ class OrderDetails
         private readonly OrderText $text,
         private readonly OrderPresenter $presenter,
         private readonly OrderEditForm $form,
+        private readonly CustomerHistory $history,
     ) {}
 
     /** @return array<string, mixed> */
@@ -203,22 +204,12 @@ class OrderDetails
     /** @return array<string, mixed> the customer's history: by account, or by email address without one */
     private function person(Order $order): array
     {
-        $orders = Order::query()->toBase()->when(
-            $order->user_id,
-            fn ($q) => $q->where('user_id', $order->user_id),
-            fn ($q) => $q->whereNull('user_id')->where('order_email', $order->order_email),
-        );
-        $kept = (clone $orders)->whereNotIn('order_status', [OrderStatus::Cancelled->value, OrderStatus::Refunded->value])
-            ->selectRaw('COUNT(*) AS n, COALESCE(SUM(order_total), 0) AS spent')->first();
-        $spent = Money::toCents($kept->spent);
-
-        return [
-            'initials' => mb_strtoupper(mb_substr($order->order_first_name, 0, 1).mb_substr($order->order_last_name, 0, 1)),
-            'orders' => (clone $orders)->count(),
-            'since' => $order->user ? 'Customer since '.$this->text->local($order->user->created_at)->year : 'Guest, no account',
-            'spent' => Money::format($spent),
-            'average' => $kept->n > 0 ? Money::format((int) round($spent / $kept->n)) : '—',
-            'last' => $this->text->local(CarbonImmutable::parse((clone $orders)->max('order_placed_at'), 'UTC'))->format('M j'),
+        return $this->history->figures($order->user_id, $order->order_email) + [
+            'initials' => $this->history->initials($order->order_first_name, $order->order_last_name),
+            'since' => $this->history->since($order->user),
+            'url' => $order->user_id
+                ? route('admin.customers.show', ['user' => $order->user_id, 'order' => $order->order_number])
+                : route('admin.customers.guest', $order),
         ];
     }
 

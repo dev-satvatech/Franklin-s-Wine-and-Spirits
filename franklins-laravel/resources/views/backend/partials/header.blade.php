@@ -17,7 +17,7 @@
       <span>View store</span>
     </a>
     @php($new = $queue->count('new'))
-    <a href="{{ route('admin.orders.index', ['status' => 'new']) }}" class="btn btn--secondary btn--icon" aria-label="Notifications, {{ $new }} new {{ $new === 1 ? 'order' : 'orders' }}">
+    <a href="{{ route('admin.orders.index', ['status' => 'new']) }}" data-new-orders class="btn btn--secondary btn--icon" aria-label="Notifications, {{ $new }} new {{ $new === 1 ? 'order' : 'orders' }}">
       <x-backend.icon name="bell" class="icon" />
       @if ($new > 0)<span class="btn__dot"></span>@endif
     </a>

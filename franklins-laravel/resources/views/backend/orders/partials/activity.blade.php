@@ -1,6 +1,6 @@
 <section class="card" id="activity" aria-labelledby="activity-title">
   <h2 class="card__title" id="activity-title">Activity</h2>
-  <form method="post" action="{{ route('admin.orders.notes.store', $o['number']) }}" class="note-form" data-once data-view>
+  <form method="post" action="{{ route('admin.orders.notes.store', $o['number']) }}" class="note-form" data-once data-ajax="note" data-view>
     @csrf
     <label for="note" class="sr-only">Note</label>
     <textarea id="note" name="note" rows="2" maxlength="1000" placeholder="Write a note" required>{{ old('note') }}</textarea>
@@ -14,20 +14,7 @@
       <button type="submit" class="btn btn--secondary">Add note</button>
     </div>
   </form>
-  <ol class="timeline">
-    @foreach ($o['activity'] as $event)
-      <li @class(['is-staff-only' => $event['note'] === \App\Enums\OrderNoteType::Admin])>
-        <span class="timeline__dot"></span>
-        <span class="timeline__text">
-          @if ($event['note'])
-            <span class="note-tag note-tag--{{ $event['note']->value }}">{{ $event['note']->label() }}</span>
-            <span class="timeline__note">{{ $event['text'] }}</span>
-          @else
-            {{ $event['text'] }}
-          @endif
-          <small>{{ $event['time'] }}</small>
-        </span>
-      </li>
-    @endforeach
-  </ol>
+  <div data-timeline>
+    @include('backend.orders.partials.timeline')
+  </div>
 </section>
