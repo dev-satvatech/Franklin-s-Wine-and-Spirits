@@ -3,7 +3,9 @@
 namespace App\Models;
 
 use App\Enums\AddressType;
+use App\Enums\DeliveryMethod;
 use App\Enums\Fulfilment;
+use App\Enums\OrderNoteType;
 use App\Enums\OrderStatus;
 use Database\Factories\OrderFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -55,6 +57,7 @@ class Order extends Model
             'order_number' => 'integer',
             'order_status' => OrderStatus::class,
             'order_fulfilment' => Fulfilment::class,
+            'order_delivery_method' => DeliveryMethod::class,
             'order_scheduled_for' => 'datetime',
             'order_billing_same_as_shipping' => 'boolean',
             'order_subtotal' => 'decimal:2',
@@ -108,6 +111,18 @@ class Order extends Model
     public function statusChanges(): HasMany
     {
         return $this->hasMany(OrderStatusChange::class, 'order_id', 'order_id')->orderBy('order_status_change_id');
+    }
+
+    /** Notes staff wrote, oldest first: admin and customer notes. Admin Panel only. @return HasMany<OrderStaffNote, $this> */
+    public function staffNotes(): HasMany
+    {
+        return $this->hasMany(OrderStaffNote::class, 'order_id', 'order_id')->orderBy('order_staff_note_id');
+    }
+
+    /** The staff notes the customer may read. @return HasMany<OrderStaffNote, $this> */
+    public function customerNotes(): HasMany
+    {
+        return $this->staffNotes()->where('order_staff_note_type', OrderNoteType::Customer);
     }
 
     /** The staff member who checked the customer's ID. @return BelongsTo<User, $this> */

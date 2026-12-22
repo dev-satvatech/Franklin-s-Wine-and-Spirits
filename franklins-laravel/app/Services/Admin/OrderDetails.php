@@ -4,6 +4,7 @@ namespace App\Services\Admin;
 
 use App\Enums\DeliveryStatus;
 use App\Enums\Fulfilment;
+use App\Enums\OrderNoteType;
 use App\Enums\OrderStatus;
 use App\Models\Delivery;
 use App\Models\Order;
@@ -31,7 +32,7 @@ class OrderDetails
     {
         $order->load([
             'items.productItem.family' => fn ($q) => $q->with(ProductImageResolver::RELATIONS),
-            'addresses', 'payments', 'appliedCoupons', 'deliveries.partner', 'deliveries.events', 'user', 'statusChanges.user', 'idCheckedBy',
+            'addresses', 'payments', 'appliedCoupons', 'deliveries.partner', 'deliveries.events', 'user', 'statusChanges.user', 'staffNotes.user', 'idCheckedBy',
         ]);
         $details = $this->presenter->details($order);
         $delivery = $order->order_fulfilment === Fulfilment::Delivery;
@@ -64,6 +65,8 @@ class OrderDetails
             'scheduled' => $order->order_scheduled_for !== null,
             'steps' => $this->steps($order, $placed),
             'courier' => $this->courier($order->deliveries->sortByDesc('delivery_id')->first()),
+            'method' => $order->order_delivery_method?->value ?? $order->deliveries->sortByDesc('delivery_id')->first()?->partner->delivery_partner_code,
+            'canChooseMethod' => OrderWorkflow::canChooseMethod($order),
             'activity' => $this->activity($order),
             'paidAt' => ($paid = $order->payments->sortByDesc('payment_id')->first()?->payment_paid_at) ? $this->text->local($paid)->format('M j, g:i A') : null,
             'canCancel' => OrderWorkflow::canCancel($order),
@@ -157,7 +160,7 @@ class OrderDetails
     /**
      * What the database knows happened, newest first.
      *
-     * @return list<array{text: string, time: string}>
+     * @return list<array{text: string, time: string, note: OrderNoteType|null}>
      */
     private function activity(Order $order): array
     {
@@ -168,7 +171,11 @@ class OrderDetails
             if ($name = $this->staffName($change->user)) {
                 $text .= ' by '.$name;
             }
-            $events->push([$text.($change->order_status_change_note ? ' · '.$change->order_status_change_note : ''), $change->order_status_change_created_at]);
+            $text .= $change->order_status_change_note ? ' · '.$change->order_status_change_note : '';
+            $events->push([$text.($change->order_status_change_emailed_at ? ' · Customer emailed' : ''), $change->order_status_change_created_at]);
+        }
+        foreach ($order->staffNotes as $note) {
+            $events->push([$note->order_staff_note_body, $note->order_staff_note_created_at, $note->order_staff_note_type, $this->staffName($note->user)]);
         }
         foreach ($order->payments as $payment) {
             $events->push(['Payment received · '.Money::format(Money::toCents($payment->payment_amount)), $payment->payment_paid_at]);
@@ -182,7 +189,7 @@ class OrderDetails
 
         return $events->filter(fn (array $e) => $e[1] !== null)
             ->reverse()->sortByDesc(fn (array $e) => $e[1]->getTimestamp())
-            ->map(fn (array $e) => ['text' => $e[0], 'time' => $this->text->local($e[1])->format('M j, g:i A')])
+            ->map(fn (array $e) => ['text' => $e[0], 'time' => implode(' · ', array_filter([$e[3] ?? null, $this->text->local($e[1])->format('M j, g:i A')])), 'note' => $e[2] ?? null])
             ->values()->all();
     }
 

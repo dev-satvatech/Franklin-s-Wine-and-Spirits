@@ -2,10 +2,12 @@
 
 namespace App\Services\Orders;
 
+use App\Enums\DeliveryMethod;
 use App\Enums\Fulfilment;
 use App\Enums\OrderStatus;
 use App\Enums\PaymentStatus;
 use App\Models\Order;
+use App\Models\OrderStatusChange;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
 
@@ -55,15 +57,18 @@ class OrderWorkflow
 
     /**
      * Move an order one step forward. Completing it needs the 21+ ID check, and marks the payment paid: the
-     * customer pays when the order is handed over.
+     * customer pays when the order is handed over. $method: the delivery method chosen with the "Out for delivery" button.
      *
      * @throws OrderWorkflowException
      */
-    public function advance(Order $order, OrderStatus $to, User $staff, bool $idChecked = false): void
+    public function advance(Order $order, OrderStatus $to, User $staff, bool $idChecked = false, ?DeliveryMethod $method = null): OrderStatusChange
     {
-        $this->change($order, $to, $staff, null, function (Order $order) use ($to, $staff, $idChecked) {
+        return $this->change($order, $to, $staff, null, function (Order $order) use ($to, $staff, $idChecked, $method) {
             if (self::next($order->order_status, $order->order_fulfilment) !== $to) {
                 return false;
+            }
+            if ($to === OrderStatus::OutForDelivery && $method !== null) {
+                $order->order_delivery_method = $method;
             }
             if ($to === OrderStatus::Completed) {
                 if (! $idChecked) {
@@ -79,9 +84,9 @@ class OrderWorkflow
     }
 
     /** An unpaid payment is voided. A paid one stays paid until the order is refunded. @throws OrderWorkflowException */
-    public function cancel(Order $order, User $staff, ?string $reason = null): void
+    public function cancel(Order $order, User $staff, ?string $reason = null): OrderStatusChange
     {
-        $this->change($order, OrderStatus::Cancelled, $staff, $reason, function (Order $order) {
+        return $this->change($order, OrderStatus::Cancelled, $staff, $reason, function (Order $order) {
             if (! self::canCancel($order)) {
                 throw new OrderWorkflowException("Order #{$order->order_number} can’t be cancelled. Only New, Preparing and Ready for pickup orders can be.");
             }
@@ -91,10 +96,31 @@ class OrderWorkflow
         });
     }
 
-    /** Record that staff gave the whole payment back. @throws OrderWorkflowException */
-    public function refund(Order $order, User $staff, ?string $reason = null): void
+    /** The delivery method can be chosen while a delivery is Ready for pickup: packed, but not with a driver yet. */
+    public static function canChooseMethod(Order $order): bool
     {
-        $this->change($order, OrderStatus::Refunded, $staff, $reason, function (Order $order) {
+        return $order->order_fulfilment === Fulfilment::Delivery && $order->order_status === OrderStatus::ReadyForPickup;
+    }
+
+    /** Saves who will deliver the order. It does not contact Uber or DoorDash. @throws OrderWorkflowException */
+    public function chooseMethod(Order $order, DeliveryMethod $method): void
+    {
+        DB::transaction(function () use ($order, $method) {
+            $locked = Order::query()->lockForUpdate()->findOrFail($order->getKey());
+            if (! self::canChooseMethod($locked)) {
+                throw new OrderWorkflowException('The delivery method can only be chosen while a delivery order is Ready for pickup.');
+            }
+            $locked->order_delivery_method = $method;
+            $locked->save();
+        });
+
+        $order->refresh();
+    }
+
+    /** Record that staff gave the whole payment back. @throws OrderWorkflowException */
+    public function refund(Order $order, User $staff, ?string $reason = null): OrderStatusChange
+    {
+        return $this->change($order, OrderStatus::Refunded, $staff, $reason, function (Order $order) {
             if (! self::canRefund($order)) {
                 return false;
             }
@@ -110,9 +136,9 @@ class OrderWorkflow
      *
      * @param  callable(Order): bool  $apply  checks the rule on the locked order and makes the other changes; false = not allowed
      */
-    private function change(Order $order, OrderStatus $to, User $staff, ?string $note, callable $apply): void
+    private function change(Order $order, OrderStatus $to, User $staff, ?string $note, callable $apply): OrderStatusChange
     {
-        DB::transaction(function () use ($order, $to, $staff, $note, $apply) {
+        $change = DB::transaction(function () use ($order, $to, $staff, $note, $apply) {
             $locked = Order::query()->lockForUpdate()->findOrFail($order->getKey());
             $from = $locked->order_status;
 
@@ -122,7 +148,8 @@ class OrderWorkflow
 
             $locked->order_status = $to;
             $locked->save();
-            $locked->statusChanges()->create([
+
+            return $locked->statusChanges()->create([
                 'user_id' => $staff->getKey(),
                 'order_status_change_from' => $from,
                 'order_status_change_to' => $to,
@@ -131,6 +158,8 @@ class OrderWorkflow
         });
 
         $order->refresh();
+
+        return $change->setRelation('order', $order);
     }
 
     /** @param  array<string, mixed>  $also */

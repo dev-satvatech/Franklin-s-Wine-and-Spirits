@@ -46,6 +46,7 @@
       </div>
     </div>
     @if ($o['next'])
+      @include('backend.orders.partials.email-customer', ['form' => 'next-step'])
       <button type="submit" form="next-step" class="btn btn--primary" data-next>{{ match ($o['nextAction']) { 'Accept' => 'Accept order', 'Delivered' => 'Mark delivered', 'Picked up' => 'Mark picked up', default => $o['nextAction'] } }}</button>
     @endif
   </div>

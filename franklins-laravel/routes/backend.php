@@ -18,6 +18,7 @@
 use App\Http\Controllers\Backend\AuthController;
 use App\Http\Controllers\Backend\DashboardController;
 use App\Http\Controllers\Backend\OrderController;
+use App\Http\Controllers\Backend\OrderNoteController;
 use App\Http\Controllers\Backend\OrderStatusController;
 use Illuminate\Support\Facades\Route;
 
@@ -41,6 +42,8 @@ Route::middleware(['auth:admin', 'staff', 'cache.headers:no_store;private'])->gr
     Route::prefix('/orders/{order:order_number}')->whereNumber('order')->name('orders.')->group(function () {
         Route::post('/status', [OrderStatusController::class, 'advance'])->name('advance');
         Route::post('/cancel', [OrderStatusController::class, 'cancel'])->name('cancel');
+        Route::post('/delivery-method', [OrderStatusController::class, 'deliveryMethod'])->name('delivery-method');
+        Route::post('/notes', [OrderNoteController::class, 'store'])->name('notes.store');
         Route::post('/refund', [OrderStatusController::class, 'refund'])->middleware('can:refund-orders')->name('refund');
     });
 });

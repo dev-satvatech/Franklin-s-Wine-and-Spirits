@@ -10,6 +10,17 @@
   <h1 class="page-title">Order {{ $o['number'] }}</h1>
   <p class="order-head"><span>Placed {{ $o['placedAt'] }}</span> <span class="order-status order-status--{{ $o['statusKey'] }}">{{ $o['status'] }}</span></p>
 
+  @if ($o['storeNotes'])
+    <section class="panel account-card" aria-labelledby="o-notes">
+      <h2 class="account-card__title" id="o-notes">Notes from the store</h2>
+      <ul class="order-notes" role="list">
+        @foreach ($o['storeNotes'] as $note)
+          <li><p>{{ $note['text'] }}</p><small>{{ $note['time'] }}</small></li>
+        @endforeach
+      </ul>
+    </section>
+  @endif
+
   <section class="panel account-card" aria-labelledby="o-items">
     <h2 class="account-card__title" id="o-items">Products</h2>
     <table class="order-items">

@@ -1,0 +1,72 @@
+<?php
+
+namespace App\Mail;
+
+use App\Enums\Fulfilment;
+use App\Enums\OrderStatus;
+use App\Enums\PaymentStatus;
+use App\Models\Order;
+use App\Support\Money;
+use Illuminate\Mail\Mailable;
+use Illuminate\Mail\Mailables\Content;
+use Illuminate\Mail\Mailables\Envelope;
+
+/** Tells the customer about their order's new status. Never contains the staff's own reason or admin notes. */
+class OrderStatusChanged extends Mailable
+{
+    public function __construct(public Order $order, public OrderStatus $status) {}
+
+    public function envelope(): Envelope
+    {
+        return new Envelope(subject: 'Order #'.$this->order->order_number.': '.$this->heading());
+    }
+
+    public function content(): Content
+    {
+        $total = Money::format(Money::toCents($this->order->order_total));
+        $handover = $this->status === OrderStatus::OutForDelivery || ($this->status === OrderStatus::ReadyForPickup && ! $this->isDelivery());
+
+        return new Content(view: 'emails.orders.status', with: [
+            'order' => $this->order,
+            'heading' => $this->heading(),
+            'text' => $this->sentence($total),
+            'pay' => $handover && $this->order->payments->contains('payment_status', PaymentStatus::Pending) ? $total : null,
+            'handover' => $handover,
+            'delivery' => $this->isDelivery(),
+            'orderUrl' => $this->order->user?->hasVerifiedEmail() ? route('account.orders.show', $this->order->order_number) : null,
+        ]);
+    }
+
+    private function isDelivery(): bool
+    {
+        return $this->order->order_fulfilment === Fulfilment::Delivery;
+    }
+
+    private function heading(): string
+    {
+        return match ($this->status) {
+            OrderStatus::Received => 'we have your order',
+            OrderStatus::BeingPacked => 'we’re packing your order',
+            OrderStatus::ReadyForPickup => $this->isDelivery() ? 'your order is packed' : 'your order is ready for pickup',
+            OrderStatus::OutForDelivery => 'your order is on its way',
+            OrderStatus::Completed => $this->isDelivery() ? 'your order was delivered' : 'your order was picked up',
+            OrderStatus::Cancelled => 'your order was cancelled',
+            OrderStatus::Refunded => 'your order was refunded',
+        };
+    }
+
+    private function sentence(string $total): string
+    {
+        return match ($this->status) {
+            OrderStatus::Received => 'We will start on it soon.',
+            OrderStatus::BeingPacked => 'We have accepted your order and are getting it ready.',
+            OrderStatus::ReadyForPickup => $this->isDelivery()
+                ? 'It is waiting for the driver to collect it.'
+                : 'Pick it up at '.config('store.name').', '.config('store.address').'.',
+            OrderStatus::OutForDelivery => 'The driver has your order.',
+            OrderStatus::Completed => 'Thank you for shopping with us.',
+            OrderStatus::Cancelled => 'Nothing more will happen with this order.',
+            OrderStatus::Refunded => 'We refunded the full amount of '.$total.'.',
+        };
+    }
+}

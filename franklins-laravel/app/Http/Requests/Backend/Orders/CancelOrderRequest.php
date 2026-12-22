@@ -9,6 +9,9 @@ class CancelOrderRequest extends FormRequest
     /** @return array<string, mixed> */
     public function rules(): array
     {
-        return ['reason' => ['nullable', 'string', 'max:500']];
+        return [
+            'reason' => ['nullable', 'string', 'max:500'],
+            'email_customer' => ['sometimes', 'boolean'],
+        ];
     }
 }

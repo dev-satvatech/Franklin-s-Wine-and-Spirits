@@ -199,3 +199,8 @@
 .account-dialog__actions { display: flex; flex-wrap: wrap; gap: 12px; }
 .account-dialog--small .account-dialog__actions { margin-top: 20px; }
 .account-dialog__actions .btn { min-width: 110px; }
+
+/* Notes from the store on an order */
+.order-notes { display: grid; gap: 14px; margin: 0; padding: 0; list-style: none; }
+.order-notes p { white-space: pre-line; }
+.order-notes small { font-size: 0.9375rem; color: var(--muted); }

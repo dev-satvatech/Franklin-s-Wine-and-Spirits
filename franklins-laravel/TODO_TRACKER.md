@@ -335,7 +335,8 @@ Do not mark a task completed until it has been implemented and tested.
 - [x] P305 — Admin sign-in and sign-out. Note: own `admin` guard on the `users` table, `user_role` = `admin` only, role checked on every page, pause after 5 wrong passwords, sign-ins logged. Verified 2026-12-22: `AdminAuthTest` 8/8.
 - [x] P306 — Dashboard, orders list and order details with real data (read only). Note: figures, tabs, search, filters, sorting, pages; order found by `order_number`. No database changes. See `docs/admin-panel.md`. Verified 2026-12-22: `AdminDashboardTest` 6/6 and `AdminOrdersTest` 11/11 on SQLite and MySQL 8.
 - [x] P307 — Order status buttons for staff: accept, ready, out for delivery, delivered/picked up, cancel, refund, with the 21+ ID check, status history and times (owner's rules D057). Note: rules in `OrderWorkflow`; new table `order_status_changes` and two `orders` columns; shop managers sign in without refunds or exports (D013). Verified 2026-12-22: `OrderWorkflowTest` 12/12 on SQLite and MySQL 8, every from/to pair for pickup and delivery; Chromium 390/1440.
-- [ ] P310 — Rest of the order page: edit order, resend confirmation email, staff notes, driver and courier choice, partial refunds.
+- [x] P311 — Status emails, delivery method and staff notes (owner request 2026-12-22). Note: "Email the customer" box, ticked by default, next to every status button (`OrderStatusNotifier`, `OrderStatusChanged`); Self delivery, Uber or DoorDash can be saved while a delivery is Ready for pickup (`orders.order_delivery_method`, no courier booking); admin and customer notes in Activity (`order_staff_notes`), customer notes also on the customer's Order Details. Verified 2026-12-22: `OrderEmailsAndNotesTest` on SQLite and MySQL 8; Chromium 390/1440.
+- [ ] P310 — Rest of the order page: edit order, resend confirmation email, choosing a driver by name, booking couriers (D034), partial refunds.
 - [ ] P308 — New-order check with sound, Export CSV, bulk actions on the orders list.
 - [ ] P309 — Admin pages not designed yet: customers, reports, products, categories, POS sync, promotions, pages and banners, hours and delivery, settings (staff and roles).
 
@@ -471,7 +472,7 @@ Keep this section updated as decisions are made.
 | D055 | The store's Google review link for My Account | [x] Owner gave the link (2026-12-22) |
 | D056 | Should some active coupons be hidden from `/deals` (private codes), and should coupons get their own title and terms columns? Today all active coupons show, with wording made from their rules | [?] |
 | D057 | Order status rules. Owner 2026-12-22: delivery New → Preparing → Ready for pickup → Out for delivery → Completed; pickup the same without Out for delivery; no skipping or going back; cancel only from New, Preparing or Ready for pickup; paid orders can be Refunded after the refund is made | [x] Implemented (P307) |
-| D058 | Confirm three choices made in P307: completing an order needs the 21+ ID check and marks the payment paid; Refunded is allowed from Completed or Cancelled, full amount only; no email goes to the customer on a status change. Also: what happens to a delivery that fails at the door (no valid ID, nobody home), as it can no longer be cancelled? | [?] |
+| D058 | Confirm three choices made in P307: completing an order needs the 21+ ID check and marks the payment paid; Refunded is allowed from Completed or Cancelled, full amount only. (Emails on a status change: answered 2026-12-22, see P311.) Also: what happens to a delivery that fails at the door (no valid ID, nobody home), as it can no longer be cancelled? | [?] |
 
 # Implementation Notes
 
@@ -537,6 +538,7 @@ Add a new entry whenever a meaningful development task is completed.
 | 2026-12-22 | P302 | "Order again" shows at most 3 different products | 406/406 on SQLite; `HomeSectionsTest` 22/22 on MySQL 8.0; `pint --test` passed; Chromium 360/768/1280 |
 | 2026-12-22 | P303–P306 | Admin Panel at `/portal`: templates converted to Blade, admin sign-in, dashboard, orders list and order details | All test files 434/434 on SQLite; `tests/Feature/Backend` 30/30 on MySQL 8; `pint --test` passed; Chromium 390/768/1440 |
 | 2026-12-22 | P307 | Admin order status buttons, cancel and refund, status history, shop manager access | All test files 447/447 on SQLite; `tests/Feature/Backend` 43/43 on MySQL 8, migration down and up; `pint --test` passed; Chromium 390/1440 |
+| 2026-12-22 | P311 | Status emails with an opt-out box, delivery method choice, admin and customer notes | Full suite 456/456 on SQLite; `tests/Feature/Backend` 52/52 on MySQL 8, migration up, down, up; `pint --test` passed; Chromium 390/1440 |
 
 # Instructions for Maintaining This Tracker
 
