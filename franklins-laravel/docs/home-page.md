@@ -62,7 +62,7 @@ Everything comes from the `options` table:
 
 Missing hours fall back to `config/store.php`. Holidays also close the checkout's pickup and delivery times and
 keep the top bar's "Open" badge hidden. `App\Services\Settings\StoreHours` does the hours and holidays;
-`StoreDetails::raw()` reads every store option once per request (one query, none when `APP_FEATURE_CACHE` is on).
+`StoreDetails::raw()` reads every store option once per request (one query, none when caching is on).
 
 ## Top bar (P264)
 

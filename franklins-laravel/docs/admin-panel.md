@@ -19,6 +19,7 @@ The staff area at `/portal`, converted from `html templates/Admin-panel/`. The d
 | Customers | `GET /portal/customers` | `admin.customers.index` | `Backend\CustomerController@index` |
 | Customer account buttons | `/portal/customers/{user id}/password` (`PUT`), `/reset-link`, `/reset-email`, `/verification-email`, `/block`, `/unblock` (`POST`) | `admin.customers.*` | `Backend\CustomerAccountController` |
 | Customer profile | `GET /portal/customers/{user id}`, `/portal/customers/guest/{order_number}` | `admin.customers.show`, `.guest` | `Backend\CustomerController` |
+| Settings | `GET /portal/settings`; `PUT .../options`, `PUT .../cache`, `POST .../cache/flush` | `admin.settings.*` | `Backend\SettingsController` |
 
 Routes are in `routes/backend.php`. The number in the order address is `orders.order_number`, the one customers see
 (100001, 100002, ...), not the internal `order_id`.
@@ -27,7 +28,7 @@ Routes are in `routes/backend.php`. The number in the order address is `orders.o
 
 - Accounts in the `users` table with `user_role` = `admin` or `shop_manager`. Everyone else gets the same "incorrect"
   message as a wrong password.
-- Shop managers can't refund or export orders, can't change customer accounts, and won't manage staff accounts when that page is built. These limits
+- Shop managers can't refund or export orders, can't change customer accounts, can't open Settings, and won't manage staff accounts when that page is built. These limits
   are gates in `AdminServiceProvider`, checked on the route as well as on the page.
 - The Admin Panel has its own guard (`admin` in `config/auth.php`) on the same table. Signing in to the shop never
   opens the Admin Panel, and signing out of one leaves the other signed in.
@@ -139,6 +140,30 @@ with who did it, never the password or link.
 - **Send verification email**: only while the address is not verified.
 - **Block**: `users.user_blocked_at`. Signs the customer out everywhere and stops them signing in. They can still order as a guest.
 
+## Settings
+
+Only admins (gate `manage-settings`). `admin-settings.js` saves in the background; without JavaScript the forms still work.
+
+**Options.** Every row of the `options` table is a field, without a list of fields in the code. A new option shows up by itself:
+
+- The field follows from the saved value: switch, number, text, list (one per line), opening hours, or JSON for other arrays.
+  The value keeps its type. A key that ends in `_email`, `_phone`, `_url`, `_date` or `_dates` is checked as such
+  (`app/Services/Settings/OptionField.php`).
+- The card follows from the key: the groups in `OptionForm.php`, else the first word when options share it, else "Other settings".
+- Each card is saved on its own, all or nothing. Who changed which options is in the Laravel log, without the values.
+- Not used by the website yet, so changing them shows nowhere: `store_address`, `store_country` and the `social_*` links.
+
+**Cache.** One switch for application data caching (`CacheSettings`), saved in the options `cache_enabled` and `cache_duration`.
+`ApplyCacheSettings` copies them to `config('features.cache')` and `config('features.cache_duration')` at the start of every web
+request, so a change counts from the next page on. That costs one small query per page. `APP_FEATURE_CACHE` in `.env` only counts while
+`cache_enabled` is not in the table, and for commands.
+
+- Cached today: single options, through `OptionService`. No customer, cart, checkout, price or stock data.
+- Saving an option through `OptionService` clears it from the cache. After a change by hand in the database, press Flush cache.
+- Flush cache does the same as `php artisan cache:clear`. It also resets the sign-in pause after wrong passwords, which Laravel keeps
+  in the cache. Sessions and carts are not in it.
+- With `CACHE_STORE=database` cached options still come from the database, so the gain is small; `file` avoids that.
+
 ## Delivery method
 
 On a delivery order, staff choose Self delivery, Uber or DoorDash while the order is Ready for pickup. "Save method" saves
@@ -161,7 +186,7 @@ Notes can't be edited or deleted. What the customer wrote at checkout (`orders.o
 |---|---|
 | Layouts | `resources/views/backend/layouts/app` (signed in), `layouts/auth` (sign in) |
 | Shared parts | `backend/partials/`: `head`, `header`, `sidebar`, `navigation`, `breadcrumbs`, `footer`, `refresh` |
-| Pages | `backend/auth/login`, `backend/dashboard/`, `backend/orders/` |
+| Pages | `backend/auth/login`, `backend/dashboard/`, `backend/orders/`, `backend/customers/`, `backend/settings/` |
 | Small pieces | `resources/views/components/backend/`: `icon`, `nav-link`, `status`, `fulfilment` |
 | CSS and JavaScript | `public/assets/css/admin*.css`, `public/assets/js/admin*.js`. `admin`, `admin-ajax` (background requests and messages) and `admin-search` (suggestions) are shared, `admin-list` is for the lists, the rest are per page |
 | Figures and lists | `app/Services/Admin/` |
@@ -186,7 +211,7 @@ These are in the design and show on the pages, switched off:
 - Resend confirmation email, partial refunds.
 - Choosing a driver by name, and booking Uber or DoorDash couriers.
 - New-order check with sound, Export CSV, Sync now.
-- The menu pages other than Dashboard, Orders and Customers.
+- The menu pages other than Dashboard, Orders, Customers and Settings.
 
 Two parts of the design have nothing behind them in this shop: tips and store credit. Tips are left out and store
 credit shows a dash. "Paid online" is left out of the payment filter, because the shop only takes payment at the door

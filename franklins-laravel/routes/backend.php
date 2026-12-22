@@ -26,6 +26,7 @@ use App\Http\Controllers\Backend\OrderNoteController;
 use App\Http\Controllers\Backend\OrderStatusController;
 use App\Http\Controllers\Backend\ProductSearchController;
 use App\Http\Controllers\Backend\SearchController;
+use App\Http\Controllers\Backend\SettingsController;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware('guest:admin')->group(function () {
@@ -62,6 +63,14 @@ Route::middleware(['auth:admin', 'staff', 'cache.headers:no_store;private'])->gr
         Route::post('/verification-email', [CustomerAccountController::class, 'emailVerification'])->name('verification-email');
         Route::post('/block', [CustomerAccountController::class, 'block'])->name('block');
         Route::post('/unblock', [CustomerAccountController::class, 'unblock'])->name('unblock');
+    });
+
+    // Only admins. The buttons are sent in the background by admin-settings.js.
+    Route::prefix('/settings')->name('settings.')->middleware('can:manage-settings')->group(function () {
+        Route::get('/', [SettingsController::class, 'index'])->name('index');
+        Route::put('/options', [SettingsController::class, 'updateOptions'])->name('options.update');
+        Route::put('/cache', [SettingsController::class, 'updateCache'])->name('cache.update');
+        Route::post('/cache/flush', [SettingsController::class, 'flushCache'])->name('cache.flush');
     });
 
     Route::get('/products/search', ProductSearchController::class)->name('products.search');

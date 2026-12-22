@@ -365,9 +365,11 @@ Do not mark a task completed until it has been implemented and tested.
 - [x] P332 — Top bar search finds customers too (owner request 2026-12-22): up to 4 orders and 4 customers, each with a "Show all" link. Note: `GET /portal/search` (`SearchController`) uses the two lists' own queries; Enter opens the orders list, or the customers list when only customers match. Verified 2026-12-22: `LiveListTest` on SQLite; Chromium 390/1440.
 - [x] P333 — Orders list: All orders is the first tab, and every tab count is a visible pill badge (owner request 2026-12-22). Note: the page opens on All orders (owner decision 2026-12-22); "Open queue" on the dashboard and the bell still open New. Verified 2026-12-22: `tests/Feature/Backend` on SQLite; Chromium 390/1440.
 - [x] P334 — Orders tabs: only the active tab's count is blue, the others are grey (owner request 2026-12-22). Verified 2026-12-22: `AdminOrdersTest`, `OrderBulkTest`, `LiveListTest` on SQLite; Chromium 1440.
+- [x] P335 — Settings page, admins only (owner request 2026-12-22): every option of the `options` table as a field, grouped by key, new options without code; saved in the background with checks per field. Note: `OptionForm`, `OptionField`; no database changes. `store_address`, `store_country` and `social_*` can be edited but no page uses them yet. Verified 2026-12-22: `SettingsTest` on SQLite; Chromium 390/1440.
+- [x] P336 — Cache switch, cache time and Flush cache on the Settings page (owner request 2026-12-22, D062). Note: `CacheSettings`, `ApplyCacheSettings`; one extra small query per page to read the switch. Verified 2026-12-22: `SettingsTest`, `OptionServiceTest` on SQLite; Chromium 390/1440.
 - [ ] P310 — Rest of the order page: resend confirmation email, choosing a driver by name, booking couriers (D034), partial refunds.
 - [ ] P308 — New-order check with sound, Export CSV.
-- [ ] P309 — Admin pages not designed yet: reports, products, categories, POS sync, promotions, pages and banners, hours and delivery, settings (staff and roles).
+- [ ] P309 — Admin pages not designed yet: reports, products, categories, POS sync, promotions, pages and banners, hours and delivery, staff and roles.
 
 # Phase 12 — Tax and Future Payment Methods
 
@@ -383,14 +385,14 @@ Do not mark a task completed until it has been implemented and tested.
 # Phase 13 — Cache Readiness
 
 - [x] P194 — Add central `APP_FEATURE_CACHE` configuration. Note: `config/features.php` (`features.cache`, default false) and `APP_FEATURE_CACHE=false` in `.env.example`; first user is `OptionService`. Verified: `OptionServiceTest` checks nothing is cached with the flag off and that cache is used and cleared with it on.
-- [ ] P195 — Set default value to `false`.
-- [ ] P196 — Create a central application cache check.
+- [x] P195 — Set default value to `false`. Verified 2026-12-22: `OptionServiceTest`, and the seeded `cache_enabled` is off (`SettingsTest`).
+- [x] P196 — Create a central application cache check. Note: `config('features.cache')`, set per request by `ApplyCacheSettings`. Verified 2026-12-22: `SettingsTest`.
 - [ ] P197 — Identify suitable cacheable operations.
 - [ ] P198 — Define cache invalidation rules.
 - [ ] P199 — Ensure sensitive customer data is not cached.
 - [ ] P200 — Ensure cart and checkout data are not cached without approval.
 - [ ] P201 — Test that application caching remains disabled by default.
-- [ ] P202 — Document how to enable caching through the feature flag.
+- [x] P202 — Document how to enable caching through the feature flag. Verified 2026-12-22: `docs/admin-panel.md`, "Settings", checked against the code.
 
 # Phase 14 — API Readiness
 
@@ -505,6 +507,7 @@ Keep this section updated as decisions are made.
 | D059 | Confirm the Edit order choices made in P314: only New and Preparing orders; shop managers may edit; item prices can't be typed in; the $40 delivery minimum also counts for staff; the customer is not emailed about an edit | [?] |
 | D060 | Promo codes in Edit order (P323): staff follow the same code rules as customers (no overriding limits or expiry), and a code saved on an order can't be removed again | [x] Owner confirmed both (2026-12-22); already built this way |
 | D061 | Customer management. Owner approved 2026-12-22: customers are Active or Blocked (blocking stops sign-in, not guest checkout); shop managers can look, only admins can set passwords, send or copy links and block; never on staff accounts | [x] Implemented (P327) |
+| D062 | Cache switch. Owner request 2026-12-22: admins turn caching on and off on the Settings page. It stays one switch and starts off: the saved choice (`cache_enabled`) counts, `APP_FEATURE_CACHE` is the value without one | [x] Implemented (P336) |
 
 # Implementation Notes
 
@@ -582,6 +585,7 @@ Add a new entry whenever a meaningful development task is completed.
 | 2026-12-22 | P332 | Customers in the top bar search | `tests/Feature/Backend` 95/95 and `RouteSeparationTest` 3/3 on SQLite; `pint --test` passed; Chromium 390/1440 |
 | 2026-12-22 | P333 | Orders tab order, All orders as the default tab, count badges | `tests/Feature/Backend` 95/95 on SQLite; `pint --test` passed; Chromium 390/1440 |
 | 2026-12-22 | P334 | Blue count badge only on the active orders tab | `AdminOrdersTest`, `OrderBulkTest`, `LiveListTest` on SQLite; `pint --test` passed; Chromium 1440 |
+| 2026-12-22 | P335, P336 | Settings page: options editor, cache switch, cache time, flush | All 530 tests on SQLite (one query-count test updated for the switch's own query, then passed); `pint --test` passed; Chromium 390/900/1440. Not run on MySQL |
 
 # Instructions for Maintaining This Tracker
 
