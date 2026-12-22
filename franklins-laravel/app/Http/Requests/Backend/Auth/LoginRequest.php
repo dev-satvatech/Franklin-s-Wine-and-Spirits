@@ -8,11 +8,11 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Validation\ValidationException;
 
-/** Admin Panel sign-in: the customer sign-in's rules and pause after 5 wrong tries, for admin accounts only. */
+/** Admin Panel sign-in: the customer sign-in's rules and pause after 5 wrong tries, for staff accounts only. */
 class LoginRequest extends CustomerLoginRequest
 {
     /**
-     * Signs the admin in, or throws a validation error. A customer's correct password gets the same message as a
+     * Signs the staff member in, or throws a validation error. A customer's correct password gets the same message as a
      * wrong one, so the page never says which accounts exist or are staff.
      */
     public function authenticate(): void
@@ -22,7 +22,7 @@ class LoginRequest extends CustomerLoginRequest
         $credentials = [
             'email' => mb_strtolower(trim($this->string('email'))),
             'password' => $this->string('password')->toString(),
-            'user_role' => User::ROLE_ADMIN,
+            'user_role' => User::STAFF_ROLES,
         ];
 
         if (! Auth::guard('admin')->attempt($credentials, $this->boolean('remember'))) {

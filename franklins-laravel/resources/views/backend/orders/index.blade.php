@@ -4,7 +4,7 @@
 
 @section('title', 'Orders')
 
-{{-- Buttons marked "Coming later" are in the design but change orders, which is not built yet. --}}
+{{-- Buttons marked "Coming later" are in the design but are not built yet. --}}
 @section('content')
 <div class="page-head">
   <div class="page-head__text">
@@ -17,10 +17,12 @@
       <span class="sound-toggle__label">Sound off</span>
     </button>
     @include('backend.partials.refresh', ['label' => 'Refresh orders'])
-    <button type="button" class="btn btn--secondary" disabled title="Coming later">
-      <x-backend.icon name="download" class="icon" style="width:16px;height:16px" />
-      Export CSV
-    </button>
+    @can('export-orders')
+      <button type="button" class="btn btn--secondary" disabled title="Coming later">
+        <x-backend.icon name="download" class="icon" style="width:16px;height:16px" />
+        Export CSV
+      </button>
+    @endcan
   </div>
 </div>
 

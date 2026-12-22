@@ -44,7 +44,11 @@ class UserFactory extends Factory
         ]);
     }
 
-    /** Staff who may use the Admin Panel. */
+    public function shopManager(): static
+    {
+        return $this->state(['user_role' => User::ROLE_SHOP_MANAGER]);
+    }
+
     public function admin(): static
     {
         return $this->state(['user_role' => User::ROLE_ADMIN]);

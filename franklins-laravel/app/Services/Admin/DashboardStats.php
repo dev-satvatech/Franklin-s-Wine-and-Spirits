@@ -18,7 +18,7 @@ use Illuminate\Support\Facades\DB;
 
 /**
  * The dashboard's figures, from the orders and products in the database. "Online sales" is the total of website
- * orders placed, tax and delivery included, without cancelled ones; with cash on delivery that is not the same as
+ * orders placed, tax and delivery included, without cancelled and refunded ones; with cash on delivery that is not the same as
  * money received. Days are the store's days.
  */
 class DashboardStats
@@ -66,7 +66,7 @@ class DashboardStats
     private function orders(CarbonImmutable $since): Collection
     {
         return Order::query()->toBase()
-            ->where('order_status', '!=', OrderStatus::Cancelled->value)
+            ->whereNotIn('order_status', [OrderStatus::Cancelled->value, OrderStatus::Refunded->value])
             ->where('order_placed_at', '>=', $since->utc())
             ->get(['order_placed_at', 'order_fulfilment', 'order_total', 'order_delivery_fee'])
             ->map(fn ($o) => [

@@ -17,6 +17,7 @@
     @include('backend.partials.header')
 
     <main id="main" class="page @yield('page_class')">
+      @include('backend.partials.messages')
       @yield('content')
     </main>
   </div>

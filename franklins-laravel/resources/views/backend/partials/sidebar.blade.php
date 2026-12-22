@@ -9,7 +9,7 @@
     <span class="user__avatar" aria-hidden="true">{{ mb_strtoupper(mb_substr($admin->user_first_name, 0, 1).mb_substr($admin->user_last_name, 0, 1)) }}</span>
     <span class="user__text">
       <span class="user__name">{{ $admin->user_first_name }} {{ $admin->user_last_name }}</span>
-      <span class="user__role">Admin</span>
+      <span class="user__role">{{ $admin->isAdmin() ? 'Admin' : 'Shop manager' }}</span>
     </span>
     <form method="post" action="{{ route('admin.logout') }}">
       @csrf

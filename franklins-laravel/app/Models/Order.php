@@ -63,6 +63,7 @@ class Order extends Model
             'order_tax_total' => 'decimal:2',
             'order_total' => 'decimal:2',
             'order_age_confirmed_at' => 'datetime',
+            'order_id_checked_at' => 'datetime',
             'order_placed_at' => 'datetime',
         ];
     }
@@ -101,6 +102,18 @@ class Order extends Model
     public function deliveries(): HasMany
     {
         return $this->hasMany(Delivery::class, 'order_id', 'order_id');
+    }
+
+    /** Staff status changes, oldest first. @return HasMany<OrderStatusChange, $this> */
+    public function statusChanges(): HasMany
+    {
+        return $this->hasMany(OrderStatusChange::class, 'order_id', 'order_id')->orderBy('order_status_change_id');
+    }
+
+    /** The staff member who checked the customer's ID. @return BelongsTo<User, $this> */
+    public function idCheckedBy(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'order_id_checked_by', 'id');
     }
 
     public function shippingAddress(): ?OrderAddress

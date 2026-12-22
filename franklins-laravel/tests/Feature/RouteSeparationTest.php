@@ -24,7 +24,7 @@ class RouteSeparationTest extends TestCase
             // Only the sign-in page is open to signed-out visitors.
             if (! in_array($route->getName(), ['admin.login', 'admin.login.store'], true)) {
                 $this->assertContains('auth:admin', $route->gatherMiddleware(), $route->uri());
-                $this->assertContains('admin', $route->gatherMiddleware(), $route->uri());
+                $this->assertContains('staff', $route->gatherMiddleware(), $route->uri());
             }
         }
     }

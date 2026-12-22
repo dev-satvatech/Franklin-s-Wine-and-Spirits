@@ -1,6 +1,6 @@
 <?php
 
-use App\Http\Middleware\EnsureUserIsAdmin;
+use App\Http\Middleware\EnsureUserIsStaff;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -23,12 +23,12 @@ return Application::configure(basePath: dirname(__DIR__))
         },
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        $middleware->alias(['admin' => EnsureUserIsAdmin::class]);
+        $middleware->alias(['staff' => EnsureUserIsStaff::class]);
 
         // Signed-out visitors go to the sign-in page of the area they asked for: Admin Panel or customer site.
         $middleware->redirectGuestsTo(fn (Request $request) => $request->is('portal', 'portal/*') ? route('admin.login') : route('login'));
 
-        // Signed-in customers who open /login or /register go to their account instead, and signed-in admins who
+        // Signed-in customers who open /login or /register go to their account instead, and signed-in staff who
         // open /portal/login go to the dashboard.
         $middleware->redirectUsersTo(fn (Request $request) => $request->is('portal', 'portal/*') ? route('admin.dashboard') : route('account'));
     })

@@ -1,0 +1,142 @@
+<?php
+
+namespace App\Services\Orders;
+
+use App\Enums\Fulfilment;
+use App\Enums\OrderStatus;
+use App\Enums\PaymentStatus;
+use App\Models\Order;
+use App\Models\User;
+use Illuminate\Support\Facades\DB;
+
+/**
+ * The owner's rules for order statuses (D057, 2026-12-22). Every status change goes through here.
+ *
+ * Delivery: received, being packed, ready for pickup, out for delivery, completed.
+ * Pickup:   received, being packed, ready for pickup, completed.
+ * One step at a time, never back. An order can be cancelled until it goes out for delivery. A completed or cancelled order
+ * whose payment is marked paid can be refunded.
+ *
+ * Nothing is written to BottlePOS and no money is moved: the shop only takes cash or card in person, so a refund
+ * here records one that staff have already given.
+ */
+class OrderWorkflow
+{
+    /** The only statuses an order can be cancelled from: once it is out for delivery it can't be. */
+    public const CANCELLABLE = [OrderStatus::Received, OrderStatus::BeingPacked, OrderStatus::ReadyForPickup];
+
+    /** @return list<OrderStatus> the steps of a normal order, first to last */
+    public static function steps(Fulfilment $fulfilment): array
+    {
+        return $fulfilment === Fulfilment::Delivery
+            ? [OrderStatus::Received, OrderStatus::BeingPacked, OrderStatus::ReadyForPickup, OrderStatus::OutForDelivery, OrderStatus::Completed]
+            : [OrderStatus::Received, OrderStatus::BeingPacked, OrderStatus::ReadyForPickup, OrderStatus::Completed];
+    }
+
+    /** The one step forward, or null when the order is finished. */
+    public static function next(OrderStatus $status, Fulfilment $fulfilment): ?OrderStatus
+    {
+        $steps = self::steps($fulfilment);
+        $at = array_search($status, $steps, true);
+
+        return $at === false ? null : ($steps[$at + 1] ?? null);
+    }
+
+    public static function canCancel(Order $order): bool
+    {
+        return in_array($order->order_status, self::CANCELLABLE, true);
+    }
+
+    public static function canRefund(Order $order): bool
+    {
+        return in_array($order->order_status, [OrderStatus::Completed, OrderStatus::Cancelled], true)
+            && $order->payments->contains('payment_status', PaymentStatus::Paid);
+    }
+
+    /**
+     * Move an order one step forward. Completing it needs the 21+ ID check, and marks the payment paid: the
+     * customer pays when the order is handed over.
+     *
+     * @throws OrderWorkflowException
+     */
+    public function advance(Order $order, OrderStatus $to, User $staff, bool $idChecked = false): void
+    {
+        $this->change($order, $to, $staff, null, function (Order $order) use ($to, $staff, $idChecked) {
+            if (self::next($order->order_status, $order->order_fulfilment) !== $to) {
+                return false;
+            }
+            if ($to === OrderStatus::Completed) {
+                if (! $idChecked) {
+                    throw new OrderWorkflowException('Check the customer’s 21+ ID before completing the order.');
+                }
+                $order->order_id_checked_at = now();
+                $order->order_id_checked_by = $staff->getKey();
+                $this->movePayments($order, PaymentStatus::Pending, PaymentStatus::Paid, ['payment_paid_at' => now()]);
+            }
+
+            return true;
+        });
+    }
+
+    /** An unpaid payment is voided. A paid one stays paid until the order is refunded. @throws OrderWorkflowException */
+    public function cancel(Order $order, User $staff, ?string $reason = null): void
+    {
+        $this->change($order, OrderStatus::Cancelled, $staff, $reason, function (Order $order) {
+            if (! self::canCancel($order)) {
+                throw new OrderWorkflowException("Order #{$order->order_number} can’t be cancelled. Only New, Preparing and Ready for pickup orders can be.");
+            }
+            $this->movePayments($order, PaymentStatus::Pending, PaymentStatus::Voided);
+
+            return true;
+        });
+    }
+
+    /** Record that staff gave the whole payment back. @throws OrderWorkflowException */
+    public function refund(Order $order, User $staff, ?string $reason = null): void
+    {
+        $this->change($order, OrderStatus::Refunded, $staff, $reason, function (Order $order) {
+            if (! self::canRefund($order)) {
+                return false;
+            }
+            $this->movePayments($order, PaymentStatus::Paid, PaymentStatus::Refunded);
+
+            return true;
+        });
+    }
+
+    /**
+     * Checks and saves inside one transaction with the order row locked, so two people pressing buttons at the same
+     * moment can't both change it.
+     *
+     * @param  callable(Order): bool  $apply  checks the rule on the locked order and makes the other changes; false = not allowed
+     */
+    private function change(Order $order, OrderStatus $to, User $staff, ?string $note, callable $apply): void
+    {
+        DB::transaction(function () use ($order, $to, $staff, $note, $apply) {
+            $locked = Order::query()->lockForUpdate()->findOrFail($order->getKey());
+            $from = $locked->order_status;
+
+            if (! $apply($locked)) {
+                throw new OrderWorkflowException("Order #{$locked->order_number} can’t be changed that way. Its status may have changed since you opened the page.");
+            }
+
+            $locked->order_status = $to;
+            $locked->save();
+            $locked->statusChanges()->create([
+                'user_id' => $staff->getKey(),
+                'order_status_change_from' => $from,
+                'order_status_change_to' => $to,
+                'order_status_change_note' => $note,
+            ]);
+        });
+
+        $order->refresh();
+    }
+
+    /** @param  array<string, mixed>  $also */
+    private function movePayments(Order $order, PaymentStatus $from, PaymentStatus $to, array $also = []): void
+    {
+        $order->payments()->where('payment_status', $from)->get()
+            ->each(fn ($payment) => $payment->update(['payment_status' => $to] + $also));
+    }
+}

@@ -11,6 +11,7 @@ The staff area at `/portal`, converted from `html templates/Admin-panel/`. The d
 | Sign out | `POST /portal/logout` | `admin.logout` | `Backend\AuthController` |
 | Dashboard | `GET /portal/dashboard` (`/portal` goes there) | `admin.dashboard` | `Backend\DashboardController` |
 | Orders | `GET /portal/orders` | `admin.orders.index` | `Backend\OrderController@index` |
+| Change an order | `POST /portal/orders/{order_number}/status`, `/cancel`, `/refund` | `admin.orders.advance`, `.cancel`, `.refund` | `Backend\OrderStatusController` |
 | Order details | `GET /portal/orders/{order_number}` | `admin.orders.show` | `Backend\OrderController@show` |
 
 Routes are in `routes/backend.php`. The number in the order address is `orders.order_number`, the one customers see
@@ -18,11 +19,13 @@ Routes are in `routes/backend.php`. The number in the order address is `orders.o
 
 ## Who can sign in
 
-- Accounts in the `users` table with `user_role` = `admin`. Everyone else gets the same "incorrect" message as a wrong
-  password. What `shop_manager` may do is still open (D013), so it can't sign in yet; see `User::isAdmin()`.
+- Accounts in the `users` table with `user_role` = `admin` or `shop_manager`. Everyone else gets the same "incorrect"
+  message as a wrong password.
+- Shop managers can't refund or export orders, and won't manage staff accounts when that page is built. These limits
+  are gates in `AdminServiceProvider`, checked on the route as well as on the page.
 - The Admin Panel has its own guard (`admin` in `config/auth.php`) on the same table. Signing in to the shop never
   opens the Admin Panel, and signing out of one leaves the other signed in.
-- The role is checked again on every page (`EnsureUserIsAdmin`). Five wrong passwords pause sign-in for a minute.
+- The role is checked again on every page (`EnsureUserIsStaff`). Five wrong passwords pause sign-in for a minute.
   Each sign-in writes a line to the Laravel log.
 - "Forgot password?" uses the customer site's reset page, which works for every account.
 
@@ -34,6 +37,28 @@ $user = App\Models\User::where('email', 'owner@yourstore.com')->firstOrFail();
 $user->user_role = 'admin';
 $user->save();
 ```
+
+## Order statuses
+
+All changes go through `app/Services/Orders/OrderWorkflow.php`. It locks the order and checks the rule again, so an old
+page or a double click can't make a wrong change.
+
+| From | Next step | Can be cancelled | Can be refunded |
+|---|---|---|---|
+| New | Preparing (Accept) | Yes | No |
+| Preparing | Ready for pickup (Mark ready) | Yes | No |
+| Ready for pickup | Pickup: Completed. Delivery: Out for delivery | Yes | No |
+| Out for delivery | Completed | No | No |
+| Completed | None | No | If paid, by an admin |
+| Cancelled | None | No | If paid, by an admin |
+| Refunded | None | No | No |
+
+- **Completed** needs the "Valid 21+ ID checked" box. It saves who checked and when, and marks the payment paid.
+- **Cancelled** voids a payment that was not made yet. A paid one stays paid until it is refunded.
+- **Refunded** records money staff have already given back. It moves no money.
+- Every change is saved in `order_status_changes` with the staff member and time, and shows under Activity.
+- No emails are sent, and BottlePOS stock and used promo codes are not changed.
+- The customer sees "Being packed" while a delivery is Ready for pickup, because it waits for the driver.
 
 ## Files
 
@@ -50,7 +75,7 @@ To switch a menu link on when its page is built, add its `route` in `backend/par
 
 ## What the figures mean
 
-- **Online sales**: the total of website orders placed (tax and delivery included), without cancelled orders. With cash on
+- **Online sales**: the total of website orders placed (tax and delivery included), without cancelled and refunded orders. With cash on
   delivery this is not money received.
 - **Today** is compared with the same day last week up to the same time; 7 and 30 days with the days before them.
 - Days and times are the store's (`config/store.php`, `timezone`).
@@ -61,12 +86,12 @@ To switch a menu link on when its page is built, add its `route` in `backend/par
 
 These are in the design and show on the pages, switched off:
 
-- Moving an order on (Accept, Mark ready, Picked up, Delivered), also for several orders at once.
-- Edit order, Refund, Cancel order, Resend confirmation email, staff notes, saving the 21+ ID check.
+- Accept and Mark ready for several orders at once.
+- Edit order, Resend confirmation email, staff notes, partial refunds.
 - Choosing a driver, Uber or DoorDash.
 - New-order check with sound, Export CSV, Sync now.
 - The menu pages other than Dashboard and Orders.
 
 Two parts of the design have nothing behind them in this shop: tips and store credit. Tips are left out and store
-credit shows a dash. "Paid online" and "Refunded" are left out of the payment filter, because the shop only takes cash
-on delivery or at pickup.
+credit shows a dash. "Paid online" is left out of the payment filter, because the shop only takes payment at the door
+or at pickup.

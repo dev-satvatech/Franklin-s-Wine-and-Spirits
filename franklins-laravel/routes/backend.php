@@ -11,13 +11,14 @@
 |
 | Staff sign in through the "admin" guard, which is separate from the customer
 | sign-in. Every route except the sign-in page must stay inside the
-| ['auth:admin', 'admin'] group. See docs/admin-panel.md.
+| ['auth:admin', 'staff'] group. See docs/admin-panel.md.
 |
 */
 
 use App\Http\Controllers\Backend\AuthController;
 use App\Http\Controllers\Backend\DashboardController;
 use App\Http\Controllers\Backend\OrderController;
+use App\Http\Controllers\Backend\OrderStatusController;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware('guest:admin')->group(function () {
@@ -26,7 +27,7 @@ Route::middleware('guest:admin')->group(function () {
 });
 
 // no_store: the browser keeps no copy to show after signing out.
-Route::middleware(['auth:admin', 'admin', 'cache.headers:no_store;private'])->group(function () {
+Route::middleware(['auth:admin', 'staff', 'cache.headers:no_store;private'])->group(function () {
     Route::post('/logout', [AuthController::class, 'destroy'])->name('logout');
 
     Route::redirect('/', '/portal/dashboard')->name('home');
@@ -35,4 +36,11 @@ Route::middleware(['auth:admin', 'admin', 'cache.headers:no_store;private'])->gr
     Route::get('/orders', [OrderController::class, 'index'])->name('orders.index');
     // {order} is the order number customers see (100001, 100002, ...), not the internal order_id.
     Route::get('/orders/{order:order_number}', [OrderController::class, 'show'])->whereNumber('order')->name('orders.show');
+
+    // Status changes: allowed steps are in OrderWorkflow. Only admins may refund.
+    Route::prefix('/orders/{order:order_number}')->whereNumber('order')->name('orders.')->group(function () {
+        Route::post('/status', [OrderStatusController::class, 'advance'])->name('advance');
+        Route::post('/cancel', [OrderStatusController::class, 'cancel'])->name('cancel');
+        Route::post('/refund', [OrderStatusController::class, 'refund'])->middleware('can:refund-orders')->name('refund');
+    });
 });
