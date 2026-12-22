@@ -365,8 +365,8 @@ Do not mark a task completed until it has been implemented and tested.
 - [x] P332 — Top bar search finds customers too (owner request 2026-12-22): up to 4 orders and 4 customers, each with a "Show all" link. Note: `GET /portal/search` (`SearchController`) uses the two lists' own queries; Enter opens the orders list, or the customers list when only customers match. Verified 2026-12-22: `LiveListTest` on SQLite; Chromium 390/1440.
 - [x] P333 — Orders list: All orders is the first tab, and every tab count is a visible pill badge (owner request 2026-12-22). Note: the page opens on All orders (owner decision 2026-12-22); "Open queue" on the dashboard and the bell still open New. Verified 2026-12-22: `tests/Feature/Backend` on SQLite; Chromium 390/1440.
 - [x] P334 — Orders tabs: only the active tab's count is blue, the others are grey (owner request 2026-12-22). Verified 2026-12-22: `AdminOrdersTest`, `OrderBulkTest`, `LiveListTest` on SQLite; Chromium 1440.
-- [x] P335 — Settings page, admins only (owner request 2026-12-22): every option of the `options` table as a field, grouped by key, new options without code; saved in the background with checks per field. Note: `OptionForm`, `OptionField`; no database changes. `store_address`, `store_country` and `social_*` can be edited but no page uses them yet. Verified 2026-12-22: `SettingsTest` on SQLite; Chromium 390/1440.
-- [x] P336 — Cache switch, cache time and Flush cache on the Settings page (owner request 2026-12-22, D062). Note: `CacheSettings`, `ApplyCacheSettings`; one extra small query per page to read the switch. Verified 2026-12-22: `SettingsTest`, `OptionServiceTest` on SQLite; Chromium 390/1440.
+- [x] P335 — Settings page, admins only (owner request 2026-12-22): every option of the `options` table as a field, grouped by key, new options without code; saved in the background with checks per field. Note: `OptionForm`, `OptionField`; no database changes. `store_address`, `store_country` and `social_*` can be edited but no page uses them yet. Verified 2026-12-22: `SettingsTest` on SQLite and MySQL 8; Chromium 390/1440.
+- [x] P336 — Cache switch, cache time and Flush cache on the Settings page (owner request 2026-12-22, D062). Note: `CacheSettings`, `ApplyCacheSettings`; one extra small query per page to read the switch. Verified 2026-12-22: `SettingsTest`, `OptionServiceTest` on SQLite and MySQL 8; Chromium 390/1440.
 - [ ] P310 — Rest of the order page: resend confirmation email, choosing a driver by name, booking couriers (D034), partial refunds.
 - [ ] P308 — New-order check with sound, Export CSV.
 - [ ] P309 — Admin pages not designed yet: reports, products, categories, POS sync, promotions, pages and banners, hours and delivery, staff and roles.
@@ -585,7 +585,7 @@ Add a new entry whenever a meaningful development task is completed.
 | 2026-12-22 | P332 | Customers in the top bar search | `tests/Feature/Backend` 95/95 and `RouteSeparationTest` 3/3 on SQLite; `pint --test` passed; Chromium 390/1440 |
 | 2026-12-22 | P333 | Orders tab order, All orders as the default tab, count badges | `tests/Feature/Backend` 95/95 on SQLite; `pint --test` passed; Chromium 390/1440 |
 | 2026-12-22 | P334 | Blue count badge only on the active orders tab | `AdminOrdersTest`, `OrderBulkTest`, `LiveListTest` on SQLite; `pint --test` passed; Chromium 1440 |
-| 2026-12-22 | P335, P336 | Settings page: options editor, cache switch, cache time, flush | All 530 tests on SQLite (one query-count test updated for the switch's own query, then passed); `pint --test` passed; Chromium 390/900/1440. Not run on MySQL |
+| 2026-12-22 | P335, P336 | Settings page: options editor, cache switch, cache time, flush | All 530 tests on SQLite (one query-count test updated for the switch's own query, then passed); all 530 on MySQL 8.0; `pint --test` passed; Chromium 390/900/1440 |
 
 # Instructions for Maintaining This Tracker
 
