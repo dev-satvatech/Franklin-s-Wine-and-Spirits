@@ -366,6 +366,14 @@ class CartService
         );
     }
 
+    /** One record as a cart line without a cart, for staff adding it to an order. Needs productItem.family loaded. */
+    public function lineFor(PosItem $pos, int $quantity, int $id = 0): CartLine
+    {
+        $item = (new CartItem)->forceFill(['cart_item_id' => $id, 'pos_item_id' => $pos->getKey(), 'cart_item_quantity' => $quantity]);
+
+        return $this->line($item->setRelation('posItem', $pos));
+    }
+
     private function line(CartItem $item): CartLine
     {
         $pos = $item->posItem;
@@ -414,7 +422,7 @@ class CartService
     }
 
     /** The active BottlePOS record a product item is sold through (the lowest price when there are several). */
-    private function sellableRecord(ProductItem $item): ?PosItem
+    public function sellableRecord(ProductItem $item): ?PosItem
     {
         $item->loadMissing('family', 'posItems');
 

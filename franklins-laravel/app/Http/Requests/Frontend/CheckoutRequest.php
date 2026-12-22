@@ -6,6 +6,7 @@ use App\Enums\AddressType;
 use App\Models\UserAddress;
 use App\Services\Orders\DeliveryArea;
 use App\Services\Orders\FulfilmentSlots;
+use App\Support\UsPhone;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -113,7 +114,7 @@ class CheckoutRequest extends FormRequest
         return [function (Validator $validator) {
             $errors = $validator->errors();
 
-            if (! $errors->has('phone') && strlen($this->phoneDigits()) !== 10) {
+            if (! $errors->has('phone') && ! UsPhone::isValid($this->input('phone'))) {
                 $errors->add('phone', 'Enter a 10-digit phone number.');
             }
 
@@ -157,7 +158,7 @@ class CheckoutRequest extends FormRequest
             'first_name' => (string) $this->input('first_name'),
             'last_name' => (string) $this->input('last_name'),
             'email' => (string) $this->input('email'),
-            'phone' => $this->formattedPhone(),
+            'phone' => UsPhone::format((string) $this->input('phone')),
             'dob' => $this->dateOfBirth,
             'save_address' => $delivery && ! $this->usesSavedAddress && $this->boolean('save_address'),
             'scheduled_for' => $this->scheduledFor?->utc(),
@@ -193,20 +194,5 @@ class CheckoutRequest extends FormRequest
             'postal_code' => (string) $this->input('zip'),
             'instructions' => $instructions,
         ];
-    }
-
-    /** US numbers: 10 digits, with or without a leading 1. */
-    private function phoneDigits(): string
-    {
-        $digits = preg_replace('/\D/', '', (string) $this->input('phone'));
-
-        return strlen($digits) === 11 && str_starts_with($digits, '1') ? substr($digits, 1) : $digits;
-    }
-
-    private function formattedPhone(): string
-    {
-        $d = $this->phoneDigits();
-
-        return sprintf('(%s) %s-%s', substr($d, 0, 3), substr($d, 3, 3), substr($d, 6));
     }
 }

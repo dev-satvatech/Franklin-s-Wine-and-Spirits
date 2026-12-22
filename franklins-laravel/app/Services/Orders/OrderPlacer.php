@@ -15,6 +15,7 @@ use App\Models\PosItem;
 use App\Models\User;
 use App\Services\Account\AddressBook;
 use App\Services\Cart\AppliedPromo;
+use App\Services\Cart\CartLine;
 use App\Services\Cart\CartService;
 use App\Services\Cart\CartSummary;
 use App\Support\Money;
@@ -125,21 +126,7 @@ class OrderPlacer
 
             $positems = PosItem::with('productItem')->whereIn('pos_item_id', array_map(fn ($l) => $l->posItemId, $summary->lines))->get()->keyBy('pos_item_id');
             foreach ($summary->lines as $line) {
-                $pos = $positems[$line->posItemId];
-                $order->items()->create([
-                    'pos_item_id' => $line->posItemId,
-                    'product_item_id' => $line->productItemId,
-                    'order_item_bottlepos_id' => $pos->pos_item_bottlepos_id,
-                    'order_item_gtin' => $pos->productItem?->product_item_gtin,
-                    'order_item_name' => $line->name,
-                    'order_item_size_label' => mb_substr($line->sizeLabel, 0, 50) ?: null,
-                    'order_item_unit_price' => Money::toDecimal($line->unitCents),
-                    'order_item_regular_price' => Money::toDecimal($line->regularCents),
-                    'order_item_quantity' => $line->quantity,
-                    'order_item_line_total' => Money::toDecimal($line->lineCents),
-                    'order_item_tax_rate' => number_format($line->taxRate, 4, '.', ''),
-                    'order_item_tax_amount' => Money::toDecimal($line->taxCents),
-                ]);
+                $order->items()->create(self::itemAttributes($line, $positems[$line->posItemId]));
             }
 
             $this->recordCoupons($order, $summary);
@@ -158,6 +145,25 @@ class OrderPlacer
         $this->notify($order, $guestAccount);
 
         return $order;
+    }
+
+    /** The snapshot of one line saved on the order. @return array<string, mixed> */
+    public static function itemAttributes(CartLine $line, PosItem $pos): array
+    {
+        return [
+            'pos_item_id' => $line->posItemId,
+            'product_item_id' => $line->productItemId,
+            'order_item_bottlepos_id' => $pos->pos_item_bottlepos_id,
+            'order_item_gtin' => $pos->productItem?->product_item_gtin,
+            'order_item_name' => $line->name,
+            'order_item_size_label' => mb_substr($line->sizeLabel, 0, 50) ?: null,
+            'order_item_unit_price' => Money::toDecimal($line->unitCents),
+            'order_item_regular_price' => Money::toDecimal($line->regularCents),
+            'order_item_quantity' => $line->quantity,
+            'order_item_line_total' => Money::toDecimal($line->lineCents),
+            'order_item_tax_rate' => number_format($line->taxRate, 4, '.', ''),
+            'order_item_tax_amount' => Money::toDecimal($line->taxCents),
+        ];
     }
 
     /**

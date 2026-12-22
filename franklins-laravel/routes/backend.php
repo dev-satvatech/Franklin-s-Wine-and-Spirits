@@ -18,8 +18,10 @@
 use App\Http\Controllers\Backend\AuthController;
 use App\Http\Controllers\Backend\DashboardController;
 use App\Http\Controllers\Backend\OrderController;
+use App\Http\Controllers\Backend\OrderEditController;
 use App\Http\Controllers\Backend\OrderNoteController;
 use App\Http\Controllers\Backend\OrderStatusController;
+use App\Http\Controllers\Backend\ProductSearchController;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware('guest:admin')->group(function () {
@@ -38,12 +40,17 @@ Route::middleware(['auth:admin', 'staff', 'cache.headers:no_store;private'])->gr
     // {order} is the order number customers see (100001, 100002, ...), not the internal order_id.
     Route::get('/orders/{order:order_number}', [OrderController::class, 'show'])->whereNumber('order')->name('orders.show');
 
+    Route::get('/products/search', ProductSearchController::class)->name('products.search');
+
     // Status changes: allowed steps are in OrderWorkflow. Only admins may refund.
     Route::prefix('/orders/{order:order_number}')->whereNumber('order')->name('orders.')->group(function () {
         Route::post('/status', [OrderStatusController::class, 'advance'])->name('advance');
         Route::post('/cancel', [OrderStatusController::class, 'cancel'])->name('cancel');
         Route::post('/delivery-method', [OrderStatusController::class, 'deliveryMethod'])->name('delivery-method');
         Route::post('/notes', [OrderNoteController::class, 'store'])->name('notes.store');
+        // Edit order, sent in the background by admin-order.js. OrderEditor decides what may change.
+        Route::post('/edit/preview', [OrderEditController::class, 'preview'])->name('edit.preview');
+        Route::put('/edit', [OrderEditController::class, 'update'])->name('edit.update');
         Route::post('/refund', [OrderStatusController::class, 'refund'])->middleware('can:refund-orders')->name('refund');
     });
 });

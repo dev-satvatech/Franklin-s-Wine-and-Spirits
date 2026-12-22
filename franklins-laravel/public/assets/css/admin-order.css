@@ -258,3 +258,25 @@
 
 .dialog__form .email-check { font-size: 14px; }
 .method__save { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-top: 4px; }
+
+/* Edit order. Which parts show while editing is set by admin-order.js (data-view, data-edit). */
+.order-page { display: contents; }
+.edit-stack { display: flex; flex-direction: column; gap: 12px; }
+.edit-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.edit-choice { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.edit-field { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.edit-field--wide { grid-column: 1 / -1; }
+.edit-field label { font-size: 13px; font-weight: 600; color: var(--text-2); }
+.edit-field label span { font-weight: 400; color: var(--subtle); }
+.edit-field input, .edit-field select, .edit-field textarea { width: 100%; height: 44px; padding: 0 12px; border: 1px solid var(--border-strong); border-radius: var(--radius-sm); font: inherit; font-size: 14px; color: var(--text); background: var(--surface); }
+.edit-field textarea { height: auto; min-height: 64px; padding: 10px 12px; line-height: 1.5; resize: vertical; }
+.edit-field :is(input, select, textarea):focus, .stepper input:focus { outline: none; border-color: var(--accent); box-shadow: var(--focus-ring); }
+.edit-field [aria-invalid="true"] { border-color: var(--danger); }
+.edit-field__error { font-size: 13px; color: var(--danger); }
+.edit-field__error:empty { display: none; }
+.edit-check { display: flex; align-items: center; gap: 10px; min-height: 44px; font-size: 14px; font-weight: 500; }
+.edit-check input { width: 18px; height: 18px; margin: 0; accent-color: var(--accent); }
+.edit-bar__text .is-error { color: #FDA29B; }
+.add-product__empty { padding: 10px; font-size: 14px; color: var(--subtle); }
+.totals-wrap.is-loading { opacity: .5; }
+@media (max-width: 480px) { .edit-grid { grid-template-columns: minmax(0, 1fr); } }

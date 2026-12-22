@@ -9,6 +9,7 @@ use App\Enums\OrderStatus;
 use App\Models\Delivery;
 use App\Models\Order;
 use App\Models\User;
+use App\Services\Orders\OrderEditor;
 use App\Services\Orders\OrderPresenter;
 use App\Services\Orders\OrderWorkflow;
 use App\Services\Products\ProductImageResolver;
@@ -25,6 +26,7 @@ class OrderDetails
     public function __construct(
         private readonly OrderText $text,
         private readonly OrderPresenter $presenter,
+        private readonly OrderEditForm $form,
     ) {}
 
     /** @return array<string, mixed> */
@@ -32,7 +34,7 @@ class OrderDetails
     {
         $order->load([
             'items.productItem.family' => fn ($q) => $q->with(ProductImageResolver::RELATIONS),
-            'addresses', 'payments', 'appliedCoupons', 'deliveries.partner', 'deliveries.events', 'user', 'statusChanges.user', 'staffNotes.user', 'idCheckedBy',
+            'addresses', 'payments', 'appliedCoupons', 'deliveries.partner', 'deliveries.events', 'user', 'statusChanges.user', 'staffNotes.user', 'edits.user', 'idCheckedBy',
         ]);
         $details = $this->presenter->details($order);
         $delivery = $order->order_fulfilment === Fulfilment::Delivery;
@@ -40,7 +42,7 @@ class OrderDetails
         [$start, $due] = $this->window($order, $placed);
 
         foreach ($order->items->values() as $i => $item) {
-            $details['items'][$i] += ['upc' => $item->order_item_gtin, 'posId' => $item->order_item_bottlepos_id];
+            $details['items'][$i] += ['id' => $item->getKey(), 'productId' => $item->product_item_id, 'cents' => Money::toCents($item->order_item_unit_price), 'upc' => $item->order_item_gtin, 'posId' => $item->order_item_bottlepos_id];
         }
 
         return $this->text->row($order) + [
@@ -74,6 +76,7 @@ class OrderDetails
             'idChecked' => $order->order_id_checked_at ? implode(' · ', array_filter([$this->staffName($order->idCheckedBy), $this->text->local($order->order_id_checked_at)->format('M j, g:i A')])) : null,
             'phoneHref' => $order->order_phone,
             'person' => $this->person($order),
+            'edit' => OrderEditor::canEdit($order) ? $this->form->for($order) : null,
         ];
     }
 
@@ -173,6 +176,10 @@ class OrderDetails
             }
             $text .= $change->order_status_change_note ? ' · '.$change->order_status_change_note : '';
             $events->push([$text.($change->order_status_change_emailed_at ? ' · Customer emailed' : ''), $change->order_status_change_created_at]);
+        }
+        foreach ($order->edits as $edit) {
+            $name = $this->staffName($edit->user);
+            $events->push(['Order edited'.($name ? ' by '.$name : '').' · '.implode(' · ', $edit->order_edit_changes), $edit->order_edit_created_at]);
         }
         foreach ($order->staffNotes as $note) {
             $events->push([$note->order_staff_note_body, $note->order_staff_note_created_at, $note->order_staff_note_type, $this->staffName($note->user)]);

@@ -2,7 +2,7 @@
   The delivery method can be chosen while the order is Ready for pickup. The choices belong to the "next step" form, so
   "Out for delivery" saves them too. Nothing is sent to Uber or DoorDash (D034).
 --}}
-<section class="card" aria-labelledby="delivery-title">
+<section class="card" data-view aria-labelledby="delivery-title">
   <div class="card__head">
     <h2 class="card__title" id="delivery-title">Delivery</h2>
     @if ($o['mapUrl'])

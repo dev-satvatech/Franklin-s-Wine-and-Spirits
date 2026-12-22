@@ -10,10 +10,18 @@
       <span class="person__meta">{{ $o['person']['since'] }} · {{ $o['person']['orders'] }} {{ Str::plural('order', $o['person']['orders']) }}</span>
     </span>
   </div>
-  <div class="contact">
+  <div class="contact" data-view>
     <a href="mailto:{{ $o['email'] }}"><x-backend.icon name="mail" />{{ $o['email'] }}</a>
     <a href="tel:{{ $o['phoneHref'] }}"><x-backend.icon name="phone" />{{ $o['phone'] }}</a>
   </div>
+  @if ($edit = $o['edit'])
+    <div class="edit-grid" data-edit hidden>
+      <x-backend.edit-field name="first_name" label="First name" :value="$edit['first_name']" max="100" />
+      <x-backend.edit-field name="last_name" label="Last name" :value="$edit['last_name']" max="100" />
+      <x-backend.edit-field name="email" label="Email" type="email" :value="$edit['email']" wide />
+      <x-backend.edit-field name="phone" label="Phone" type="tel" :value="$o['phone']" max="20" wide />
+    </div>
+  @endif
   <div class="mini-stats">
     <div><span>Total spent</span><strong>{{ $o['person']['spent'] }}</strong></div>
     <div><span>Average order</span><strong>{{ $o['person']['average'] }}</strong></div>
