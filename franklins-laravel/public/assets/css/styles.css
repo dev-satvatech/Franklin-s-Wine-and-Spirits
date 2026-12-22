@@ -2531,6 +2531,93 @@ address { font-style: normal; }
   .service__item + .service__item { border-top: 0; border-left: 1px solid var(--line); }
 }
 
+/* Star ratings and customer reviews */
+.stars {
+  display: inline-block;
+  font-size: 1.125rem;
+  line-height: 1;
+  letter-spacing: 1px;
+  white-space: nowrap;
+  color: transparent;
+  background: linear-gradient(90deg, #b45309 var(--fill, 0%), #d6ccd0 var(--fill, 0%));
+  -webkit-background-clip: text;
+  background-clip: text;
+}
+
+@media (forced-colors: active) {
+  .stars { color: CanvasText; background: none; }
+}
+
+.product-card__rating { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 6px; font-size: 0.875rem; color: var(--muted); }
+
+.product-card__rating .stars { font-size: 1rem; }
+
+.rating-link { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px; min-height: 44px; color: var(--text); }
+
+.reviews { display: grid; gap: 28px; margin-top: 20px; }
+
+@media (min-width: 1024px) {
+  .reviews { grid-template-columns: 300px minmax(0, 1fr); gap: 56px; align-items: start; }
+}
+
+.reviews__summary { display: grid; gap: 12px; justify-items: start; }
+
+.reviews__average { display: flex; align-items: center; gap: 10px; }
+
+.reviews__average strong { font-size: 2.25rem; line-height: 1; }
+
+.reviews__average .stars { font-size: 1.5rem; }
+
+.reviews__count,
+.reviews__note { color: var(--muted); }
+
+.reviews__bars { display: grid; gap: 6px; width: 100%; max-width: 340px; font-size: 0.9375rem; }
+
+.reviews__bars li { display: grid; grid-template-columns: 56px minmax(0, 1fr) 32px; align-items: center; gap: 10px; }
+
+.reviews__bar { height: 8px; overflow: hidden; background: var(--line); border-radius: var(--radius-pill); }
+
+.reviews__bar > span { display: block; height: 100%; background: #b45309; }
+
+.reviews__main { display: grid; gap: 24px; min-width: 0; }
+
+.reviews__list { display: grid; }
+
+.customer-review { display: grid; gap: 8px; padding-block: 18px; border-top: 1px solid var(--line); }
+
+.customer-review__head,
+.customer-review__meta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
+
+.customer-review__meta { font-size: 0.9375rem; color: var(--muted); }
+
+.customer-review__badge { display: inline-flex; align-items: center; gap: 4px; font-size: 0.875rem; font-weight: 600; color: #15803d; }
+
+.customer-review__badge .icon { width: 16px; height: 16px; }
+
+.customer-review__text { max-width: 42em; line-height: 1.6; white-space: pre-line; overflow-wrap: anywhere; }
+
+.review-form > summary { width: max-content; list-style: none; cursor: pointer; }
+
+.review-form > summary::-webkit-details-marker { display: none; }
+
+.review-form__body { display: grid; gap: 16px; justify-items: start; margin-top: 16px; padding: 20px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-lg); }
+
+.review-form__body .field-wrap { width: 100%; }
+
+.star-input { margin: 0; padding: 0; border: 0; }
+
+.star-input__list { display: flex; margin-top: 4px; }
+
+.star-input__star { position: relative; display: grid; place-items: center; width: 44px; height: 44px; font-size: 2rem; line-height: 1; color: #8d7f85; cursor: pointer; }
+
+.star-input__star input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+
+/* The chosen star and every star before it. */
+.star-input__star:has(input:checked),
+.star-input__star:has(~ .star-input__star input:checked) { color: #b45309; }
+
+.star-input__star:has(input:focus-visible) { outline: 3px solid var(--accent); outline-offset: -2px; border-radius: 8px; }
+
 /* About, tasting notes and details */
 .pdp-more {
   display: grid;

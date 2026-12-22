@@ -64,6 +64,12 @@ class User extends Authenticatable implements MustVerifyEmail
         return $this->hasMany(Wishlist::class, 'user_id', 'id');
     }
 
+    /** @return HasMany<ProductReview, $this> */
+    public function reviews(): HasMany
+    {
+        return $this->hasMany(ProductReview::class, 'user_id', 'id');
+    }
+
     /** @return HasMany<Cart, $this> */
     public function carts(): HasMany
     {

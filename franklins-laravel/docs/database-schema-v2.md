@@ -128,6 +128,7 @@ gains `metaValues('award')`, which returns all of them; `metaValue()` returns th
 | `users` (see B.2) | Laravel columns + user_first_name, user_last_name, user_phone, user_phone_verified_at, **user_role**, **user_dob**, **user_agree_promotions** (boolean, default false), user_agree_promotions_at | email unique; user_phone; user_role |
 | `user_addresses` (`user_address_`) **new** | id, user_id, **type** (tinyint, DB comment "0 = Billing Address, 1 = Shipping Address"), first_name, last_name, company, phone, address_line_1, address_line_2, city, state, postal_code, country (2-letter code, default `US`), delivery_instructions, is_default | (user_id, type, is_default) |
 | `wishlists` (`wishlist_`) **new** | id, user_id, product_item_id | unique(user_id, product_item_id); product_item_id |
+| `product_reviews` (`product_review_`) **added 2026-12-22** | id, product_family_id, user_id, rating (1 to 5), comment, status (published, hidden) | unique(user_id, product_family_id): one review per customer per product |
 
 - **`user_role` (D040):** stored as a short string, default `customer`. Values in use: `customer`, `admin`,
   `shop_manager` (from the seeders request, 2026-12-21). What each role may do waits for D013; this changes nothing
@@ -238,6 +239,8 @@ erDiagram
     sync_runs ||--o{ sync_issues : raises
     users ||--o{ user_addresses : saves
     users ||--o{ wishlists : keeps
+    users ||--o{ product_reviews : writes
+    product_families ||--o{ product_reviews : has
     product_items ||--o{ wishlists : "saved in"
     users ||--o{ carts : owns
     carts ||--o{ cart_items : contains

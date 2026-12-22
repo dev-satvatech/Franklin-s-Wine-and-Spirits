@@ -7,6 +7,7 @@ use App\Models\ProductFamily;
 use App\Models\ProductItem;
 use App\Services\Products\ProductImageResolver;
 use App\Support\ProductLabels;
+use App\Support\Rating;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 
@@ -38,7 +39,7 @@ class ProductCardBuilder
 
     /**
      * Eager loads for cards and product pages: only published items, with their POS records,
-     * images, meta and active tags.
+     * images, meta and active tags, plus the review count and average.
      *
      * @param  Builder<ProductFamily>  $query
      * @return Builder<ProductFamily>
@@ -54,7 +55,9 @@ class ProductCardBuilder
             'items.posItems',
             'items.media',
             'items.meta',
-        ]);
+        ])
+            ->withCount(['reviews' => fn ($q) => $q->published()])
+            ->withAvg(['reviews' => fn ($q) => $q->published()], 'product_review_rating');
     }
 
     /** @return array<string, mixed>|null */
@@ -98,6 +101,7 @@ class ProductCardBuilder
             'price' => ProductLabels::money($cheapest['offer']->price),
             'was' => $cheapest['offer']->onSale() ? ProductLabels::money($cheapest['offer']->regular) : null,
             'item_id' => $offers->count() === 1 ? $offers[0]['item']->product_item_id : null,
+            'rating' => Rating::from($family->reviews_count, $family->reviews_avg_product_review_rating),
             'placeholder' => $family->department?->department_slug ?? 'spirits',
         ];
     }

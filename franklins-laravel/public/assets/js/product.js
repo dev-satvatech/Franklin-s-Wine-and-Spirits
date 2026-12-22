@@ -8,7 +8,8 @@
  *   3. Add to cart: posts the chosen size to the server cart and shows the answer
  *   4. Phones and tablets: a bottom bar with Add to cart once the main button scrolls away
  *   5. Save to wishlist: follows the chosen size, posted in the background for signed-in customers
- *   6. PREVIEW ONLY (sample-* pages, marked data-preview): ?stock=low|out, ?sale=1, ?photo=0, ?source=own
+ *   6. Reviews: posting, editing and paging replace the reviews section without a page reload
+ *   7. PREVIEW ONLY (sample-* pages, marked data-preview): ?stock=low|out, ?sale=1, ?photo=0, ?source=own
  */
 (function () {
   'use strict';
@@ -23,7 +24,7 @@
   var buyControls = product.querySelector('[data-buy-controls]');
   var bar = document.querySelector('[data-buy-bar]');
 
-  /* ---------- 6. Preview states: only on the sample-* preview pages (data-preview) ---------- */
+  /* ---------- 7. Preview states: only on the sample-* preview pages (data-preview) ---------- */
   if (product.hasAttribute('data-preview')) (function previewStates() {
     var params = new URLSearchParams(window.location.search);
     var stock = params.get('stock');
@@ -235,6 +236,79 @@
         busy = false;
         toast('Sorry, your wishlist could not be changed. Please try again.');
       });
+    });
+  })();
+
+  /* ---------- 6. Reviews ----------
+     The server answers with the new reviews section and the rating under the product name. Without fetch, or signed out
+     in the meantime, the form and links work the normal way. */
+  var region = document.querySelector('[data-reviews-region]');
+  if (region && window.fetch && window.FormData) (function reviews() {
+    var section = document.getElementById('reviews');
+    var title = document.getElementById('reviews-title');
+    var busy = false;
+
+    function replace(data) {
+      region.innerHTML = data.html;
+      product.querySelector('[data-rating-link]').innerHTML = data.rating;
+      title.focus({ preventScroll: true });
+      section.scrollIntoView({ block: 'start' });
+    }
+    var options = { credentials: 'same-origin', headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' } };
+
+    region.addEventListener('submit', function (event) {
+      var form = event.target;
+      if (!form.closest('[data-review-form]')) return;
+      event.preventDefault();
+      if (busy) return;
+      var error = form.querySelector('[data-review-error]');
+      function fail(message) {
+        error.textContent = message;
+        error.hidden = false;
+      }
+      error.hidden = true;
+      if (!form.querySelector('[name="rating"]:checked')) {
+        fail('Choose a rating from 1 to 5 stars.');
+        form.querySelector('[name="rating"]').focus();
+        return;
+      }
+      busy = true;
+      fetch(form.action, Object.assign({ method: 'POST', body: new FormData(form) }, options)).then(function (response) {
+        if (response.status === 401 || response.status === 403 || response.status === 419) {
+          form.submit(); // the server leads on to sign-in
+          return;
+        }
+        return response.json().catch(function () { return {}; }).then(function (data) {
+          if (response.ok) {
+            replace(data);
+            if (window.FWS_CART) window.FWS_CART.toast(data.message);
+          } else {
+            var messages = data.errors ? data.errors[Object.keys(data.errors)[0]] : null;
+            fail(messages ? messages[0] : response.status === 429 ? 'Too many changes. Please wait a minute and try again.' : 'Sorry, your review could not be saved. Please try again.');
+          }
+        });
+      }).catch(function () {
+        fail('Sorry, your review could not be saved. Check your connection and try again.');
+      }).then(function () { busy = false; });
+    });
+
+    region.addEventListener('change', function (event) {
+      if (event.target.name === 'rating') region.querySelector('[data-review-error]').hidden = true;
+    });
+
+    region.addEventListener('click', function (event) {
+      var link = event.target.closest('.pagination a');
+      if (!link || event.metaKey || event.ctrlKey || event.shiftKey) return;
+      event.preventDefault();
+      if (busy) return;
+      busy = true;
+      var page = new URL(link.href).searchParams.get('reviews') || '1';
+      fetch(section.getAttribute('data-reviews-url') + '?page=' + page, options).then(function (response) {
+        if (!response.ok) throw new Error('reviews');
+        return response.json();
+      }).then(replace).catch(function () {
+        window.location.href = link.href;
+      }).then(function () { busy = false; });
     });
   })();
 
