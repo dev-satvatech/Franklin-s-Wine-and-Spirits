@@ -38,8 +38,10 @@ other; Logout then has no Yes/No question.
 
 - Every product card has a heart, and product pages have the same one. `main.js` posts the card hearts in the
   background and `product.js` the product page heart. Without JavaScript they are normal forms.
-- Signed-out shoppers see empty hearts. Choosing one opens sign-in, which leads back to the same page; the product is
-  not saved by itself. A customer whose email isn't confirmed is sent to the confirm-email page.
+- Signed-out shoppers see empty hearts. Choosing one shows "Login required to add items to your wishlist." with a Login
+  link and a close button (P301), and they stay on the page. After signing in through that link they are back on the
+  same page; the product is not saved by itself. Without JavaScript the heart opens the login page directly.
+  A customer whose email isn't confirmed is sent to the confirm-email page.
 - A card stands for a whole product. Its heart saves the size whose price is on the card, is filled when any size is
   saved, and when filled removes every saved size (`DELETE /account/wishlist/products/{family}`). The heart on a
   product page is for the chosen size only.

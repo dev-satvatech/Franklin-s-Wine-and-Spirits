@@ -172,7 +172,7 @@
       </form>
 
       {{-- Save the chosen size to the wishlist. product.js follows the size and sends it in the background; signed-out
-           shoppers go to the sign-in page and come back here. --}}
+           shoppers get a message with a Login link. --}}
       @php($isSaved = in_array($selected['item_id'], $savedItems, true))
       <form class="pdp__wish" method="post" action="{{ $isSaved ? route('account.wishlist.destroy', $selected['item_id']) : route('account.wishlist.store') }}"
         data-wish-form data-add-url="{{ route('account.wishlist.store') }}" data-saved="{{ json_encode($savedItems) }}" @auth data-signed-in @endauth>

@@ -1530,6 +1530,19 @@ address { font-style: normal; }
 
 .toast.is-visible { opacity: 1; transform: translate(-50%, 0); }
 
+/* The "Login required" message has a link and a close button, so it can be clicked */
+.toast--action { display: flex; align-items: center; gap: 4px 12px; width: max-content; padding: 6px 6px 6px 20px; }
+
+.toast--action.is-visible { pointer-events: auto; }
+
+.toast__link { display: inline-flex; align-items: center; min-height: 44px; padding: 0 4px; color: #fff; text-underline-offset: 3px; }
+
+.toast__close { display: grid; flex: none; place-items: center; width: 44px; height: 44px; padding: 0; color: #fff; background: none; border: 0; border-radius: var(--radius-sm); cursor: pointer; }
+
+.toast__close .icon { width: 20px; height: 20px; }
+
+.toast--action :focus-visible { outline: 3px solid #fff; outline-offset: -3px; }
+
 /* ---------- Reduced motion ---------- */
 @media (prefers-reduced-motion: reduce) {
   *,

@@ -240,6 +240,7 @@
 
     function showToast(message) {
       if (!toast || !message) return;
+      toast.classList.remove('toast--action');
       toast.textContent = message;
       toast.classList.add('is-visible');
       window.clearTimeout(hideTimer);
@@ -274,7 +275,50 @@
       });
     }
 
-    window.FWS_CART = { add: add, toast: showToast, setCount: setCount };
+    /* A signed-out shopper chose a wishlist heart: say that a login is needed and stay on the page. Hides after 8
+       seconds, but never while it is pointed at or focused. Login posts the heart's own form, which the server answers
+       with the login page, so that signing in leads back to this page. */
+    function askLogin(form) {
+      var template = document.querySelector('[data-toast-login]');
+      if (!toast || !template) {
+        form.submit();
+        return;
+      }
+      var heart = form.querySelector('button');
+      toast.replaceChildren(template.content.cloneNode(true));
+      toast.classList.add('toast--action', 'is-visible');
+      var link = toast.querySelector('a');
+
+      function hide() {
+        window.clearTimeout(hideTimer);
+        if (!toast.contains(link)) return; // another message has taken its place
+        var hadFocus = toast.contains(document.activeElement);
+        toast.classList.remove('is-visible');
+        toast.replaceChildren(); // nothing hidden is left to tab to
+        if (hadFocus) heart.focus();
+      }
+
+      function hideLater() {
+        window.clearTimeout(hideTimer);
+        hideTimer = window.setTimeout(function () {
+          if (toast.matches(':hover') || toast.contains(document.activeElement)) hideLater();
+          else hide();
+        }, 8000);
+      }
+
+      link.addEventListener('click', function (event) {
+        if (event.ctrlKey || event.metaKey || event.shiftKey) return; // a new tab or window: follow the plain link
+        event.preventDefault();
+        hide();
+        form.submit();
+      });
+      toast.querySelector('button').addEventListener('click', hide);
+      toast.onkeydown = function (event) { if (event.key === 'Escape') hide(); };
+      if (heart.matches(':focus-visible')) link.focus(); // keyboard: the message is far from the heart in tab order
+      hideLater();
+    }
+
+    window.FWS_CART = { add: add, toast: showToast, setCount: setCount, askLogin: askLogin };
 
     document.addEventListener('click', function (event) {
       var button = event.target.closest('[data-add-to-cart]');
@@ -352,8 +396,8 @@
   }
 
   /* ---------- 6. Wishlist hearts on product cards ----------
-     Each heart is a small form that also works on its own: signed-out shoppers are sent to sign in that way and then
-     come back. For signed-in customers it is posted here instead, and every card of the same product follows. */
+     Each heart is a small form that also works on its own. For signed-in customers it is posted here instead, and
+     every card of the same product follows. Signed-out shoppers get a message with a Login link. */
   function initWishlist() {
     if (!window.fetch || !window.FormData) return;
     var busy = {};
@@ -370,8 +414,12 @@
 
     document.addEventListener('submit', function (event) {
       var form = event.target;
-      if (!form.matches('[data-wish-card][data-signed-in]')) return;
+      if (!form.matches('[data-wish-card]')) return;
       event.preventDefault();
+      if (!form.hasAttribute('data-signed-in')) {
+        window.FWS_CART.askLogin(form);
+        return;
+      }
       var id = form.getAttribute('data-wish-card');
       if (busy[id]) return;
       busy[id] = true;
@@ -382,8 +430,11 @@
         credentials: 'same-origin',
         headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' }
       }).then(function (response) {
-        // Signed out in the meantime, or the email isn't confirmed yet: post normally, and the server leads on.
-        if (response.status === 401 || response.status === 403) {
+        if (response.status === 401) { // signed out in the meantime
+          window.FWS_CART.askLogin(form);
+          return;
+        }
+        if (response.status === 403) { // email not confirmed yet: post normally, and the server leads on
           form.submit();
           return;
         }
