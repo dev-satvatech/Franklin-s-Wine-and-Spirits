@@ -54,12 +54,12 @@ class AppServiceProvider extends ServiceProvider
             }
         });
 
-        // Store details from the options table for the top bar, the mobile menu, both footers and the home
+        // Store details from the options table for the top bar, the mobile menu, the footer and the home
         // page's Visit section. StoreDetails reads every store option once per request (one query, or none
         // when APP_FEATURE_CACHE is on), however many of these views a page uses.
         View::composer([
             'frontend.partials.header', 'frontend.partials.menu', 'frontend.partials.footer',
-            'frontend.partials.checkout-footer', 'frontend.partials.home.visit', 'frontend.orders.confirmation',
+            'frontend.partials.home.visit', 'frontend.orders.confirmation',
         ], function ($view) {
             $view->with('store', app(StoreDetails::class)->all());
         });

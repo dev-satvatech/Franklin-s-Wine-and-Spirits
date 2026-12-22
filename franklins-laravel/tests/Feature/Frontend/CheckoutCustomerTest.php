@@ -128,8 +128,7 @@ class CheckoutCustomerTest extends TestCase
         $this->fillCart();
 
         $this->page()->assertSee('class="site-header"', false)->assertSee('class="site-footer"', false)
-            ->assertSee('id="mobile-menu"', false)->assertSee('Login/Register')
-            ->assertDontSee('class="checkout-header"', false)->assertDontSee('class="checkout-footer"', false);
+            ->assertSee('id="mobile-menu"', false)->assertSee('Login/Register');
     }
 
     public function test_without_javascript_sign_in_comes_back_to_checkout(): void
