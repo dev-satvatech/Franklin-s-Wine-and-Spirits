@@ -111,7 +111,7 @@
 /* ---------- Orders ---------- */
 .order-status { display: inline-block; padding: 3px 10px; font-size: 0.875rem; font-weight: 700; color: var(--brand); background: var(--brand-tint); border-radius: var(--radius-pill); }
 .order-status--completed { color: #14663a; background: #e7f4ec; }
-.order-status--cancelled { color: var(--text); background: var(--line); }
+.order-status--cancelled, .order-status--refunded { color: var(--text); background: var(--line); }
 
 .order-table, .order-items { width: 100%; border-collapse: collapse; }
 .order-table th, .order-items th { font-weight: 700; text-align: left; }

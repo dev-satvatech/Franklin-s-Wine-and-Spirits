@@ -93,7 +93,7 @@ class AccountPage
             'number' => '#'.$order->order_number,
             'url' => route('account.orders.show', $order->order_number),
             'date' => $order->order_placed_at->timezone(config('store.timezone'))->format('M j, Y'),
-            'status' => $order->order_status->label(),
+            'status' => $order->order_status->customerLabel($order->order_fulfilment),
             'statusKey' => $order->order_status->value,
             'total' => Money::format(Money::toCents($order->order_total)),
         ];

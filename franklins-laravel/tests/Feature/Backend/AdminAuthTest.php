@@ -59,17 +59,25 @@ class AdminAuthTest extends TestCase
         $this->signIn()->assertRedirect('/portal/dashboard');
     }
 
-    public function test_wrong_passwords_customers_and_shop_managers_get_the_same_message(): void
+    public function test_wrong_passwords_and_customers_get_the_same_message(): void
     {
         $this->admin();
         User::factory()->create(['email' => 'customer@example.com']);
-        User::factory()->state(['user_role' => 'shop_manager'])->create(['email' => 'manager@example.com']);
 
-        foreach ([['admin@example.com', 'wrong'], ['customer@example.com', 'password'], ['manager@example.com', 'password'], ['nobody@example.com', 'password']] as [$email, $password]) {
+        foreach ([['admin@example.com', 'wrong'], ['customer@example.com', 'password'], ['nobody@example.com', 'password']] as [$email, $password]) {
             $this->signIn($email, $password)->assertSessionHasErrors(['email' => 'The email or password is incorrect.']);
             $this->assertGuest('admin');
         }
         $this->post('/portal/login', [])->assertSessionHasErrors(['email', 'password']);
+    }
+
+    public function test_a_shop_manager_can_sign_in(): void
+    {
+        User::factory()->shopManager()->create(['email' => 'manager@example.com']);
+
+        $this->signIn('manager@example.com')->assertRedirect('/portal/dashboard');
+
+        $this->get('/portal/dashboard')->assertOk()->assertSee('Shop manager');
     }
 
     public function test_repeated_wrong_passwords_are_paused(): void

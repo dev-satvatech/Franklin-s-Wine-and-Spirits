@@ -12,6 +12,16 @@
   document.querySelector('[data-nav-close]').addEventListener('click', function () { setOpen(false); });
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape') setOpen(false); });
 
+  // A form that changes an order is sent once, however fast the button is pressed.
+  document.querySelectorAll('form[data-once]').forEach(function (form) {
+    var sent = false;
+    form.addEventListener('submit', function (e) {
+      if (sent) { e.preventDefault(); return; }
+      sent = true;
+    });
+    window.addEventListener('pageshow', function () { sent = false; });
+  });
+
   var refresh = document.querySelector('[data-refresh]');
   if (refresh) {
     refresh.addEventListener('click', function () {

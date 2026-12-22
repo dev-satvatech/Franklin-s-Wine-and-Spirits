@@ -513,3 +513,6 @@ a[aria-disabled="true"], a[aria-disabled="true"]:hover { cursor: not-allowed; }
 
 /* Keeps the hidden "Actions" heading inside the scrolling table; without it tablets scroll the whole page sideways. */
 .table-wrap { position: relative; }
+
+.flash { padding: 12px 14px; border-radius: var(--radius); border: 1px solid #ABEFC6; background: var(--success-soft); color: var(--success); font-size: 14px; font-weight: 500; }
+.flash--error { border-color: #FECDCA; background: var(--danger-soft); color: var(--danger); }

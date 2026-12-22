@@ -12,7 +12,7 @@ final class OrderFilters
 {
     public const TYPES = ['' => 'Pickup & delivery', 'pickup' => 'Pickup only', 'delivery' => 'Delivery only'];
 
-    public const PAYMENTS = ['' => 'All payments', 'paid' => 'Paid', 'pay_at_pickup' => 'Pay at pickup', 'pay_at_door' => 'Pay at door'];
+    public const PAYMENTS = ['' => 'All payments', 'paid' => 'Paid', 'pay_at_pickup' => 'Pay at pickup', 'pay_at_door' => 'Pay at door', 'refunded' => 'Refunded'];
 
     /** "Any date" is first: with "Today" first, yesterday's unaccepted orders would be missing from the New tab. */
     public const DATES = ['' => 'Any date', 'today' => 'Today', 'yesterday' => 'Yesterday', '7d' => 'Last 7 days', '30d' => 'Last 30 days', 'custom' => 'Custom range…'];

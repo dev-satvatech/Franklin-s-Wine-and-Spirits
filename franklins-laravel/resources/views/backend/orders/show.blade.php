@@ -4,8 +4,8 @@
 @section('page_class', 'page--detail')
 
 {{--
-  Buttons marked "Coming later" are in the design but change the order, which is not built yet. The design's edit
-  mode, courier request and refund parts (html templates/Admin-panel/order.html) come with those features; their
+  Buttons marked "Coming later" are in the design but are not built yet. The design's edit mode
+  and courier request parts (html templates/Admin-panel/order.html) come with those features; their
   styles are already in admin-order.css.
 --}}
 @section('content')
@@ -38,16 +38,25 @@
         <x-backend.icon name="more" class="icon" />
       </button>
       <div class="menu__list" role="menu" hidden>
-        @foreach (['Refund', 'Resend confirmation email', 'Cancel order'] as $action)
-          <button type="button" role="menuitem" disabled title="Coming later">{{ $action }}</button>
-        @endforeach
+        @can('refund-orders')
+          <button type="button" role="menuitem" @if ($o['canRefund']) data-dialog-open="refund-dialog" @else disabled title="Only a paid order that is completed or cancelled can be refunded" @endif>Refund</button>
+        @endcan
+        <button type="button" role="menuitem" disabled title="Coming later">Resend confirmation email</button>
+        <button type="button" role="menuitem" class="is-danger" @if ($o['canCancel']) data-dialog-open="cancel-dialog" @else disabled title="Only New, Preparing and Ready for pickup orders can be cancelled" @endif>Cancel order</button>
       </div>
     </div>
-    @if ($o['nextAction'])
-      <button type="button" class="btn btn--primary" data-next disabled title="Coming later">{{ $o['nextAction'] === 'Accept' ? 'Accept order' : $o['nextAction'] }}</button>
+    @if ($o['next'])
+      <button type="submit" form="next-step" class="btn btn--primary" data-next>{{ match ($o['nextAction']) { 'Accept' => 'Accept order', 'Delivered' => 'Mark delivered', 'Picked up' => 'Mark picked up', default => $o['nextAction'] } }}</button>
     @endif
   </div>
 </div>
+
+@if ($o['next'])
+  <form id="next-step" method="post" action="{{ route('admin.orders.advance', $o['number']) }}" data-once>
+    @csrf
+    <input type="hidden" name="status" value="{{ $o['next']->value }}">
+  </form>
+@endif
 
 <section class="card progress" aria-label="Order progress">
   <ol class="steps">
@@ -73,4 +82,9 @@
     @include('backend.orders.partials.info')
   </div>
 </div>
+
+@includeWhen($o['canCancel'], 'backend.orders.partials.cancel-dialog')
+@can('refund-orders')
+  @includeWhen($o['canRefund'], 'backend.orders.partials.refund-dialog')
+@endcan
 @endsection

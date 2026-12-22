@@ -11,7 +11,16 @@
     <div class="actions">
       <a href="{{ $order['url'] }}" class="btn btn--sm btn--secondary" aria-label="View order #{{ $order['number'] }}">View</a>
       @if ($order['nextAction'])
-        <button type="button" class="btn btn--sm btn--secondary" disabled title="Coming later">{{ $order['nextAction'] }}</button>
+        @if ($order['next'] === \App\Enums\OrderStatus::Completed)
+          {{-- Handing over needs the ID check, which is on the order page. --}}
+          <a href="{{ $order['url'] }}#id-check" class="btn btn--sm btn--secondary">{{ $order['nextAction'] }}</a>
+        @else
+          <form method="post" action="{{ route('admin.orders.advance', $order['number']) }}" data-once>
+            @csrf
+            <input type="hidden" name="status" value="{{ $order['next']->value }}">
+            <button type="submit" @class(['btn btn--sm', $order['next'] === \App\Enums\OrderStatus::BeingPacked ? 'btn--primary' : 'btn--secondary'])>{{ $order['nextAction'] }}</button>
+          </form>
+        @endif
       @endif
     </div>
   </td>

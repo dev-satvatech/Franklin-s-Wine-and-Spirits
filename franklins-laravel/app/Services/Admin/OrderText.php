@@ -5,6 +5,7 @@ namespace App\Services\Admin;
 use App\Enums\Fulfilment;
 use App\Enums\PaymentStatus;
 use App\Models\Order;
+use App\Services\Orders\OrderWorkflow;
 use App\Support\Money;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
@@ -28,7 +29,8 @@ class OrderText
             'phone' => $this->phone($order->order_phone),
             'payment' => $this->payment($order),
             'status' => $order->order_status,
-            'nextAction' => OrderStatusView::nextAction($order->order_status, $order->order_fulfilment),
+            'next' => $next = OrderWorkflow::next($order->order_status, $order->order_fulfilment),
+            'nextAction' => $next ? OrderStatusView::action($next, $order->order_fulfilment) : null,
             'total' => Money::format(Money::toCents($order->order_total)),
         ];
     }
@@ -45,6 +47,7 @@ class OrderText
         return match ($status) {
             PaymentStatus::Paid => ['state' => 'Paid', 'label' => 'Paid', 'pill' => 'success', 'css' => 'paid'],
             PaymentStatus::Voided => ['state' => 'Voided', 'label' => 'Voided', 'pill' => 'danger', 'css' => 'refunded'],
+            PaymentStatus::Refunded => ['state' => 'Refunded', 'label' => 'Refunded', 'pill' => 'danger', 'css' => 'refunded'],
             default => ['state' => 'Due', 'label' => $order->order_fulfilment === Fulfilment::Delivery ? 'Pay at door' : 'Pay at pickup', 'pill' => 'neutral', 'css' => 'due'],
         };
     }

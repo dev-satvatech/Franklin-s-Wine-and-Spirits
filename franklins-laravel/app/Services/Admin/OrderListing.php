@@ -47,6 +47,7 @@ class OrderListing
             ->when($filters->status !== OrderFilters::ALL, fn ($q) => $q->where('order_status', OrderStatusView::TABS[$filters->status]))
             ->when($filters->type !== '', fn ($q) => $q->where('order_fulfilment', $filters->type))
             ->when($filters->payment === 'paid', fn ($q) => $q->whereHas('payments', fn ($p) => $p->where('payment_status', PaymentStatus::Paid)))
+            ->when($filters->payment === 'refunded', fn ($q) => $q->whereHas('payments', fn ($p) => $p->where('payment_status', PaymentStatus::Refunded)))
             ->when($filters->payment === 'pay_at_pickup', fn ($q) => $unpaid($q->where('order_fulfilment', Fulfilment::Pickup)))
             ->when($filters->payment === 'pay_at_door', fn ($q) => $unpaid($q->where('order_fulfilment', Fulfilment::Delivery)))
             ->when($from, fn ($q) => $q->where('order_placed_at', '>=', $from))

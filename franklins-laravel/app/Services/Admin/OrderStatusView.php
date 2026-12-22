@@ -19,6 +19,7 @@ final class OrderStatusView
         'out_for_delivery' => OrderStatus::OutForDelivery,
         'completed' => OrderStatus::Completed,
         'cancelled' => OrderStatus::Cancelled,
+        'refunded' => OrderStatus::Refunded,
     ];
 
     /** The tabs of orders that still need work. */
@@ -42,31 +43,19 @@ final class OrderStatusView
             OrderStatus::ReadyForPickup => 'ready',
             OrderStatus::OutForDelivery => 'delivery',
             OrderStatus::Completed => 'completed',
-            OrderStatus::Cancelled => 'cancelled',
+            OrderStatus::Cancelled, OrderStatus::Refunded => 'cancelled',
         };
     }
 
-    /** The staff button for the next step, or null when the order is finished. */
-    public static function nextAction(OrderStatus $status, Fulfilment $fulfilment): ?string
+    /** The staff button that moves an order to this status. */
+    public static function action(OrderStatus $to, Fulfilment $fulfilment): string
     {
-        $pickup = $fulfilment === Fulfilment::Pickup;
-
-        return match ($status) {
-            OrderStatus::Received => 'Accept',
-            OrderStatus::BeingPacked => $pickup ? 'Mark ready' : 'Out for delivery',
-            OrderStatus::ReadyForPickup, OrderStatus::OutForDelivery => $pickup ? 'Picked up' : 'Delivered',
-            OrderStatus::Completed, OrderStatus::Cancelled => null,
+        return match ($to) {
+            OrderStatus::BeingPacked => 'Accept',
+            OrderStatus::ReadyForPickup => 'Mark ready',
+            OrderStatus::OutForDelivery => 'Out for delivery',
+            OrderStatus::Completed => $fulfilment === Fulfilment::Pickup ? 'Picked up' : 'Delivered',
+            default => self::label($to),
         };
-    }
-
-    /** @return list<OrderStatus> the steps an order goes through */
-    public static function steps(Fulfilment $fulfilment): array
-    {
-        return [
-            OrderStatus::Received,
-            OrderStatus::BeingPacked,
-            $fulfilment === Fulfilment::Pickup ? OrderStatus::ReadyForPickup : OrderStatus::OutForDelivery,
-            OrderStatus::Completed,
-        ];
     }
 }

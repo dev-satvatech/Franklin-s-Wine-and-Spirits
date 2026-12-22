@@ -8,16 +8,16 @@ use Illuminate\Support\Facades\Auth;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Runs after auth:admin on every Admin Panel page. Checks the role again on each request, so someone whose admin
+ * Runs after auth:admin on every Admin Panel page. Checks the role again on each request, so someone whose staff
  * role is taken away is signed out of the Admin Panel at their next click.
  */
-class EnsureUserIsAdmin
+class EnsureUserIsStaff
 {
     public function handle(Request $request, Closure $next): Response
     {
         $guard = Auth::guard('admin');
 
-        if (! $guard->user()?->isAdmin()) {
+        if (! $guard->user()?->isStaff()) {
             $guard->logout();
             $request->session()->regenerate();
 

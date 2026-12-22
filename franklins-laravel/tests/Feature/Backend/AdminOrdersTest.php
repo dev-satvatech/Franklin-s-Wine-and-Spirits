@@ -59,7 +59,8 @@ class AdminOrdersTest extends TestCase
         $this->assertSame([100004], $this->listed(['status' => 'out_for_delivery']));
         $this->assertSame([100005], $this->listed(['status' => 'completed']));
         $this->assertSame([100006], $this->listed(['status' => 'cancelled']));
-        $this->assertCount(6, $this->listed(['status' => 'all']));
+        $this->assertSame([100007], $this->listed(['status' => 'refunded']));
+        $this->assertCount(7, $this->listed(['status' => 'all']));
 
         // Side menu: four orders are still open.
         $this->get('/portal/orders')->assertSee('4 open orders');
@@ -224,9 +225,9 @@ class AdminOrdersTest extends TestCase
     public function test_every_status_renders_on_the_order_page(): void
     {
         foreach (array_values(OrderStatus::cases()) as $i => $status) {
-            $this->order(100001 + $i, ['order_status' => $status, 'order_fulfilment' => $i % 2 ? 'delivery' : 'pickup']);
+            $this->order(100001 + $i, ['order_status' => $status, 'order_fulfilment' => $status === OrderStatus::OutForDelivery ? 'delivery' : 'pickup']);
             $done = substr_count($this->get('/portal/orders/'.(100001 + $i))->assertOk()->getContent(), 'step is-done');
-            $this->assertSame(['received' => 0, 'being_packed' => 1, 'ready_for_pickup' => 2, 'out_for_delivery' => 2, 'completed' => 4, 'cancelled' => 0][$status->value], $done, $status->value);
+            $this->assertSame(['received' => 0, 'being_packed' => 1, 'ready_for_pickup' => 2, 'out_for_delivery' => 3, 'completed' => 4, 'cancelled' => 0, 'refunded' => 0][$status->value], $done, $status->value);
         }
     }
 }

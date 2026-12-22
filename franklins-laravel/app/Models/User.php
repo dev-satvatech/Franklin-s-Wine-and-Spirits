@@ -37,6 +37,11 @@ class User extends Authenticatable implements MustVerifyEmail
 
     public const ROLE_ADMIN = 'admin';
 
+    public const ROLE_SHOP_MANAGER = 'shop_manager';
+
+    /** Roles that may sign in to the Admin Panel (D013). */
+    public const STAFF_ROLES = [self::ROLE_ADMIN, self::ROLE_SHOP_MANAGER];
+
     /**
      * Get the attributes that should be cast.
      *
@@ -54,7 +59,12 @@ class User extends Authenticatable implements MustVerifyEmail
         ];
     }
 
-    /** May this account use the Admin Panel? Only the admin role for now; what shop_manager may do is open (D013). */
+    /** May this account sign in to the Admin Panel? What only admins may do there is in AdminServiceProvider's gates. */
+    public function isStaff(): bool
+    {
+        return in_array($this->user_role, self::STAFF_ROLES, true);
+    }
+
     public function isAdmin(): bool
     {
         return $this->user_role === self::ROLE_ADMIN;

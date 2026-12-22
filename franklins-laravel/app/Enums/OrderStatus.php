@@ -4,7 +4,7 @@ namespace App\Enums;
 
 /**
  * Order status (D008, approved with the Phase 10 plan, D048). New web orders are "received"; staff move
- * them on from the admin panel (Phase 11). The confirmation page shows them as the design's status line.
+ * them on in the Admin Panel, by the rules in OrderWorkflow. The confirmation page shows them as the design's status line.
  */
 enum OrderStatus: string
 {
@@ -14,6 +14,13 @@ enum OrderStatus: string
     case OutForDelivery = 'out_for_delivery';
     case Completed = 'completed';
     case Cancelled = 'cancelled';
+    case Refunded = 'refunded';
+
+    /** The status as the customer reads it. A delivery that waits for its driver is not "ready for pickup" to them. */
+    public function customerLabel(Fulfilment $fulfilment): string
+    {
+        return $this === self::ReadyForPickup && $fulfilment === Fulfilment::Delivery ? self::BeingPacked->label() : $this->label();
+    }
 
     public function label(): string
     {
@@ -24,6 +31,7 @@ enum OrderStatus: string
             self::OutForDelivery => 'Out for delivery',
             self::Completed => 'Completed',
             self::Cancelled => 'Cancelled',
+            self::Refunded => 'Refunded',
         };
     }
 }

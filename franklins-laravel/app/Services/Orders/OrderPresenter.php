@@ -36,7 +36,9 @@ class OrderPresenter
         $steps = $delivery
             ? [OrderStatus::Received, OrderStatus::BeingPacked, OrderStatus::OutForDelivery, OrderStatus::Completed]
             : [OrderStatus::Received, OrderStatus::BeingPacked, OrderStatus::ReadyForPickup, OrderStatus::Completed];
-        $current = array_search($order->order_status, $steps, true);
+        // The customer's line has no separate step for a delivery that is packed and waits for its driver.
+        $status = $delivery && $order->order_status === OrderStatus::ReadyForPickup ? OrderStatus::BeingPacked : $order->order_status;
+        $current = array_search($status, $steps, true);
 
         return [
             'number' => '#'.$order->order_number,
@@ -51,6 +53,7 @@ class OrderPresenter
             'idWhere' => $delivery ? 'at the door' : 'at pickup',
             'payment' => $delivery ? 'Pay the driver when your order arrives (cash or card).' : 'Pay at pickup (cash or card).',
             'cancelled' => $order->order_status === OrderStatus::Cancelled,
+            'refunded' => $order->order_status === OrderStatus::Refunded,
             'steps' => array_map(fn (OrderStatus $s, int $i) => [
                 'label' => $s === OrderStatus::Completed ? ($delivery ? 'Delivered' : 'Picked up') : $s->label(),
                 'done' => $current !== false && $i < $current,
@@ -98,7 +101,7 @@ class OrderPresenter
 
         return [
             'placedAt' => $order->order_placed_at->timezone($timezone)->format('F j, Y, g:i A'),
-            'status' => $order->order_status->label(),
+            'status' => $order->order_status->customerLabel($order->order_fulfilment),
             'statusKey' => $order->order_status->value,
             'requested' => $order->order_scheduled_for ? $o['when'] : 'As soon as possible',
             'contact' => trim($order->order_first_name.' '.$order->order_last_name),
@@ -115,6 +118,7 @@ class OrderPresenter
                     PaymentStatus::Pending => 'Not paid yet',
                     PaymentStatus::Paid => 'Paid'.($payment->payment_paid_at ? ' on '.$payment->payment_paid_at->timezone($timezone)->format('F j, Y') : ''),
                     PaymentStatus::Voided => 'Voided',
+                    PaymentStatus::Refunded => 'Refunded',
                 },
                 'amount' => Money::format(Money::toCents($payment->payment_amount)),
                 'reference' => $payment->payment_reference,

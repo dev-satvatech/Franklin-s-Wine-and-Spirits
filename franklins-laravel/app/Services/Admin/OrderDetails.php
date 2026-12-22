@@ -7,10 +7,13 @@ use App\Enums\Fulfilment;
 use App\Enums\OrderStatus;
 use App\Models\Delivery;
 use App\Models\Order;
+use App\Models\User;
 use App\Services\Orders\OrderPresenter;
+use App\Services\Orders\OrderWorkflow;
 use App\Services\Products\ProductImageResolver;
 use App\Support\Money;
 use Carbon\CarbonImmutable;
+use Carbon\CarbonInterface;
 
 /**
  * Everything on the Admin Panel's order page. Amounts, items, addresses and promo codes come from the same
@@ -28,7 +31,7 @@ class OrderDetails
     {
         $order->load([
             'items.productItem.family' => fn ($q) => $q->with(ProductImageResolver::RELATIONS),
-            'addresses', 'payments', 'appliedCoupons', 'deliveries.partner', 'deliveries.events', 'user',
+            'addresses', 'payments', 'appliedCoupons', 'deliveries.partner', 'deliveries.events', 'user', 'statusChanges.user', 'idCheckedBy',
         ]);
         $details = $this->presenter->details($order);
         $delivery = $order->order_fulfilment === Fulfilment::Delivery;
@@ -63,6 +66,9 @@ class OrderDetails
             'courier' => $this->courier($order->deliveries->sortByDesc('delivery_id')->first()),
             'activity' => $this->activity($order),
             'paidAt' => ($paid = $order->payments->sortByDesc('payment_id')->first()?->payment_paid_at) ? $this->text->local($paid)->format('M j, g:i A') : null,
+            'canCancel' => OrderWorkflow::canCancel($order),
+            'canRefund' => OrderWorkflow::canRefund($order),
+            'idChecked' => $order->order_id_checked_at ? implode(' · ', array_filter([$this->staffName($order->idCheckedBy), $this->text->local($order->order_id_checked_at)->format('M j, g:i A')])) : null,
             'phoneHref' => $order->order_phone,
             'person' => $this->person($order),
         ];
@@ -88,23 +94,36 @@ class OrderDetails
     }
 
     /**
-     * Only the time an order was placed is stored so far, so the other steps show no time.
+     * A step's time is when the order reached it. Orders changed before the history existed show no time.
      *
      * @return list<array{label: string, time: string, done: bool, current: bool}>
      */
     private function steps(Order $order, CarbonImmutable $placed): array
     {
-        $steps = OrderStatusView::steps($order->order_fulfilment);
+        $reached = $order->statusChanges->mapWithKeys(fn ($c) => [$c->order_status_change_to->value => $c->order_status_change_created_at]);
+        $steps = OrderWorkflow::steps($order->order_fulfilment);
         $at = array_search($order->order_status, $steps, true);
         $finished = $order->order_status === OrderStatus::Completed;
 
         return array_map(fn (OrderStatus $step, int $i) => [
             'label' => $step !== OrderStatus::Completed ? OrderStatusView::label($step)
                 : ($order->order_fulfilment === Fulfilment::Delivery ? 'Delivered' : 'Picked up'),
-            'time' => $i === 0 ? $placed->format('g:i A') : ($i === $at && ! $finished ? 'Now' : '—'),
+            'time' => $i === 0 ? $placed->format('g:i A') : (isset($reached[$step->value]) ? $this->stepTime($reached[$step->value], $placed) : '—'),
             'done' => $at !== false && ($i < $at || $finished),
             'current' => $i === $at && ! $finished,
         ], $steps, array_keys($steps));
+    }
+
+    private function stepTime(CarbonInterface $at, CarbonImmutable $placed): string
+    {
+        $at = $this->text->local($at);
+
+        return $at->format($at->isSameDay($placed) ? 'g:i A' : 'M j, g:i A');
+    }
+
+    private function staffName(?User $user): ?string
+    {
+        return $user ? trim($user->user_first_name.' '.$user->user_last_name) : null;
     }
 
     /** @return array<string, string|null>|null the latest courier trip, if one was ever requested */
@@ -136,7 +155,7 @@ class OrderDetails
     }
 
     /**
-     * What the database knows happened, newest first. Staff actions and notes join this once they are stored.
+     * What the database knows happened, newest first.
      *
      * @return list<array{text: string, time: string}>
      */
@@ -144,6 +163,13 @@ class OrderDetails
     {
         $events = collect([['Order placed on website', $order->order_placed_at]]);
 
+        foreach ($order->statusChanges as $change) {
+            $text = OrderStatusView::label($change->order_status_change_to);
+            if ($name = $this->staffName($change->user)) {
+                $text .= ' by '.$name;
+            }
+            $events->push([$text.($change->order_status_change_note ? ' · '.$change->order_status_change_note : ''), $change->order_status_change_created_at]);
+        }
         foreach ($order->payments as $payment) {
             $events->push(['Payment received · '.Money::format(Money::toCents($payment->payment_amount)), $payment->payment_paid_at]);
         }
@@ -155,7 +181,7 @@ class OrderDetails
         }
 
         return $events->filter(fn (array $e) => $e[1] !== null)
-            ->sortByDesc(fn (array $e) => $e[1]->getTimestamp())
+            ->reverse()->sortByDesc(fn (array $e) => $e[1]->getTimestamp())
             ->map(fn (array $e) => ['text' => $e[0], 'time' => $this->text->local($e[1])->format('M j, g:i A')])
             ->values()->all();
     }
@@ -168,7 +194,7 @@ class OrderDetails
             fn ($q) => $q->where('user_id', $order->user_id),
             fn ($q) => $q->whereNull('user_id')->where('order_email', $order->order_email),
         );
-        $kept = (clone $orders)->where('order_status', '!=', OrderStatus::Cancelled->value)
+        $kept = (clone $orders)->whereNotIn('order_status', [OrderStatus::Cancelled->value, OrderStatus::Refunded->value])
             ->selectRaw('COUNT(*) AS n, COALESCE(SUM(order_total), 0) AS spent')->first();
         $spent = Money::toCents($kept->spent);
 
