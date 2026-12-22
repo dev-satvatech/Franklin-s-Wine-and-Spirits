@@ -277,6 +277,11 @@ Do not mark a task completed until it has been implemented and tested.
 - [x] P279 — Header account link, brand images, cart badge (owner request 2026-12-22). Note: guests see Login/Register (to `/login`, which links to registration) and signed-in customers see Account, in the header and the phone menu; Shop by brand shows the image from `brand_logo_img` inside `brand-tile__name`, seeded placeholders included (changes P252/P273), and the brand name only when the column is empty or the file is missing; `min-width` removed from `.cart-badge`; `styles.css` loads with a version (`?v=`) so browsers pick up the change. Verified: `FrontendPagesTest`, `HomeSectionsTest`, Chromium.
 - [?] P277 — Owner content still in [brackets] on the events page: reply time in "How it works", notice needed, case discounts, returns, venue delivery. The page also says "pay by card online", but checkout is cash on delivery only (D048).
 
+# Phase 10g — Create Account Without Reload, Password Strength (owner request 2026-12-22)
+
+- [x] P280 — `/register` sent with AJAX. Note: `public/assets/js/register.js` posts the form in the background; `RegisterController@store` answers JSON (201, `message`, `redirect`) when asked for it and still redirects without JavaScript; route, CSRF, rate limit, `RegisterRequest` and `CustomerRegistrar` unchanged. Verified 2026-12-22: `php artisan test` suites 322/322 on SQLite; `pint --test` passed; Chromium at 360, 768 and 1280 px (errors, success, double submit, lost connection, simulated 419/429/500, second tab, JavaScript off).
+- [x] P281 — Live password strength (Weak, Medium, Strong) on `/register`. Note: worked out in the browser, advice only; server password rules unchanged. Verified 2026-12-22: `php artisan test` suites 322/322 on SQLite; `pint --test` passed; Chromium at 360, 768 and 1280 px (errors, success, double submit, lost connection, simulated 419/429/500, second tab, JavaScript off).
+
 # Phase 11 — Admin Panel Planning
 
 - [ ] P172 — Decide admin panel requirements.
@@ -477,6 +482,7 @@ Add a new entry whenever a meaningful development task is completed.
 | 2026-12-22 | P272 | Several promo codes per cart, applied in order on the remaining amount; per-code removal and summary lines; per-code order records | `php artisan test` 287/287 on SQLite; Feature 269/269 on MySQL 8; migration from the PR 20 state checked on MySQL; `pint --test` passed; Chromium 360/1280 |
 | 2026-12-22 | P271, P273–P276 | Brand logos from the table, events form (saved, emailed, no reload), product Details fields and Tasting Notes, robots tag on five pages | `php artisan test` 315/315 on SQLite and Feature 297/297 on MySQL 8 (one test's expectation corrected and re-run on its own); migrations run, rolled back and re-run on MySQL over the previous schema; `pint --test` passed; Chromium 360/1280 |
 | 2026-12-22 | P279 | Login/Register or Account link by sign-in status, brand images from `brand_logo_img`, cart badge without `min-width`, versioned stylesheet address | `php artisan test` 319/319 on SQLite; `pint --test` passed; Chromium 360/640/768/1280 |
+| 2026-12-22 | P280, P281 | Create account form sent without a page reload; live password strength indicator | Test suites 322/322 on SQLite; `pint --test` passed; Chromium 360/768/1280 |
 
 # Instructions for Maintaining This Tracker
 

@@ -4,15 +4,22 @@
 
 @include('frontend.auth.partials.head')
 
+@push('scripts')
+  <script src="{{ asset('assets/js/register.js') }}?v={{ filemtime(public_path('assets/js/register.js')) }}" defer></script>
+@endpush
+
 @section('content')
 <main id="main" class="container auth-page auth-page--split">
   <section class="step auth-card auth-card--wide" aria-labelledby="auth-title">
     <h1 class="page-title" id="auth-title">Create an account</h1>
     <p class="auth-card__intro">You must be 21 or older. You can still check out as a guest without an account.</p>
 
-    @include('frontend.auth.partials.messages', ['fieldIds' => ['dob_day' => 'dob-day', 'dob_year' => 'dob-year']])
+    {{-- register.js puts its messages here too. --}}
+    <div data-register-messages>
+      @include('frontend.auth.partials.messages', ['fieldIds' => ['dob_day' => 'dob-day', 'dob_year' => 'dob-year']])
+    </div>
 
-    <form method="post" action="{{ route('register') }}" novalidate>
+    <form method="post" action="{{ route('register') }}" novalidate data-register-form>
       @csrf
       <div class="field-grid">
         <div class="field-wrap--half"><x-frontend.field name="first_name" label="First name" autocomplete="given-name" maxlength="100" required /></div>
@@ -34,7 +41,13 @@
           @endif
         </fieldset>
 
-        <div class="field-wrap--wide"><x-frontend.field name="password" label="Password" type="password" autocomplete="new-password" hint="At least 8 characters." :reveal="true" required /></div>
+        <div class="field-wrap--wide"><x-frontend.field name="password" label="Password" type="password" autocomplete="new-password" hint="At least 8 characters." :reveal="true" required />
+          {{-- Shown and kept up to date by register.js; hidden without JavaScript. --}}
+          <div class="strength" data-strength hidden>
+            <div class="strength__bars" aria-hidden="true"><span></span><span></span><span></span></div>
+            <p class="strength__text" role="status">Password strength: <span class="strength__label" data-strength-label></span> <span data-strength-tip>type a password to check it.</span></p>
+          </div>
+        </div>
         <div class="field-wrap--wide"><x-frontend.field name="password_confirmation" label="Confirm password" type="password" autocomplete="new-password" :reveal="true" required /></div>
 
         <label class="check field-wrap--wide">

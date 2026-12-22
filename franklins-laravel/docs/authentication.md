@@ -112,3 +112,16 @@ Sign in and Create account show the form beside a brand panel (`auth/partials/as
 `public/assets/css/auth.css`); on phones the panel sits under the form. Password fields have a Show/Hide button
 (`<x-frontend.field ... :reveal="true">`), added by the page script and hidden without JavaScript; the field is
 switched back to a password field before the form is sent.
+
+## Create account without a page reload (Phase 10g)
+
+`public/assets/js/register.js` (loaded only on `/register`) sends the form in the background. The route, CSRF check,
+rate limit, `RegisterRequest` and `CustomerRegistrar` are the same as before; the controller answers `201` with
+`message` and `redirect` when the request asks for JSON, and still redirects without JavaScript. The page shows
+Laravel's own validation messages in the error summary and under each field, plus plain messages for an expired
+page (419), too many tries (429) and a lost connection. After sign-up the success message shows for 2.5 seconds,
+then "Confirm your email" opens.
+
+The password strength (Weak, Medium, Strong) is worked out in the browser from length, kinds of characters,
+repeats, runs, common words and the customer's own name and email. It is advice only: a Weak password that meets
+the server's rules is still accepted, and the server still refuses the common passwords in its own list.
