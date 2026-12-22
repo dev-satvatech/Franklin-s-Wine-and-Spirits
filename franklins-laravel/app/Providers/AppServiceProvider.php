@@ -56,6 +56,7 @@ class AppServiceProvider extends ServiceProvider
         View::composer([
             'frontend.partials.header', 'frontend.partials.menu', 'frontend.partials.footer',
             'frontend.partials.checkout-footer', 'frontend.partials.home.visit', 'frontend.orders.confirmation',
+            'frontend.account.partials.sidebar',
         ], function ($view) {
             $view->with('store', app(StoreDetails::class)->all());
         });

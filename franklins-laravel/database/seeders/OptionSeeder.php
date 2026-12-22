@@ -59,8 +59,7 @@ class OptionSeeder extends Seeder
             'store_map_embed_url' => 'https://www.google.com/maps?q=3961+Lebanon+Road,+Lebanon,+TN+37087&output=embed',
             // "Get directions" link, as on the existing website.
             'store_directions_url' => 'https://www.google.com/maps/dir/?api=1&destination=3961+Lebanon+Road+Lebanon+TN+37087',
-            // "Write a Google review" link in My Account (the store's review link from its Google Business Profile).
-            // Empty hides it.
+            // "Write a Google review" link in My Account. Empty uses the store's link in config/store.php.
             'store_google_review_url' => '',
             // Top bar sign-up line (links to the SMS sign-up). Empty text hides it.
             'topbar_promo_text' => 'Get discounts by text.',

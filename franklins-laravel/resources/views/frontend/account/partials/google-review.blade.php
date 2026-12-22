@@ -1,4 +1,4 @@
-{{-- "Write a Google review": the link is the store_google_review_url setting; nothing shows until it is filled in. --}}
+{{-- "Write a Google review": the link is the store_google_review_url setting, or config/store.php; nothing shows without one. --}}
 @if ($reviewUrl !== '')
   <aside class="panel review-box" aria-labelledby="review-title">
     <div>

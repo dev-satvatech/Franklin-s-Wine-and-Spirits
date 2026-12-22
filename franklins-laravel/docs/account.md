@@ -35,8 +35,9 @@ other; Logout then has no Yes/No question.
 
 ## Google review link
 
-The "Write a Google review" box on the Orders tab and Order Details shows only when the `store_google_review_url`
-setting holds a web address. To set it:
+The link shows at the bottom right of the sidebar, and in a box on the Orders tab and Order Details. It opens in a new
+tab. The address is `google_review_url` in `config/store.php`. The `store_google_review_url` setting in the options
+table replaces it when filled in:
 
 ```bash
 php artisan tinker --execute="app(App\Services\Settings\OptionService::class)->set('store_google_review_url', 'https://...');"
