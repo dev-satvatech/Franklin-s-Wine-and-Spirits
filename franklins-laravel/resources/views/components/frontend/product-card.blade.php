@@ -3,6 +3,7 @@
 
     $card from App\Services\Catalog\ProductCardBuilder:
       product (slug), name, size, image (URL), state (null | 'sale' | 'sold-out'),
+      rating (App\Support\Rating, null without reviews),
       price and was (formatted), from (true when sizes have different prices), placeholder.
     Preview cards (config/catalog_preview.php) have no "price": they show the design's
     "[PRICE]" placeholders and take "image" as a sample image name, with $placeholder.
@@ -30,6 +31,9 @@
   </a>
   <h3 class="product-card__name"><a href="{{ $url }}">{{ $card['name'] }}</a></h3>
   <p class="product-card__size">{{ $card['size'] }}</p>
+  @if ($card['rating'] ?? null)
+    <p class="product-card__rating"><x-frontend.stars :value="$card['rating']->average" /> <span>{{ $card['rating']->text() }} ({{ number_format($card['rating']->count) }}<span class="visually-hidden"> {{ $card['rating']->count === 1 ? 'review' : 'reviews' }}</span>)</span></p>
+  @endif
   @if ($preview)
     @if ($card['state'] === 'sale')
       <p class="product-card__price product-card__price--sale"><span class="visually-hidden">Sale price </span>[PRICE] <s class="product-card__was"><span class="visually-hidden">Regular price </span>[WAS PRICE]</s></p>

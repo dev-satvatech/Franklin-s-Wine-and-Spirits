@@ -111,6 +111,7 @@
         @endif
         <h1 class="pdp__title" id="product-title">{{ $name }}</h1>
         <p class="pdp__meta"><span data-size-label>{{ $selected['label'] }}</span>@if ($metaLine !== '') · {{ $metaLine }}@endif</p>
+        <p data-rating-link>@include('frontend.products.partials.rating-link', ['rating' => $reviewData['rating']])</p>
       </div>
 
       <div class="pdp__price">
@@ -224,6 +225,13 @@
           <div data-detail="{{ $label }}" @if ($value === null) hidden @endif><dt>{{ $label }}</dt><dd>{{ $value }}</dd></div>
         @endforeach
       </dl>
+    </div>
+  </section>
+
+  <section class="section" id="reviews" aria-labelledby="reviews-title" data-reviews-url="{{ route('product.reviews', $slug) }}">
+    <div class="container">
+      <h2 class="section-title" id="reviews-title" tabindex="-1">Ratings and reviews</h2>
+      <div data-reviews-region>@include('frontend.products.partials.reviews', $reviewData)</div>
     </div>
   </section>
 

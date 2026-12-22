@@ -75,4 +75,10 @@ class ProductFamily extends Model implements HasMedia
     {
         return $this->hasMany(ProductItem::class, 'product_family_id', 'product_family_id');
     }
+
+    /** @return HasMany<ProductReview, $this> */
+    public function reviews(): HasMany
+    {
+        return $this->hasMany(ProductReview::class, 'product_family_id', 'product_family_id');
+    }
 }
