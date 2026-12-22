@@ -34,6 +34,18 @@ other; Logout then has no Yes/No question.
 - The wishlist holds product sizes. Price and stock are today's BottlePOS values. A product no longer sold stays
   listed as "No longer available".
 
+## Wishlist hearts (P299)
+
+- Every product card has a heart, and product pages have the same one. `main.js` posts the card hearts in the
+  background and `product.js` the product page heart. Without JavaScript they are normal forms.
+- Signed-out shoppers see empty hearts. Choosing one opens sign-in, which leads back to the same page; the product is
+  not saved by itself. A customer whose email isn't confirmed is sent to the confirm-email page.
+- A card stands for a whole product. Its heart saves the size whose price is on the card, is filled when any size is
+  saved, and when filled removes every saved size (`DELETE /account/wishlist/products/{family}`). The heart on a
+  product page is for the chosen size only.
+- Which hearts are filled is read with one query per page (`WishlistService::savedProducts`), apart from the card data,
+  which is the same for every visitor.
+
 ## Google review link
 
 The link shows in a box on the Orders tab and Order Details. It opens in a new tab. The address is `google_review_url` in `config/store.php`. The `store_google_review_url` setting in the options
@@ -45,4 +57,4 @@ php artisan tinker --execute="app(App\Services\Settings\OptionService::class)->s
 
 ## Tests
 
-`tests/Feature/Frontend/AccountTest.php`.
+`tests/Feature/Frontend/AccountTest.php` and `WishlistHeartTest.php`.

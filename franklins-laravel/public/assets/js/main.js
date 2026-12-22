@@ -6,6 +6,7 @@
  *   3. Product shelf tabs (ARIA tabs pattern)
  *   4. Add to cart (server cart, header count and confirmation toast)
  *   5. "Open" badge, shown only during store hours
+ *   6. Wishlist hearts on product cards
  */
 (function () {
   'use strict';
@@ -350,12 +351,64 @@
     });
   }
 
+  /* ---------- 6. Wishlist hearts on product cards ----------
+     Each heart is a small form that also works on its own: signed-out shoppers are sent to sign in that way and then
+     come back. For signed-in customers it is posted here instead, and every card of the same product follows. */
+  function initWishlist() {
+    if (!window.fetch || !window.FormData) return;
+    var busy = {};
+
+    function show(id, saved) {
+      document.querySelectorAll('[data-wish-card="' + id + '"]').forEach(function (form) {
+        var button = form.querySelector('button');
+        form.action = form.getAttribute(saved ? 'data-remove-url' : 'data-add-url');
+        form.querySelector('[name="_method"]').value = saved ? 'DELETE' : 'POST';
+        button.classList.toggle('is-saved', saved);
+        button.setAttribute('aria-pressed', saved ? 'true' : 'false');
+      });
+    }
+
+    document.addEventListener('submit', function (event) {
+      var form = event.target;
+      if (!form.matches('[data-wish-card][data-signed-in]')) return;
+      event.preventDefault();
+      var id = form.getAttribute('data-wish-card');
+      if (busy[id]) return;
+      busy[id] = true;
+      var toast = window.FWS_CART.toast;
+      fetch(form.action, {
+        method: 'POST', // Laravel reads DELETE from the form's _method field
+        body: new FormData(form),
+        credentials: 'same-origin',
+        headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' }
+      }).then(function (response) {
+        // Signed out in the meantime, or the email isn't confirmed yet: post normally, and the server leads on.
+        if (response.status === 401 || response.status === 403) {
+          form.submit();
+          return;
+        }
+        if (response.status === 419) {
+          window.location.reload();
+          return;
+        }
+        if (!response.ok) throw new Error('wishlist');
+        return response.json().then(function (data) {
+          show(id, data.saved);
+          toast(data.message);
+        });
+      }).catch(function () {
+        toast('Sorry, your wishlist could not be changed. Please try again.');
+      }).then(function () { busy[id] = false; });
+    });
+  }
+
   function init() {
     document.querySelectorAll('[data-store-status]').forEach(initStoreStatus);
     initMenu();
     document.querySelectorAll('[data-search]').forEach(initSearch);
     document.querySelectorAll('[data-tabs]').forEach(initTabs);
     initCart();
+    initWishlist();
   }
 
   if (document.readyState === 'loading') {

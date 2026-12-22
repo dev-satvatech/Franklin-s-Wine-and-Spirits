@@ -100,6 +100,9 @@ class ProductCardBuilder
             'from' => $prices->count() > 1,
             'price' => ProductLabels::money($cheapest['offer']->price),
             'was' => $cheapest['offer']->onSale() ? ProductLabels::money($cheapest['offer']->regular) : null,
+            'family_id' => (int) $family->product_family_id,
+            // What the heart saves: the size whose price is on the card.
+            'wish_item_id' => (int) $cheapest['item']->product_item_id,
             'item_id' => $offers->count() === 1 ? $offers[0]['item']->product_item_id : null,
             'rating' => Rating::from($family->reviews_count, $family->reviews_avg_product_review_rating),
             'placeholder' => $family->department?->department_slug ?? 'spirits',

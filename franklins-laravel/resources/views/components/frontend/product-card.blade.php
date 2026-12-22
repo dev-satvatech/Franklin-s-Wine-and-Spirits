@@ -3,6 +3,7 @@
 
     $card from App\Services\Catalog\ProductCardBuilder:
       product (slug), name, size, image (URL), state (null | 'sale' | 'sold-out'),
+      family_id and wish_item_id (the heart; $savedProducts comes from AppServiceProvider),
       rating (App\Support\Rating, null without reviews),
       price and was (formatted), from (true when sizes have different prices), placeholder.
     Preview cards (config/catalog_preview.php) have no "price": they show the design's
@@ -29,6 +30,19 @@
       <img src="{{ asset('assets/img/placeholders/'.$placeholder.'.svg') }}" alt="" width="800" height="800" loading="lazy" decoding="async">
     @endif
   </a>
+  @unless ($preview)
+    {{-- Wishlist heart. main.js posts it in the background; signed-out shoppers go to sign in and come back here. --}}
+    @php($saved = in_array($card['family_id'], $savedProducts, true))
+    <form class="product-card__wish" method="post" action="{{ $saved ? route('account.wishlist.destroy-product', $card['family_id']) : route('account.wishlist.store') }}"
+      data-wish-card="{{ $card['family_id'] }}" data-add-url="{{ route('account.wishlist.store') }}" data-remove-url="{{ route('account.wishlist.destroy-product', $card['family_id']) }}" @auth data-signed-in @endauth>
+      @csrf
+      <input type="hidden" name="_method" value="{{ $saved ? 'DELETE' : 'POST' }}">
+      <input type="hidden" name="product_item_id" value="{{ $card['wish_item_id'] }}">
+      <button class="wish-btn{{ $saved ? ' is-saved' : '' }}" type="submit" aria-pressed="{{ $saved ? 'true' : 'false' }}" title="Wishlist">
+        <x-frontend.wish-heart /><span class="visually-hidden">Save to wishlist: {{ $card['name'] }}</span>
+      </button>
+    </form>
+  @endunless
   <h3 class="product-card__name"><a href="{{ $url }}">{{ $card['name'] }}</a></h3>
   <p class="product-card__size">{{ $card['size'] }}</p>
   @if ($card['rating'] ?? null)

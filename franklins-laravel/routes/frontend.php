@@ -140,6 +140,7 @@ Route::middleware('auth')->group(function () {
                 Route::patch('/addresses/{address}/default', [AddressController::class, 'makeDefault'])->whereNumber('address')->name('addresses.default');
                 Route::delete('/addresses/{address}', [AddressController::class, 'destroy'])->whereNumber('address')->name('addresses.destroy');
                 Route::post('/wishlist', [WishlistController::class, 'store'])->name('wishlist.store');
+                Route::delete('/wishlist/products/{product}', [WishlistController::class, 'destroyProduct'])->whereNumber('product')->name('wishlist.destroy-product');
                 Route::delete('/wishlist/{item}', [WishlistController::class, 'destroy'])->whereNumber('item')->name('wishlist.destroy');
             });
             // Fewer tries, so the current password can't be guessed from a session left open.
