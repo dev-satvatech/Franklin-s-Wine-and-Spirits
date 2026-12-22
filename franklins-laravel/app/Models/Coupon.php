@@ -7,6 +7,7 @@ use App\Enums\CouponStatus;
 use Carbon\CarbonInterface;
 use Database\Factories\CouponFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -75,6 +76,20 @@ class Coupon extends Model
     public function appliedCoupons(): HasMany
     {
         return $this->hasMany(OrderAppliedCoupon::class, 'coupon_id', 'coupon_id');
+    }
+
+    /**
+     * Coupons a shopper could use today: active, not past the expiry date, uses left overall, and worth
+     * something (a discount or free delivery). The same checks as isActive(), isExpired() and hasUsesLeft().
+     *
+     * @param  Builder<Coupon>  $query
+     */
+    public function scopeAvailable(Builder $query): void
+    {
+        $query->where('coupon_status', CouponStatus::Active->value)
+            ->where(fn (Builder $q) => $q->whereNull('coupon_expiry_date')->orWhere('coupon_expiry_date', '>=', now()->toDateString()))
+            ->where(fn (Builder $q) => $q->where('coupon_usage_limit', 0)->orWhereColumn('coupon_used', '<', 'coupon_usage_limit'))
+            ->where(fn (Builder $q) => $q->where('coupon_amount', '>', 0)->orWhere('coupon_allow_free_delivery', true));
     }
 
     public function isActive(): bool

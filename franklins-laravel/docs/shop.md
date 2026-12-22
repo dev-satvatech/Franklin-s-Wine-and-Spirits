@@ -73,6 +73,10 @@ A product is listed only when the family **and** at least one of its items are `
 All use `resources/views/frontend/shop/listing.blade.php` and `ShopQuery::listingIn()` with a `ShopScope`.
 `/collections/new-arrivals` and `/collections/on-sale` redirect to the short addresses.
 
+`/deals` (Our Deals) is its own page (`frontend/pages/deals.blade.php`, `DealsController`): the on-sale products that
+are in stock (`ShopScope` with `onSale` and `inStock`), without filters, then the coupons that can be used today
+(`Coupon::available()`, worded by `App\Services\Coupons\CouponOffers`). Every active coupon is shown there.
+
 ## Product page
 
 - Every sellable size of the family is a radio button. Each one carries its own price, sale price, stock and

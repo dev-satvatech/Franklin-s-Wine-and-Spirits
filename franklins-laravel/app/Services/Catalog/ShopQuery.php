@@ -143,6 +143,14 @@ class ShopQuery
             $query->whereNotNull('p.pos_item_sale_price')->whereColumn('p.pos_item_sale_price', '<', 'p.pos_item_price');
         }
 
+        if ($scope->inStock) {
+            // Stock counts across all of the size's active BottlePOS records, as in ItemOffer.
+            $query->whereExists(fn (Builder $q) => $q->from('pos_items as ps')
+                ->whereColumn('ps.product_item_id', 'i.product_item_id')
+                ->where('ps.pos_item_is_active', true)
+                ->where('ps.pos_item_qty_on_hand', '>', 0));
+        }
+
         return $query;
     }
 
