@@ -211,14 +211,27 @@ class AccountTest extends TestCase
     public function test_the_google_review_link_shows_only_when_it_is_set(): void
     {
         $this->order($this->user, ['order_number' => 900001]);
-        $this->actingAs($this->user)->get('/account')->assertDontSee('Write a Google review');
+        config(['store.google_review_url' => '']);
+        $this->actingAs($this->user)->get('/account')->assertDontSee('Google review', false)->assertDontSee('Google Review', false);
 
         app(OptionService::class)->set('store_google_review_url', 'javascript:alert(1)');
-        $this->get('/account')->assertDontSee('Write a Google review');
+        $this->get('/account')->assertDontSee('Google review', false)->assertDontSee('Google Review', false);
 
         app(OptionService::class)->set('store_google_review_url', 'https://g.page/r/example/review');
         foreach (['/account', '/account/orders/900001'] as $url) {
             $this->get($url)->assertSee('href="https://g.page/r/example/review" target="_blank" rel="noopener noreferrer"', false);
+        }
+    }
+
+    /** Works straight after an update: nothing to set in the database first. */
+    public function test_the_sidebar_links_to_the_stores_google_reviews(): void
+    {
+        $this->order($this->user, ['order_number' => 900001]);
+        $link = 'class="account-nav__review" href="https://www.google.com/search?q=franklinwineandspiritlebanontn&amp;oq=franklinwineandspiritlebanontn&amp;ie=UTF-8#lrd=0x886422f209b3f165:0x2efa3746c5a21ce5,3" target="_blank" rel="noopener noreferrer"';
+
+        $this->actingAs($this->user);
+        foreach (['/account', '/account/orders/900001', '/account/addresses/new/shipping'] as $url) {
+            $this->get($url)->assertOk()->assertSeeInOrder(['Logout', $link, 'Write a Google Review'], false);
         }
     }
 

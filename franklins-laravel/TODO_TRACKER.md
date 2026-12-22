@@ -289,7 +289,7 @@ Do not mark a task completed until it has been implemented and tested.
 - [x] P284 — Account Details: name, phone, date of birth (21+); email read-only; password change needs the current password and signs out other devices. Verified 2026-12-22: `AccountTest` 39/39; full suite 361/361 on SQLite, Feature suite 343/343 on MySQL 8; `pint --test` passed; Chromium at 360, 768, 1024 and 1280 px.
 - [x] P285 — Addresses: one billing address, any number of shipping addresses with one default. Verified 2026-12-22: `AccountTest` 39/39; full suite 361/361 on SQLite, Feature suite 343/343 on MySQL 8; `pint --test` passed; Chromium at 360, 768, 1024 and 1280 px.
 - [x] P286 — Wishlist tab, and "Save to wishlist" on product pages (per size). Verified 2026-12-22: `AccountTest` 39/39; full suite 361/361 on SQLite, Feature suite 343/343 on MySQL 8; `pint --test` passed; Chromium at 360, 768, 1024 and 1280 px.
-- [!] P287 — "Write a Google review" box: built and hidden until the owner gives the review link (option `store_google_review_url`, D055).
+- [x] P287 — "Write a Google Review": button at the bottom right of the My Account sidebar, plus the box on Orders and Order Details; opens in a new tab. Note: link given by the owner 2026-12-22 (D055), kept in `config/store.php`; the option `store_google_review_url` replaces it. Verified: `AccountTest`; `pint --test` passed; Chromium at 360, 768 and 1280 px.
 - [ ] P288 — Choose a saved address at checkout (not part of P285; checkout still asks for the address).
 - [ ] P289 — Signed-in shoppers can be refused at checkout (429): Laravel counts all of a user's plain `throttle:n,1` routes together, so 10 cart changes in a minute use up checkout's limit of 10. Found and confirmed 2026-12-22 while building P285; it was there before. Fix: give each route its own throttle prefix, as the account routes have.
 
@@ -450,7 +450,7 @@ Keep this section updated as decisions are made.
 | D052 | Home tabs and collections: how Featured, Best Sellers and New Arrivals are chosen | [x] Owner chose staff tags for all three (2026-12-21) |
 | D053 | Shop by brand: which brands show and where they link. Implemented: brands with at least one product on the website, most products first, linking to `/brands/{slug}` | [?] Confirm, or name the brands to show |
 | D054 | Store holiday dates (closed all day; no pickup or delivery times offered). The setting exists but is empty | [?] Owner to give the dates |
-| D055 | The store's Google review link for My Account | [?] Owner to give the link |
+| D055 | The store's Google review link for My Account | [x] Owner gave the link (2026-12-22) |
 | D056 | Should some active coupons be hidden from `/deals` (private codes), and should coupons get their own title and terms columns? Today all active coupons show, with wording made from their rules | [?] |
 
 # Implementation Notes

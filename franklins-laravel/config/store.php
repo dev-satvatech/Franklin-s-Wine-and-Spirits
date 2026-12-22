@@ -18,6 +18,10 @@ return [
     'address' => '3961 Lebanon Road, Lebanon, TN',
     'directions_url' => 'https://www.google.com/maps/search/?api=1&query=3961+Lebanon+Road+Lebanon+TN',
 
+    // "Write a Google review" in My Account. The store_google_review_url setting (options table) wins when it is
+    // filled in; with both empty the link is hidden.
+    'google_review_url' => 'https://www.google.com/search?q=franklinwineandspiritlebanontn&oq=franklinwineandspiritlebanontn&ie=UTF-8#lrd=0x886422f209b3f165:0x2efa3746c5a21ce5,3',
+
     // Time zone for store hours, time slots and order times shown to shoppers and staff.
     'timezone' => 'America/Chicago',
 

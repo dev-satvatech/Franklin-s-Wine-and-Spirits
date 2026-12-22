@@ -74,8 +74,8 @@ class StoreDetails
             'email' => filter_var($o['store_email'], FILTER_VALIDATE_EMAIL) ? $o['store_email'] : '',
             'map_embed_url' => self::mapEmbedUrl($o['store_map_embed_url']),
             'directions_url' => self::webUrl($o['store_directions_url']) ?? (string) config('store.directions_url'),
-            // "Write a Google review" in My Account; empty hides it.
-            'google_review_url' => self::webUrl($o['store_google_review_url']) ?? '',
+            // "Write a Google review" in My Account; hidden when this and the config value are both empty.
+            'google_review_url' => self::webUrl($o['store_google_review_url']) ?? (string) config('store.google_review_url'),
             'promo_text' => $o['topbar_promo_text'],
             'promo_cta' => $o['topbar_promo_cta'],
         ];
