@@ -2356,6 +2356,10 @@ address { font-style: normal; }
 
 .stock--out { color: var(--muted); }
 
+/* Save to wishlist: a text button under Add to cart */
+.pdp__wish-btn { padding: 0; font: inherit; font-weight: 700; background: none; border: 0; cursor: pointer; }
+.pdp__wish-btn.is-saved .icon { fill: currentcolor; }
+
 /* Size options: radio buttons drawn as cards */
 .pdp__form { display: flex; flex-direction: column; gap: 20px; }
 

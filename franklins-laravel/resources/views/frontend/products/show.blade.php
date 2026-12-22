@@ -170,6 +170,21 @@
         </div>
       </form>
 
+      {{-- Save the chosen size to the wishlist. product.js follows the size and sends it in the background; signed-out
+           shoppers go to the sign-in page and come back here. --}}
+      @php($isSaved = in_array($selected['item_id'], $savedItems, true))
+      <form class="pdp__wish" method="post" action="{{ $isSaved ? route('account.wishlist.destroy', $selected['item_id']) : route('account.wishlist.store') }}"
+        data-wish-form data-add-url="{{ route('account.wishlist.store') }}" data-saved="{{ json_encode($savedItems) }}" @auth data-signed-in @endauth>
+        @csrf
+        <input type="hidden" name="_method" value="{{ $isSaved ? 'DELETE' : 'POST' }}" data-wish-method>
+        <input type="hidden" name="from" value="product">
+        <input type="hidden" name="product_item_id" value="{{ $selected['item_id'] }}" data-wish-item>
+        <button class="link-icon pdp__wish-btn{{ $isSaved ? ' is-saved' : '' }}" type="submit" data-wish-button>
+          <svg class="icon" aria-hidden="true" focusable="false" viewBox="0 0 24 24"><path d="M12 20s-7.5-4.6-7.5-10.2A4.3 4.3 0 0 1 12 7a4.3 4.3 0 0 1 7.5 2.8C19.5 15.4 12 20 12 20z"/></svg>
+          <span data-wish-label>{{ $isSaved ? 'Saved. Remove from wishlist' : 'Save to wishlist' }}</span>
+        </button>
+      </form>
+
       <ul class="service" role="list">
         <li class="service__item">
           <span class="service__icon"><svg class="icon" aria-hidden="true" focusable="false" viewBox="0 0 24 24"><path d="M6 8h12l-1 12H7L6 8z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></svg></span>

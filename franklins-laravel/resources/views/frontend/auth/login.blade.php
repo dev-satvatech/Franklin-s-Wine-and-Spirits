@@ -12,7 +12,7 @@
 
     @include('frontend.auth.partials.messages')
 
-    <form method="post" action="{{ route('login') }}" novalidate class="auth-form">
+    <form method="post" action="{{ route('login') }}" novalidate class="auth-form" data-login-form>
       @csrf
       <x-frontend.field name="email" label="Email" type="email" autocomplete="email" required autofocus />
       <x-frontend.field name="password" label="Password" type="password" autocomplete="current-password" :reveal="true" required />
@@ -33,4 +33,11 @@
 
   @include('frontend.auth.partials.aside', ['heading' => 'Welcome back to Franklin\'s'])
 </main>
+{{-- A signed-out customer who opened /account#orders arrives here with the #orders still in the address. Put it on
+     the form's address too: the browser then keeps it through the redirect after sign-in. --}}
+<script>
+  if (@json(array_keys(\App\Services\Account\AccountPage::TABS)).indexOf(window.location.hash.slice(1)) !== -1) {
+    document.querySelector('[data-login-form]').action += window.location.hash;
+  }
+</script>
 @endsection

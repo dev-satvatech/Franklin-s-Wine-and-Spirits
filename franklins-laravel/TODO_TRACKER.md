@@ -237,7 +237,7 @@ Do not mark a task completed until it has been implemented and tested.
 - [x] P250 — Collection pages `/collections/featured`, `/collections/best-sellers`, `/collections/new-arrivals`. Note: shop listing template across departments, filters (type, brand, country, size, price), sorting and pagination. Verified: `HomeSectionsTest` 16/16; full suite 228/228 on SQLite, Feature suite 210/210 on MySQL 8; `pint --test` passed; Chromium at 360 and 1280 px (typing, arrow keys, Enter and Escape in the search box; tabs; Order again after a signed-in order; brand tiles; carousel arrows; collection, brand and search pages; no script errors).
 - [x] P251 — Order again. Note: only for signed-in customers with orders; the sizes from their three most recent orders, newest first, each once, with today's BottlePOS price and stock; sizes no longer on the website are left out; Add posts to the cart. Verified: `HomeSectionsTest` 16/16; full suite 228/228 on SQLite, Feature suite 210/210 on MySQL 8; `pint --test` passed; Chromium at 360 and 1280 px (typing, arrow keys, Enter and Escape in the search box; tabs; Order again after a signed-in order; brand tiles; carousel arrows; collection, brand and search pages; no script errors).
 - [x] P252 — Shop by brand. Note: 6 brands with products on the website (D053), most products first; logo when the brand has a real one (placeholders don't count), otherwise the name; each links to the new `/brands/{slug}` page (shop listing template). Verified: `HomeSectionsTest` 16/16; full suite 228/228 on SQLite, Feature suite 210/210 on MySQL 8; `pint --test` passed; Chromium at 360 and 1280 px (typing, arrow keys, Enter and Escape in the search box; tabs; Order again after a signed-in order; brand tiles; carousel arrows; collection, brand and search pages; no script errors).
-- [ ] P253 — `/brands` index page and `/account/orders` (linked from the home page, not built yet; see D029).
+- [/] P253 — `/brands` index page (not built yet; see D029). `/account/orders` is done: it opens the Orders tab (P283).
 
 # Phase 10c — Footer, Cart Without Reloads, Sign-in Pages (owner request 2026-12-21)
 
@@ -255,7 +255,7 @@ Do not mark a task completed until it has been implemented and tested.
 - [x] P262 — `/shop` 404 fixed. Cause: no `/shop` route existed (only `/shop/{department}`). Note: `ShopController@index` lists every published product of every active department with the departments as pills, shared filters, sorting, pagination and an empty state. Verified: `StoreInfoShopPagesTest` 20/20; full suite 262/262 on SQLite, Feature suite 244/244 on MySQL 8; `pint --test` passed; Chromium at 360 and 1280 px.
 - [x] P263 — "Name: Z to A" sort (`sort=name-desc`) on every listing, the Wine page included; existing sorts unchanged; kept in pagination with filters. As with the other sorts, in-stock products come first (D047). Verified: `StoreInfoShopPagesTest` 20/20; full suite 262/262 on SQLite, Feature suite 244/244 on MySQL 8; `pint --test` passed; Chromium at 360 and 1280 px.
 - [x] P264 — Top bar from the options table. Note: phone, address, promo line, and the "Open" badge's hours and holiday dates (badge stays hidden on a holiday) come from `StoreDetails`/`StoreHours` via a View composer on the header (and the phone menu's contact links). The links (Our Deals, Tasting & Events, Store Info) stay in code as routes. Layout unchanged. Verified: `StoreInfoShopPagesTest` 20/20; full suite 262/262 on SQLite, Feature suite 244/244 on MySQL 8; `pint --test` passed; Chromium at 360 and 1280 px.
-- [ ] P265 — Header/footer links that still go nowhere: `/deals` ("Our Deals"), `/delivery` ("Check your address"), `/account/orders`. Needs the owner's content or a decision (see P253).
+- [ ] P265 — Header/footer links that still go nowhere: `/deals` ("Our Deals"), `/delivery` ("Check your address"), `/account/notifications` (footer). `/account/orders` works since P283. Needs the owner's content or a decision (see P253).
 
 # Phase 10e — Promo Codes in the Cart, Shop Country Names, Pagination Spacing (owner request 2026-12-21)
 
@@ -281,6 +281,17 @@ Do not mark a task completed until it has been implemented and tested.
 
 - [x] P280 — `/register` sent with AJAX. Note: `public/assets/js/register.js` posts the form in the background; `RegisterController@store` answers JSON (201, `message`, `redirect`) when asked for it and still redirects without JavaScript; route, CSRF, rate limit, `RegisterRequest` and `CustomerRegistrar` unchanged. Verified 2026-12-22: `php artisan test` suites 322/322 on SQLite; `pint --test` passed; Chromium at 360, 768 and 1280 px (errors, success, double submit, lost connection, simulated 419/429/500, second tab, JavaScript off).
 - [x] P281 — Live password strength (Weak, Medium, Strong) on `/register`. Note: worked out in the browser, advice only; server password rules unchanged. Verified 2026-12-22: `php artisan test` suites 322/322 on SQLite; `pint --test` passed; Chromium at 360, 768 and 1280 px (errors, success, double submit, lost connection, simulated 419/429/500, second tab, JavaScript off).
+
+# Phase 10h — My Account (owner request 2026-12-22, plan approved the same day)
+
+- [x] P282 — `/account` with sidebar tabs (Dashboard, Orders, Account Details, Addresses, Wishlist, Logout). Note: one page, tab in the `#hash`; refresh, direct links, Back and sign-in keep the tab; Logout asks Yes/No first. See `docs/account.md`. Verified 2026-12-22: `AccountTest` 39/39; full suite 361/361 on SQLite, Feature suite 343/343 on MySQL 8; `pint --test` passed; Chromium at 360, 768, 1024 and 1280 px.
+- [x] P283 — Orders tab (20 per page) and Order Details at `/account/orders/{number}`. Note: only the customer's own orders, anyone else's is a 404. Verified 2026-12-22: `AccountTest` 39/39; full suite 361/361 on SQLite, Feature suite 343/343 on MySQL 8; `pint --test` passed; Chromium at 360, 768, 1024 and 1280 px.
+- [x] P284 — Account Details: name, phone, date of birth (21+); email read-only; password change needs the current password and signs out other devices. Verified 2026-12-22: `AccountTest` 39/39; full suite 361/361 on SQLite, Feature suite 343/343 on MySQL 8; `pint --test` passed; Chromium at 360, 768, 1024 and 1280 px.
+- [x] P285 — Addresses: one billing address, any number of shipping addresses with one default. Verified 2026-12-22: `AccountTest` 39/39; full suite 361/361 on SQLite, Feature suite 343/343 on MySQL 8; `pint --test` passed; Chromium at 360, 768, 1024 and 1280 px.
+- [x] P286 — Wishlist tab, and "Save to wishlist" on product pages (per size). Verified 2026-12-22: `AccountTest` 39/39; full suite 361/361 on SQLite, Feature suite 343/343 on MySQL 8; `pint --test` passed; Chromium at 360, 768, 1024 and 1280 px.
+- [!] P287 — "Write a Google review" box: built and hidden until the owner gives the review link (option `store_google_review_url`, D055).
+- [ ] P288 — Choose a saved address at checkout (not part of P285; checkout still asks for the address).
+- [ ] P289 — Signed-in shoppers can be refused at checkout (429): Laravel counts all of a user's plain `throttle:n,1` routes together, so 10 cart changes in a minute use up checkout's limit of 10. Found and confirmed 2026-12-22 while building P285; it was there before. Fix: give each route its own throttle prefix, as the account routes have.
 
 # Phase 11 — Admin Panel Planning
 
@@ -402,7 +413,7 @@ Keep this section updated as decisions are made.
 | D026 | Phone verification required at sign-up or optional. Approved 2026-12-21: phone optional, no phone verification for now; email verification required | [x] |
 | D027 | Show or hide sold-out items; show or hide items without an approved photo | [x] Resolved by D047: sold-out shown, marked and last; no photo shows the department placeholder |
 | D028 | How web orders reach the till (store process) | [/] D048: new-order email to the store (`STORE_ORDER_EMAIL`); the address is still needed |
-| D029 | Scope of linked but undesigned pages: search, deals, events, brands, store info, policies, account | [?] |
+| D029 | Scope of linked but undesigned pages: search, deals, events, brands, store info, policies, account. Account done 2026-12-22 (P282–P286) | [?] |
 | D030 | Multi-store support (`stores` table for J&L Liquors later). Resolved 2026-12-21: single store and single website only; `stores` removed | [x] |
 | D031 | Product filter attributes as fixed columns on `product_items` (recommended) or a generic attribute/value table; confirm the `content` filter maps to `container`. Approved 2026-12-18: filter attributes are fixed columns on `product_items`; `content` filter maps to `container` | [x] |
 | D032 | Carts stored in the database (recommended) or only in the session. Approved 2026-12-18: carts stored in the database | [x] |
@@ -428,6 +439,7 @@ Keep this section updated as decisions are made.
 | D052 | Home tabs and collections: how Featured, Best Sellers and New Arrivals are chosen | [x] Owner chose staff tags for all three (2026-12-21) |
 | D053 | Shop by brand: which brands show and where they link. Implemented: brands with at least one product on the website, most products first, linking to `/brands/{slug}` | [?] Confirm, or name the brands to show |
 | D054 | Store holiday dates (closed all day; no pickup or delivery times offered). The setting exists but is empty | [?] Owner to give the dates |
+| D055 | The store's Google review link for My Account | [?] Owner to give the link |
 
 # Implementation Notes
 
@@ -483,6 +495,7 @@ Add a new entry whenever a meaningful development task is completed.
 | 2026-12-22 | P271, P273–P276 | Brand logos from the table, events form (saved, emailed, no reload), product Details fields and Tasting Notes, robots tag on five pages | `php artisan test` 315/315 on SQLite and Feature 297/297 on MySQL 8 (one test's expectation corrected and re-run on its own); migrations run, rolled back and re-run on MySQL over the previous schema; `pint --test` passed; Chromium 360/1280 |
 | 2026-12-22 | P279 | Login/Register or Account link by sign-in status, brand images from `brand_logo_img`, cart badge without `min-width`, versioned stylesheet address | `php artisan test` 319/319 on SQLite; `pint --test` passed; Chromium 360/640/768/1280 |
 | 2026-12-22 | P280, P281 | Create account form sent without a page reload; live password strength indicator | Test suites 322/322 on SQLite; `pint --test` passed; Chromium 360/768/1280 |
+| 2026-12-22 | P282–P286 | My Account: tabs, order history and details, personal details, password, addresses, wishlist | `php artisan test` suites 361/361 on SQLite; Feature 343/343 on MySQL 8; `pint --test` passed; Chromium 360/768/1024/1280 |
 
 # Instructions for Maintaining This Tracker
 

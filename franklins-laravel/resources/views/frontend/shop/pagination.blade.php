@@ -3,14 +3,17 @@
     (ShopFilters::toQueryString), with repeated names for multi-select filters.
 
     $paginator: LengthAwarePaginator; $filters: ShopFilters; $path: listing path, e.g. /shop/wine
+    Lists without filters (My Account orders) pass $link instead: fn (int $page): string
 --}}
 @php
   $current = $paginator->currentPage();
   $last = $paginator->lastPage();
-  $link = function (int $page) use ($filters, $path) {
-      $query = $filters->toQueryString(['page' => $page]);
-      return url($path).($query !== '' ? '?'.$query : '');
-  };
+  if (! isset($link)) {
+      $link = function (int $page) use ($filters, $path) {
+          $query = $filters->toQueryString(['page' => $page]);
+          return url($path).($query !== '' ? '?'.$query : '');
+      };
+  }
   // First, last and the pages next to the current one; gaps become "…".
   $pages = collect([1, $current - 1, $current, $current + 1, $last])
       ->filter(fn ($p) => $p >= 1 && $p <= $last)->unique()->sort()->values();
