@@ -59,12 +59,14 @@
     var list = form.querySelector('[data-search-list]');
     var allLink = form.querySelector('[data-search-all]');
     var status = form.querySelector('[data-search-status]');
+    var loader = form.querySelector('[data-search-loader]');
     var url = form.getAttribute('data-suggest-url');
     if (!input || !panel || !list || !url || !window.fetch) return;
 
     var timer = null;
     var controller = null;
     var latest = 0;
+    var loading = false;
     var active = -1;
     var lastTerm = '';
 
@@ -98,8 +100,23 @@
       setActive(-1);
     }
 
-    function fetchSuggestions(term) {
+    // The spinner before the Search button shows only while a request is running.
+    function setLoading(on) {
+      loading = on;
+      if (loader) loader.hidden = !on;
+    }
+
+    // Drops the running request, if any; its answer is ignored even where it can't be aborted.
+    function cancelRequest() {
+      if (!loading) return;
+      latest++;
+      lastTerm = '';
       if (controller) controller.abort();
+      setLoading(false);
+    }
+
+    function fetchSuggestions(term) {
+      setLoading(true);
       controller = window.AbortController ? new AbortController() : null;
       var request = ++latest;
       fetch(url + '?q=' + encodeURIComponent(term), {
@@ -110,27 +127,33 @@
         if (!response.ok) throw new Error('HTTP ' + response.status);
         return response.text();
       }).then(function (html) {
-        if (request !== latest || input.value.trim() !== term) return; // an older answer
+        if (request !== latest) return; // an older answer
+        setLoading(false);
         list.innerHTML = html;
         active = -1;
         var count = options().length;
         if (allLink) allLink.href = form.action + '?q=' + encodeURIComponent(term);
         if (status) status.textContent = count ? count + (count === 1 ? ' product suggested' : ' products suggested') + '. Use the up and down arrows to choose.' : 'No products match.';
         if (document.activeElement === input) open();
-      }).catch(function () { /* aborted or offline: the form still searches on Enter */ });
+      }).catch(function () { // aborted, offline or a server error: the form still searches on Enter
+        if (request !== latest) return;
+        setLoading(false);
+        lastTerm = ''; // so the same words can be tried again
+      });
     }
 
     input.addEventListener('input', function () {
       var term = input.value.trim();
       window.clearTimeout(timer);
       if (term.length < 2) {
+        cancelRequest();
         lastTerm = '';
-        if (controller) controller.abort();
         list.innerHTML = '';
         close();
         return;
       }
-      if (term === lastTerm) return;
+      if (term === lastTerm) return; // already shown or on its way
+      cancelRequest();
       timer = window.setTimeout(function () {
         lastTerm = term;
         fetchSuggestions(term);

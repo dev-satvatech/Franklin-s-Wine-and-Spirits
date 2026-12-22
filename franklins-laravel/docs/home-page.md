@@ -7,6 +7,8 @@ Built 2026-12-21 from the owner's home page request. Prices and stock always com
 - Typing 2 or more letters asks `GET /search/suggest?q=` for up to 6 matching products (`shop.suggestion_limit`).
   The answer is an HTML list (`partials/search-suggestions`) that `main.js` (section 2) puts under the box. It is
   a page route limited to 60 requests a minute per visitor, not a public API.
+- A spinner shows before the Search button only while that request is running. Typing on cancels the running
+  request, and words whose suggestions are already shown are not asked for again.
 - Keyboard: Up and Down move through the list, Enter opens the highlighted product, Escape closes the list, and
   Enter with nothing highlighted goes to the results page. Screen readers hear how many products were suggested.
 - `GET /search?q=` shows the results in the shop listing template, with filters, sorting and pagination (the
