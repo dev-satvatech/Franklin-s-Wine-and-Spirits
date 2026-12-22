@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Frontend\Auth;
 
+use App\Models\User;
 use Illuminate\Auth\Events\Lockout;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Facades\Auth;
@@ -30,7 +31,8 @@ class LoginRequest extends FormRequest
 
     /**
      * Signs the customer in, or throws a validation error. The message never says whether the
-     * email has an account, and repeated failures are paused for a minute.
+     * email has an account, and repeated failures are paused for a minute. A blocked customer (D061) is
+     * told so only after the right password.
      */
     public function authenticate(): void
     {
@@ -38,11 +40,20 @@ class LoginRequest extends FormRequest
 
         $credentials = ['email' => mb_strtolower(trim($this->string('email'))), 'password' => $this->string('password')->toString()];
 
-        if (! Auth::attempt($credentials, $this->boolean('remember'))) {
+        $blocked = false;
+        $mayEnter = function (User $user) use (&$blocked) {
+            $blocked = $user->isBlocked();
+
+            return ! $blocked;
+        };
+
+        if (! Auth::attemptWhen($credentials, $mayEnter, $this->boolean('remember'))) {
             RateLimiter::hit($this->throttleKey(), 60);
 
             throw ValidationException::withMessages([
-                'email' => 'The email or password is not right. Check them and try again.',
+                'email' => $blocked
+                    ? 'This account is blocked. Please contact the store.'
+                    : 'The email or password is not right. Check them and try again.',
             ]);
         }
 

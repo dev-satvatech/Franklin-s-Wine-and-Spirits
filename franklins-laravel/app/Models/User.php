@@ -53,6 +53,7 @@ class User extends Authenticatable implements MustVerifyEmail
             'email_verified_at' => 'datetime',
             'user_phone_verified_at' => 'datetime',
             'user_dob' => 'date',
+            'user_blocked_at' => 'datetime',
             'user_agree_promotions' => 'boolean',
             'user_agree_promotions_at' => 'datetime',
             'password' => 'hashed',
@@ -68,6 +69,17 @@ class User extends Authenticatable implements MustVerifyEmail
     public function isAdmin(): bool
     {
         return $this->user_role === self::ROLE_ADMIN;
+    }
+
+    /** A blocked customer can't sign in (D061). Set only in the Admin Panel, so it is not mass assignable. */
+    public function isBlocked(): bool
+    {
+        return $this->user_blocked_at !== null;
+    }
+
+    public function fullName(): string
+    {
+        return trim($this->user_first_name.' '.$this->user_last_name) ?: $this->email;
     }
 
     /** @return HasMany<UserAddress, $this> */

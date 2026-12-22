@@ -8,5 +8,4 @@
 <div class="order-page" data-order-page>
   @include('backend.orders.partials.detail')
 </div>
-<div class="toast-stack" data-toasts aria-live="polite"></div>
 @endsection

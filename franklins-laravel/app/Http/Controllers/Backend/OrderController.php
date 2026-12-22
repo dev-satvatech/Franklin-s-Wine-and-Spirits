@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Backend;
 
 use App\Http\Controllers\Controller;
 use App\Models\Order;
+use App\Models\User;
 use App\Services\Admin\OrderDetails;
 use App\Services\Admin\OrderFilters;
 use App\Services\Admin\OrderListing;
@@ -19,6 +20,7 @@ class OrderController extends Controller
 
         return view('backend.orders.index', [
             'filters' => $filters,
+            'customer' => $filters->customer > 0 ? User::find($filters->customer) : null,
             'orders' => $listing->paginate($filters),
             'counts' => $listing->tabCounts($filters),
         ]);

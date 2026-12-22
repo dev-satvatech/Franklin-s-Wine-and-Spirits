@@ -49,7 +49,8 @@ class BackendLayoutTest extends TestCase
 
         $this->assertMatchesRegularExpression('#<a href="[^"]*/portal/orders" class="nav-link is-active"\s+aria-current="page"#', $html);
         $this->assertMatchesRegularExpression('#<a href="[^"]*/portal/dashboard" class="nav-link"#', $html);
-        $this->assertMatchesRegularExpression('#<a class="nav-link" role="link" aria-disabled="true"[^>]*>\s*<svg.*?</svg>\s*<span class="nav-link__label">Customers</span>#s', $html);
+        $this->assertMatchesRegularExpression('#<a href="[^"]*/portal/customers" class="nav-link"#', $html);
+        $this->assertMatchesRegularExpression('#<a class="nav-link" role="link" aria-disabled="true"[^>]*>\s*<svg.*?</svg>\s*<span class="nav-link__label">Reports</span>#s', $html);
         $this->assertStringNotContainsString('/admin/', str_replace('assets/img/admin/', '', $html));
     }
 }

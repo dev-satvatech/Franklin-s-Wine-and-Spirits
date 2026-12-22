@@ -3,39 +3,8 @@
   'use strict';
 
   var root = document.querySelector('[data-order-page]');
-  var toasts = document.querySelector('[data-toasts]');
+  var toast = AdminAjax.toast, problem = AdminAjax.problem, request = AdminAjax.request, setCounts = AdminAjax.setCounts;
   var isDirty = function () { return false; };
-
-  /** A message in the corner. Every text is set as text, never as HTML. */
-  function toast(message, details, failed) {
-    var el = document.createElement('div');
-    el.className = 'toast';
-    el.setAttribute('role', failed ? 'alert' : 'status');
-    el.innerHTML = '<span class="toast__icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"></svg></span>' +
-      '<span class="toast__body"><span class="toast__title"></span><span class="toast__meta"></span></span>' +
-      '<button type="button" class="toast__close" aria-label="Close message">×</button>';
-    el.querySelector('svg').innerHTML = failed ? '<path d="M12 7v6"/><path d="M12 17h.01"/>' : '<path d="M5 12l5 5L20 7"/>';
-    el.querySelector('.toast__icon').classList.toggle('toast__icon--error', !!failed);
-    el.querySelector('.toast__title').textContent = message;
-    el.querySelector('.toast__meta').textContent = (details || []).join('. ');
-    el.querySelector('.toast__close').addEventListener('click', function () { el.remove(); });
-    toasts.replaceChildren(el);
-    if (!failed) setTimeout(function () { el.remove(); }, 6000);
-  }
-
-  /** What the server says about a failed request, in words staff can act on. */
-  function problem(response, body) {
-    if (response.status === 401 || response.status === 419) return 'You were signed out. Sign in again in another tab, then refresh this page.';
-    if (response.status === 422 && body.message) return body.message;
-    return 'That didn’t work. Please try again.';
-  }
-
-  function request(url, options) {
-    options.headers = { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' };
-    return fetch(url, options).then(function (response) {
-      return response.json().catch(function () { return {}; }).then(function (body) { return { response: response, body: body }; });
-    });
-  }
 
   /** Put new content in the page. A note that is still being written stays. */
   function replace(html) {
@@ -45,20 +14,6 @@
     root.querySelector('#note').value = note;
     root.querySelector('#note-type').value = type;
     start();
-  }
-
-  /** The order counts outside the replaced content: the side menu and the bell. */
-  function setCounts(counts) {
-    var open = document.querySelector('.nav-link__count');
-    if (open) {
-      open.textContent = counts.open;
-      open.setAttribute('aria-label', counts.open + ' open orders');
-      open.hidden = counts.open === 0;
-    }
-    var bell = document.querySelector('[data-new-orders]');
-    bell.setAttribute('aria-label', 'Notifications, ' + counts.new + ' new ' + (counts.new === 1 ? 'order' : 'orders'));
-    var dot = bell.querySelector('.btn__dot');
-    if (dot) dot.hidden = counts.new === 0;
   }
 
   // Notes, the main status button and "Save method" are sent in the background, one at a time: until the answer is

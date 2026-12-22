@@ -8,7 +8,7 @@ use App\Models\OrderAddress;
 use App\Models\User;
 use App\Models\UserAddress;
 
-/** What the Admin Panel's customer page shows: contact details, figures, addresses and orders. View only. */
+/** What the Admin Panel's customer page shows: contact details, figures, addresses and orders. */
 class CustomerProfile
 {
     public function __construct(
@@ -21,15 +21,30 @@ class CustomerProfile
     public function account(User $user): array
     {
         return $this->page($user, $user->user_first_name, $user->user_last_name, $user->email, $user->user_phone) + [
-            'account' => [
-                'Created' => $this->text->local($user->created_at)->format('M j, Y'),
-                'Email confirmed' => $user->hasVerifiedEmail() ? 'Yes' : 'No',
-                'Promotions by email' => $user->user_agree_promotions ? 'Yes' : 'No',
+            'account' => $this->accountCard($user),
+            'personal' => [
+                'First name' => $user->user_first_name,
+                'Last name' => $user->user_last_name,
+                'Date of birth' => $user->user_dob?->format('M j, Y') ?? '—',
             ],
+            'ordersUrl' => route('admin.orders.index', ['status' => OrderFilters::ALL, 'customer' => $user->getKey()]),
             'addresses' => $user->addresses()->orderByDesc('user_address_is_default')->orderBy('user_address_id')->get()->map(fn (UserAddress $a) => [
                 'label' => ($a->user_address_type === AddressType::Shipping ? 'Delivery' : 'Billing').($a->user_address_is_default ? ' (default)' : ''),
                 'lines' => $this->lines($a, 'user_address_'),
             ])->all(),
+        ];
+    }
+
+    /** @return array<string, mixed> the Account card, drawn again after each of its buttons */
+    public function accountCard(User $user): array
+    {
+        return [
+            'user' => $user,
+            'email' => $user->email,
+            'blockedSince' => $user->user_blocked_at ? $this->text->local($user->user_blocked_at)->format('M j, Y') : null,
+            'verifiedOn' => $user->email_verified_at ? $this->text->local($user->email_verified_at)->format('M j, Y') : null,
+            'registered' => $this->text->local($user->created_at)->format('M j, Y'),
+            'promotions' => (bool) $user->user_agree_promotions,
         ];
     }
 
@@ -38,6 +53,8 @@ class CustomerProfile
     {
         return $this->page(null, $order->order_first_name, $order->order_last_name, $order->order_email, $order->order_phone) + [
             'account' => null,
+            'personal' => null,
+            'ordersUrl' => null,
             'addresses' => $order->addresses->map(fn (OrderAddress $a) => [
                 'label' => ($a->order_address_type === AddressType::Shipping ? 'Delivery' : 'Billing')." (order #{$order->order_number})",
                 'lines' => $this->lines($a, 'order_address_'),

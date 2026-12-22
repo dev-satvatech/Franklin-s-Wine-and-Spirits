@@ -15,6 +15,9 @@ The staff area at `/portal`, converted from `html templates/Admin-panel/`. The d
 | Edit order | `PUT /portal/orders/{order_number}/edit`, `POST .../edit/preview`, `GET /portal/products/search` | `admin.orders.edit.update`, `.edit.preview`, `admin.products.search` | `Backend\OrderEditController`, `ProductSearchController` |
 | Delivery method, notes | `POST /portal/orders/{order_number}/delivery-method`, `/notes` | `admin.orders.delivery-method`, `.notes.store` | `Backend\OrderStatusController`, `OrderNoteController` |
 | Order details | `GET /portal/orders/{order_number}` | `admin.orders.show` | `Backend\OrderController@show` |
+| Next Status for several orders | `POST /portal/orders/bulk/next-status` | `admin.orders.bulk.next` | `Backend\OrderBulkController` |
+| Customers | `GET /portal/customers` | `admin.customers.index` | `Backend\CustomerController@index` |
+| Customer account buttons | `/portal/customers/{user id}/password` (`PUT`), `/reset-link`, `/reset-email`, `/verification-email`, `/block`, `/unblock` (`POST`) | `admin.customers.*` | `Backend\CustomerAccountController` |
 | Customer profile | `GET /portal/customers/{user id}`, `/portal/customers/guest/{order_number}` | `admin.customers.show`, `.guest` | `Backend\CustomerController` |
 
 Routes are in `routes/backend.php`. The number in the order address is `orders.order_number`, the one customers see
@@ -24,7 +27,7 @@ Routes are in `routes/backend.php`. The number in the order address is `orders.o
 
 - Accounts in the `users` table with `user_role` = `admin` or `shop_manager`. Everyone else gets the same "incorrect"
   message as a wrong password.
-- Shop managers can't refund or export orders, and won't manage staff accounts when that page is built. These limits
+- Shop managers can't refund or export orders, can't change customer accounts, and won't manage staff accounts when that page is built. These limits
   are gates in `AdminServiceProvider`, checked on the route as well as on the page.
 - The Admin Panel has its own guard (`admin` in `config/auth.php`) on the same table. Signing in to the shop never
   opens the Admin Panel, and signing out of one leaves the other signed in.
@@ -69,6 +72,17 @@ page or a double click can't make a wrong change.
 - BottlePOS stock and used promo codes are not changed.
 - The customer sees "Being packed" while a delivery is Ready for pickup, because it waits for the driver.
 
+## Next Status for several orders
+
+Tick orders on the list and press **Next Status**. `app/Services/Orders/OrderBulkAdvance.php` moves each order its own next step
+through `OrderWorkflow`, so mixed statuses are fine. The list, tabs and counts are drawn again without reloading.
+
+- Left as they are, and named in the message: orders whose next step is Completed (the 21+ ID check is on the order page),
+  finished orders, and orders someone else changed after the page was opened.
+- "Email customers" is ticked by default. Emails go out after all changes are saved; after two failures in a row the rest are
+  not tried.
+- At most one page (25) at a time.
+
 ## Edit order
 
 New and Preparing orders can be edited, by admins and shop managers. The page saves in the background
@@ -92,10 +106,24 @@ On the order page, `admin-order.js` sends Add note, the main status button, "Sav
 shows the result in a corner message. The same routes answer JSON to the script and redirect for a normal form (the orders
 list, the cancel and refund boxes). While one is being sent, every button that saves something is off.
 
-## Customer profile
+## Customers
 
-"View profile" on an order opens a view-only page: contact details, figures, addresses and orders. A customer without an
-account is found by the order's email address. Staff accounts have no profile unless they placed an order.
+The list shows every account that is not staff, including accounts made at guest checkout, with search (name, email, phone in
+any format) and a status filter. A customer's page shows personal and contact details, figures, addresses, account and orders;
+"View all orders" opens the orders list with `?customer={user id}`. A customer without an account is found by the order's
+email address. Staff accounts have no page unless they placed an order.
+
+Admins and shop managers can look. Only admins can use the account buttons, and never on a staff account (gate
+`manage-customer`). The rules are in `app/Services/Admin/CustomerAccounts.php`, and each action is written to the Laravel log
+with who did it, never the password or link.
+
+- **Set a new password**: the admin enters their own password too. The customer is signed out everywhere and an open reset link
+  stops working. The email address is not confirmed by it.
+- **Reset link**: emailed, or created to copy. Works once, for 60 minutes; a new link cancels the earlier one. An emailed link
+  also confirms the email address; a copied one does not (`password_reset_tokens.made_by_staff`), because it can reach the
+  customer another way.
+- **Send verification email**: only while the address is not verified.
+- **Block**: `users.user_blocked_at`. Signs the customer out everywhere and stops them signing in. They can still order as a guest.
 
 ## Delivery method
 
@@ -121,7 +149,7 @@ Notes can't be edited or deleted. What the customer wrote at checkout (`orders.o
 | Shared parts | `backend/partials/`: `head`, `header`, `sidebar`, `navigation`, `breadcrumbs`, `footer`, `refresh` |
 | Pages | `backend/auth/login`, `backend/dashboard/`, `backend/orders/` |
 | Small pieces | `resources/views/components/backend/`: `icon`, `nav-link`, `status`, `fulfilment` |
-| CSS and JavaScript | `public/assets/css/admin*.css`, `public/assets/js/admin*.js`. `admin` is shared, the rest are per page |
+| CSS and JavaScript | `public/assets/css/admin*.css`, `public/assets/js/admin*.js`. `admin` and `admin-ajax` (background requests and messages) are shared, the rest are per page |
 | Figures and lists | `app/Services/Admin/` |
 
 To switch a menu link on when its page is built, add its `route` in `backend/partials/navigation.blade.php`.
@@ -141,11 +169,10 @@ To switch a menu link on when its page is built, add its `route` in `backend/par
 
 These are in the design and show on the pages, switched off:
 
-- Accept and Mark ready for several orders at once.
 - Resend confirmation email, partial refunds.
 - Choosing a driver by name, and booking Uber or DoorDash couriers.
 - New-order check with sound, Export CSV, Sync now.
-- The menu pages other than Dashboard and Orders.
+- The menu pages other than Dashboard, Orders and Customers.
 
 Two parts of the design have nothing behind them in this shop: tips and store credit. Tips are left out and store
 credit shows a dash. "Paid online" is left out of the payment filter, because the shop only takes payment at the door
