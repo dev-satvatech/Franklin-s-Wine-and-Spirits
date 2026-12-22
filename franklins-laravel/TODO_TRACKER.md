@@ -367,9 +367,10 @@ Do not mark a task completed until it has been implemented and tested.
 - [x] P334 — Orders tabs: only the active tab's count is blue, the others are grey (owner request 2026-12-22). Verified 2026-12-22: `AdminOrdersTest`, `OrderBulkTest`, `LiveListTest` on SQLite; Chromium 1440.
 - [x] P335 — Settings page, admins only (owner request 2026-12-22): every option of the `options` table as a field, grouped by key, new options without code; saved in the background with checks per field. Note: `OptionForm`, `OptionField`; no database changes. `store_address`, `store_country` and `social_*` can be edited but no page uses them yet. Verified 2026-12-22: `SettingsTest` on SQLite and MySQL 8; Chromium 390/1440.
 - [x] P336 — Cache switch, cache time and Flush cache on the Settings page (owner request 2026-12-22, D062). Note: `CacheSettings`, `ApplyCacheSettings`; one extra small query per page to read the switch. Verified 2026-12-22: `SettingsTest`, `OptionServiceTest` on SQLite and MySQL 8; Chromium 390/1440.
+- [x] P337 — Hours and holidays moved from Settings to their own page, Hours & delivery (owner request 2026-12-22). Note: `/portal/hours`, admins only, same fields and checks; delivery towns, fee, minimum and time windows stay in `config/store.php`. Verified 2026-12-22: `SettingsTest`, `BackendLayoutTest` on SQLite; Chromium 390/1440.
 - [ ] P310 — Rest of the order page: resend confirmation email, choosing a driver by name, booking couriers (D034), partial refunds.
 - [ ] P308 — New-order check with sound, Export CSV.
-- [ ] P309 — Admin pages not designed yet: reports, products, categories, POS sync, promotions, pages and banners, hours and delivery, staff and roles.
+- [ ] P309 — Admin pages not designed yet: reports, products, categories, POS sync, promotions, pages and banners, staff and roles.
 
 # Phase 12 — Tax and Future Payment Methods
 
@@ -586,6 +587,7 @@ Add a new entry whenever a meaningful development task is completed.
 | 2026-12-22 | P333 | Orders tab order, All orders as the default tab, count badges | `tests/Feature/Backend` 95/95 on SQLite; `pint --test` passed; Chromium 390/1440 |
 | 2026-12-22 | P334 | Blue count badge only on the active orders tab | `AdminOrdersTest`, `OrderBulkTest`, `LiveListTest` on SQLite; `pint --test` passed; Chromium 1440 |
 | 2026-12-22 | P335, P336 | Settings page: options editor, cache switch, cache time, flush | All 530 tests on SQLite (one query-count test updated for the switch's own query, then passed); all 530 on MySQL 8.0; `pint --test` passed; Chromium 390/900/1440 |
+| 2026-12-22 | P337 | Hours & delivery page | All 531 tests on SQLite; `pint --test` passed; Chromium 390/1440 |
 
 # Instructions for Maintaining This Tracker
 

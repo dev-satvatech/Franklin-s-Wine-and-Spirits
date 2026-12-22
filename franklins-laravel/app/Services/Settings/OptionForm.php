@@ -9,23 +9,26 @@ use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 
 /**
- * Every option in the options table, as cards of fields for the Settings page. Nothing here lists single options:
+ * Every option in the options table, as cards of fields for the Settings page and the Hours & delivery page. Nothing here lists single options:
  * a new one shows up by itself, in the first group below that fits its key, or with the others that share its
  * first word ("loyalty_points", "loyalty_name" -> "Loyalty").
  */
 class OptionForm
 {
+    /** The group with a page of its own, Hours & delivery. */
+    public const HOURS = 'Hours and holidays';
+
     private const GROUPS = [
         'Social links' => '/^social_/',
         'Top bar' => '/^topbar_/',
-        'Hours and holidays' => '/_(hours|holidays?|holiday_dates?)$/',
+        self::HOURS => '/_(hours|holidays?|holiday_dates?)$/',
         'Links and map' => '/^store_.*_url$/',
         'Address' => '/^store_(address|city|state|postal|country)/',
         'Store details' => '/^store_/',
     ];
 
     /** The order of the cards; groups named after a first word come after these. */
-    private const ORDER = ['Store details', 'Address', 'Hours and holidays', 'Links and map', 'Top bar', 'Social links'];
+    private const ORDER = ['Store details', 'Address', 'Links and map', 'Top bar', 'Social links'];
 
     private const OTHER = 'Other settings';
 

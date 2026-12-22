@@ -15,7 +15,7 @@ class BackendLayoutTest extends TestCase
     /** @return array<string, array{0: string}> */
     public static function pages(): array
     {
-        return ['login' => ['/portal/login'], 'dashboard' => ['/portal/dashboard'], 'orders' => ['/portal/orders'], 'order' => ['/portal/orders/100001'], 'settings' => ['/portal/settings']];
+        return ['login' => ['/portal/login'], 'dashboard' => ['/portal/dashboard'], 'orders' => ['/portal/orders'], 'order' => ['/portal/orders/100001'], 'settings' => ['/portal/settings'], 'hours' => ['/portal/hours']];
     }
 
     #[DataProvider('pages')]

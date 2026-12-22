@@ -16,7 +16,7 @@ use Illuminate\Support\Facades\Log;
 use Illuminate\View\View;
 
 /**
- * The Settings page, for admins only (the "manage-settings" gate on the routes). admin-settings.js sends the forms in
+ * The Settings page and the Hours & delivery page, for admins only (the "manage-settings" gate on the routes). admin-settings.js sends the forms in
  * the background and gets JSON back; without JavaScript they are normal forms with a redirect.
  */
 class SettingsController extends Controller
@@ -28,7 +28,12 @@ class SettingsController extends Controller
 
     public function index(): View
     {
-        return view('backend.settings.index', ['groups' => $this->form->groups(), 'cache' => $this->cache]);
+        return view('backend.settings.index', ['groups' => $this->form->groups()->except(OptionForm::HOURS), 'cache' => $this->cache]);
+    }
+
+    public function hours(): View
+    {
+        return view('backend.settings.hours', ['groups' => $this->form->groups()->only(OptionForm::HOURS)]);
     }
 
     public function updateOptions(UpdateOptionsRequest $request): RedirectResponse|JsonResponse
@@ -38,7 +43,7 @@ class SettingsController extends Controller
 
         return $request->expectsJson()
             ? response()->json(['message' => $message])
-            : redirect()->route('admin.settings.index')->with('status', $message);
+            : redirect()->back(fallback: route('admin.settings.index'))->with('status', $message);
     }
 
     public function updateCache(UpdateCacheRequest $request): RedirectResponse|JsonResponse
