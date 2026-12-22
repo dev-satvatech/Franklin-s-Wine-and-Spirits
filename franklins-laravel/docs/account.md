@@ -35,8 +35,7 @@ other; Logout then has no Yes/No question.
 
 ## Google review link
 
-The link shows at the bottom right of the sidebar, and in a box on the Orders tab and Order Details. It opens in a new
-tab. The address is `google_review_url` in `config/store.php`. The `store_google_review_url` setting in the options
+The link shows in a box on the Orders tab and Order Details. It opens in a new tab. The address is `google_review_url` in `config/store.php`. The `store_google_review_url` setting in the options
 table replaces it when filled in:
 
 ```bash
