@@ -312,6 +312,7 @@ Do not mark a task completed until it has been implemented and tested.
 - [ ] P300 — Staff screen to hide reviews (part of the admin panel, D012); until then see `docs/reviews.md`.
 - [x] P299 — Wishlist heart on product cards and product pages (Module 3 of the approved plan). Note: uses the existing `wishlists` table; a card heart saves the size whose price is shown and removes every saved size. See "Wishlist hearts" in `docs/account.md`. Verified 2026-12-22: `WishlistHeartTest` 4/4; all test files 402/402 on SQLite, Feature tests 384/384 on MySQL 8; `pint --test` passed; Chromium at 360, 768 and 1280 px.
 - [x] P301 — Signed-out shoppers who choose a wishlist heart stay on the page and see "Login required to add items to your wishlist." with a Login link (owner request 2026-12-22; replaces the redirect in P299). Note: uses the existing toast and login route; nothing changes for signed-in customers. Verified 2026-12-22: all test files 403/403 on SQLite, Feature tests 385/385 on MySQL 8; `pint --test` passed; Chromium at 360, 768 and 1280 px on home, shop, deals and product pages.
+- [x] P302 — "Order again" on the home page shows at most 3 different products (owner request 2026-12-22; replaces the rule in P251). Note: `shop.home_order_again_limit`; a product bought in several orders or sizes shows once, in the size bought last; all past orders count, newest first, so repeat orders don't hide other products; fewer than 3 show as they are. Card design, Add button and order data unchanged. Verified 2026-12-22: all test files 406/406 on SQLite; `HomeSectionsTest` 22/22 on MySQL 8.0; `pint --test` passed; Chromium at 360, 768 and 1280 px, with Add to cart.
 
 # Phase 11 — Admin Panel Planning
 
@@ -523,6 +524,7 @@ Add a new entry whenever a meaningful development task is completed.
 | 2026-12-22 | P298 | Ratings and reviews on product pages, stars on product cards | 397/397 on SQLite; Feature 379/379 on MySQL 8; `pint --test` passed; Chromium 360/768/1280 |
 | 2026-12-22 | P299 | Wishlist hearts on product cards and product pages | 402/402 on SQLite; Feature 384/384 on MySQL 8; `pint --test` passed; Chromium 360/768/1280 |
 | 2026-12-22 | P301 | Wishlist heart shows a login message to signed-out shoppers instead of redirecting | 403/403 on SQLite; Feature 385/385 on MySQL 8; `pint --test` passed; Chromium 360/768/1280 |
+| 2026-12-22 | P302 | "Order again" shows at most 3 different products | 406/406 on SQLite; `HomeSectionsTest` 22/22 on MySQL 8.0; `pint --test` passed; Chromium 360/768/1280 |
 
 # Instructions for Maintaining This Tracker
 
