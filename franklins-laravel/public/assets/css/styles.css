@@ -2964,48 +2964,7 @@ address { font-style: normal; }
 .totals__total dt,
 .totals__total dd { font-weight: 800; color: var(--ink); }
 
-/* ---------- Checkout header and footer (no menus, fewer ways to leave) ---------- */
-.checkout-header { background: var(--surface); border-bottom: 1px solid var(--line); }
-
-.checkout-header__inner {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px 24px;
-  min-height: 76px;
-  padding-block: 10px;
-}
-
-.checkout-header__logo img { width: auto; height: 52px; }
-
-.checkout-header__secure,
-.checkout-header__phone {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 44px;
-  font-weight: 600;
-}
-
-.checkout-header__secure { color: var(--brand); }
-
-.checkout-header__phone { text-decoration: none; }
-
-@media (max-width: 639px) {
-  .checkout-header__secure { order: 3; width: 100%; min-height: 32px; font-size: 0.9375rem; }
-  .checkout-header__logo img { height: 44px; }
-}
-
 .checkout-back { margin-bottom: 8px; }
-
-.checkout-footer { margin-top: 24px; padding-block: 24px; font-size: 0.875rem; color: var(--muted); border-top: 1px solid var(--line); }
-
-.checkout-footer__inner { display: grid; gap: 8px; }
-
-.checkout-footer nav { display: flex; flex-wrap: wrap; gap: 4px 20px; }
-
-.checkout-footer a { display: inline-flex; align-items: center; min-height: 32px; color: var(--muted); }
 
 /* ---------- Checkout steps and fields ---------- */
 .checkout-page .page-title { margin-bottom: 20px; }
@@ -3307,6 +3266,7 @@ address { font-style: normal; }
 .confirm-card--id { grid-template-columns: auto minmax(0, 1fr); gap: 14px; align-items: start; }
 
 .confirm-actions { display: flex; flex-wrap: wrap; gap: 12px; }
+.confirm-actions .btn { max-width: 100%; white-space: normal; }
 
 .confirm-account { display: grid; gap: 6px; padding: 20px 22px; background: var(--brand-tint-3); border-radius: var(--radius-lg); }
 

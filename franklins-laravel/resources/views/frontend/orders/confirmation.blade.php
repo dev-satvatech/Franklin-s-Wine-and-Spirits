@@ -2,7 +2,7 @@
     Order confirmation (from order-confirmation.html), rendered from the saved order.
     $o: App\Services\Orders\OrderPresenter::present()
 --}}
-@extends('frontend.layouts.checkout')
+@extends('frontend.layouts.app')
 
 @section('title', 'Order received | Franklin\'s Wine and Spirits')
 

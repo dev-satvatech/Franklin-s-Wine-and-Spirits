@@ -60,16 +60,6 @@ class FooterCartAuthTest extends TestCase
             ->assertDontSee('mailto:', false);
     }
 
-    public function test_checkout_footer_uses_the_same_details(): void
-    {
-        $this->seed(OptionSeeder::class);
-        app(OptionService::class)->set('store_name', 'Footer Name Check');
-
-        // The confirmation layout has the short footer; reach it through any page using it.
-        $html = view('frontend.partials.checkout-footer')->render();
-        $this->assertStringContainsString('© Footer Name Check · 3961 Lebanon Road, Lebanon, TN 37087', $html);
-    }
-
     public function test_store_details_are_read_with_one_query_per_request(): void
     {
         $this->seed(OptionSeeder::class);

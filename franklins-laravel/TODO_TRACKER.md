@@ -326,6 +326,7 @@ Do not mark a task completed until it has been implemented and tested.
 
 - [x] P320 — `/deals`: "Products On Sale" heading removed, 5 products per row on desktop (1200 px and wider; tablet 3 and phone 2 as before), 15 per page (`shop.deals_per_page`; other listings stay at 24). Verified 2026-12-22: all test files 471/471 on SQLite; `pint --test` passed; Chromium at 390, 768, 1024 and 1280 px, pages 1 and 2.
 - [x] P321 — Checkout uses the global layout (`frontend/layouts/app`: header, category strip, footer, phone menu). Note: signing in on the page also updates the header and phone menu links and the cart count. The order confirmation keeps the short header and footer (`frontend/layouts/checkout`). Verified 2026-12-22: all test files 471/471 on SQLite; `pint --test` passed; Chromium at 390, 768, 1024 and 1280 px: error summary, header search and a pickup order placed at each size; sign-in box at 768 px and wider.
+- [x] P322 — Order confirmation uses the global layout too (owner request 2026-12-22; replaces the last sentence of the P321 note before "Verified"). Note: the short header and footer (`layouts/checkout`, `partials/checkout-header`, `partials/checkout-footer`), their styles and their test are removed, nothing uses them any more; the "Questions or need to cancel?" button now wraps, so phones no longer scroll sideways. Verified 2026-12-22: all test files 470/470 on SQLite; `pint --test` passed; Chromium at 360, 390, 768 and 1280 px with a pickup order placed at each size.
 
 # Phase 11 — Admin Panel Planning
 
@@ -559,6 +560,7 @@ Add a new entry whenever a meaningful development task is completed.
 | 2026-12-22 | P314 | Edit order in the Admin Panel, saved in the background | Full suite 467/467 on SQLite; `tests/Feature/Backend` 63/63 on MySQL 8, migration up, down, up; `pint --test` passed; Chromium 390/1440 |
 | 2026-12-22 | P315–P319 | Search shadow removed, password strength on Change password, billing address on Order Details, "Proceed to Checkout", Show/Hide in the checkout sign-in box | All test files 469/469 on SQLite; `pint --test` passed; Chromium 360/768/1280 |
 | 2026-12-22 | P320, P321 | Deals grid: no heading, 5 per row, 15 per page; checkout on the global header and footer | All test files 471/471 on SQLite; `pint --test` passed; Chromium 390/768/1024/1280 |
+| 2026-12-22 | P322 | Order confirmation on the global header and footer; unused short header and footer removed | All test files 470/470 on SQLite; `pint --test` passed; Chromium 360/390/768/1280 |
 
 # Instructions for Maintaining This Tracker
 

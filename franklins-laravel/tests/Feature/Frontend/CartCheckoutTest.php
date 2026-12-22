@@ -490,7 +490,8 @@ class CartCheckoutTest extends TestCase
         $this->checkout();
         $number = Order::sole()->order_number;
 
-        $this->get(route('order.confirmation', $number))->assertOk();
+        $this->get(route('order.confirmation', $number))->assertOk()
+            ->assertSee('class="site-header"', false)->assertSee('class="site-footer"', false)->assertSee('id="mobile-menu"', false);
 
         // A new browser session can't see it, nor can a signed-in stranger.
         $this->flushSession();

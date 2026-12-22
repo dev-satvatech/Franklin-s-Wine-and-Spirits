@@ -1,4 +1,4 @@
-{{-- Main layout: every customer page except the order confirmation. --}}
+{{-- Main layout: every customer page. --}}
 <!DOCTYPE html>
 <html lang="en">
 <head>
