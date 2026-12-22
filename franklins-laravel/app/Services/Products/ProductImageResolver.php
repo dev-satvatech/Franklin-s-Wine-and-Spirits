@@ -21,6 +21,9 @@ class ProductImageResolver
 {
     public const FALLBACK = 'assets/img/placeholders/spirits.svg';
 
+    /** What to eager load on a family when showing a list of images, so each one doesn't add its own queries. */
+    public const RELATIONS = ['media', 'department', 'items.media', 'items.meta'];
+
     public function url(ProductFamily $family, string $size = 'card'): string
     {
         if (! array_key_exists($size, ProductFamily::IMAGE_SIZES)) {

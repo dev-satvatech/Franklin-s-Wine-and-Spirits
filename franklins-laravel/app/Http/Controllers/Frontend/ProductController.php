@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Frontend;
 
 use App\Http\Controllers\Controller;
+use App\Services\Account\WishlistService;
 use App\Services\Catalog\ProductPage;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\Request;
@@ -16,13 +17,15 @@ class ProductController extends Controller
      * sample-* preview pages in config/catalog_preview.php are still served when no product has
      * that slug, because the home page links to them until it shows real products.
      */
-    public function show(Request $request, ProductPage $page, string $slug): View
+    public function show(Request $request, ProductPage $page, WishlistService $wishlist, string $slug): View
     {
         $family = $page->find($slug);
         $data = $family ? $page->build($family, is_string($request->query('size')) ? $request->query('size') : null) : null;
 
         if ($data !== null) {
-            return view('frontend.products.show', $data);
+            return view('frontend.products.show', $data + [
+                'savedItems' => $wishlist->savedAmong($request->user(), array_column($data['sizes'], 'item_id')),
+            ]);
         }
 
         $product = config('catalog_preview.products')[$slug] ?? abort(404);

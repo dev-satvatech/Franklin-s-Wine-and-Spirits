@@ -87,6 +87,6 @@ class EmailVerificationTest extends TestCase
     {
         $user = User::factory()->create(['user_first_name' => 'Olivia', 'user_dob' => '1990-05-04']);
 
-        $this->actingAs($user)->get('/account')->assertOk()->assertSee('Hello, Olivia')->assertDontSee('1990');
+        $this->actingAs($user)->get('/account')->assertOk()->assertSee('Hello, Olivia');
     }
 }

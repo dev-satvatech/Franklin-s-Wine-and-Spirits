@@ -3,14 +3,20 @@
 namespace App\Http\Controllers\Frontend;
 
 use App\Http\Controllers\Controller;
+use App\Services\Account\AccountPage;
+use Illuminate\Contracts\View\View;
 use Illuminate\Http\Request;
-use Illuminate\View\View;
 
-/** Customer account home. A placeholder until the account pages are scoped (D029). */
+/** My Account (/account): one page with every tab. The #hash picks the tab in the browser (account.js). */
 class AccountController extends Controller
 {
-    public function show(Request $request): View
+    public function show(Request $request, AccountPage $page): View
     {
-        return view('frontend.account.show', ['user' => $request->user()]);
+        $panels = [];
+        foreach (array_keys(AccountPage::TABS) as $tab) {
+            $panels[$tab] = $page->panel($tab, $request->user(), $request->integer('page', 1));
+        }
+
+        return view('frontend.account.show', ['panels' => $panels]);
     }
 }

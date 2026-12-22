@@ -4,7 +4,12 @@ namespace App\Services\Orders;
 
 use App\Enums\Fulfilment;
 use App\Enums\OrderStatus;
+use App\Enums\PaymentMethod;
+use App\Enums\PaymentStatus;
+use App\Enums\ProductStatus;
 use App\Models\Order;
+use App\Models\OrderAddress;
+use App\Models\Payment;
 use App\Services\Products\ProductImageResolver;
 use App\Support\Money;
 use Carbon\CarbonImmutable;
@@ -68,6 +73,66 @@ class OrderPresenter
             'total' => Money::format(Money::toCents($order->order_total)),
             'notes' => $order->order_notes,
         ];
+    }
+
+    /**
+     * Everything on the Order Details page in My Account: present() plus the date, status, unit prices, product
+     * links, both addresses and the payment records.
+     *
+     * @return array<string, mixed>
+     */
+    public function details(Order $order): array
+    {
+        $o = $this->present($order);
+        $timezone = (string) config('store.timezone');
+
+        foreach ($order->items->values() as $i => $item) {
+            $family = $item->productItem?->family;
+            $onSite = $family && $item->productItem->product_item_status === ProductStatus::Published
+                && $family->product_family_status === ProductStatus::Published;
+            $o['items'][$i] += [
+                'unitPrice' => Money::format(Money::toCents($item->order_item_unit_price)),
+                'url' => $onSite ? route('product.show', ['slug' => $family->product_family_slug, 'size' => $item->order_item_size_label]) : null,
+            ];
+        }
+
+        return [
+            'placedAt' => $order->order_placed_at->timezone($timezone)->format('F j, Y, g:i A'),
+            'status' => $order->order_status->label(),
+            'statusKey' => $order->order_status->value,
+            'requested' => $order->order_scheduled_for ? $o['when'] : 'As soon as possible',
+            'contact' => trim($order->order_first_name.' '.$order->order_last_name),
+            'phone' => $order->order_phone,
+            'shipping' => $this->addressLines($order->shippingAddress()),
+            'instructions' => $order->shippingAddress()?->order_address_delivery_instructions,
+            'billing' => $this->addressLines($order->billingAddress()),
+            'billingSame' => $order->order_billing_same_as_shipping,
+            'payments' => $order->payments->map(fn (Payment $payment) => [
+                'method' => match ($payment->payment_method) {
+                    PaymentMethod::Cod => $o['delivery'] ? 'Cash on delivery (pay the driver)' : 'Pay at pickup',
+                },
+                'status' => match ($payment->payment_status) {
+                    PaymentStatus::Pending => 'Not paid yet',
+                    PaymentStatus::Paid => 'Paid'.($payment->payment_paid_at ? ' on '.$payment->payment_paid_at->timezone($timezone)->format('F j, Y') : ''),
+                    PaymentStatus::Voided => 'Voided',
+                },
+                'amount' => Money::format(Money::toCents($payment->payment_amount)),
+                'reference' => $payment->payment_reference,
+            ])->all(),
+        ] + $o;
+    }
+
+    /** @return list<string> */
+    private function addressLines(?OrderAddress $address): array
+    {
+        return $address === null ? [] : array_values(array_filter([
+            trim($address->order_address_first_name.' '.$address->order_address_last_name),
+            $address->order_address_company,
+            $address->order_address_line_1,
+            $address->order_address_line_2,
+            $address->order_address_city.', '.$address->order_address_state.' '.$address->order_address_postal_code,
+            $address->order_address_phone,
+        ]));
     }
 
     /**

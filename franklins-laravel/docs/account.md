@@ -1,0 +1,47 @@
+# My Account
+
+Built 2026-12-22 (P282–P286). No new tables: it uses `users`, `orders` and its related tables, `user_addresses` and
+`wishlists`.
+
+## Addresses (URLs)
+
+| URL | What |
+|---|---|
+| `/account#dashboard`, `#orders`, `#account-details`, `#addresses`, `#wishlist` | The tabs. `/account/#orders` works too |
+| `/account?page=2#orders` | A page of the order history (20 per page) |
+| `/account/orders` | Opens the Orders tab (used by the menu, footer and home page) |
+| `/account/orders/{number}` | Order Details |
+
+All tabs are on one page (`AccountController`, data from `Services\Account\AccountPage`). `account.js` shows the tab
+named in the `#hash` and changes the hash when a tab is chosen. The hash never reaches the server, so the sign-in
+page copies it to its form address; the browser then keeps it through the redirect after sign-in.
+
+Forms and order pages are sent in the background. The server answers with a message and the new HTML of the tabs that
+changed (`RespondsWithPanels`). Without JavaScript every form posts normally and the tabs are listed one below the
+other; Logout then has no Yes/No question.
+
+## Rules
+
+- Every route needs sign-in and a confirmed email. Orders, addresses and wishlist entries are looked up through the
+  signed-in customer, so another customer's record is a 404. Pages are sent with `no-store`.
+- Only orders placed while signed in are listed. Guest orders are not added, even with the same email address.
+- Email can't be changed. Date of birth keeps the sign-up rule (a real date, 21 or older).
+- A password change needs the current password (6 tries a minute). It deletes the customer's other sessions and ends
+  "Keep me signed in" elsewhere. Deleting sessions relies on `SESSION_DRIVER=database`, the project's setting.
+- One billing address, which can be edited but not deleted. Any number of shipping addresses; one is always the
+  default (the first one saved, until another is chosen). US addresses only (`config/us_states.php`).
+- The wishlist holds product sizes. Price and stock are today's BottlePOS values. A product no longer sold stays
+  listed as "No longer available".
+
+## Google review link
+
+The "Write a Google review" box on the Orders tab and Order Details shows only when the `store_google_review_url`
+setting holds a web address. To set it:
+
+```bash
+php artisan tinker --execute="app(App\Services\Settings\OptionService::class)->set('store_google_review_url', 'https://...');"
+```
+
+## Tests
+
+`tests/Feature/Frontend/AccountTest.php`.

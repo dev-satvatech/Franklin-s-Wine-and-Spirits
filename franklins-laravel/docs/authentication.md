@@ -88,7 +88,7 @@ is chosen. Codes will be stored hashed and expire (CLAUDE.md §8).
 | Forgot password | `password.request`, `password.email` | `PasswordResetLinkController` | Same message whether or not the email has an account. 6 requests per minute per IP; Laravel also waits 60 s before emailing the same address again. |
 | Reset password | `password.reset`, `password.update` | `NewPasswordController` | Link works for 60 minutes and once. Changing the password also signs out "Keep me signed in" on other devices. |
 | Confirm email | `verification.notice`, `verification.verify`, `verification.send` | `EmailVerificationController` | Signed link that expires after 60 minutes and only works for the signed-in account it was sent to. |
-| Account | `account` | `Frontend\AccountController` | Needs sign-in **and** a confirmed email. Placeholder until the account pages are scoped (D029). |
+| Account | `account` | `Frontend\AccountController` | Needs sign-in **and** a confirmed email. See `docs/account.md`. |
 
 Rules shared by sign-up and reset (`AppServiceProvider`): at least 8 characters, at most 255, and not in
 `resources/data/common-passwords.txt` (`App\Rules\NotCommonPassword`, 10,000 common passwords, checked on this
@@ -103,8 +103,7 @@ Seeded test accounts (`UserSeeder`) are already confirmed, so they can sign in s
 Tests: `tests/Feature/Auth/*` (registration, login, password reset, email verification) and
 `tests/Unit/NotCommonPasswordTest`.
 
-Not built yet: phone verification (optional, waits for an SMS provider), account pages beyond the placeholder,
-"create an account" after guest checkout, and admin sign-in rules (D012, D013).
+Not built yet: phone verification (optional, waits for an SMS provider), "create an account" after guest checkout, and admin sign-in rules (D012, D013).
 
 ## Page design (Phase 10c)
 

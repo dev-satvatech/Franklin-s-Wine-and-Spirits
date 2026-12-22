@@ -7,7 +7,8 @@
  *   2. Quantity − / + within the allowed range
  *   3. Add to cart: posts the chosen size to the server cart and shows the answer
  *   4. Phones and tablets: a bottom bar with Add to cart once the main button scrolls away
- *   5. PREVIEW ONLY (sample-* pages, marked data-preview): ?stock=low|out, ?sale=1, ?photo=0, ?source=own
+ *   5. Save to wishlist: follows the chosen size, posted in the background for signed-in customers
+ *   6. PREVIEW ONLY (sample-* pages, marked data-preview): ?stock=low|out, ?sale=1, ?photo=0, ?source=own
  */
 (function () {
   'use strict';
@@ -22,7 +23,7 @@
   var buyControls = product.querySelector('[data-buy-controls]');
   var bar = document.querySelector('[data-buy-bar]');
 
-  /* ---------- 5. Preview states: only on the sample-* preview pages (data-preview) ---------- */
+  /* ---------- 6. Preview states: only on the sample-* preview pages (data-preview) ---------- */
   if (product.hasAttribute('data-preview')) (function previewStates() {
     var params = new URLSearchParams(window.location.search);
     var stock = params.get('stock');
@@ -175,6 +176,67 @@
       }
     });
   });
+
+  /* ---------- 5. Save to wishlist ----------
+     One entry per size. The form always holds the address and method for the chosen size, so it also works when it
+     posts normally: signed-out shoppers are sent to sign in that way and then come back to this page. */
+  var wishForm = product.querySelector('[data-wish-form]');
+  if (wishForm) (function wishlist() {
+    var saved = JSON.parse(wishForm.getAttribute('data-saved')).map(String);
+    var addUrl = wishForm.getAttribute('data-add-url');
+    var item = wishForm.querySelector('[data-wish-item]');
+    var button = wishForm.querySelector('[data-wish-button]');
+    var busy = false;
+
+    function show() {
+      var isSaved = saved.indexOf(item.value) !== -1;
+      wishForm.action = isSaved ? addUrl + '/' + item.value : addUrl;
+      wishForm.querySelector('[data-wish-method]').value = isSaved ? 'DELETE' : 'POST';
+      wishForm.querySelector('[data-wish-label]').textContent = isSaved ? 'Saved. Remove from wishlist' : 'Save to wishlist';
+      button.classList.toggle('is-saved', isSaved);
+    }
+
+    function follow(radio) {
+      item.value = radio.getAttribute('data-item-id');
+      show();
+    }
+    sizeRadios.forEach(function (radio) {
+      if (radio.checked) follow(radio);
+      radio.addEventListener('change', function () { follow(radio); });
+    });
+
+    wishForm.addEventListener('submit', function (event) {
+      var toast = window.FWS_CART && window.FWS_CART.toast;
+      if (!wishForm.hasAttribute('data-signed-in') || !toast || !window.fetch) return;
+      event.preventDefault();
+      if (busy) return;
+      busy = true;
+      var id = item.value; // the size may change before the answer comes
+      fetch(wishForm.action, {
+        method: 'POST',
+        body: new FormData(wishForm),
+        credentials: 'same-origin',
+        headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' }
+      }).then(function (response) {
+        // Signed out in the meantime, or the email isn't confirmed yet: post normally, and the server leads on.
+        if (response.status === 401 || response.status === 403) {
+          wishForm.submit();
+          return;
+        }
+        return response.json().then(function (data) {
+          busy = false;
+          if (!response.ok) throw new Error('wishlist');
+          saved = saved.filter(function (other) { return other !== id; });
+          if (data.saved) saved.push(id);
+          show();
+          toast(data.message);
+        });
+      }).catch(function () {
+        busy = false;
+        toast('Sorry, your wishlist could not be changed. Please try again.');
+      });
+    });
+  })();
 
   /* ---------- 4. Bottom bar on phones and tablets ---------- */
   if (bar && 'IntersectionObserver' in window) {

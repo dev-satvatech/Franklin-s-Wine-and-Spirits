@@ -55,10 +55,15 @@ class RegisterRequest extends FormRequest
                 if ($dob === null || $dob->year < 1900) {
                     $validator->errors()->add('dob_month', 'Enter a real date of birth.');
                 } elseif ($dob->greaterThan(now()->subYears(self::MINIMUM_AGE))) {
-                    $validator->errors()->add('dob_month', 'You must be '.self::MINIMUM_AGE.' or older to create an account.');
+                    $validator->errors()->add('dob_month', $this->underageMessage());
                 }
             },
         ];
+    }
+
+    protected function underageMessage(): string
+    {
+        return 'You must be '.self::MINIMUM_AGE.' or older to create an account.';
     }
 
     public function dateOfBirth(): ?Carbon

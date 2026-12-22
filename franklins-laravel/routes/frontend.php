@@ -15,6 +15,10 @@
 |
 */
 
+use App\Http\Controllers\Frontend\Account\AddressController;
+use App\Http\Controllers\Frontend\Account\OrderController as AccountOrderController;
+use App\Http\Controllers\Frontend\Account\ProfileController;
+use App\Http\Controllers\Frontend\Account\WishlistController;
 use App\Http\Controllers\Frontend\AccountController;
 use App\Http\Controllers\Frontend\Auth\EmailVerificationController;
 use App\Http\Controllers\Frontend\Auth\LoginController;
@@ -99,5 +103,31 @@ Route::middleware('auth')->group(function () {
     Route::post('/email/verification-notification', [EmailVerificationController::class, 'send'])
         ->middleware('throttle:6,1')->name('verification.send');
 
-    Route::get('/account', [AccountController::class, 'show'])->middleware('verified')->name('account');
+    /*
+    | My Account: one page, with the tab in the #hash (/account#orders). Needs a confirmed email. Every order,
+    | address and wishlist entry is looked up through the signed-in customer, so someone else's is a 404.
+    | no_store: the browser keeps no copy to show after signing out.
+    */
+    Route::middleware(['verified', 'cache.headers:no_store;private'])->prefix('account')->group(function () {
+        Route::get('/', [AccountController::class, 'show'])->name('account');
+
+        Route::name('account.')->group(function () {
+            Route::get('/orders', [AccountOrderController::class, 'index'])->name('orders');
+            Route::get('/orders/{number}', [AccountOrderController::class, 'show'])->whereNumber('number')->name('orders.show');
+            Route::get('/addresses/new/{type}', [AddressController::class, 'create'])->whereIn('type', ['billing', 'shipping'])->name('addresses.create');
+            Route::get('/addresses/{address}/edit', [AddressController::class, 'edit'])->whereNumber('address')->name('addresses.edit');
+
+            Route::middleware('throttle:30,1,account')->group(function () {
+                Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
+                Route::post('/addresses/{type}', [AddressController::class, 'store'])->whereIn('type', ['billing', 'shipping'])->name('addresses.store');
+                Route::patch('/addresses/{address}', [AddressController::class, 'update'])->whereNumber('address')->name('addresses.update');
+                Route::patch('/addresses/{address}/default', [AddressController::class, 'makeDefault'])->whereNumber('address')->name('addresses.default');
+                Route::delete('/addresses/{address}', [AddressController::class, 'destroy'])->whereNumber('address')->name('addresses.destroy');
+                Route::post('/wishlist', [WishlistController::class, 'store'])->name('wishlist.store');
+                Route::delete('/wishlist/{item}', [WishlistController::class, 'destroy'])->whereNumber('item')->name('wishlist.destroy');
+            });
+            // Fewer tries, so the current password can't be guessed from a session left open.
+            Route::put('/password', [ProfileController::class, 'updatePassword'])->middleware('throttle:6,1,account-password')->name('password.update');
+        });
+    });
 });
