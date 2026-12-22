@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Frontend\Auth;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Frontend\Auth\RegisterRequest;
 use App\Services\Authentication\CustomerRegistrar;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\View\View;
@@ -16,12 +17,20 @@ class RegisterController extends Controller
         return view('frontend.auth.register');
     }
 
-    public function store(RegisterRequest $request, CustomerRegistrar $registrar): RedirectResponse
+    /** Creates the account and signs in. JSON for the page script (register.js), a redirect without JavaScript. */
+    public function store(RegisterRequest $request, CustomerRegistrar $registrar): JsonResponse|RedirectResponse
     {
         $user = $registrar->register($request->registrationData());
 
         Auth::login($user);
         $request->session()->regenerate();
+
+        if ($request->expectsJson()) {
+            return response()->json([
+                'message' => 'Your account is ready. Next, confirm your email address.',
+                'redirect' => route('verification.notice'),
+            ], 201);
+        }
 
         return redirect()->route('verification.notice');
     }

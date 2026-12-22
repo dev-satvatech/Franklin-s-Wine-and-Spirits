@@ -267,6 +267,11 @@ Do not mark a task completed until it has been implemented and tested.
 - [!] P270 — Tennessee minimum-markup cap on coupons (handover, TABC coupon memo March 2024: a store coupon may not take wine below 20% over cost, or spirits and high-gravity beer below 10%). Blocked: `pos_items` has no cost, and BottlePOS cost data is not confirmed. Until then discounts are not capped; staff must set coupon values with this in mind.
 - [ ] P271 — Product page "Country" row and region line still show the stored code (e.g. "US"); could use `App\Support\Countries` too.
 
+# Phase 10f — Create Account Without Reload, Password Strength (owner request 2026-12-22)
+
+- [x] P273 — `/register` sent with AJAX. Note: `public/assets/js/register.js` posts the form in the background; `RegisterController@store` answers JSON (201, `message`, `redirect`) when asked for it and still redirects without JavaScript; route, CSRF, rate limit, `RegisterRequest` and `CustomerRegistrar` unchanged. Verified 2026-12-22: `php artisan test` suites 290/290 on SQLite; `pint --test` passed; Chromium at 360, 768 and 1280 px (errors, success, double submit, lost connection, simulated 419/429/500, second tab, JavaScript off).
+- [x] P274 — Live password strength (Weak, Medium, Strong) on `/register`. Note: worked out in the browser, advice only; server password rules unchanged. Verified 2026-12-22: `php artisan test` suites 290/290 on SQLite; `pint --test` passed; Chromium at 360, 768 and 1280 px (errors, success, double submit, lost connection, simulated 419/429/500, second tab, JavaScript off).
+
 # Phase 11 — Admin Panel Planning
 
 - [ ] P172 — Decide admin panel requirements.
@@ -465,6 +470,7 @@ Add a new entry whenever a meaningful development task is completed.
 | 2026-12-21 | P258–P264 | Holiday dates, delivery hours, map and directions settings; dynamic Visit section and top bar; /shop, /on-sale, /new-arrivals; Name Z to A sort | `php artisan test` 262/262 on SQLite; Feature 244/244 on MySQL 8; `pint --test` passed; Chromium 360/1280 |
 | 2026-12-21 | P266–P269 | Promo codes in the cart (apply/remove, coupon rules, discount through checkout, order, confirmation and email); shop country filter full names; space under pagination | `php artisan test` 281/281 on SQLite; `pint --test` passed; Chromium 360/1280 |
 | 2026-12-22 | P272 | Several promo codes per cart, applied in order on the remaining amount; per-code removal and summary lines; per-code order records | `php artisan test` 287/287 on SQLite; Feature 269/269 on MySQL 8; migration from the PR 20 state checked on MySQL; `pint --test` passed; Chromium 360/1280 |
+| 2026-12-22 | P273, P274 | Create account form sent without a page reload; live password strength indicator | Test suites 290/290 on SQLite; `pint --test` passed; Chromium 360/768/1280 |
 
 # Instructions for Maintaining This Tracker
 

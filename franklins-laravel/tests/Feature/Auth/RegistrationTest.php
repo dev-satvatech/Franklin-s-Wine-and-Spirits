@@ -126,6 +126,57 @@ class RegistrationTest extends TestCase
         $this->post('/register', $this->form())->assertSessionHasErrors('email');
     }
 
+    public function test_register_page_has_the_parts_the_script_uses(): void
+    {
+        $this->get('/register')->assertOk()
+            ->assertSee('data-register-form', false)
+            ->assertSee('data-register-messages', false)
+            ->assertSee('data-strength hidden', false)
+            ->assertSee('name="_token"', false)
+            ->assertSee('assets/js/register.js?v=', false);
+    }
+
+    public function test_the_page_script_gets_json_after_sign_up(): void
+    {
+        Notification::fake();
+        $this->get('/register');
+        $sessionId = session()->getId();
+
+        $response = $this->postJson('/register', $this->form(['user_role' => 'admin']))
+            ->assertCreated()
+            ->assertExactJson([
+                'message' => 'Your account is ready. Next, confirm your email address.',
+                'redirect' => route('verification.notice'),
+            ]);
+
+        $user = User::firstOrFail();
+        $this->assertAuthenticatedAs($user);
+        $this->assertNotSame($sessionId, session()->getId());
+        $this->assertSame('customer', $user->user_role);
+        $this->assertTrue(Hash::check('Lebanon-Road-3961', $user->password));
+        $this->assertStringNotContainsString('Lebanon-Road-3961', $response->getContent());
+        Notification::assertSentTo($user, VerifyEmail::class);
+    }
+
+    public function test_the_page_script_gets_the_same_validation_messages_as_json(): void
+    {
+        User::factory()->create(['email' => 'emily.carter@example.com']);
+
+        $response = $this->postJson('/register', $this->form([
+            'dob_year' => (string) (now()->year - 5),
+            'password' => 'Password1',
+            'password_confirmation' => 'Password1',
+        ]))->assertUnprocessable()->assertJsonValidationErrors([
+            'email' => 'There is already an account with this email.',
+            'dob_month' => 'You must be 21 or older to create an account.',
+            'password' => 'This password is too common and easy to guess.',
+        ]);
+
+        $this->assertStringNotContainsString('Password1', $response->getContent());
+        $this->assertGuest();
+        $this->assertSame(1, User::count());
+    }
+
     public function test_signed_in_customers_are_sent_from_register_to_their_account(): void
     {
         $this->actingAs(User::factory()->create())->get('/register')->assertRedirect(route('account'));

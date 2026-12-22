@@ -165,3 +165,29 @@
 @media (hover: hover) {
   .field-reveal__btn:hover { background: var(--brand-tint); }
 }
+
+/* Password strength on the create account page (register.js). The word says the level, not only the colour. */
+.strength { display: grid; gap: 6px; margin-top: 8px; font-size: 0.875rem; }
+
+.strength__bars { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+
+.strength__bars span { height: 6px; background: var(--line); border-radius: var(--radius-pill); }
+
+.strength[data-level="weak"] .strength__bars span:nth-child(-n + 1) { background: #b42318; }
+.strength[data-level="medium"] .strength__bars span:nth-child(-n + 2) { background: #b45309; }
+.strength[data-level="strong"] .strength__bars span { background: #1b7a43; }
+
+.strength__text { margin: 0; color: var(--muted); }
+
+.strength__label { font-weight: 700; }
+.strength__label:not(:empty)::after { content: "."; }
+.strength[data-level="weak"] .strength__label { color: #b42318; }
+.strength[data-level="medium"] .strength__label { color: #b45309; }
+.strength[data-level="strong"] .strength__label { color: #1b7a43; }
+
+@media (forced-colors: active) {
+  .strength__bars span { border: 1px solid CanvasText; }
+  .strength[data-level="weak"] .strength__bars span:nth-child(-n + 1),
+  .strength[data-level="medium"] .strength__bars span:nth-child(-n + 2),
+  .strength[data-level="strong"] .strength__bars span { background: Highlight; forced-color-adjust: none; }
+}
