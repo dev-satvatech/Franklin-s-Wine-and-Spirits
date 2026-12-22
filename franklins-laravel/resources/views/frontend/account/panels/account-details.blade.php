@@ -52,7 +52,10 @@
     <input class="visually-hidden" type="email" value="{{ $user->email }}" autocomplete="username" readonly tabindex="-1" aria-hidden="true">
     <div class="field-grid">
       <div class="field-wrap--wide"><x-frontend.field bag="password" name="current_password" label="Current password" type="password" autocomplete="current-password" :reveal="true" required /></div>
-      <x-frontend.field bag="password" name="new_password" label="New password" type="password" autocomplete="new-password" hint="At least 8 characters." :reveal="true" required />
+      <div>
+        <x-frontend.field bag="password" name="new_password" label="New password" type="password" autocomplete="new-password" hint="At least 8 characters." :reveal="true" required />
+        <x-frontend.password-strength for="new-password" personal="first-name last-name account-email" />
+      </div>
       <x-frontend.field bag="password" name="new_password_confirmation" label="Confirm new password" type="password" autocomplete="new-password" hint="Type it again." :reveal="true" required />
     </div>
     <p class="account-panel__note">Changing your password signs you out on your other devices.</p>

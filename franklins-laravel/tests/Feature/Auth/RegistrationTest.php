@@ -131,7 +131,8 @@ class RegistrationTest extends TestCase
         $this->get('/register')->assertOk()
             ->assertSee('data-register-form', false)
             ->assertSee('data-register-messages', false)
-            ->assertSee('data-strength hidden', false)
+            ->assertSee('data-strength="password"', false)
+            ->assertSee('assets/js/password-strength.js?v=', false)
             ->assertSee('name="_token"', false)
             ->assertSee('assets/js/register.js?v=', false);
     }

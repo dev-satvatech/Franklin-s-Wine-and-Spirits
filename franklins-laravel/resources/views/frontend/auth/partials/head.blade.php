@@ -6,20 +6,7 @@
     document.addEventListener('DOMContentLoaded', function () {
       var summary = document.querySelector('[data-autofocus]');
       if (summary) summary.focus();
-
-      // Show/Hide password buttons. The form always sends the field as a password field.
-      document.querySelectorAll('[data-reveal]').forEach(function (button) {
-        var input = document.getElementById(button.getAttribute('aria-controls'));
-        var text = button.querySelector('[data-reveal-text]');
-        if (!input) return;
-        button.hidden = false;
-        button.addEventListener('click', function () {
-          var show = input.type === 'password';
-          input.type = show ? 'text' : 'password';
-          text.textContent = show ? 'Hide' : 'Show';
-        });
-        if (input.form) input.form.addEventListener('submit', function () { input.type = 'password'; });
-      });
     });
   </script>
 @endpush
+@include('frontend.partials.password-reveal')

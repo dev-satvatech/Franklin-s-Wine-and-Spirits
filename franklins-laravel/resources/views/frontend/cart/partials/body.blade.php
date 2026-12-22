@@ -145,9 +145,9 @@
 
       @if ($summary->blockers)
         <p class="summary__alert" role="alert" data-cart-alert>{{ $summary->blockers[0] }}</p>
-        <span class="btn btn--primary btn--lg btn--block" aria-disabled="true"><svg class="icon" aria-hidden="true" focusable="false" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg><span>Check out</span></span>
+        <span class="btn btn--primary btn--lg btn--block" aria-disabled="true"><svg class="icon" aria-hidden="true" focusable="false" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg><span>Proceed to Checkout</span></span>
       @else
-        <a class="btn btn--primary btn--lg btn--block" href="{{ route('checkout') }}" data-checkout-link><svg class="icon" aria-hidden="true" focusable="false" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg><span>Check out</span></a>
+        <a class="btn btn--primary btn--lg btn--block" href="{{ route('checkout') }}" data-checkout-link><svg class="icon" aria-hidden="true" focusable="false" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg><span>Proceed to Checkout</span></a>
       @endif
       <ul class="summary__notes" role="list">
         <li><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-cash"></use></svg><span>Pay at pickup or pay the driver, with cash or card.</span></li>

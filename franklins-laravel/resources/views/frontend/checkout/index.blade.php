@@ -19,6 +19,10 @@
   <meta name="robots" content="noindex, nofollow">
 @endpush
 
+@guest
+  @include('frontend.partials.password-reveal') {{-- for the sign-in box --}}
+@endguest
+
 @push('scripts')
   <script src="{{ asset('assets/js/order.js') }}?v={{ filemtime(public_path('assets/js/order.js')) }}" defer></script>
 @endpush
@@ -229,10 +233,7 @@
           <label class="field-wrap__label" for="signin-email">Email</label>
           <input class="field" id="signin-email" name="email" type="email" autocomplete="username" required aria-describedby="signin-error">
         </div>
-        <div class="field-wrap">
-          <label class="field-wrap__label" for="signin-password">Password</label>
-          <input class="field" id="signin-password" name="password" type="password" autocomplete="current-password" required aria-describedby="signin-error">
-        </div>
+        <x-frontend.field id="signin-password" name="password" label="Password" type="password" autocomplete="current-password" :reveal="true" required aria-describedby="signin-error" />
         <label class="check"><input type="checkbox" name="remember" value="1"> <span>Keep me signed in on this device</span></label>
         <button class="btn btn--primary btn--lg btn--block" type="submit" data-signin-submit>Sign in</button>
         <a class="signin-dialog__link" href="{{ route('password.request') }}">Forgot your password?</a>

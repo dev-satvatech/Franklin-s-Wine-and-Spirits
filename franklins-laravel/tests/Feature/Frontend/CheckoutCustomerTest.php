@@ -100,7 +100,8 @@ class CheckoutCustomerTest extends TestCase
         $user = User::factory()->create(['user_dob' => '1988-03-09']);
         $this->fillCart();
 
-        $this->page()->assertSee('data-signin-dialog', false)->assertSee(route('login', ['to' => 'checkout']));
+        $this->page()->assertSee('data-signin-dialog', false)->assertSee(route('login', ['to' => 'checkout']))
+            ->assertSee('aria-controls="signin-password" data-reveal hidden', false);
         $this->postJson(route('login'), ['email' => $user->email, 'password' => 'password'])
             ->assertOk()->assertExactJson(['message' => 'You are signed in.']);
 

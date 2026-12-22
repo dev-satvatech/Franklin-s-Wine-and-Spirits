@@ -123,6 +123,6 @@ Laravel's own validation messages in the error summary and under each field, plu
 page (419), too many tries (429) and a lost connection. After sign-up the success message shows for 2.5 seconds,
 then "Confirm your email" opens.
 
-The password strength (Weak, Medium, Strong) is worked out in the browser from length, kinds of characters,
+The password strength (Weak, Medium, Strong; `password-strength.js`, also used by My Account's Change password) is worked out in the browser from length, kinds of characters,
 repeats, runs, common words and the customer's own name and email. It is advice only: a Weak password that meets
 the server's rules is still accepted, and the server still refuses the common passwords in its own list.
