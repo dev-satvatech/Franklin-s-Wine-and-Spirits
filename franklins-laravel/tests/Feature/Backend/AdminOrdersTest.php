@@ -75,6 +75,7 @@ class AdminOrdersTest extends TestCase
         $counts = fn (array $query) => $this->get('/portal/orders?'.http_build_query($query))->assertOk()->viewData('counts');
         $this->assertSame(['new' => 1, 'preparing' => 0, 'ready' => 0, 'out_for_delivery' => 0, 'completed' => 2, 'cancelled' => 1, 'refunded' => 1, 'all' => 5], $counts([]));
         $this->assertSame(8, substr_count($this->get('/portal/orders')->getContent(), 'class="tab__count'));
+        $this->get('/portal/orders')->assertSeeInOrder(['aria-label="Order status"', 'All orders', 'New', 'Preparing', 'Ready for pickup', 'Out for delivery', 'Completed', 'Cancelled', 'Refunded', '</nav>'], false);
 
         // The numbers follow the filters, whichever tab is open.
         foreach ([['type' => 'pickup'], ['q' => '100003'], ['date' => 'yesterday'], ['payment' => 'pay_at_door']] as $filter) {

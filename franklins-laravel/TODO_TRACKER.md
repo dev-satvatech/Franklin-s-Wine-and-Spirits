@@ -363,6 +363,7 @@ Do not mark a task completed until it has been implemented and tested.
 - [x] P330 — Orders list: tabs, filters, search and pages without reloading, address kept up to date with `pushState`, Back and Forward (owner request 2026-12-22). Note: `admin-list.js`; the same route answers JSON with the same Blade partials. Verified 2026-12-22: `LiveListTest` on SQLite and MySQL 8; Chromium 390/1440.
 - [x] P331 — Customers list: the same for search, status filter and pages (owner request 2026-12-22). Verified 2026-12-22: `LiveListTest` on SQLite and MySQL 8; Chromium 390/1440.
 - [x] P332 — Top bar search finds customers too (owner request 2026-12-22): up to 4 orders and 4 customers, each with a "Show all" link. Note: `GET /portal/search` (`SearchController`) uses the two lists' own queries; Enter opens the orders list, or the customers list when only customers match. Verified 2026-12-22: `LiveListTest` on SQLite; Chromium 390/1440.
+- [x] P333 — Orders list: All orders is the first tab, and every tab count is a visible pill badge (owner request 2026-12-22). Note: the page still opens on New. Verified 2026-12-22: `tests/Feature/Backend` on SQLite; Chromium 390/1440.
 - [ ] P310 — Rest of the order page: resend confirmation email, choosing a driver by name, booking couriers (D034), partial refunds.
 - [ ] P308 — New-order check with sound, Export CSV.
 - [ ] P309 — Admin pages not designed yet: reports, products, categories, POS sync, promotions, pages and banners, hours and delivery, settings (staff and roles).
@@ -578,6 +579,7 @@ Add a new entry whenever a meaningful development task is completed.
 | 2026-12-22 | P327, P328 | Customers list and account buttons; Next Status for several orders | Full suite 496 on SQLite and `tests/Feature/Backend` + `Auth` 126 on MySQL 8: 7 failed (6 test expectations, 1 non-numeric order number), fixed, then those 4 test files 31/31 on both; `pint --test` passed; Chromium 390/1440 |
 | 2026-12-22 | P329–P331 | Admin live search suggestions; orders and customers lists change without reloading, with browser history | All test files 501/501 on SQLite (one needed `APP_NAME` set, then passed); `LiveListTest`, `AdminOrdersTest`, `BackendLayoutTest`, `CustomersTest`, `OrderBulkTest`, `AdminDashboardTest` 47/47 on MySQL 8; `pint --test` passed; 52 Chromium checks, 390/1440 |
 | 2026-12-22 | P332 | Customers in the top bar search | `tests/Feature/Backend` 95/95 and `RouteSeparationTest` 3/3 on SQLite; `pint --test` passed; Chromium 390/1440 |
+| 2026-12-22 | P333 | Orders tab order and count badges | `tests/Feature/Backend` 95/95 on SQLite; `pint --test` passed; Chromium 390/1440 |
 
 # Instructions for Maintaining This Tracker
 
