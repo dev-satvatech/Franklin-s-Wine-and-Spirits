@@ -325,7 +325,7 @@ Do not mark a task completed until it has been implemented and tested.
 # Phase 10m — Deals Grid and Checkout Header (owner request 2026-12-22)
 
 - [x] P320 — `/deals`: "Products On Sale" heading removed, 5 products per row on desktop (1200 px and wider; tablet 3 and phone 2 as before), 15 per page (`shop.deals_per_page`; other listings stay at 24). Verified 2026-12-22: all test files 471/471 on SQLite; `pint --test` passed; Chromium at 390, 768, 1024 and 1280 px, pages 1 and 2.
-- [x] P321 — Checkout uses the global layout (`frontend/layouts/app`: header, category strip, footer, phone menu). Note: signing in on the page also updates the header and phone menu links and the cart count. The order confirmation keeps the short header and footer (`frontend/layouts/checkout`). Verified 2026-12-22: all test files 471/471 on SQLite; `pint --test` passed; Chromium at 390, 768, 1024 and 1280 px: error summary, sign-in box, header search and a pickup order placed at each size.
+- [x] P321 — Checkout uses the global layout (`frontend/layouts/app`: header, category strip, footer, phone menu). Note: signing in on the page also updates the header and phone menu links and the cart count. The order confirmation keeps the short header and footer (`frontend/layouts/checkout`). Verified 2026-12-22: all test files 471/471 on SQLite; `pint --test` passed; Chromium at 390, 768, 1024 and 1280 px: error summary, header search and a pickup order placed at each size; sign-in box at 768 px and wider.
 
 # Phase 11 — Admin Panel Planning
 
