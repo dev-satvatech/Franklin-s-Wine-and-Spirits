@@ -61,14 +61,35 @@ class OrderPresenter
             ])->all(),
             'itemCount' => (int) $order->items->sum('order_item_quantity'),
             'subtotal' => Money::format(Money::toCents($order->order_subtotal)),
-            'discount' => Money::toCents($order->order_discount_total) > 0 ? '−'.Money::format(Money::toCents($order->order_discount_total)) : null,
-            'promoCode' => $order->appliedCoupons->first()?->order_applied_coupon_code,
+            'promos' => $this->promos($order),
             'fee' => Money::toCents($order->order_delivery_fee) === 0 ? 'Free' : Money::format(Money::toCents($order->order_delivery_fee)),
             'tax' => Money::format(Money::toCents($order->order_tax_total)),
             'taxRate' => $this->rateLabel($order),
             'total' => Money::format(Money::toCents($order->order_total)),
             'notes' => $order->order_notes,
         ];
+    }
+
+    /**
+     * One line per promo code that took money off, in the order applied; one "Promo" line for an order that has a
+     * discount but no saved codes.
+     *
+     * @return list<array{code: string|null, discount: string}>
+     */
+    private function promos(Order $order): array
+    {
+        $promos = $order->appliedCoupons
+            ->sortBy('order_applied_coupon_id')
+            ->filter(fn ($c) => Money::toCents($c->order_applied_coupon_discount_amount) > 0)
+            ->map(fn ($c) => ['code' => $c->order_applied_coupon_code, 'discount' => '−'.Money::format(Money::toCents($c->order_applied_coupon_discount_amount))])
+            ->values()->all();
+
+        $total = Money::toCents($order->order_discount_total);
+        if ($promos === [] && $total > 0) {
+            $promos[] = ['code' => null, 'discount' => '−'.Money::format($total)];
+        }
+
+        return $promos;
     }
 
     /** The rate charged, from the order lines ("9.75%"); the config rate if the lines carry none. */

@@ -3166,6 +3166,8 @@ address { font-style: normal; }
 
 .promo__applied > form { flex: none; }
 
+.promo__list { display: grid; }
+
 .promo__applied.is-inactive > .icon { color: var(--muted); }
 
 .promo [hidden] { display: none; }

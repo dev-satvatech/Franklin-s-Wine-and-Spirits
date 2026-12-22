@@ -132,16 +132,17 @@ class CartService
         return $cart?->items()->with('posItem')->find($cartItemId);
     }
 
-    /** Empty the cart after an order is placed. */
+    /** Empty the cart after an order is placed (items and promo codes). */
     public function clear(Cart $cart): void
     {
         $cart->items()->delete();
-        $cart->update(['coupon_id' => null]);
+        $cart->appliedCoupons()->delete();
     }
 
     /**
-     * Apply a promo code to the current cart (one code per order). The code is kept only when it gives
-     * something for this cart now; otherwise the answer says why.
+     * Add a promo code to the current cart. Several codes can be used together, applied in the order they
+     * were added; the same code can't be added twice, and a code marked "individual use" can't be combined.
+     * The code is kept only when it gives something for this cart now; otherwise the answer says why.
      */
     public function applyCoupon(?string $code): CartChange
     {
@@ -160,31 +161,42 @@ class CartService
             return new CartChange(false, 0, CouponCalculator::NOT_FOUND);
         }
 
-        $applied = $cart->coupon()->first();
-        if ($applied !== null && $applied->getKey() !== $coupon->getKey()) {
-            return new CartChange(false, 0, "Remove {$applied->coupon_code} to use a different code.");
+        $applied = $cart->couponsInOrder();
+        foreach ($applied as $other) {
+            if ($other->getKey() === $coupon->getKey()) {
+                return new CartChange(false, 0, "{$coupon->coupon_code} is already applied.");
+            }
+            if ($other->coupon_individual_use) {
+                return new CartChange(false, 0, "{$other->coupon_code} can’t be combined with other codes. Remove it to use {$coupon->coupon_code}.");
+            }
+        }
+        if ($coupon->coupon_individual_use && $applied !== []) {
+            return new CartChange(false, 0, 'This code can’t be combined with other codes. Remove '.implode(' and ', array_map(fn ($c) => $c->coupon_code, $applied)).' to use it.');
         }
 
         $summary = $this->summary($cart, coupon: $coupon);
-        if ($summary->couponProblem !== null) {
-            return new CartChange(false, 0, $summary->couponProblem);
+        $promo = $summary->lastPromo();
+        if ($promo === null || $promo->problem !== null) {
+            return new CartChange(false, 0, $promo?->problem ?? CouponCalculator::NOT_FOUND);
         }
 
-        $cart->update(['coupon_id' => $coupon->getKey()]);
+        $cart->appliedCoupons()->firstOrCreate(['coupon_id' => $coupon->getKey()]);
 
-        return new CartChange(true, 0, "Promo code {$coupon->coupon_code} applied: {$summary->couponLabel}.");
+        return new CartChange(true, 0, "Promo code {$coupon->coupon_code} applied: {$promo->label}.");
     }
 
-    public function removeCoupon(): CartChange
+    /** Remove one promo code from the current cart; the others stay and are worked out again. */
+    public function removeCoupon(int $couponId): CartChange
     {
-        $cart = $this->current();
-        if ($cart === null || $cart->coupon_id === null) {
-            return new CartChange(true, 0, 'No promo code to remove.');
+        $row = $this->current()?->appliedCoupons()->with('coupon')->where('coupon_id', $couponId)->first();
+        if ($row === null) {
+            return new CartChange(true, 0, 'That promo code is no longer on your cart.');
         }
 
-        $cart->update(['coupon_id' => null]);
+        $code = $row->coupon?->coupon_code;
+        $row->delete();
 
-        return new CartChange(true, 0, 'Promo code removed.');
+        return new CartChange(true, 0, $code ? "Promo code {$code} removed." : 'Promo code removed.');
     }
 
     /**
@@ -209,8 +221,15 @@ class CartService
 
                 return;
             }
-            if ($account->coupon_id === null && $guest->coupon_id !== null) {
-                $account->update(['coupon_id' => $guest->coupon_id]);
+            // Promo codes come along unless the account cart already has them (or holds a code that can't be combined).
+            $accountCodes = $account->couponsInOrder();
+            if (! collect($accountCodes)->contains(fn ($c) => $c->coupon_individual_use)) {
+                foreach ($guest->couponsInOrder() as $coupon) {
+                    if ($coupon->coupon_individual_use && $accountCodes !== []) {
+                        continue;
+                    }
+                    $account->appliedCoupons()->firstOrCreate(['coupon_id' => $coupon->getKey()]);
+                }
             }
 
             foreach ($guest->items as $item) {
@@ -225,8 +244,8 @@ class CartService
     }
 
     /**
-     * The cart worked out with today's prices and stock, and the promo code applied to it (or $coupon, to try
-     * one before it is applied). A fixed number of queries, however many lines. $email is the checkout email,
+     * The cart worked out with today's prices and stock, and the promo codes applied to it (plus $coupon, to
+     * try one before it is added). A fixed number of queries, however many lines. $email is the checkout email,
      * so a guest's earlier orders count towards a code's once-per-customer limit.
      */
     public function summary(?Cart $cart = null, ?string $mode = null, ?Coupon $coupon = null, ?string $email = null): CartSummary
@@ -264,22 +283,58 @@ class CartService
             }
         }
 
-        // Promo code: the discount comes off the lines it applies to, and tax is worked out again on the price
-        // after the discount. The delivery minimum and free-delivery line still use the subtotal before it.
-        $trying = $coupon !== null;
-        $coupon ??= $cart?->coupon_id ? $cart->coupon()->first() : null;
-        $result = $coupon && $lines !== [] ? $this->coupons->evaluate($coupon, $lines, $subtotal, $cart?->user, $email) : null;
+        // Promo codes: discounts come off the lines they apply to, and tax is worked out again on the price after
+        // them. The delivery minimum, free-delivery line and each code's spend limits use the subtotal before them.
+        // Codes are applied one after another, each on what is left of every line after the earlier ones.
+        $codes = $cart && $lines !== [] ? $cart->couponsInOrder() : [];
+        if ($coupon !== null && $lines !== []) {
+            $codes[] = $coupon; // trying a code before it is added: it goes last
+        }
+        $remaining = [];
+        foreach ($lines as $line) {
+            $remaining[$line->cartItemId] = $line->lineCents;
+        }
+        $promos = [];
+        $couponFreeDelivery = false;
+        foreach ($codes as $code) {
+            $trying = $coupon !== null && $code === $coupon;
+            $result = $this->coupons->evaluate($code, $lines, $subtotal, $cart?->user, $email, $remaining);
+            $problem = $result->problem;
+            if ($problem === CouponCalculator::NOT_FOUND && ! $trying) {
+                $problem = 'This code has expired or is no longer available. Remove it, or try another code.';
+            } elseif ($problem === null && count($codes) > 1 && $code->coupon_individual_use && ! $trying) {
+                $problem = 'This code can’t be combined with other codes. Remove it or the others.';
+            }
+
+            $taken = [];
+            if ($problem === null) {
+                foreach ($result->lineDiscounts as $id => $cents) {
+                    $taken[$id] = min($cents, $remaining[$id] ?? 0);
+                    $remaining[$id] -= $taken[$id];
+                }
+                $couponFreeDelivery = $couponFreeDelivery || $result->freeDelivery;
+            }
+            $promos[] = new AppliedPromo(
+                couponId: (int) $code->getKey(),
+                code: $code->coupon_code,
+                label: $this->coupons->label($code),
+                discountCents: array_sum($taken),
+                freeDelivery: $result->freeDelivery,
+                problem: $problem,
+                lineDiscounts: array_filter($taken),
+            );
+        }
+
         $discount = 0;
-        if ($result?->applies() && $result->discountCents > 0) {
+        if ($promos !== []) {
             $tax = 0;
             foreach ($lines as $i => $line) {
-                $off = min($line->lineCents, $result->lineDiscounts[$line->cartItemId] ?? 0);
+                $off = $line->lineCents - $remaining[$line->cartItemId];
                 $lines[$i] = $line->withDiscount($off, $this->tax->lineTax($line->lineCents - $off, $line->taxRate > 0));
                 $discount += $off;
                 $tax += $lines[$i]->taxCents;
             }
         }
-        $couponFreeDelivery = $result?->applies() && $result->freeDelivery;
 
         $fee = 0;
         $freeRemaining = null;
@@ -306,11 +361,7 @@ class CartService
             taxRateLabel: $this->tax->rateLabel(),
             freeDeliveryRemainingCents: $freeRemaining,
             discountCents: $discount,
-            couponCode: $coupon && $lines !== [] ? $coupon->coupon_code : null,
-            couponLabel: $coupon ? $this->coupons->label($coupon) : null,
-            couponProblem: ! $trying && $result?->problem === CouponCalculator::NOT_FOUND
-                ? 'This code has expired or is no longer available. Remove it, or try another code.'
-                : $result?->problem,
+            promos: $promos,
             freeDeliveryByCoupon: $couponFreeDelivery && $mode === 'delivery' && $subtotal < Money::toCents(config('store.delivery.free_over')),
         );
     }

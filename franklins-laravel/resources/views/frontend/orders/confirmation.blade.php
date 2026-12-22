@@ -86,9 +86,9 @@
       </ul>
       <dl class="totals">
         <div><dt>Subtotal <span class="totals__count">({{ $o['itemCount'] }} {{ $o['itemCount'] === 1 ? 'item' : 'items' }})</span></dt><dd>{{ $o['subtotal'] }}</dd></div>
-        @if ($o['discount'])
-          <div class="totals__discount"><dt>Promo @if ($o['promoCode'])<span>({{ $o['promoCode'] }})</span>@endif</dt><dd>{{ $o['discount'] }}</dd></div>
-        @endif
+        @foreach ($o['promos'] as $promo)
+          <div class="totals__discount"><dt>Promo @if ($promo['code'])<span>({{ $promo['code'] }})</span>@endif</dt><dd>{{ $promo['discount'] }}</dd></div>
+        @endforeach
         <div><dt>Delivery</dt><dd>{{ $o['fee'] }}</dd></div>
         <div><dt>Tax ({{ $o['taxRate'] }})</dt><dd>{{ $o['tax'] }}</dd></div>
         <div class="totals__total"><dt>Total</dt><dd>{{ $o['total'] }}</dd></div>

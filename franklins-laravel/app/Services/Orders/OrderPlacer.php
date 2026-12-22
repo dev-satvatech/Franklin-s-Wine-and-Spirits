@@ -13,6 +13,7 @@ use App\Models\Coupon;
 use App\Models\Order;
 use App\Models\PosItem;
 use App\Models\User;
+use App\Services\Cart\AppliedPromo;
 use App\Services\Cart\CartService;
 use App\Services\Cart\CartSummary;
 use App\Support\Money;
@@ -28,7 +29,7 @@ use Throwable;
  * In one database transaction it locks the BottlePOS records being bought, works the cart out again with
  * today's prices and stock, and stops if anything changed since the shopper saw the checkout page. Then it
  * saves the order, the delivery address, a snapshot of every line (name, size, GTIN, BottlePOS ID, price
- * paid, tax), the promo code used (copied, and counted towards its limits) and a COD payment that is pending: an order is never treated as paid just because it was
+ * paid, tax), each promo code used (copied, and counted towards its limits) and a COD payment that is pending: an order is never treated as paid just because it was
  * placed. Nothing is written to BottlePOS. Emails go out after the transaction commits.
  */
 class OrderPlacer
@@ -50,8 +51,9 @@ class OrderPlacer
             // Lock the records being bought so stock can't change under us until the order is saved.
             PosItem::whereIn('pos_item_id', $cart->items()->pluck('pos_item_id'))->lockForUpdate()->get();
             // And the promo code, so its usage limits are checked and counted one order at a time.
-            if ($cart->coupon_id !== null) {
-                Coupon::whereKey($cart->coupon_id)->lockForUpdate()->first();
+            $couponIds = $cart->appliedCoupons()->pluck('coupon_id');
+            if ($couponIds->isNotEmpty()) {
+                Coupon::whereIn('coupon_id', $couponIds)->lockForUpdate()->get();
             }
 
             $summary = $this->carts->summary($cart, $data['mode'], email: $data['email']);
@@ -63,8 +65,9 @@ class OrderPlacer
                 throw new CheckoutException($summary->blockers[0], collect($summary->lines)->contains(fn ($l) => $l->problem !== null) ? 'cart' : 'checkout');
             }
             if (! hash_equals($summary->signature(), $data['signature'])) {
-                throw new CheckoutException($summary->couponProblem !== null
-                    ? "Your promo code {$summary->couponCode} can't be used on this order. {$summary->couponProblem} Please check your order again below."
+                $promo = $summary->promoProblem();
+                throw new CheckoutException($promo !== null
+                    ? "Your promo code {$promo->code} can't be used on this order. {$promo->problem} Please check your order again below."
                     : 'Prices or stock changed while you were checking out. Please check your order again below.');
             }
 
@@ -125,7 +128,7 @@ class OrderPlacer
                 ]);
             }
 
-            $this->recordCoupon($order, $cart, $summary);
+            $this->recordCoupons($order, $summary);
 
             $order->payments()->create([
                 'payment_method' => PaymentMethod::Cod,
@@ -144,47 +147,50 @@ class OrderPlacer
     }
 
     /**
-     * Keep a copy of the promo code on the order (so later edits to the coupon never change it) and count the
-     * use. Only when it gave something on this order: a discount, or a waived delivery fee.
+     * Keep a copy of each promo code on the order, with its own discount (so later edits to a coupon never change
+     * it), and count each use. Only codes that gave something on this order: a discount, or the waived delivery fee.
      */
-    private function recordCoupon(Order $order, Cart $cart, CartSummary $summary): void
+    private function recordCoupons(Order $order, CartSummary $summary): void
     {
-        if ($summary->couponCode === null || $summary->couponProblem !== null
-            || (! $summary->hasDiscount() && ! $summary->freeDeliveryByCoupon)) {
-            return;
+        $coupons = Coupon::whereIn('coupon_id', array_map(fn (AppliedPromo $p) => $p->couponId, $summary->promos))->get()->keyBy('coupon_id');
+        $lines = collect($summary->lines)->keyBy('cartItemId');
+
+        foreach ($summary->promos as $position => $promo) {
+            $freeDelivery = $promo->freeDelivery && $summary->freeDeliveryByCoupon;
+            $coupon = $coupons[$promo->couponId] ?? null;
+            if ($coupon === null || $promo->problem !== null || ($promo->discountCents === 0 && ! $freeDelivery)) {
+                continue;
+            }
+
+            $order->appliedCoupons()->create([
+                'coupon_id' => $coupon->getKey(),
+                'order_applied_coupon_code' => $coupon->coupon_code,
+                'order_applied_coupon_description' => $coupon->coupon_description,
+                'order_applied_coupon_discount_type' => $coupon->coupon_discount_type,
+                'order_applied_coupon_discount_value' => $coupon->coupon_amount,
+                'order_applied_coupon_free_delivery' => $freeDelivery,
+                'order_applied_coupon_discount_amount' => Money::toDecimal($promo->discountCents),
+                'order_applied_coupon_snapshot' => [
+                    'position' => $position + 1,
+                    'label' => $promo->label,
+                    'minimum_spend' => $coupon->coupon_minimum_spend,
+                    'maximum_spend' => $coupon->coupon_maximum_spend,
+                    'individual_use' => $coupon->coupon_individual_use,
+                    'products' => $coupon->coupon_products,
+                    'exclude_products' => $coupon->coupon_exclude_products,
+                    'product_type' => $coupon->coupon_product_type,
+                    'exclude_product_type' => $coupon->coupon_exclude_product_type,
+                    'usage_limit_product' => $coupon->coupon_usage_limit_product,
+                    'lines' => array_values(array_map(fn ($id, $cents) => [
+                        'pos_item_id' => $lines[$id]?->posItemId,
+                        'product_item_id' => $lines[$id]?->productItemId,
+                        'discount' => Money::toDecimal($cents),
+                    ], array_keys($promo->lineDiscounts), $promo->lineDiscounts)),
+                ],
+            ]);
+
+            $coupon->increment('coupon_used');
         }
-
-        $coupon = Coupon::find($cart->coupon_id);
-        if ($coupon === null) {
-            return;
-        }
-
-        $order->appliedCoupons()->create([
-            'coupon_id' => $coupon->getKey(),
-            'order_applied_coupon_code' => $coupon->coupon_code,
-            'order_applied_coupon_description' => $coupon->coupon_description,
-            'order_applied_coupon_discount_type' => $coupon->coupon_discount_type,
-            'order_applied_coupon_discount_value' => $coupon->coupon_amount,
-            'order_applied_coupon_free_delivery' => $summary->freeDeliveryByCoupon,
-            'order_applied_coupon_discount_amount' => Money::toDecimal($summary->discountCents),
-            'order_applied_coupon_snapshot' => [
-                'label' => $summary->couponLabel,
-                'minimum_spend' => $coupon->coupon_minimum_spend,
-                'maximum_spend' => $coupon->coupon_maximum_spend,
-                'products' => $coupon->coupon_products,
-                'exclude_products' => $coupon->coupon_exclude_products,
-                'product_type' => $coupon->coupon_product_type,
-                'exclude_product_type' => $coupon->coupon_exclude_product_type,
-                'usage_limit_product' => $coupon->coupon_usage_limit_product,
-                'lines' => array_values(array_map(fn ($l) => [
-                    'pos_item_id' => $l->posItemId,
-                    'product_item_id' => $l->productItemId,
-                    'discount' => Money::toDecimal($l->discountCents),
-                ], array_filter($summary->lines, fn ($l) => $l->discountCents > 0))),
-            ],
-        ]);
-
-        $coupon->increment('coupon_used');
     }
 
     /** Confirmation to the customer and, when an address is set, a new-order email to the store. A failed email never undoes the order. */
