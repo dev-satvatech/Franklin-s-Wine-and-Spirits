@@ -392,8 +392,10 @@ Do not mark a task completed until it has been implemented and tested.
 - [x] P380 — Home page "Get discounts by text" form works without reloading (owner request 2026-12-23). Note: `POST /sms/subscribe`, table `sms_subscribers` with consent, time, wording, IP address, browser and user; one row per number; placeholders removed, consent box with the Privacy Policy's text message terms added (D073). Verified 2026-12-23: `SmsSubscribeTest` on SQLite and MySQL 8; Chromium 390/1440.
 - [x] P381 — SMS notifications page, last under Notifications, admins only (owner request 2026-12-23): subscribers with search, filters and selection over pages, unsubscribing, sending to selected or all, confirmation, progress, history per number. Note: tables `sms_messages`, `sms_message_recipients`; `SmsSender` sends a few numbers per request, so no queue worker is needed; see `docs/sms.md`. Verified 2026-12-23 with a stand-in provider, no real text was sent: `SmsNotificationsTest` on SQLite and MySQL 8; Chromium 390/1440.
 - [x] P384 — SMS Consent column removed from the subscribers table (owner request 2026-12-23). Note: only the display; consent, its time and wording, IP address and browser are still saved in `sms_subscribers`. Verified 2026-12-23: `SmsNotificationsTest`; Chromium 390/1440.
+- [x] P385 — SMS sign-up form: phone number formatted while typing, success message for 5 seconds, then the empty form again (owner request 2026-12-23). Verified 2026-12-23: `SmsSubscribeTest`; Chromium 390/1440.
+- [x] P386 — SMS subscribers: unsubscribed by an admin (can be resubscribed) or by the customer's STOP (can't), Customer or Guest by phone number, and four new columns (owner request 2026-12-23). Note: column `sms_subscriber_unsubscribed_by`, `SmsCustomers`, `SmsSubscriptions::stop()` for P383 to call; see `docs/sms.md`. Verified 2026-12-23: `SmsNotificationsTest` on SQLite and MySQL 8; Chromium 390/1440.
 - [!] P382 — Connect the SMS provider: one class for `config/sms.php` and the `SMS_` values in `.env`. Blocked by D006. Until then sending is refused and the page says so.
-- [!] P383 — With the provider (P382): replies of STOP unsubscribe the number here by themselves, and delivery reports show whether a text arrived. Both need an address the provider can call. Until then admins mark numbers as unsubscribed by hand.
+- [!] P383 — With the provider (P382): replies of STOP unsubscribe the number here by themselves (`SmsSubscriptions::stop()` is ready), and delivery reports show whether a text arrived. Both need an address the provider can call. Until then admins mark numbers as unsubscribed by hand.
 - [ ] P310 — Rest of the order page: resend confirmation email, choosing a driver by name, booking couriers (D034), partial refunds.
 - [ ] P308 — New-order check with sound, Export CSV.
 - [ ] P309 — Admin pages not designed yet: reports, products, categories, POS sync, promotions, pages and banners, staff and roles.
@@ -632,6 +634,7 @@ Add a new entry whenever a meaningful development task is completed.
 | 2026-12-23 | P372 | Setting for how many days login logs are kept | All 645 tests on SQLite and on MySQL 8.0; `pint --test` passed; Chromium 390/1440 |
 | 2026-12-23 | P380, P381 | Text message sign-up on the home page; SMS notifications page with sending and history | All 671 tests on SQLite; the 26 new ones on MySQL 8.0, migration down and up; `pint --test` passed; Chromium 390/1440 |
 | 2026-12-23 | P384 | SMS Consent column removed from the subscribers table | `SmsNotificationsTest`, `SmsSubscribeTest`, `BackendLayoutTest` on SQLite; `pint --test` passed; Chromium 390/1440 |
+| 2026-12-23 | P385, P386 | Phone mask and form reset; unsubscribe sources, resubscribing, customer matching and new columns | All 674 tests on SQLite; the SMS and layout tests on MySQL 8.0; `pint --test` passed; Chromium 390/1440 |
 
 # Instructions for Maintaining This Tracker
 

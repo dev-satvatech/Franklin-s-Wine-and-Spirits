@@ -393,7 +393,7 @@
         <h2 class="section-title" id="sms-title">Get discounts by text</h2>
         <p class="sms__lead">Deals and new arrivals, sent to your phone.</p>
       </div>
-      <form class="sms__form" action="{{ route('sms.subscribe') }}" method="post" data-sms-form @if (session('sms_signed_up')) hidden @endif>
+      <form class="sms__form" action="{{ route('sms.subscribe') }}" method="post" tabindex="-1" data-sms-form @if (session('sms_signed_up')) hidden @endif>
         @csrf
         <div class="visually-hidden" aria-hidden="true">
           <label for="sms-website">Leave this empty</label>

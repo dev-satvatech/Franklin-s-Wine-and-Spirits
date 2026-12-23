@@ -5,6 +5,7 @@ namespace App\Services\Admin;
 use App\Enums\SmsRecipientStatus;
 use App\Models\SmsMessage;
 use App\Models\SmsMessageRecipient;
+use App\Services\Sms\SmsCustomers;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 
 /** Text messages that were sent, and what happened to each number, as rows ready to show. */
@@ -12,7 +13,10 @@ class SmsHistory
 {
     public const PER_PAGE = 25;
 
-    public function __construct(private readonly OrderText $text) {}
+    public function __construct(
+        private readonly OrderText $text,
+        private readonly SmsCustomers $customers,
+    ) {}
 
     /** @return LengthAwarePaginator<int, array<string, mixed>> */
     public function messages(): LengthAwarePaginator
@@ -53,13 +57,15 @@ class SmsHistory
     /** @return LengthAwarePaginator<int, array<string, mixed>> */
     public function recipients(SmsMessage $message): LengthAwarePaginator
     {
-        return $message->recipients()->with('subscriber.user')->orderBy('sms_message_recipient_id')->paginate(self::PER_PAGE)
-            ->through(fn (SmsMessageRecipient $recipient) => [
-                'phone' => $this->text->phone($recipient->sms_message_recipient_phone),
-                'name' => $recipient->subscriber?->user?->fullName(),
-                'status' => $recipient->sms_message_recipient_status,
-                'error' => $recipient->sms_message_recipient_error,
-                'updated' => $this->text->local($recipient->sms_message_recipient_updated_at)->format('M j, Y g:i:s A'),
-            ]);
+        $page = $message->recipients()->orderBy('sms_message_recipient_id')->paginate(self::PER_PAGE);
+        $accounts = $this->customers->matching($page->getCollection()->pluck('sms_message_recipient_phone'));
+
+        return $page->through(fn (SmsMessageRecipient $recipient) => [
+            'phone' => $this->text->phone($recipient->sms_message_recipient_phone),
+            'name' => $accounts->get($recipient->sms_message_recipient_phone)?->first()->fullName(),
+            'status' => $recipient->sms_message_recipient_status,
+            'error' => $recipient->sms_message_recipient_error,
+            'updated' => $this->text->local($recipient->sms_message_recipient_updated_at)->format('M j, Y g:i:s A'),
+        ]);
     }
 }

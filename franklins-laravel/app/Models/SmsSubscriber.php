@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\SmsSubscriberStatus;
+use App\Enums\SmsUnsubscribeSource;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
@@ -15,6 +16,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
     'sms_subscriber_status',
     'sms_subscriber_subscribed_at',
     'sms_subscriber_unsubscribed_at',
+    'sms_subscriber_unsubscribed_by',
     'sms_subscriber_consent',
     'sms_subscriber_consent_at',
     'sms_subscriber_consent_text',
@@ -38,6 +40,7 @@ class SmsSubscriber extends Model
             'sms_subscriber_status' => SmsSubscriberStatus::class,
             'sms_subscriber_subscribed_at' => 'datetime',
             'sms_subscriber_unsubscribed_at' => 'datetime',
+            'sms_subscriber_unsubscribed_by' => SmsUnsubscribeSource::class,
             'sms_subscriber_consent' => 'boolean',
             'sms_subscriber_consent_at' => 'datetime',
         ];

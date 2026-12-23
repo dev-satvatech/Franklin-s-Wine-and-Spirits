@@ -108,6 +108,8 @@ Route::middleware(['auth:admin', 'staff', 'cache.headers:no_store;private'])->gr
         Route::prefix('/sms-notifications')->name('sms.')->group(function () {
             Route::get('/', [SmsController::class, 'index'])->name('index');
             Route::post('/unsubscribe', [SmsController::class, 'unsubscribe'])->name('unsubscribe');
+            // Refused when the customer replied STOP.
+            Route::post('/subscribers/{subscriber}/resubscribe', [SmsController::class, 'resubscribe'])->whereNumber('subscriber')->name('resubscribe');
             Route::get('/history', [SmsController::class, 'history'])->name('history');
             Route::post('/messages', [SmsController::class, 'store'])->middleware('throttle:10,1,sms-message')->name('messages.store');
             Route::get('/messages/{message}', [SmsController::class, 'show'])->whereNumber('message')->name('messages.show');

@@ -1377,6 +1377,8 @@ address { font-style: normal; }
 
 .sms__done { padding: 20px 24px; font-size: 1.125rem; font-weight: 600; background: rgba(255, 255, 255, 0.12); border-radius: 10px; }
 
+.sms__form:focus { outline: none; }
+
 .sms__error[hidden], .sms__done[hidden], .sms__form[hidden] { display: none; }
 
 /* ---------- Footer ---------- */
