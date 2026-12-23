@@ -15,10 +15,10 @@ Every store rule is in `config/store.php`. The server enforces them; the pages a
 | Delivery minimum | $40 item subtotal; pickup has no minimum | Settings page, Delivery rules (starts as `store.delivery.minimum`) |
 | Delivery times | within 1 hour, or a chosen 1-hour window | Settings page, Delivery rules (starts as `store.delivery.lead_minutes`, `window_minutes`) |
 | Opening and delivery hours | per weekday, store time (America/Chicago) | `store.store_hours`, `store.delivery_hours` |
-| Tax | 9.75% on every item, per line | `STORE_TAX_RATE` → `store.tax.rate` |
+| Tax | 9.75% on every item, per line | Settings page, Store Settings (starts as `store.tax.rate`) |
 | Tax exemptions | none yet; lists of department and category slugs | `store.tax.exempt_departments`, `exempt_categories` |
 | Delivery fee taxed | no | `store.tax.delivery_fee_taxable` |
-| New-order email to the store | empty = none sent | `STORE_ORDER_EMAIL` → `store.order_email` |
+| New-order email to the store | empty = none sent | Settings page, Store Settings (starts as `store.order_email`) |
 
 ## Tax (D049)
 
@@ -61,7 +61,7 @@ post and redirect to `/cart` as before.
    changed (price or stock) or a rule fails. Then it saves the order (status *received*), the delivery address,
    a snapshot of every line, and a `payments` row: method `cod`, status `pending`. The order is not paid yet.
 4. The cart is emptied. Nothing is written to BottlePOS and no stock is reserved (D048).
-5. After the transaction, `OrderPlaced` emails go to the customer and, if `STORE_ORDER_EMAIL` is set, to the store.
+5. After the transaction, `OrderPlaced` emails go to the customer and, if an Order Email is set on the Settings page, to the store.
    Until SMTP is set up (`MAIL_MAILER=log`, P076) they are written to `storage/logs/laravel.log`. A failed email
    never undoes the order.
 6. `/order/{number}` shows the confirmation only to the browser session that placed it or the account that owns

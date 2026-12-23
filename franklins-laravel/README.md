@@ -415,7 +415,7 @@ The admin framework and exact features remain undecided.
 - Keep services reusable for future APIs.
 - Keep the application cache-ready.
 - Keep caching disabled initially.
-- Use `APP_FEATURE_CACHE=false` as the central application cache feature switch.
+- Use the Cache card on the Settings page (`features.cache`, off by default) as the central application cache switch.
 - Plan future payment methods.
 - Plan tax functionality.
 - Plan API authentication and endpoints only when approved.

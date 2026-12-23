@@ -160,6 +160,15 @@ days to choose from (options `delivery_*`). The cart, checkout, Edit order and e
 - The state (TN) and the pickup times stay in `config/store.php`. The delivery banner on the home page is a picture with the first
   prices and towns in it.
 
+**Store Settings** is a card on Settings (`app/Services/Settings/StoreSettings.php`); `config/store.php` has the defaults. These were in
+`.env` before; the migration `2026_12_23_140000_add_store_settings` takes over what is still there.
+
+- Order Email (`store_order_email`): new orders and delivery claims. Empty: no new-order emails; claims go to `store_email`.
+- Events / Enquiry Email (`store_events_email`): event enquiries. Empty: they go to `store_email`.
+- Store Tax Rate (`store_tax_rate`): 0 to 0.25, at most four decimals; 0.0975 is 9.75%. It can't be saved empty, and an empty or broken
+  value in the database counts as 0.0975, never as 0%. Placed orders keep their rate until their items are edited. A
+  shopper who is checking out while it changes is asked to look at the order again.
+
 **Options.** Every row of the `options` table is a field, without a list of fields in the code. A new option shows up by itself:
 
 - The field follows from the saved value: switch, number, text, list (one per line), opening hours, or JSON for other arrays.
@@ -175,8 +184,8 @@ logo in `components/frontend/social-icon.blade.php`.
 
 **Cache.** One switch for application data caching (`CacheSettings`), saved in the options `cache_enabled` and `cache_duration`.
 `ApplyCacheSettings` copies them to `config('features.cache')` and `config('features.cache_duration')` at the start of every web
-request, so a change counts from the next page on. That costs one small query per page. `APP_FEATURE_CACHE` in `.env` only counts while
-`cache_enabled` is not in the table, and for commands.
+request, so a change counts from the next page on. That costs one small query per page. Off is the default in
+`config/features.php`, for while `cache_enabled` is not in the table and for commands. Nothing in `.env` changes it.
 
 - Cached today: single options, through `OptionService`. No customer, cart, checkout, price or stock data.
 - Saving an option through `OptionService` clears it from the cache. After a change by hand in the database, press Flush cache.

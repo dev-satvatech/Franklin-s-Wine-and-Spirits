@@ -25,11 +25,12 @@ class OptionForm
         'Delivery rules' => '/^delivery_/',
         'Links and map' => '/^store_.*_url$/',
         'Address' => '/^store_(address|city|state|postal|country)/',
+        'Store Settings' => '/^store_(order_email|events_email|tax_rate)$/',
         'Store details' => '/^store_/',
     ];
 
     /** The order of the cards; groups named after a first word come after these. */
-    private const ORDER = ['Store details', 'Address', 'Delivery rules', 'Links and map', 'Top bar', 'Social links'];
+    private const ORDER = ['Store details', 'Store Settings', 'Address', 'Delivery rules', 'Links and map', 'Top bar', 'Social links'];
 
     private const OTHER = 'Other settings';
 

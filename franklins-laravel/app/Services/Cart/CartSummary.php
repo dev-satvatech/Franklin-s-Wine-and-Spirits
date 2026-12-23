@@ -81,6 +81,7 @@ final readonly class CartSummary
         $parts[] = 'coupons:'.implode(',', array_map(fn (AppliedPromo $p) => $p->code.'='.$p->discountCents, $this->promos));
 
         $parts[] = 'delivery:'.$this->deliveryTerms;
+        $parts[] = 'tax:'.$this->taxRateLabel;
 
         return hash('sha256', implode('|', $parts));
     }

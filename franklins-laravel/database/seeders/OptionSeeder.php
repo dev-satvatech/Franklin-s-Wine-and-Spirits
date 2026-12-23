@@ -5,6 +5,7 @@ namespace Database\Seeders;
 use App\Services\Settings\DeliveryRules;
 use App\Services\Settings\LogCleanup;
 use App\Services\Settings\OptionService;
+use App\Services\Settings\StoreSettings;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
 
@@ -66,6 +67,8 @@ class OptionSeeder extends Seeder
             // Top bar sign-up line (links to the SMS sign-up). Empty text hides it.
             'topbar_promo_text' => 'Get discounts by text.',
             'topbar_promo_cta' => 'Sign up',
+            // The "Store Settings" card on the Settings page: who gets the store's emails, and the tax rate.
+            ...StoreSettings::defaults(),
             // The "Delivery rules" card on the Settings page.
             ...DeliveryRules::defaults(),
             'social_facebook' => '',

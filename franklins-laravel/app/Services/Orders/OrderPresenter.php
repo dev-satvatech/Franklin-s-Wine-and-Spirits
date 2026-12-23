@@ -13,6 +13,7 @@ use App\Models\OrderStaffNote;
 use App\Models\Payment;
 use App\Services\Products\ProductImageResolver;
 use App\Services\Settings\DeliveryRules;
+use App\Services\Settings\StoreSettings;
 use App\Support\Money;
 use Carbon\CarbonImmutable;
 
@@ -22,6 +23,7 @@ class OrderPresenter
     public function __construct(
         private readonly FulfilmentSlots $slots,
         private readonly ProductImageResolver $images,
+        private readonly StoreSettings $settings,
     ) {}
 
     /** @return array<string, mixed> */
@@ -167,11 +169,11 @@ class OrderPresenter
         return $promos;
     }
 
-    /** The rate charged, from the order lines ("9.75%"); the config rate if the lines carry none. */
+    /** The rate charged, from the order lines ("9.75%"); today's rate if the lines carry none. */
     private function rateLabel(Order $order): string
     {
         $rate = (float) ($order->items->max('order_item_tax_rate') ?? 0);
-        $rate = $rate > 0 ? $rate : (float) config('store.tax.rate');
+        $rate = $rate > 0 ? $rate : $this->settings->taxRate();
 
         return rtrim(rtrim(number_format($rate * 100, 3, '.', ''), '0'), '.').'%';
     }

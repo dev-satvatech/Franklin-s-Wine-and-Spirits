@@ -5,6 +5,7 @@ namespace App\Services\Orders;
 use App\Mail\DeliveryClaimReceived;
 use App\Models\DeliveryClaim;
 use App\Services\Settings\StoreDetails;
+use App\Services\Settings\StoreSettings;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
 use Throwable;
@@ -12,7 +13,7 @@ use Throwable;
 /** Saves a delivery or shipping claim and emails it to the store. It changes no order and refunds nothing. */
 class DeliveryClaimService
 {
-    public function __construct(private readonly StoreDetails $store) {}
+    public function __construct(private readonly StoreDetails $store, private readonly StoreSettings $settings) {}
 
     /** @param  array<string, mixed>  $data  DeliveryClaimRequest::claimData() */
     public function submit(array $data): DeliveryClaim
@@ -27,7 +28,7 @@ class DeliveryClaimService
     private function notifyStore(DeliveryClaim $claim): void
     {
         // The new-order address when set, otherwise the store's own email (options: store_email).
-        $recipient = config('store.order_email') ?: $this->store->all()['email'];
+        $recipient = $this->settings->orderEmail() ?: $this->store->all()['email'];
         if (! $recipient) {
             Log::warning('Delivery claim saved but not emailed: no store email is set', ['claim' => $claim->getKey()]);
 

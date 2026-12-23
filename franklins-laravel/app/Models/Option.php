@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Model;
 
 /**
  * One setting in the options table. Use App\Services\Settings\OptionService rather than this
- * model directly, so caching (when APP_FEATURE_CACHE is on) stays correct.
+ * model directly, so caching (when the cache switch is on) stays correct.
  */
 #[Fillable(['option_key', 'option_value'])]
 class Option extends Model

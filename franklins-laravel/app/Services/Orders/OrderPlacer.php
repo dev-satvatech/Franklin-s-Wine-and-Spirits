@@ -21,6 +21,7 @@ use App\Services\Cart\CartLine;
 use App\Services\Cart\CartService;
 use App\Services\Cart\CartSummary;
 use App\Services\Settings\DeliveryRules;
+use App\Services\Settings\StoreSettings;
 use App\Support\Money;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
@@ -47,6 +48,7 @@ class OrderPlacer
         private readonly GuestAccounts $guests,
         private readonly AddressBook $addresses,
         private readonly DeliveryRules $rules,
+        private readonly StoreSettings $settings,
     ) {}
 
     /**
@@ -238,7 +240,7 @@ class OrderPlacer
 
         try {
             Mail::to($order->order_email)->send(new OrderPlaced($order, forStore: false, inAccount: $guestAccount?->hasVerifiedEmail() ?? false));
-            if ($store = config('store.order_email')) {
+            if ($store = $this->settings->orderEmail()) {
                 Mail::to($store)->send(new OrderPlaced($order, forStore: true));
             }
         } catch (Throwable $e) {

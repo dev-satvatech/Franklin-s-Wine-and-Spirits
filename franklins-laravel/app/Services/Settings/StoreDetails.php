@@ -7,7 +7,7 @@ namespace App\Services\Settings;
  * home page's Visit section (and anywhere else that needs them). Hours and holidays: StoreHours.
  *
  * Kept in the options table (OptionSeeder: store_name, store_address_line_1, ..., store_phone, store_email)
- * and read through OptionService, so APP_FEATURE_CACHE caches them and changing an option through
+ * and read through OptionService, so the cache switch caches them and changing an option through
  * OptionService clears its cache. The details are kept on the current request, so the options are read
  * once per request (one query, or none when cached), however many views use them. config/store.php fills
  * any value not set yet.
@@ -21,6 +21,7 @@ class StoreDetails
         'store_google_review_url',
         'topbar_promo_text', 'topbar_promo_cta',
         'social_facebook', 'social_instagram', 'social_tiktok', 'social_youtube', 'social_x',
+        ...StoreSettings::KEYS,
         ...DeliveryRules::KEYS,
     ];
 
