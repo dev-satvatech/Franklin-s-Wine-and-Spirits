@@ -1,5 +1,7 @@
 @use('App\Services\Admin\DateChoice')
 @use('App\Services\Admin\LoginLogFilters')
+@use('App\Services\Settings\LogCleanup')
+@php($keepDays = app(LogCleanup::class)->days())
 {{-- admin-order.css has the look of the dialog. --}}
 @extends('backend.layouts.app', ['css' => ['admin-order', 'admin-login-logs'], 'js' => ['admin-list', 'admin-login-logs']])
 
@@ -9,7 +11,7 @@
 <div class="page-head">
   <div class="page-head__text">
     <h1 class="page-head__title">Login logs</h1>
-    <p class="page-head__meta">Sign-ins and failed sign-ins on the website and the staff portal. Deleted automatically after 1 year.</p>
+    <p class="page-head__meta">Sign-ins and failed sign-ins on the website and the staff portal. Deleted automatically after {{ number_format($keepDays) }} {{ Str::plural('day', $keepDays) }}.</p>
   </div>
   <div class="page-head__actions">
     @include('backend.partials.refresh', ['label' => 'Refresh login logs'])

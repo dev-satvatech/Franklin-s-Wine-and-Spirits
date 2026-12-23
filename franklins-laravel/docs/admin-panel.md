@@ -183,12 +183,13 @@ request, so a change counts from the next page on. That costs one small query pe
   in the cache. Sessions and carts are not in it.
 - With `CACHE_STORE=database` cached options still come from the database, so the gain is small; `file` avoids that.
 
-**Automatic Log Cleanup.** When login logs older than 1 year are deleted (`LogCleanup`): every day, every Sunday or on the 1st of the
+**Automatic Log Cleanup.** How long login logs are kept and when older ones are deleted (`LogCleanup`): every day, every Sunday or on the 1st of the
 month, at a time in the store's time zone. Saved in `log_cleanup_frequency` and `log_cleanup_time`; without them it is daily at 3:30 AM.
 
 - The scheduler asks every minute whether it is time (`routes/console.php`), then runs `php artisan login-logs:clean`. It needs the
   scheduler to run (README 2.4). "Last cleanup" (`log_cleanup_last_run`) shows whether it does.
-- The year is not a setting: `LoginLog::prunable()`.
+- Logs older than `log_cleanup_days` go: 1 to 3650 days, 365 when it is missing or broken (`LoginLog::prunable()`). Saving a lower
+  number deletes nothing until the next cleanup.
 - Flush Logs deletes every login log, new ones too, after a question. Who did it and how many is in the Laravel log.
 - It is about the login logs only, not the files in `storage/logs`.
 
@@ -206,7 +207,7 @@ with the account, email, IP address, browser, device, time and, for a failed one
 - Browser and device are worked out from what the browser says about itself (`App\Support\BrowserName`), so they can be faked.
 - Behind a proxy or CDN such as Cloudflare the IP address is the proxy's until `trustProxies` is set in `bootstrap/app.php`.
 - Search covers name, email, user ID and IP address. Ticked rows can be deleted; who deleted how many is in the Laravel log.
-- Logs older than a year are deleted by the Automatic Log Cleanup, see Settings.
+- Logs older than 365 days, or the number set there, are deleted by the Automatic Log Cleanup, see Settings.
 
 ## Delivery method
 

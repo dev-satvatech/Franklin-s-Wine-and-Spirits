@@ -55,7 +55,7 @@ class LogCleanupTest extends TestCase
         $this->log('2026-12-01 12:00:00');
         $this->actingAs(User::factory()->shopManager()->create(), 'admin');
 
-        $this->putJson('/portal/settings/logs', ['frequency' => 'weekly', 'time' => '05:00'])->assertForbidden();
+        $this->putJson('/portal/settings/logs', ['frequency' => 'weekly', 'time' => '05:00', 'days' => 30])->assertForbidden();
         $this->deleteJson('/portal/settings/logs')->assertForbidden();
 
         $this->assertSame(1, LoginLog::count());
@@ -80,7 +80,7 @@ class LogCleanupTest extends TestCase
     #[DataProvider('schedules')]
     public function test_the_scheduler_follows_the_saved_schedule_in_store_time(string $frequency, string $time, array $runs, array $rests): void
     {
-        $this->putJson('/portal/settings/logs', ['frequency' => $frequency, 'time' => $time])->assertOk()->assertJson(['message' => 'Cleanup schedule saved.']);
+        $this->putJson('/portal/settings/logs', ['frequency' => $frequency, 'time' => $time, 'days' => 365])->assertOk()->assertJson(['message' => 'Log cleanup saved.']);
 
         foreach ($runs as $moment) {
             $this->assertTrue($this->runsAt($moment), $moment);
@@ -103,10 +103,37 @@ class LogCleanupTest extends TestCase
     public function test_a_wrong_schedule_is_refused(): void
     {
         $this->putJson('/portal/settings/logs', ['frequency' => 'hourly', 'time' => '25:00'])->assertJsonValidationErrors(['frequency', 'time']);
-        $this->putJson('/portal/settings/logs', [])->assertJsonValidationErrors(['frequency', 'time']);
+        $this->putJson('/portal/settings/logs', [])->assertJsonValidationErrors(['frequency', 'time', 'days']);
+
+        foreach (['0', '-5', '3651', '30.5', 'x', ''] as $days) {
+            $this->putJson('/portal/settings/logs', ['frequency' => 'daily', 'time' => '03:30', 'days' => $days])->assertJsonValidationErrors(['days']);
+        }
+        $this->assertSame(365, app(LogCleanup::class)->days());
     }
 
-    public function test_the_cleanup_keeps_a_year_and_is_shown_on_the_card(): void
+    public function test_the_cleanup_deletes_logs_older_than_the_saved_days(): void
+    {
+        $this->log('2026-11-23 17:59:00');
+        $this->log('2026-11-23 18:01:00');
+
+        $this->putJson('/portal/settings/logs', ['frequency' => 'daily', 'time' => '03:30', 'days' => '30'])->assertOk();
+        $this->assertSame(2, LoginLog::count(), 'Saving alone deletes nothing.');
+        $this->get('/portal/settings')->assertSee('older than 30 days');
+        $this->get('/portal/login-logs')->assertSee('Deleted automatically after 30 days.');
+
+        $this->artisan('login-logs:clean')->assertSuccessful();
+        $this->assertSame('18:01', LoginLog::sole()->login_log_created_at->format('H:i'));
+    }
+
+    public function test_a_broken_number_of_days_counts_as_365(): void
+    {
+        foreach ([0, -1, 'soon', [3], null] as $broken) {
+            app(OptionService::class)->set(LogCleanup::DAYS, $broken);
+            $this->assertSame(365, app(LogCleanup::class)->days());
+        }
+    }
+
+    public function test_the_cleanup_keeps_365_days_by_default_and_is_shown_on_the_card(): void
     {
         $this->log('2025-12-20 12:00:00');
         $this->log('2026-01-05 12:00:00');

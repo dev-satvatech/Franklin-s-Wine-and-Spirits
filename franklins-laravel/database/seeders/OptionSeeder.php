@@ -77,6 +77,7 @@ class OptionSeeder extends Seeder
             'cache_duration' => 3600,
             LogCleanup::FREQUENCY => LogCleanup::DEFAULT_FREQUENCY,
             LogCleanup::TIME => LogCleanup::DEFAULT_TIME,
+            LogCleanup::DAYS => LogCleanup::DEFAULT_DAYS,
         ];
     }
 
