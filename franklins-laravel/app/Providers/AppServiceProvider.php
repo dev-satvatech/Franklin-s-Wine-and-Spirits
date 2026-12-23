@@ -9,6 +9,7 @@ use App\Rules\NotCommonPassword;
 use App\Services\Account\WishlistService;
 use App\Services\Cart\CartService;
 use App\Services\Orders\GuestAccounts;
+use App\Services\Settings\DeliveryRules;
 use App\Services\Settings\StoreDetails;
 use App\Services\Settings\StoreHours;
 use Illuminate\Auth\Events\Login;
@@ -82,6 +83,15 @@ class AppServiceProvider extends ServiceProvider
                 'delivery' => $hours->rows('delivery'),
                 'holidays' => $hours->upcomingHolidays(),
             ]);
+        });
+
+        // Towns, prices and times of delivery, wherever a page mentions them.
+        View::composer([
+            'frontend.pages.home', 'frontend.pages.party', 'frontend.partials.home.visit', 'frontend.auth.partials.aside',
+            'frontend.products.show', 'frontend.products.preview', 'frontend.cart.partials.body',
+            'frontend.checkout.index', 'frontend.checkout.partials.address',
+        ], function ($view) {
+            $view->with('deliveryRules', app(DeliveryRules::class));
         });
 
         // Orders placed as a guest join the account once it is certain that the email is the customer's.

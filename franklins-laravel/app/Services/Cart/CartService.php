@@ -12,6 +12,7 @@ use App\Models\User;
 use App\Services\Coupons\CouponCalculator;
 use App\Services\Orders\TaxCalculator;
 use App\Services\Products\ProductImageResolver;
+use App\Services\Settings\DeliveryRules;
 use App\Support\Money;
 use App\Support\ProductLabels;
 use Illuminate\Support\Facades\Auth;
@@ -35,6 +36,7 @@ class CartService
         private readonly TaxCalculator $tax,
         private readonly ProductImageResolver $images,
         private readonly CouponCalculator $coupons,
+        private readonly DeliveryRules $rules,
     ) {}
 
     /** The current shopper's cart; with $create, one is made when there is none. */
@@ -331,9 +333,9 @@ class CartService
         $fee = 0;
         $freeRemaining = null;
         if ($mode === 'delivery' && $lines !== []) {
-            $freeOver = Money::toCents(config('store.delivery.free_over'));
-            $minimum = Money::toCents(config('store.delivery.minimum'));
-            $fee = $subtotal >= $freeOver || $couponFreeDelivery ? 0 : Money::toCents(config('store.delivery.fee'));
+            $freeOver = $this->rules->freeOverCents();
+            $minimum = $this->rules->minimumCents();
+            $fee = $subtotal >= $freeOver || $couponFreeDelivery ? 0 : $this->rules->feeCents();
             $freeRemaining = $couponFreeDelivery ? 0 : max(0, $freeOver - $subtotal);
             if ($subtotal < $minimum) {
                 $blockers[] = 'Delivery needs an order of '.Money::format($minimum).' or more. Add '.Money::format($minimum - $subtotal).' more, or choose pickup.';
@@ -354,7 +356,8 @@ class CartService
             freeDeliveryRemainingCents: $freeRemaining,
             discountCents: $discount,
             promos: $promos,
-            freeDeliveryByCoupon: $couponFreeDelivery && $mode === 'delivery' && $subtotal < Money::toCents(config('store.delivery.free_over')),
+            deliveryTerms: implode('/', [$this->rules->feeCents(), $this->rules->freeOverCents()]),
+            freeDeliveryByCoupon: $couponFreeDelivery && $mode === 'delivery' && $subtotal < $this->rules->freeOverCents(),
         );
     }
 

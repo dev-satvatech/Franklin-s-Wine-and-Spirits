@@ -13,6 +13,7 @@ use App\Services\Orders\OrderEditor;
 use App\Services\Orders\OrderPresenter;
 use App\Services\Orders\OrderWorkflow;
 use App\Services\Products\ProductImageResolver;
+use App\Services\Settings\DeliveryRules;
 use App\Support\Money;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
@@ -65,6 +66,7 @@ class OrderDetails
             'dueShort' => $due->format('M j, g:i A'),
             'window' => ($start->isToday() ? 'Today' : $start->format('D, M j')).', '
                 .($delivery ? $start->format('g:i').' – '.$due->format('g:i A') : $due->format('g:i A')),
+            'within' => DeliveryRules::duration(DeliveryRules::minutesOf($order)),
             'scheduled' => $order->order_scheduled_for !== null,
             'steps' => $this->steps($order, $placed),
             'courier' => $this->courier($order->deliveries->sortByDesc('delivery_id')->first()),
@@ -92,9 +94,9 @@ class OrderDetails
         $chosen = $order->order_scheduled_for ? $this->text->local($order->order_scheduled_for) : null;
 
         if ($order->order_fulfilment === Fulfilment::Delivery) {
-            return $chosen
-                ? [$chosen, $chosen->addMinutes((int) config('store.delivery.window_minutes', 60))]
-                : [$placed, $placed->addMinutes((int) config('store.delivery.lead_minutes', 60))];
+            $start = $chosen ?? $placed;
+
+            return [$start, $start->addMinutes(DeliveryRules::minutesOf($order))];
         }
         $ready = $chosen ?? $placed->addMinutes((int) config('store.pickup.ready_minutes', 15));
 

@@ -3,10 +3,13 @@
 namespace App\Services\Orders;
 
 use App\Models\UserAddress;
+use App\Services\Settings\DeliveryRules;
 
-/** Decides whether a saved address is somewhere the store delivers (config/store.php: towns and state). */
+/** Decides whether a saved address is somewhere the store delivers (DeliveryRules: towns; config/store.php: state). */
 class DeliveryArea
 {
+    public function __construct(private readonly DeliveryRules $rules) {}
+
     /** The delivery town this address is in, spelled as in the store's list ("Mt. Juliet" is Mount Juliet), or null. */
     public function town(UserAddress $address): ?string
     {
@@ -15,7 +18,7 @@ class DeliveryArea
         }
 
         $city = $this->normalise((string) $address->user_address_city);
-        foreach (config('store.delivery.towns') as $town) {
+        foreach ($this->rules->towns() as $town) {
             if ($this->normalise($town) === $city) {
                 return $town;
             }

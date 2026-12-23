@@ -10,10 +10,10 @@ Every store rule is in `config/store.php`. The server enforces them; the pages a
 |---|---|---|
 | Most of one item per cart | 12, and never more than BottlePOS stock | `store.max_quantity` |
 | Pickup | ready in about 15 minutes; chosen times every 15 minutes, last one 15 minutes before closing | `store.pickup` |
-| Delivery towns | Lebanon, Mount Juliet, Gallatin (TN) | `store.delivery.towns` |
-| Delivery fee | $5.00, free from a $100 item subtotal | `store.delivery.fee`, `free_over` |
-| Delivery minimum | $40 item subtotal; pickup has no minimum | `store.delivery.minimum` |
-| Delivery times | within 1 hour, or a chosen 1-hour window | `store.delivery.lead_minutes`, `window_minutes` |
+| Delivery towns | Lebanon, Mount Juliet, Gallatin (TN) | Settings page, Delivery rules (starts as `store.delivery.towns`) |
+| Delivery fee | $5.00, free from a $100 item subtotal | Settings page, Delivery rules (starts as `store.delivery.fee`, `free_over`) |
+| Delivery minimum | $40 item subtotal; pickup has no minimum | Settings page, Delivery rules (starts as `store.delivery.minimum`) |
+| Delivery times | within 1 hour, or a chosen 1-hour window | Settings page, Delivery rules (starts as `store.delivery.lead_minutes`, `window_minutes`) |
 | Opening and delivery hours | per weekday, store time (America/Chicago) | `store.store_hours`, `store.delivery_hours` |
 | Tax | 9.75% on every item, per line | `STORE_TAX_RATE` → `store.tax.rate` |
 | Tax exemptions | none yet; lists of department and category slugs | `store.tax.exempt_departments`, `exempt_categories` |

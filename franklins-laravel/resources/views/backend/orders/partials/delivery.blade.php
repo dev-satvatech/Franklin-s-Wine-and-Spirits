@@ -24,7 +24,7 @@
     <div class="info">
       <span class="info__label">Delivery window</span>
       <span class="info__strong">{{ $o['window'] }}</span>
-      <span class="info__muted">{{ $o['scheduled'] ? 'Chosen by the customer' : 'As soon as possible, within 1 hour of order' }}</span>
+      <span class="info__muted">{{ $o['scheduled'] ? 'Chosen by the customer' : "As soon as possible, within {$o['within']} of order" }}</span>
     </div>
   </div>
 

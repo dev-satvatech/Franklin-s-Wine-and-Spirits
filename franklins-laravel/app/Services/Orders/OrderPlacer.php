@@ -18,6 +18,7 @@ use App\Services\Cart\AppliedPromo;
 use App\Services\Cart\CartLine;
 use App\Services\Cart\CartService;
 use App\Services\Cart\CartSummary;
+use App\Services\Settings\DeliveryRules;
 use App\Support\Money;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
@@ -43,6 +44,7 @@ class OrderPlacer
         private readonly OrderNumberGenerator $numbers,
         private readonly GuestAccounts $guests,
         private readonly AddressBook $addresses,
+        private readonly DeliveryRules $rules,
     ) {}
 
     /**
@@ -93,6 +95,7 @@ class OrderPlacer
                 'order_status' => OrderStatus::Received,
                 'order_fulfilment' => Fulfilment::from($summary->mode),
                 'order_scheduled_for' => $data['scheduled_for'],
+                'order_delivery_minutes' => $this->rules->promisedMinutes(Fulfilment::from($summary->mode), $data['scheduled_for'] !== null),
                 'order_first_name' => $data['first_name'],
                 'order_last_name' => $data['last_name'],
                 'order_email' => $data['email'],

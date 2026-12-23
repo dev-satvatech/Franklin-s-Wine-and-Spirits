@@ -22,13 +22,14 @@ class OptionForm
         'Social links' => '/^social_/',
         'Top bar' => '/^topbar_/',
         self::HOURS => '/_(hours|holidays?|holiday_dates?)$/',
+        'Delivery rules' => '/^delivery_/',
         'Links and map' => '/^store_.*_url$/',
         'Address' => '/^store_(address|city|state|postal|country)/',
         'Store details' => '/^store_/',
     ];
 
     /** The order of the cards; groups named after a first word come after these. */
-    private const ORDER = ['Store details', 'Address', 'Links and map', 'Top bar', 'Social links'];
+    private const ORDER = ['Store details', 'Address', 'Delivery rules', 'Links and map', 'Top bar', 'Social links'];
 
     private const OTHER = 'Other settings';
 

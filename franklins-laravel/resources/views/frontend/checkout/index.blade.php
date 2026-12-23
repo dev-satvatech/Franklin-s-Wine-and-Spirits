@@ -46,8 +46,6 @@
   $user = $user ?? null;
   $deliveryWhen = old('delivery_when', 'asap');
   $pickupWhen = old('pickup_when', 'asap');
-  $fee = \App\Support\Money::format(\App\Support\Money::toCents(config('store.delivery.fee')));
-  $freeOver = \App\Support\Money::format(\App\Support\Money::toCents(config('store.delivery.free_over')));
 @endphp
 
 @section('content')
@@ -113,7 +111,7 @@
           </label>
           <label class="mode">
             <input type="radio" name="mode" value="delivery" @checked($mode === 'delivery') data-mode>
-            <span class="mode__box"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-truck"></use></svg><span><strong>Delivery</strong><span class="mode__text">Within 1 hour · {{ $fee }}, free over {{ $freeOver }}</span></span></span>
+            <span class="mode__box"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-truck"></use></svg><span><strong>Delivery</strong><span class="mode__text">{{ ucfirst($deliveryRules->within()) }} · {{ $deliveryRules->price() }}</span></span></span>
           </label>
         </fieldset>
 
@@ -135,11 +133,11 @@
         </div>
 
         <div class="mode-panel" data-panel="delivery" @if ($mode !== 'delivery') hidden @endif>
-          <p class="mode-panel__note">We deliver to {{ implode(', ', array_slice(config('store.delivery.towns'), 0, -1)) }} and {{ last(config('store.delivery.towns')) }}.</p>
+          <p class="mode-panel__note">We deliver to {{ $deliveryRules->townList() }}.</p>
           @include('frontend.checkout.partials.address')
           <fieldset class="when">
             <legend class="when__legend">When should we deliver?</legend>
-            <label class="choice"><input type="radio" name="delivery_when" value="asap" @checked($deliveryWhen !== 'later') data-when> <span><strong>As soon as possible</strong> <span class="choice__text">Within 1 hour</span></span></label>
+            <label class="choice"><input type="radio" name="delivery_when" value="asap" @checked($deliveryWhen !== 'later') data-when> <span><strong>As soon as possible</strong> <span class="choice__text">{{ ucfirst($deliveryRules->within()) }}</span></span></label>
             <label class="choice"><input type="radio" name="delivery_when" value="later" @checked($deliveryWhen === 'later') data-when> <span><strong>Choose a day and time</strong></span></label>
             <div class="when__pick" data-when-pick @if ($deliveryWhen !== 'later') hidden @endif>
               <div class="field-wrap"><label class="field-wrap__label" for="delivery-day">Day</label><span class="select select--block"><select id="delivery-day" name="delivery_day" data-day></select><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-chevron-down"></use></svg></span></div>

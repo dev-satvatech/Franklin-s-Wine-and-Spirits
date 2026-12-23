@@ -16,6 +16,7 @@ use App\Models\User;
 use App\Services\Cart\CartLine;
 use App\Services\Cart\CartService;
 use App\Services\Coupons\CouponCalculator;
+use App\Services\Settings\DeliveryRules;
 use App\Support\Money;
 use App\Support\UsPhone;
 use Carbon\CarbonImmutable;
@@ -40,6 +41,7 @@ class OrderEditor
         private readonly CartService $carts,
         private readonly FulfilmentSlots $slots,
         private readonly CouponCalculator $coupons,
+        private readonly DeliveryRules $rules,
     ) {}
 
     public static function canEdit(Order $order): bool
@@ -79,7 +81,7 @@ class OrderEditor
 
         $delivery = $data['fulfilment'] === Fulfilment::Delivery;
         $price = $this->pricer->price($order, $lines, $delivery, $this->newCoupons($order, $data['new_coupons'], $lock), $data['email'] ?? null);
-        $minimum = Money::toCents(config('store.delivery.minimum'));
+        $minimum = $this->rules->minimumCents();
         if ($delivery && $price->subtotalCents < $minimum) {
             throw new OrderWorkflowException('Delivery needs items for '.Money::format($minimum).' or more. This order has '.Money::format($price->subtotalCents).'.');
         }
@@ -239,7 +241,7 @@ class OrderEditor
     /** Would this order pay a delivery fee without a free-delivery code? */
     private function paysFee(OrderPrice $price, bool $delivery): bool
     {
-        return $delivery && $price->subtotalCents < Money::toCents(config('store.delivery.free_over'));
+        return $delivery && $price->subtotalCents < $this->rules->freeOverCents();
     }
 
     /** @return list<string> */
@@ -328,11 +330,15 @@ class OrderEditor
             $order->{'order_'.$field} = $data[$field];
         }
 
+        $newTime = $order->order_scheduled_for?->getTimestamp() !== $data['scheduled_for']?->getTimestamp();
+        if ($newTime || $data['fulfilment'] !== $order->order_fulfilment) {
+            $order->order_delivery_minutes = $this->rules->promisedMinutes($data['fulfilment'], $data['scheduled_for'] !== null);
+        }
         if ($data['fulfilment'] !== $order->order_fulfilment) {
             $changes[] = 'Changed to '.$data['fulfilment']->value;
             $order->order_fulfilment = $data['fulfilment'];
         }
-        if ($order->order_scheduled_for?->getTimestamp() !== $data['scheduled_for']?->getTimestamp()) {
+        if ($newTime) {
             $changes[] = 'Time: '.($data['scheduled_for'] ? $this->slots->describe($data['fulfilment']->value, CarbonImmutable::instance($data['scheduled_for'])) : 'as soon as possible');
             $order->order_scheduled_for = $data['scheduled_for'];
         }

@@ -368,6 +368,8 @@ Do not mark a task completed until it has been implemented and tested.
 - [x] P335 — Settings page, admins only (owner request 2026-12-22): every option of the `options` table as a field, grouped by key, new options without code; saved in the background with checks per field. Note: `OptionForm`, `OptionField`; no database changes. `store_address`, `store_country` and `social_*` can be edited but no page uses them yet. Verified 2026-12-22: `SettingsTest` on SQLite and MySQL 8; Chromium 390/1440.
 - [x] P336 — Cache switch, cache time and Flush cache on the Settings page (owner request 2026-12-22, D062). Note: `CacheSettings`, `ApplyCacheSettings`; one extra small query per page to read the switch. Verified 2026-12-22: `SettingsTest`, `OptionServiceTest` on SQLite and MySQL 8; Chromium 390/1440.
 - [x] P337 — Hours and holidays moved from Settings to their own page, Hours & delivery (owner request 2026-12-22). Note: `/portal/hours`, admins only, same fields and checks; delivery towns, fee, minimum and time windows stay in `config/store.php`. Verified 2026-12-22: `SettingsTest`, `BackendLayoutTest` on SQLite; Chromium 390/1440.
+- [x] P338 — Delivery rules card on the Settings page (owner request 2026-12-23, D063): towns, fee, free from, minimum order, delivered within, length of a delivery time, days to choose from. Note: `DeliveryRules` is asked by the cart, checkout, Edit order and every page that mentions delivery; migration `2026_12_23_090000_add_delivery_rules` adds the options and `orders.order_delivery_minutes`, so a placed order keeps its promised time. The state and pickup times stay in `config/store.php`. Verified 2026-12-23: `DeliveryRulesTest`, `OrderEditTest` on SQLite and MySQL 8; Chromium 390/1440.
+- [ ] P339 — Home page delivery banner is a picture with the towns, $5 and $100 in it; it needs a new picture when those rules change.
 - [ ] P310 — Rest of the order page: resend confirmation email, choosing a driver by name, booking couriers (D034), partial refunds.
 - [ ] P308 — New-order check with sound, Export CSV.
 - [ ] P309 — Admin pages not designed yet: reports, products, categories, POS sync, promotions, pages and banners, staff and roles.
@@ -509,6 +511,7 @@ Keep this section updated as decisions are made.
 | D060 | Promo codes in Edit order (P323): staff follow the same code rules as customers (no overriding limits or expiry), and a code saved on an order can't be removed again | [x] Owner confirmed both (2026-12-22); already built this way |
 | D061 | Customer management. Owner approved 2026-12-22: customers are Active or Blocked (blocking stops sign-in, not guest checkout); shop managers can look, only admins can set passwords, send or copy links and block; never on staff accounts | [x] Implemented (P327) |
 | D062 | Cache switch. Owner request 2026-12-22: admins turn caching on and off on the Settings page. It stays one switch and starts off: the saved choice (`cache_enabled`) counts, `APP_FEATURE_CACHE` is the value without one | [x] Implemented (P336) |
+| D063 | Delivery rules (D048 values) can be changed by admins on the Settings page. Owner request 2026-12-23 | [x] Implemented (P338) |
 
 # Implementation Notes
 
@@ -588,6 +591,7 @@ Add a new entry whenever a meaningful development task is completed.
 | 2026-12-22 | P334 | Blue count badge only on the active orders tab | `AdminOrdersTest`, `OrderBulkTest`, `LiveListTest` on SQLite; `pint --test` passed; Chromium 1440 |
 | 2026-12-22 | P335, P336 | Settings page: options editor, cache switch, cache time, flush | All 530 tests on SQLite (one query-count test updated for the switch's own query, then passed); all 530 on MySQL 8.0; `pint --test` passed; Chromium 390/900/1440 |
 | 2026-12-22 | P337 | Hours & delivery page | All 531 tests on SQLite; `pint --test` passed; Chromium 390/1440 |
+| 2026-12-23 | P338 | Delivery rules card; shop, checkout and Edit order follow it | All 550 tests on SQLite and on MySQL 8.0; `pint --test` passed; Chromium 390/1440 |
 
 # Instructions for Maintaining This Tracker
 

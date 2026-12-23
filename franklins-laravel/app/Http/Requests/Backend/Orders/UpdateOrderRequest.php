@@ -4,6 +4,7 @@ namespace App\Http\Requests\Backend\Orders;
 
 use App\Models\Order;
 use App\Services\Orders\FulfilmentSlots;
+use App\Services\Settings\DeliveryRules;
 use App\Support\UsPhone;
 use Carbon\CarbonInterface;
 use Illuminate\Validation\Rule;
@@ -37,7 +38,7 @@ class UpdateOrderRequest extends PreviewOrderRequest
             'pickup_slot' => ['nullable', 'string', 'max:20'],
             'delivery_slot' => ['nullable', 'string', 'max:20'],
         ] + ($this->delivery() ? $this->addressRules('address', [
-            'address_city' => ['required', Rule::in(array_filter([...config('store.delivery.towns'), $city]))],
+            'address_city' => ['required', Rule::in(array_filter([...app(DeliveryRules::class)->towns(), $city]))],
             'address_delivery_instructions' => ['nullable', 'string', 'max:500'],
         ]) : []) + ($this->hasBilling() ? $this->addressRules('billing', [
             'billing_city' => ['required', 'string', 'max:100'],

@@ -145,8 +145,17 @@ with who did it, never the password or link.
 
 Only admins (gate `manage-settings`). `admin-settings.js` saves in the background; without JavaScript the forms still work.
 
-**Hours & delivery** is a page of its own with the opening hours, delivery hours and holiday dates; the rest is on Settings. Delivery
-towns, fee, minimum and time windows are not options: they are in `config/store.php`.
+**Hours & delivery** is a page of its own with the opening hours, delivery hours and holiday dates; the rest is on Settings. 
+
+**Delivery rules** is a card on Settings: towns, fee, free from, minimum order, delivered within, length of a delivery time and
+days to choose from (options `delivery_*`). The cart, checkout, Edit order and every page that mentions delivery ask
+`app/Services/Settings/DeliveryRules.php`, which also has the labels and limits; `config/store.php` fills in a missing one.
+
+- A changed fee shows to customers who are checking out before their order is placed.
+- An order keeps its fee and the time it was promised (`orders.order_delivery_minutes`). Changing its items, promo codes or type
+  in Edit order works the fee and minimum out with today's rules.
+- The state (TN) and the pickup times stay in `config/store.php`. The delivery banner on the home page is a picture with the first
+  prices and towns in it.
 
 **Options.** Every row of the `options` table is a field, without a list of fields in the code. A new option shows up by itself:
 

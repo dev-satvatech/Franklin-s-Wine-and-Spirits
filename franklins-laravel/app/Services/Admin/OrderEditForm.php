@@ -11,6 +11,7 @@ use App\Services\Orders\FulfilmentSlots;
 use App\Services\Orders\OrderEditor;
 use App\Services\Orders\OrderPresenter;
 use App\Services\Orders\OrderPrice;
+use App\Services\Settings\DeliveryRules;
 use App\Support\Money;
 use Carbon\CarbonImmutable;
 
@@ -21,6 +22,7 @@ class OrderEditForm
         private readonly FulfilmentSlots $slots,
         private readonly OrderPresenter $presenter,
         private readonly CouponCalculator $coupons,
+        private readonly DeliveryRules $rules,
     ) {}
 
     /** @return array<string, mixed> */
@@ -28,7 +30,7 @@ class OrderEditForm
     {
         $kind = $order->order_fulfilment->value;
         $shipping = $this->address($order->shippingAddress());
-        $towns = config('store.delivery.towns');
+        $towns = $this->rules->towns();
 
         return [
             'version' => OrderEditor::version($order),
@@ -38,7 +40,7 @@ class OrderEditForm
             'phone' => $order->order_phone,
             'notes' => $order->order_notes,
             'kind' => $kind,
-            'chosen' => $order->order_scheduled_for ? $this->slots->describe($kind, CarbonImmutable::instance($order->order_scheduled_for)) : null,
+            'chosen' => $order->order_scheduled_for ? $this->slots->describe($kind, CarbonImmutable::instance($order->order_scheduled_for), DeliveryRules::minutesOf($order)) : null,
             'slots' => ['pickup' => $this->slots->days('pickup'), 'delivery' => $this->slots->days('delivery')],
             'address' => $shipping,
             'towns' => $shipping['city'] === null || in_array($shipping['city'], $towns, true) ? $towns : [...$towns, $shipping['city']],
