@@ -45,6 +45,7 @@
 .hours__day .email-check { min-height: 44px; font-size: 14px; font-weight: 500; }
 .hours__day .email-check input { width: 18px; height: 18px; padding: 0; }
 .hours__day input[readonly] { background: var(--surface-3); color: var(--faint); }
+.settings-fields input[readonly]:not([type="time"]) { background: var(--surface-3); color: var(--muted); }
 .hours__day .edit-field__error { grid-column: 2 / -1; }
 
 @media (max-width: 1180px) {

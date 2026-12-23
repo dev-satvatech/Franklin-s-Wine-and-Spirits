@@ -50,3 +50,12 @@ controllers or Blade views. Controllers stay thin: validate with a form request,
 - `php artisan test` runs everything; `php artisan test --filter=SeederTest` runs one class.
 - Feature tests for pages and the database go in `tests/Feature`, small pure-PHP tests in `tests/Unit`.
 - A task is only marked done in `TODO_TRACKER.md` after its tests and `pint --test` pass.
+
+## Dates and times
+
+- Stored in UTC, always: `timezone` is `UTC` in `config/app.php` and `+00:00` for MySQL in `config/database.php`. Don't change either;
+  the times already stored would be read wrong. `now()` is UTC.
+- Shown in the zone from the Settings page: `$time->setTimezone(StoreSettings::timezone())->format(...)`, just before showing it.
+- "Today" for a customer or the store is `now(StoreSettings::timezone())`, not `now()`.
+- phpMyAdmin shows `TIMESTAMP` columns in the MySQL server's own zone, not in UTC. `SET time_zone = '+00:00';` before a query shows them
+  as stored.

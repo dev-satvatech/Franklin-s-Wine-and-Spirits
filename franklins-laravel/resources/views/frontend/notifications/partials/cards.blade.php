@@ -1,6 +1,6 @@
 {{-- The cards of one load. $notifications --}}
 @foreach ($notifications as $notification)
-  @php($published = $notification->site_notification_published_at->timezone(config('store.timezone')))
+  @php($published = $notification->site_notification_published_at->timezone(\App\Services\Settings\StoreSettings::timezone()))
   <li class="news-card">
     @if ($notification->imageUrl())
       <img class="news-card__image" src="{{ $notification->imageUrl() }}" alt="" width="800" height="450" loading="lazy">

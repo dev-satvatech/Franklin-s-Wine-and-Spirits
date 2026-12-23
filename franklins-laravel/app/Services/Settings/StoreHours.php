@@ -31,7 +31,7 @@ class StoreHours
 
     public function timezone(): string
     {
-        return (string) config('store.timezone', 'America/Chicago');
+        return StoreSettings::timezone();
     }
 
     /**

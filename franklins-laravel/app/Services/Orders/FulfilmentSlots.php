@@ -4,6 +4,7 @@ namespace App\Services\Orders;
 
 use App\Services\Settings\DeliveryRules;
 use App\Services\Settings\StoreHours;
+use App\Services\Settings\StoreSettings;
 use Carbon\CarbonImmutable;
 
 /**
@@ -80,7 +81,7 @@ class FulfilmentSlots
 
     public function timezone(): string
     {
-        return (string) config('store.timezone', 'America/Chicago');
+        return StoreSettings::timezone();
     }
 
     /** @return list<array{value: string, label: string}> */

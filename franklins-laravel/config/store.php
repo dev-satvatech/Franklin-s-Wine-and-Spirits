@@ -22,10 +22,11 @@ return [
     // filled in; with both empty the link is hidden.
     'google_review_url' => 'https://www.google.com/search?q=franklinwineandspiritlebanontn&oq=franklinwineandspiritlebanontn&ie=UTF-8#lrd=0x886422f209b3f165:0x2efa3746c5a21ce5,3',
 
-    // Time zone for store hours, time slots and order times shown to shoppers and staff.
+    // The time zone every date and time is shown in, and that store hours and time slots are in. Also a default: the Store
+    // Settings card changes it. Times are stored in UTC, which never changes ('timezone' in config/app.php and database.php).
     'timezone' => 'America/Chicago',
 
-    // order_email, events_email and tax.rate below are defaults, for when nothing is saved yet. The Store Settings card on
+    // timezone, order_email, events_email and tax.rate are defaults, for when nothing is saved yet. The Store Settings card on
     // the Admin Panel's Settings page changes them (StoreSettings).
 
     // New-order emails go here. Empty: no store email is sent (the customer still gets theirs).

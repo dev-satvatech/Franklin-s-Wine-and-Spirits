@@ -2,6 +2,7 @@
 
 namespace App\Services\Admin;
 
+use App\Services\Settings\StoreSettings;
 use Carbon\CarbonImmutable;
 
 /** The date filter of the Admin Panel's lists (?date=&from=&to=). Days are the store's days. */
@@ -45,6 +46,6 @@ final class DateChoice
 
     private static function timezone(): string
     {
-        return (string) config('store.timezone');
+        return StoreSettings::timezone();
     }
 }

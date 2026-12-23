@@ -65,6 +65,7 @@ return [
     |
     */
 
+    // Keep UTC: it is how times are stored. The zone they are shown in is 'timezone' in config/store.php.
     'timezone' => 'UTC',
 
     /*

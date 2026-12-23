@@ -39,6 +39,7 @@ class UpdateOptionsRequest extends FormRequest
         return [
             'options.required' => 'There is nothing to save.',
             'options.*.required' => 'Fill in this setting.',
+            'options.*.in' => 'Choose one from the list.',
             'options.*.numeric' => 'Enter a number.',
             'options.*.between' => 'Enter a number from :min to :max.',
             'options.*.integer' => 'Enter a whole number.',

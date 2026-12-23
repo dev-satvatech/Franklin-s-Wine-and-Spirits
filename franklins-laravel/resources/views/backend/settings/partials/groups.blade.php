@@ -8,6 +8,13 @@
       <div class="settings-fields">
         @foreach ($fields as $field)
           @include('backend.settings.partials.field')
+          @if ($field->key === \App\Services\Settings\StoreSettings::TIMEZONE)
+            <div class="edit-field">
+              <label for="storage-timezone">Database Storage Timezone</label>
+              <input id="storage-timezone" type="text" value="{{ config('app.timezone') }}" readonly aria-describedby="storage-timezone-help">
+              <span id="storage-timezone-help" class="settings-hint">Can’t be changed. Every date is stored in UTC and shown in the display timezone.</span>
+            </div>
+          @endif
         @endforeach
       </div>
       <div class="settings-form__actions">

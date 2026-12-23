@@ -42,6 +42,16 @@
       @if ($control === 'textarea' || $control === 'json')
         <textarea id="{{ $id }}" name="{{ $name }}" rows="{{ min(12, max(3, substr_count((string) $value, "\n") + 1)) }}" @class(['settings-json' => $control === 'json']) @if ($control === 'json') spellcheck="false" @endif aria-describedby="{{ $id }}-help" @error($path) aria-invalid="true" @enderror>
 {{ $value }}</textarea>
+      @elseif ($control === 'select')
+        <select id="{{ $id }}" name="{{ $name }}" aria-describedby="{{ $id }}-help" @error($path) aria-invalid="true" @enderror>
+          @foreach ($field->choices() as $group => $choices)
+            <optgroup label="{{ $group }}">
+              @foreach ($choices as $choice)
+                <option value="{{ $choice }}" @selected($choice === $value)>{{ str_replace('_', ' ', $choice) }}</option>
+              @endforeach
+            </optgroup>
+          @endforeach
+        </select>
       @else
         <input id="{{ $id }}" name="{{ $name }}" type="{{ $control }}" @if ($control === 'number') step="any" @endif value="{{ $value }}" autocomplete="off" aria-describedby="{{ $id }}-help" @error($path) aria-invalid="true" @enderror>
       @endif

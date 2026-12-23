@@ -5,6 +5,7 @@ namespace App\Services\Settings;
 use App\Models\Option;
 use Closure;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 
 /**
  * One row of the options table as a form field. What kind of field it is, and how it is checked, follows from the
@@ -42,12 +43,21 @@ class OptionField
     public static function from(Option $option): self
     {
         $value = $option->option_value;
-        // Always a number, so it can never be saved empty.
+        // Always a zone and a number, so neither can be saved empty.
+        if ($option->option_key === StoreSettings::TIMEZONE) {
+            $value = StoreSettings::timezone();
+        }
         if ($option->option_key === StoreSettings::TAX_RATE && ! is_int($value) && ! is_float($value)) {
             $value = is_numeric($value) ? (float) $value : (float) config('store.tax.rate');
         }
 
         return new self($option->getKey(), $option->option_key, self::typeOf($value), $value);
+    }
+
+    /** @return array<string, list<string>> group => choices, for a drop-down */
+    public function choices(): array
+    {
+        return $this->key === StoreSettings::TIMEZONE ? StoreSettings::timezones() : [];
     }
 
     private static function typeOf(mixed $value): string
@@ -99,9 +109,13 @@ class OptionField
         return in_array($this->control(), ['textarea', 'hours', 'json'], true) || $this->endsWith('url');
     }
 
-    /** The kind of input to draw: switch, number, hours, json, textarea or text. */
+    /** The kind of input to draw: switch, number, hours, json, select, textarea or text. */
     public function control(): string
     {
+        if ($this->choices() !== []) {
+            return 'select';
+        }
+
         return $this->type === 'lines' || ($this->type === 'text' && $this->endsWith('dates')) ? 'textarea' : $this->type;
     }
 
@@ -192,6 +206,7 @@ class OptionField
     private function textRules(): array
     {
         return match (true) {
+            $this->choices() !== [] => ['required', Rule::in(array_merge(...array_values($this->choices())))],
             $this->key === DeliveryRules::TOWNS => ['required', function (string $attribute, mixed $value, Closure $fail) {
                 $towns = self::lines((string) $value);
                 if ($towns === [] || max(array_map(mb_strlen(...), $towns)) > 100) {

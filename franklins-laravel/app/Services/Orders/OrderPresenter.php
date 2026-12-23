@@ -91,7 +91,7 @@ class OrderPresenter
     public function details(Order $order): array
     {
         $o = $this->present($order);
-        $timezone = (string) config('store.timezone');
+        $timezone = StoreSettings::timezone();
 
         foreach ($order->items->values() as $i => $item) {
             $family = $item->productItem?->family;
