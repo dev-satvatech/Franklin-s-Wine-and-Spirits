@@ -86,9 +86,8 @@ Route::middleware(['auth:admin', 'staff', 'cache.headers:no_store;private'])->gr
         Route::get('/{notification}/open', [NotificationController::class, 'open'])->whereUuid('notification')->name('open');
         Route::post('/{notification}/read', [NotificationController::class, 'read'])->whereUuid('notification')->name('read');
     });
-    Route::post('/announcements/{announcement}/dismiss', [NotificationController::class, 'dismiss'])->whereNumber('announcement')->name('announcements.dismiss');
 
-    // Only admins.
+    // Only admins. Resolving an announcement takes it off everyone's pages; nobody can hide one just for themselves.
     Route::middleware('can:manage-notifications')->group(function () {
         Route::resource('announcements', AnnouncementController::class)->except('show')->whereNumber('announcement');
         Route::post('/announcements/{announcement}/resolve', [AnnouncementController::class, 'resolve'])->whereNumber('announcement')->name('announcements.resolve');

@@ -19,7 +19,7 @@ class StaffAnnouncements
     public const ONCE_PER_PAGE = 3;
 
     /**
-     * The announcements to show this person now. Showing a "show once" announcement uses it up, so call this only for a
+     * The announcements to show this person now. A sticky one is for everyone until an admin resolves it. Showing a "show once" announcement uses it up, so call this only for a
      * page that really shows them.
      *
      * @return Collection<int, StaffAnnouncement>
@@ -31,9 +31,7 @@ class StaffAnnouncements
         $active = StaffAnnouncement::query()
             ->whereNull('staff_announcement_resolved_at')
             ->where(fn (Builder $q) => $q
-                ->where(fn (Builder $sticky) => $sticky
-                    ->where('staff_announcement_display', AnnouncementDisplay::Sticky->value)
-                    ->whereDoesntHave('reads', fn (Builder $r) => $mine($r)->whereNotNull('staff_announcement_read_dismissed_at')))
+                ->where('staff_announcement_display', AnnouncementDisplay::Sticky->value)
                 ->orWhere(fn (Builder $once) => $once
                     ->where('staff_announcement_display', AnnouncementDisplay::Once->value)
                     // A new colleague doesn't get every old message.
@@ -51,29 +49,17 @@ class StaffAnnouncements
         return $shown;
     }
 
-    public function dismiss(StaffAnnouncement $announcement, User $user): void
-    {
-        $read = StaffAnnouncementRead::createOrFirst(
-            ['staff_announcement_id' => $announcement->getKey(), 'user_id' => $user->getKey()],
-            ['staff_announcement_read_seen_at' => now()],
-        );
-        if ($read->staff_announcement_read_dismissed_at === null) {
-            $read->update(['staff_announcement_read_dismissed_at' => now()]);
-        }
-    }
-
     /** Every announcement, newest first, with this person's own reading. @return LengthAwarePaginator<int, StaffAnnouncement> */
     public function history(User $user): LengthAwarePaginator
     {
         return $this->page(StaffAnnouncement::with(['author', 'resolver', 'reads' => fn ($q) => $q->where('user_id', $user->getKey())]));
     }
 
-    /** The same list for admins, with how many people saw and dismissed each one. @return LengthAwarePaginator<int, StaffAnnouncement> */
+    /** The same list for admins, with how many people saw each one. @return LengthAwarePaginator<int, StaffAnnouncement> */
     public function managed(): LengthAwarePaginator
     {
         return $this->page(StaffAnnouncement::with(['author', 'resolver'])->withCount([
             'reads as seen_count',
-            'reads as dismissed_count' => fn (Builder $q) => $q->whereNotNull('staff_announcement_read_dismissed_at'),
         ]));
     }
 
@@ -95,7 +81,7 @@ class StaffAnnouncements
         }
     }
 
-    /** Shows it again to the people who had not dismissed it. */
+    /** Shows a sticky one to everyone again, and a "show once" one to the people who had not seen it. */
     public function reopen(StaffAnnouncement $announcement): void
     {
         $announcement->forceFill(['staff_announcement_resolved_at' => null, 'staff_announcement_resolved_by' => null])->save();

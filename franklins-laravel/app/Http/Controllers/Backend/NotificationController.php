@@ -3,7 +3,6 @@
 namespace App\Http\Controllers\Backend;
 
 use App\Http\Controllers\Controller;
-use App\Models\StaffAnnouncement;
 use App\Services\Notifications\StaffAnnouncements;
 use App\Services\Notifications\StaffInbox;
 use Illuminate\Contracts\View\View;
@@ -59,14 +58,6 @@ class NotificationController extends Controller
         $this->inbox->markAllRead($request->user());
 
         return $this->done($request, 'All notifications are marked as read.');
-    }
-
-    /** Only for the person who presses it. */
-    public function dismiss(Request $request, StaffAnnouncement $announcement): RedirectResponse|JsonResponse
-    {
-        $this->announcements->dismiss($announcement, $request->user());
-
-        return $this->done($request, 'Announcement dismissed.');
     }
 
     private function done(Request $request, string $message): RedirectResponse|JsonResponse

@@ -20,7 +20,7 @@ enum AnnouncementDisplay: string
     {
         return match ($this) {
             self::Once => 'Each person sees it one time, on the next page they open.',
-            self::Sticky => 'Stays on every page until the person dismisses it, or an admin resolves it for everyone.',
+            self::Sticky => 'Stays on every page for all staff until an admin resolves it. Staff can’t close it.',
         };
     }
 }

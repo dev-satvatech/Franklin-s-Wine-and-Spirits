@@ -61,8 +61,8 @@
 
   function live(form) {
     send(form, function (body) {
-      if (form.dataset.dismisses) {
-        var title = document.getElementById(form.dataset.dismisses);
+      if (form.dataset.closes) {
+        var title = document.getElementById(form.dataset.closes);
         if (title) title.closest('[data-notice]').remove();
       }
       redraw(form.closest('[data-live-region]'), body.message);
@@ -71,7 +71,7 @@
 
   document.addEventListener('submit', function (e) {
     var form = e.target;
-    if (form.matches('[data-notice-dismiss]')) {
+    if (form.matches('[data-notice-resolve]')) {
       e.preventDefault();
       send(form, function (body) {
         removeNotice(form.closest('[data-notice]'));

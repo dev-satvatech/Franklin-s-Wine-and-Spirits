@@ -15,7 +15,6 @@
           <th scope="col">Shown</th>
           <th scope="col">Status</th>
           <th scope="col">Seen</th>
-          <th scope="col">Dismissed</th>
           <th scope="col" class="col-action"><span class="sr-only">Actions</span></th>
         </tr>
       </thead>
@@ -27,15 +26,14 @@
             <td data-label="Shown">{{ $a->staff_announcement_display->label() }}</td>
             <td data-label="Status"><span class="pill pill--dot pill--{{ $a->isResolved() ? 'neutral' : 'success' }}">{{ $a->isResolved() ? 'Resolved' : 'Active' }}</span></td>
             <td data-label="Seen">{{ $a->seen_count }}</td>
-            <td data-label="Dismissed">{{ $a->isSticky() ? $a->dismissed_count : '—' }}</td>
             <td class="col-action">
               <div class="actions">
-                <form method="post" action="{{ route($a->isResolved() ? 'admin.announcements.reopen' : 'admin.announcements.resolve', $a) }}" data-live-form>
+                <form method="post" action="{{ route($a->isResolved() ? 'admin.announcements.reopen' : 'admin.announcements.resolve', $a) }}" data-live-form data-closes="notice-{{ $a->getKey() }}">
                   @csrf
                   <button type="submit" class="btn btn--sm btn--secondary" aria-label="{{ $a->isResolved() ? 'Reopen' : 'Resolve' }}: {{ $a->staff_announcement_title }}">{{ $a->isResolved() ? 'Reopen' : 'Resolve' }}</button>
                 </form>
                 <a class="btn btn--sm btn--secondary" href="{{ route('admin.announcements.edit', $a) }}" aria-label="Edit: {{ $a->staff_announcement_title }}">Edit</a>
-                <form method="post" action="{{ route('admin.announcements.destroy', $a) }}" data-live-form data-confirm="Delete “{{ $a->staff_announcement_title }}”?">
+                <form method="post" action="{{ route('admin.announcements.destroy', $a) }}" data-live-form data-closes="notice-{{ $a->getKey() }}" data-confirm="Delete “{{ $a->staff_announcement_title }}”?">
                   @csrf
                   @method('DELETE')
                   <button type="submit" class="btn btn--sm btn--secondary" aria-label="Delete: {{ $a->staff_announcement_title }}">Delete</button>

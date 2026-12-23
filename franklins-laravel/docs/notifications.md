@@ -48,6 +48,8 @@ table `notifications`). A failure is logged and never stops the order. Nothing i
 
 - Types: Info, Update, Reminder, Warning, Alert (`App\Enums\AnnouncementType`).
 - **Show once**: each person sees it on the next page they open, at most three per page. New colleagues don't get older ones.
-- **Sticky**: on every page until the person dismisses it, or an admin resolves it for everyone.
+- **Sticky**: on every Admin Panel page, for all staff, until an admin resolves it (button on the announcement itself, or on
+  `/portal/announcements`). Resolving is saved in `staff_announcements.staff_announcement_resolved_at` and counts for everyone. Nobody
+  can dismiss or hide one for themselves; a page that is already open shows the change when it is loaded again.
 - Resolved ones stay in the history and can be reopened. Deleting one removes it from the history too.
-- Who saw and dismissed what is in `staff_announcement_reads`.
+- Who saw what is in `staff_announcement_reads`. Its `dismissed_at` column is left from before 2026-12-23 and is not used.
