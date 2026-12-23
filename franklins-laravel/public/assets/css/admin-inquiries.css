@@ -1,0 +1,50 @@
+/* Admin Panel: Weddings & Parties inquiries and delivery claims. The detail page also uses admin-order.css. */
+.table--inquiries td { vertical-align: top; }
+.table--inquiries .col-wide { overflow-wrap: anywhere; }
+.table--inquiries .col-action { vertical-align: middle; }
+.col-typed { max-width: 220px; overflow-wrap: anywhere; }
+
+.inquiry-head { display: flex; flex-direction: column; gap: 16px; }
+.inquiry-status { flex-flow: row wrap; align-items: center; gap: 8px; padding: 14px 20px; }
+.inquiry-status__label { margin-right: 8px; font-size: 14px; font-weight: 600; }
+.inquiry-status .is-current, .inquiry-status .is-current:hover { border-color: var(--accent); background: var(--accent-soft); color: var(--accent-hover); cursor: default; }
+.inquiry-status .btn:not(.is-current)[disabled] { border-color: var(--border); }
+
+.info-grid { margin: 0; }
+.info dd { margin: 0; overflow-wrap: anywhere; }
+.inquiry-words { font-size: 14px; line-height: 1.5; white-space: pre-line; overflow-wrap: anywhere; }
+
+.note-form--last { padding-bottom: 0; border-bottom: 0; }
+.inquiry-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; }
+.inquiry-row--end { justify-content: flex-end; }
+.inquiry-notes { display: flex; flex-direction: column; gap: 12px; margin: 0; padding: 0; list-style: none; }
+.inquiry-note { display: flex; flex-direction: column; gap: 8px; padding: 14px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface-2); }
+.inquiry-note.is-customer { border-color: var(--accent-light); background: var(--accent-soft); }
+.inquiry-note.is-customer .note-tag { background: var(--surface); }
+.inquiry-note__head { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; font-size: 14px; overflow-wrap: anywhere; }
+.inquiry-note .note-tag { align-self: center; }
+.inquiry-note .info__muted, .inquiry-note__head .info__muted { color: var(--muted); }
+
+.timeline .is-failed .timeline__dot { background: var(--danger-dot); }
+.timeline .is-failed .timeline__text { color: var(--danger); }
+
+/* The dropdown of admins */
+.pick { position: relative; }
+.pick summary { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 44px; height: auto; padding: 8px 12px; cursor: pointer; list-style: none; }
+.pick summary::-webkit-details-marker { display: none; }
+.pick summary::after { content: ""; flex: none; width: 8px; height: 8px; margin: -4px 4px 0; border: solid var(--subtle); border-width: 0 2px 2px 0; transform: rotate(45deg); }
+.pick summary:focus-visible { outline: none; border-color: var(--accent); box-shadow: var(--focus-ring); }
+.pick__list { position: absolute; left: 0; right: 0; top: calc(100% + 6px); z-index: 20; max-height: 260px; overflow-y: auto; padding: 6px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: 0 12px 32px rgba(16, 24, 40, .12); }
+.pick__option { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 6px 10px; border-radius: 6px; font-size: 14px; cursor: pointer; overflow-wrap: anywhere; }
+.pick__option:hover { background: var(--surface-3); }
+.pick__option input { flex: none; width: 18px; height: 18px; margin: 0; accent-color: var(--accent); }
+.pick__option small { font-size: 12px; color: var(--subtle); }
+
+@media (max-width: 760px) {
+  .table--inquiries .col-wide { grid-column: 1 / -1; }
+}
+@media (max-width: 640px) {
+  .inquiry-status__label { flex-basis: 100%; }
+  .inquiry-status .btn { flex: 1 1 28%; height: 44px; }
+  .inquiry-row > .btn { flex: 1 1 auto; }
+}

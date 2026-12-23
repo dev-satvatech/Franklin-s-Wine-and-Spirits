@@ -59,7 +59,7 @@
 }
 
 @media (min-width: 640px) {
-  .account-nav__list { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .account-nav__list { grid-template-columns: repeat(7, minmax(0, 1fr)); }
 }
 
 @media (min-width: 1024px) {
@@ -108,8 +108,8 @@
 
 /* ---------- Orders ---------- */
 .order-status { display: inline-block; padding: 3px 10px; font-size: 0.875rem; font-weight: 700; color: var(--brand); background: var(--brand-tint); border-radius: var(--radius-pill); }
-.order-status--completed { color: #14663a; background: #e7f4ec; }
-.order-status--cancelled, .order-status--refunded { color: var(--text); background: var(--line); }
+.order-status--completed, .order-status--resolved { color: #14663a; background: #e7f4ec; }
+.order-status--cancelled, .order-status--refunded, .order-status--rejected, .order-status--spam { color: var(--text); background: var(--line); }
 
 .order-table, .order-items { width: 100%; border-collapse: collapse; }
 .order-table th, .order-items th { font-weight: 700; text-align: left; }
@@ -202,3 +202,17 @@
 .order-notes { display: grid; gap: 14px; margin: 0; padding: 0; list-style: none; }
 .order-notes p { white-space: pre-line; }
 .order-notes small { font-size: 0.9375rem; color: var(--muted); }
+
+/* ---------- Delivery & shipping claims ---------- */
+.claim-typed { overflow-wrap: anywhere; }
+@media (min-width: 640px) { .order-table .claim-typed { min-width: 9ch; } }
+.claim-words { white-space: pre-line; overflow-wrap: anywhere; }
+.claim-outcome { background: var(--brand-tint-3); }
+.claim-notes { display: grid; gap: 12px; margin: 0; padding: 0; list-style: none; }
+.claim-note { display: grid; gap: 4px; padding: 14px 16px; background: var(--brand-tint-3); border-radius: var(--radius); }
+.claim-note--mine { background: var(--surface); border: 1px solid var(--line); }
+.claim-note small { font-size: 0.9375rem; color: var(--muted); }
+
+@media (min-width: 640px) {
+  .account-facts--wide > div { grid-template-columns: 200px minmax(0, 1fr); }
+}

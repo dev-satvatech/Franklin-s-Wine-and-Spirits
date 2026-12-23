@@ -17,11 +17,11 @@ class DeliveryClaimController extends Controller
     public function __invoke(DeliveryClaimRequest $request, DeliveryClaimService $claims): JsonResponse|RedirectResponse
     {
         if (! $request->isSpam()) {
-            $claims->submit($request->claimData());
+            $claims->submit($request->claimData(), $request->user());
         }
 
         return $request->expectsJson()
             ? response()->json(['message' => 'Thanks! We\'ve got your claim.'], 201)
-            : redirect()->route('policy', 'delivery-shipping-claims')->with('claim_sent', true);
+            : redirect()->route('policy', 'delivery-shipping-claims')->with('claim_sent', $request->string('email_address')->toString());
     }
 }

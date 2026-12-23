@@ -50,6 +50,12 @@
       headers: { 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' }
     }).then(function (response) {
       if (response.ok) {
+        // Guests are told which email address leads to their claim.
+        var email = done.querySelector('[data-claim-email]');
+        if (email) {
+          email.textContent = form.elements.email_address.value.trim().toLowerCase();
+          done.querySelector('[data-claim-email-wrap]').hidden = false;
+        }
         form.hidden = true;
         done.hidden = false;
         done.focus();

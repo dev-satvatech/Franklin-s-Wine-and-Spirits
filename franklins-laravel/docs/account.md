@@ -1,16 +1,17 @@
 # My Account
 
-Built 2026-12-22 (P282–P286). No new tables: it uses `users`, `orders` and its related tables, `user_addresses` and
-`wishlists`.
+Built 2026-12-22 (P282–P286). It uses `users`, `orders` and its related tables, `user_addresses`, `wishlists` and
+`delivery_claims`.
 
 ## Addresses (URLs)
 
 | URL | What |
 |---|---|
-| `/account#dashboard`, `#orders`, `#account-details`, `#addresses`, `#wishlist` | The tabs. `/account/#orders` works too |
+| `/account#dashboard`, `#orders`, `#claims`, `#account-details`, `#addresses`, `#wishlist` | The tabs. `/account/#orders` works too |
 | `/account?page=2#orders` | A page of the order history (20 per page) |
 | `/account/orders` | Opens the Orders tab (used by the menu, footer and home page) |
 | `/account/orders/{number}` | Order Details |
+| `/account/claims/{claim}` | A delivery or shipping claim with its notes, see `docs/inquiries.md`. `/account/claims` opens the tab |
 
 All tabs are on one page (`AccountController`, data from `Services\Account\AccountPage`). `account.js` shows the tab
 named in the `#hash` and changes the hash when a tab is chosen. The hash never reaches the server, so the sign-in
@@ -22,7 +23,7 @@ other; Logout then has no Yes/No question.
 
 ## Rules
 
-- Every route needs sign-in and a confirmed email. Orders, addresses and wishlist entries are looked up through the
+- Every route needs sign-in and a confirmed email. Orders, claims, addresses and wishlist entries are looked up through the
   signed-in customer, so another customer's record is a 404. Pages are sent with `no-store`.
 - Orders placed while signed in are listed, and guest orders placed with the account's confirmed email. A guest order from
   before the email was confirmed joins when it is. See "Who is checking out" in `docs/checkout.md`.
@@ -59,4 +60,4 @@ php artisan tinker --execute="app(App\Services\Settings\OptionService::class)->s
 
 ## Tests
 
-`tests/Feature/Frontend/AccountTest.php` and `WishlistHeartTest.php`.
+`tests/Feature/Frontend/AccountTest.php`, `AccountClaimsTest.php` and `WishlistHeartTest.php`.
