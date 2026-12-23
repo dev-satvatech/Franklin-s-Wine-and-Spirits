@@ -474,6 +474,60 @@ address { font-style: normal; }
   .header-action { min-width: 64px; min-height: 60px; font-size: 0.875rem; }
 }
 
+/* Login/Register or Account: the button and its menu (main.js, section 7) */
+.account-menu { position: relative; }
+
+.account-menu .header-action { background: none; border: 0; }
+
+/* The padding joins the panel to the button, so the pointer can cross the gap. */
+.account-menu__panel {
+  position: absolute;
+  top: 100%;
+  right: 0;
+  z-index: 60;
+  display: none;
+  padding-top: 6px;
+}
+
+.account-menu.is-open .account-menu__panel,
+html:not(.js) .account-menu:hover .account-menu__panel,
+html:not(.js) .account-menu:focus-within .account-menu__panel { display: block; }
+
+.account-menu__list {
+  min-width: 176px;
+  padding: 6px;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow-raised);
+}
+
+.account-menu__link {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 48px;
+  padding: 0 12px;
+  font-size: 1rem;
+  font-weight: 600;
+  text-align: start;
+  text-decoration: none;
+  color: var(--ink);
+  background: none;
+  border: 0;
+  border-radius: var(--radius-sm);
+}
+
+.account-menu__link .icon { flex: none; width: 22px; height: 22px; color: var(--brand); }
+
+.account-menu.is-open .header-action { background: var(--brand-tint); }
+
+@media (hover: hover) {
+  .account-menu .header-action:hover,
+  .account-menu__link:hover { background: var(--brand-tint); }
+}
+
 /* ---------- Search ---------- */
 .search {
   grid-area: search;
