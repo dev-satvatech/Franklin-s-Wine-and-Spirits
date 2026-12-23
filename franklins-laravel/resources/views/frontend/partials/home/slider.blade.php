@@ -1,11 +1,15 @@
 {{--
     Home page banner carousel (Phase 11): markup, styles and script in one place.
+    $slides: HomeBanners::slides(), managed at /portal/pages. With no enabled banner only the page's h1 is left.
     Each slide is one image with its text built in (handover section 7). Desktop artwork 1920 x 600,
-    phone artwork 800 x 960, served with <picture>; the first slide loads with fetchpriority="high"
+    phone artwork 800 x 960 (optional), served with <picture>; the first slide loads with fetchpriority="high"
     (its preload is in pages/home). Swiping works without JavaScript (native scroll-snap); the script
     adds the arrows, dots and keeps off-screen links out of the tab order.
     The styles go to the layout's "styles" stack, so they load in <head> with the main stylesheet.
 --}}
+@if ($slides === [])
+  <h1 class="visually-hidden">Franklin's Wine and Spirits: wine, spirits and beer for pickup or delivery in Lebanon, Tennessee</h1>
+@else
 @push('styles')
 <style>
 /* ---------- Hero banner carousel ---------- */
@@ -28,7 +32,11 @@
 
 .hero__track::-webkit-scrollbar { display: none; }
 
+/* Centered: on phones a banner without phone artwork is lower than one with it */
 .hero__slide {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: center;
   flex: 0 0 100%;
   scroll-snap-align: start;
   scroll-snap-stop: always;
@@ -36,7 +44,12 @@
 
 .hero__link { display: block; }
 
-.hero__link img { width: 100%; }
+/* The shape of the artwork, so slides are equally high when an upload is a few pixels off */
+.hero__link img { width: 100%; aspect-ratio: 1920 / 600; object-fit: cover; }
+
+@media (max-width: 639px) {
+  .hero__link--phone img { aspect-ratio: 800 / 960; }
+}
 
 .hero__link:focus-visible { outline: 3px solid #fff; outline-offset: -6px; }
 
@@ -128,22 +141,19 @@
     <div class="container">
       <div class="hero__frame">
         <div class="hero__track" data-carousel-track>
-          <div class="hero__slide" role="group" aria-roledescription="slide" aria-label="1 of 2">
-            <a class="hero__link" href="{{ url('/shop') }}">
+          @foreach ($slides as $slide)
+          @php($tag = $slide['url'] ? 'a' : 'div')
+          <div class="hero__slide" role="group" aria-roledescription="slide" aria-label="{{ $loop->iteration }} of {{ $loop->count }}">
+            <{{ $tag }} @class(['hero__link', 'hero__link--phone' => $slide['phone']]) @if ($slide['url']) href="{{ $slide['url'] }}" @endif>
               <picture>
-                <source media="(max-width: 639px)" srcset="{{ asset('assets/img/banners/banner-1-mobile.webp') }}" width="800" height="960">
-                <img src="{{ asset('assets/img/banners/banner-1-desktop.webp') }}" width="1920" height="600" fetchpriority="high" alt="Pickup or delivery, from your neighborhood bottle shop. Order online. Pay online, or pay our driver with cash or card. Shop now.">
+                @if ($slide['phone'])
+                  <source media="(max-width: 639px)" srcset="{{ $slide['phone'] }}" width="800" height="960">
+                @endif
+                <img src="{{ $slide['image'] }}" width="1920" height="600" @if ($loop->first) fetchpriority="high" @else loading="lazy" @endif alt="{{ $slide['alt'] }}">
               </picture>
-            </a>
+            </{{ $tag }}>
           </div>
-          <div class="hero__slide" role="group" aria-roledescription="slide" aria-label="2 of 2">
-            <a class="hero__link" href="{{ url('/shop?delivery=1') }}">
-              <picture>
-                <source media="(max-width: 639px)" srcset="{{ asset('assets/img/banners/banner-2-mobile.webp') }}" width="800" height="960">
-                <img src="{{ asset('assets/img/banners/banner-2-desktop.webp') }}" width="1920" height="600" loading="lazy" alt="Local delivery: delivered to your door within the hour. Lebanon, Mount Juliet and Gallatin. $5 delivery, free over $100. Order for delivery.">
-              </picture>
-            </a>
-          </div>
+          @endforeach
         </div>
         <button class="hero__arrow hero__arrow--prev" type="button" data-carousel-prev>
           <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-chevron-left"></use></svg>
@@ -154,8 +164,9 @@
           <span class="visually-hidden">Next banner</span>
         </button>
         <div class="hero__dots" data-carousel-dots>
-          <button class="hero__dot" type="button" aria-current="true"><span class="visually-hidden">Show banner 1</span></button>
-          <button class="hero__dot" type="button"><span class="visually-hidden">Show banner 2</span></button>
+          @foreach ($slides as $slide)
+            <button class="hero__dot" type="button" @if ($loop->first) aria-current="true" @endif><span class="visually-hidden">Show banner {{ $loop->iteration }}</span></button>
+          @endforeach
         </div>
       </div>
     </div>
@@ -237,3 +248,4 @@
     document.querySelectorAll('[data-carousel]').forEach(initCarousel);
   })();
 </script>
+@endif

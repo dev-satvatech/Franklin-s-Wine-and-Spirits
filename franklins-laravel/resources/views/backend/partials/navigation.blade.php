@@ -26,9 +26,12 @@
   @endcan
 </nav>
 
+@canany(['manage-storefront', 'manage-settings', 'manage-login-logs'])
 <nav class="nav-group" aria-label="Storefront">
   <span class="nav-group__label">Storefront</span>
-  <x-backend.nav-link label="Pages & banners" icon="window" />
+  @can('manage-storefront')
+    <x-backend.nav-link label="Pages & Banners" icon="window" route="admin.pages.index" active="admin.pages.*" />
+  @endcan
   @can('manage-settings')
     <x-backend.nav-link label="Hours & delivery" icon="clock" route="admin.hours.index" />
     <x-backend.nav-link label="Settings" icon="settings" route="admin.settings.index" active="admin.settings.*" />
@@ -37,3 +40,4 @@
     <x-backend.nav-link label="Login logs" icon="shield" route="admin.login-logs.index" />
   @endcan
 </nav>
+@endcanany

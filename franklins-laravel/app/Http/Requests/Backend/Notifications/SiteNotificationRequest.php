@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Backend\Notifications;
 
+use App\Support\SiteLink;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Arr;
 
@@ -16,8 +17,7 @@ class SiteNotificationRequest extends FormRequest
         return [
             'title' => ['required', 'string', 'max:150'],
             'body' => ['required', 'string', 'max:600'],
-            // http(s), or a page of this site. Never javascript:, and no "//other-site" or "/\other-site".
-            'url' => ['nullable', 'string', 'max:500', 'regex:~^(https?://[^\s/\\\\][^\s\\\\]*|/(?!/)[^\s\\\\]*)$~i'],
+            'url' => ['nullable', 'string', 'max:500', SiteLink::RULE],
             'published' => ['required', 'boolean'],
             'image' => ['nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:'.self::MAX_IMAGE, 'dimensions:max_width=6000,max_height=6000'],
             'remove_image' => ['boolean'],
@@ -28,7 +28,7 @@ class SiteNotificationRequest extends FormRequest
     public function messages(): array
     {
         return [
-            'url.regex' => 'Enter a full address starting with https://, or a page of this website starting with /, for example /deals.',
+            'url.regex' => SiteLink::MESSAGE,
             'image.uploaded' => 'The image could not be uploaded. It may be larger than this server accepts.',
             'image.max' => 'The image can be at most '.(self::MAX_IMAGE / 1024).' MB.',
             'image.dimensions' => 'The image can be at most 6000 by 6000 pixels.',

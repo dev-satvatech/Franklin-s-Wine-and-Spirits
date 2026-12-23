@@ -28,6 +28,8 @@ class AdminServiceProvider extends ServiceProvider
         Gate::define('refund-orders', fn (User $user) => $user->isAdmin());
         Gate::define('export-orders', fn (User $user) => $user->isAdmin());
         Gate::define('manage-settings', fn (User $user) => $user->isAdmin());
+        // What the website's pages show: Pages & Banners.
+        Gate::define('manage-storefront', fn (User $user) => $user->isAdmin());
         // Announcements, notification types and the website's notifications. Reading one's own needs no gate.
         Gate::define('manage-notifications', fn (User $user) => $user->isAdmin());
         // IP addresses and sign-ins of customers and colleagues.

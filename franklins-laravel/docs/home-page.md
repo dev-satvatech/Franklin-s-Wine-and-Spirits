@@ -20,7 +20,22 @@ Built 2026-12-21 from the owner's home page request. Prices and stock always com
 ## Slider
 
 `resources/views/frontend/partials/home/slider.blade.php` holds the banner carousel's markup, its styles (pushed
-to the layout's `styles` stack, so they load in `<head>`) and its script. The two banners are unchanged.
+to the layout's `styles` stack, so they load in `<head>`) and its script. The slides come from the `home_banners`
+table through `App\Services\Storefront\HomeBanners`, read on every visit (never cached): enabled ones, in the saved
+order. With none enabled the page starts with the products.
+
+Admins (gate `manage-storefront`) manage them at `/portal/pages`, Banners tab:
+
+- **Image:** JPG, PNG or WebP, at most 1 MB, best 1920 x 600 px and below 150 KB. Other sizes from 1200 to 3840 px wide are
+  accepted when the shape is at most 5% off; the slider trims the rest. The limits are in `HomeBannerRequest`.
+- **Phone image (optional):** 800 x 960 px. Without it phones show the wide image.
+- **Optimized WebP or original:** every upload gets a WebP copy (media library conversion `optimized`), which is what the
+  website loads unless "Original image" is chosen. Switching needs no new upload.
+- **Image text:** the alt text. Required, because the words are part of the image.
+- **Link (optional):** a page of this site (`/deals`) or an `http(s)` address. Without one the banner is not clickable.
+- **Order:** dragging or the arrows, saved in the background by `admin-banners.js`. An order from an old page is refused.
+- **Deleting** a banner or replacing its image deletes the uploaded files. The first two banners use files in
+  `public/assets/img/banners` until an image is uploaded; those files are never deleted.
 
 ## Featured, Best Sellers, New Arrivals (D052)
 
@@ -72,4 +87,4 @@ menu's contact links use them too. The links themselves (Our Deals, Tasting & Ev
 
 ## Tests
 
-`tests/Feature/Frontend/HomeSectionsTest.php`, `tests/Feature/Frontend/StoreInfoShopPagesTest.php`.
+`tests/Feature/Backend/HomeBannersTest.php` (slider), `tests/Feature/Frontend/HomeSectionsTest.php`, `tests/Feature/Frontend/StoreInfoShopPagesTest.php`.

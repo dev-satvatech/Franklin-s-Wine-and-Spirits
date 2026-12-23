@@ -22,6 +22,7 @@ The staff area at `/portal`, converted from `html templates/Admin-panel/`. The d
 | Settings | `GET /portal/settings`; `PUT .../options`, `PUT .../cache`, `POST .../cache/flush`, `PUT` and `DELETE .../logs` | `admin.settings.*` | `Backend\SettingsController` |
 | Login logs | `GET` and `DELETE /portal/login-logs` | `admin.login-logs.index`, `.destroy` | `Backend\LoginLogController` |
 | Hours & delivery | `GET /portal/hours` (saves to `.../settings/options`) | `admin.hours.index` | `Backend\SettingsController@hours` |
+| Pages & Banners | `GET /portal/pages` (`?tab=pages`), `/portal/pages/banners/...` | `admin.pages.index`, `admin.pages.banners.*` | `Backend\PagesController`, `HomeBannerController`, see `docs/home-page.md` |
 | Notifications | `/portal/notifications`, `/announcements`, `/notification-types`, `/site-notifications` | `admin.notifications.*`, `.announcements.*`, `.notification-types.*`, `.site-notifications.*` | see `docs/notifications.md` |
 | SMS notifications | `/portal/sms-notifications`, `/history`, `/messages/{id}` | `admin.sms.*` | `Backend\SmsController`, see `docs/sms.md` |
 
@@ -32,7 +33,7 @@ Routes are in `routes/backend.php`. The number in the order address is `orders.o
 
 - Accounts in the `users` table with `user_role` = `admin` or `shop_manager`. Everyone else gets the same "incorrect"
   message as a wrong password.
-- Shop managers can't refund or export orders, can't change customer accounts, can't open Settings, Hours & delivery or Login logs, can't manage notifications, and won't manage staff accounts when that page is built. These limits
+- Shop managers can't refund or export orders, can't change customer accounts, can't open Pages & Banners, Settings, Hours & delivery or Login logs, can't manage notifications, and won't manage staff accounts when that page is built. These limits
   are gates in `AdminServiceProvider`, checked on the route as well as on the page.
 - The Admin Panel has its own guard (`admin` in `config/auth.php`) on the same table. Signing in to the shop never
   opens the Admin Panel, and signing out of one leaves the other signed in.

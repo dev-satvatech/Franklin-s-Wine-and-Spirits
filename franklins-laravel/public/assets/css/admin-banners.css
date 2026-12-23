@@ -1,0 +1,38 @@
+/* Admin Panel: Pages & Banners. The switch is in admin-settings.css, the form in admin-notifications.css. */
+.banner-guide { display: flex; flex-wrap: wrap; gap: 10px 32px; margin: 0; padding: 14px 20px; border-block: 1px solid var(--border); background: var(--surface-2); font-size: 14px; }
+.banner-guide dt { font-size: 13px; color: var(--subtle); }
+.banner-guide dd { margin: 2px 0 0; font-weight: 600; }
+.news-form .banner-guide { border: 1px solid var(--border); border-radius: var(--radius-sm); }
+.banner-note { padding: 12px 20px; border-bottom: 1px solid var(--border); background: var(--warning-soft); color: var(--warning); font-size: 14px; }
+
+.banner-list { margin: 0; padding: 0; list-style: none; }
+.banner-row { display: grid; grid-template-columns: auto 256px minmax(0, 1fr) auto; align-items: center; gap: 16px; padding: 14px 20px 14px 12px; border-bottom: 1px solid var(--border); background: var(--surface); }
+.banner-row:last-child { border-bottom: 0; }
+.banner-row.is-dragging { position: relative; z-index: 1; box-shadow: 0 8px 24px rgba(16, 24, 40, .18); outline: 2px solid var(--accent); outline-offset: -2px; }
+.banner-row__move { display: flex; flex-direction: column; align-items: center; }
+.banner-row__move .btn[disabled], .banner-row__move .btn[disabled]:hover { background: transparent; color: var(--border-strong); }
+.banner-row__handle { display: grid; place-items: center; width: 36px; height: 36px; color: var(--subtle); cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; }
+.is-dragging .banner-row__handle { cursor: grabbing; color: var(--accent); }
+.banner-row__image { width: 256px; height: 80px; border-radius: var(--radius-sm); object-fit: cover; background: var(--surface-3); }
+.is-off .banner-row__image { opacity: .5; }
+.banner-row__text { display: flex; flex-direction: column; gap: 4px; min-width: 0; font-size: 13px; color: var(--muted); overflow-wrap: anywhere; }
+.banner-row__text .cell-strong { font-size: 14px; color: var(--text); }
+.banner-row__warning { color: var(--warning); }
+.banner-row__actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 8px; }
+.banner-row__actions .switch { width: 132px; }
+
+.banner-preview { width: auto; max-width: 100%; max-height: 220px; align-self: flex-start; border-radius: var(--radius-sm); }
+.banner-info { font-size: 13px; font-weight: 500; color: var(--text-2); }
+.banner-info:empty { display: none; }
+
+@media (max-width: 1180px) {
+  .banner-row { grid-template-columns: auto 200px minmax(0, 1fr); }
+  .banner-row__image { width: 200px; height: 63px; }
+  .banner-row__actions { grid-column: 2 / -1; justify-content: flex-start; }
+}
+@media (max-width: 640px) {
+  .banner-row { grid-template-columns: auto minmax(0, 1fr); gap: 10px; padding: 14px 16px 14px 8px; }
+  .banner-row__move { grid-row: 1 / span 2; }
+  .banner-row__image { width: 100%; height: auto; aspect-ratio: 16 / 5; }
+  .banner-row__text, .banner-row__actions { grid-column: 2; }
+}

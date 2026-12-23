@@ -4,6 +4,7 @@ namespace App\Providers;
 
 use App\Enums\LoginMethod;
 use App\Enums\LoginPortal;
+use App\Models\HomeBanner;
 use App\Models\ProductFamily;
 use App\Models\ProductItem;
 use App\Models\SiteNotification;
@@ -48,6 +49,7 @@ class AppServiceProvider extends ServiceProvider
         // notifications table's notifiable_type) instead of PHP class
         // names, so renaming or moving a model never breaks stored rows.
         Relation::morphMap([
+            'home_banner' => HomeBanner::class,
             'product_family' => ProductFamily::class,
             'product_item' => ProductItem::class,
             'site_notification' => SiteNotification::class,
