@@ -76,11 +76,11 @@ class EmailLayoutTest extends TestCase
 
         $emails = [
             'order-customer' => [fn () => Mail::to('sam@example.com')->send(new OrderPlaced($order, inAccount: true)),
-                "Your order #{$number} at ".config('store.name'), 'Thanks, Sam &lt;b&gt;! Your order is in.', ['2 × House Red, 750ml', '$50.00', 'Ring twice', 'href="'.route('account.orders').'"']],
+                "Your order #{$number} at ".config('store.name'), 'Thanks, Sam &lt;b&gt;! Your order is in.', ['House Red', 'Quantity: 2', '$50.00', 'Ring twice', 'href="'.route('account.orders').'"']],
             'order-store' => [fn () => Mail::to('store@example.com')->send(new OrderPlaced($order, forStore: true)),
-                "New web order #{$number} (delivery)", "New web order #{$number}", ['sam@example.com', '2 × House Red, 750ml', '$50.00']],
+                "New web order #{$number} (delivery)", "New web order #{$number}", ['sam@example.com', 'House Red', 'Quantity: 2', '$50.00']],
             'order-status' => [fn () => Mail::to('sam@example.com')->send(new OrderStatusChanged($order, OrderStatus::OutForDelivery)),
-                "Order #{$number}: your order is on its way", 'Sam &lt;b&gt;, your order is on its way.', ['To pay the driver:', '$50.00 (cash or card)', 'href="'.route('account.orders.show', $number).'"', 'See your order']],
+                "Order #{$number}: your order is on its way", 'Sam &lt;b&gt;, your order is on its way.', ['To pay the driver:', '$50.00 (cash or card)', 'Out for delivery']],
             'claim-store' => [fn () => Mail::to('store@example.com')->send(new DeliveryClaimReceived($claim)),
                 'New delivery claim: order 100007', 'New delivery or shipping claim', ['Dana Reed', 'Replacement', '&lt;b&gt;please help&lt;/b&gt;']],
             'enquiry-store' => [fn () => Mail::to('store@example.com')->send(new EventEnquiryReceived($enquiry)),

@@ -10,8 +10,8 @@ use Spatie\MediaLibrary\MediaCollections\Models\Media;
  * Approved website images for product families and product items (Spatie Media Library, D046).
  *
  * Collection "images": JPEG, PNG or WebP, in display order (the first is the main image). Each upload gets
- * three WebP copies matching the sizes the site already uses (200, 400 and 800 px wide). The alt text is
- * stored as the custom property "alt".
+ * three WebP copies matching the sizes the site already uses (200, 400 and 800 px wide) and a small square PNG
+ * for emails, because Outlook does not show WebP. The alt text is stored as the custom property "alt".
  */
 trait HasProductImages
 {
@@ -21,6 +21,11 @@ trait HasProductImages
 
     /** Conversion name => width in pixels. */
     public const IMAGE_SIZES = ['thumb' => 200, 'card' => 400, 'large' => 800];
+
+    /** Name and width of the copy for emails. */
+    public const EMAIL_IMAGE = 'email';
+
+    public const EMAIL_IMAGE_SIZE = 160;
 
     public function registerMediaCollections(): void
     {
@@ -39,6 +44,12 @@ trait HasProductImages
                 ->performOnCollections(self::IMAGE_COLLECTION)
                 ->nonQueued();
         }
+
+        $this->addMediaConversion(self::EMAIL_IMAGE)
+            ->fit(Fit::Fill, self::EMAIL_IMAGE_SIZE, self::EMAIL_IMAGE_SIZE, backgroundColor: '#ffffff')
+            ->format('png')
+            ->performOnCollections(self::IMAGE_COLLECTION)
+            ->nonQueued();
     }
 
     /** The main approved image, or null. */

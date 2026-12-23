@@ -404,6 +404,10 @@ class CartCheckoutTest extends TestCase
         $this->assertSame('37122', $address->order_address_postal_code);
 
         Mail::assertSent(OrderPlaced::class, fn (OrderPlaced $m) => $m->hasTo('orders@example.com') && $m->forStore);
+        foreach (Mail::sent(OrderPlaced::class) as $mail) {
+            $mail->assertSeeInOrderInHtml(['#100001', 'Delivery Bottle', 'Quantity: 2', '$25.00', '$50.00', '$5.00', '$4.88', '$59.88',
+                'Delivery address', '100 Main St', 'Unit 2', 'Mount Juliet, TN 37122', 'Ring the bell', 'Billing address', 'sam@example.com', 'Not paid yet']);
+        }
     }
 
     public function test_a_scheduled_time_must_be_one_of_the_offered_slots(): void
