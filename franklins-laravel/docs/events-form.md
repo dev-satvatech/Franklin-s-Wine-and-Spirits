@@ -9,7 +9,7 @@
 3. `EventEnquiryService` saves a row in `event_enquiries`, then emails the store (`EventEnquiryReceived`).
    Replying to that email writes to the customer.
 
-**Who gets the email:** `STORE_EVENTS_EMAIL` in `.env`, or, when that is empty, the `store_email` setting in
+**Who gets the email:** the Events / Enquiry Email on the Settings page (Store Settings), or, when that is empty, the `store_email` setting in
 the `options` table. Emails follow the normal mail settings: with `MAIL_MAILER=log` they are written to
 `storage/logs/laravel.log` and not sent.
 

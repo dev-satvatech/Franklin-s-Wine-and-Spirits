@@ -2,19 +2,23 @@
 
 namespace App\Services\Orders;
 
+use App\Services\Settings\StoreSettings;
+
 /**
- * Sales tax (D049): one rate from config/store.php, worked out per line and rounded to the cent (half up).
+ * Sales tax (D049): one rate from the Settings page (StoreSettings), worked out per line and rounded to the cent (half up).
  * The order's tax is the sum of the line taxes. Used by the cart, the checkout summary and order creation,
  * so all three always agree.
  */
 class TaxCalculator
 {
+    public function __construct(private readonly StoreSettings $settings) {}
+
     /** The rate is kept as parts per million so the maths is exact: 0.0975 => 97,500. */
     private const SCALE = 1_000_000;
 
     public function rate(): float
     {
-        return (float) config('store.tax.rate', 0);
+        return $this->settings->taxRate();
     }
 
     /** "9.75%" */

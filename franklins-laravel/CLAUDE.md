@@ -394,11 +394,9 @@ Record unresolved admin decisions in `TODO_TRACKER.md`.
 
 The application must be cache-ready, but caching must remain disabled initially.
 
-Use one central configuration switch:
-
-`APP_FEATURE_CACHE=false`
-
-The implementation should allow caching to be enabled later through this single feature flag.
+Use one central switch: `features.cache` in `config/features.php`, off by default. Admins turn caching on and off in the
+Cache card on the Settings page; the choice is kept in the options table (owner request 2026-12-23, D074). There is no
+`.env` setting for it.
 
 Requirements:
 
@@ -409,7 +407,7 @@ Requirements:
 - Keep cache usage behind a central service or feature check.
 - Document which operations will benefit from caching.
 
-When the feature flag is enabled, the approved cache functionality should become active without requiring code rewrites.
+When the switch is on, the approved cache functionality should become active without requiring code rewrites.
 
 Do not confuse Laravel's configuration, route or view caching commands with enabling application-level data caching.
 

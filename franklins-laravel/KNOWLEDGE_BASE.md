@@ -490,11 +490,8 @@ Filament may be evaluated at that stage.
 
 Caching must be disabled initially.
 
-Use one application feature flag:
-
-`APP_FEATURE_CACHE=false`
-
-The goal is to make it possible to enable approved application-level caching later through this single switch.
+Use one switch: `features.cache` in `config/features.php`, off by default. Admins turn it on and off in the Cache card on the
+Settings page, and the choice is kept in the options table. There is no `.env` setting for it.
 
 Do not enable caching by default.
 

@@ -10,7 +10,7 @@
   @method('PUT')
   <input type="hidden" name="enabled" value="{{ $cache->enabled() ? 0 : 1 }}">
   <button type="submit" class="switch" role="switch" aria-checked="{{ $cache->enabled() ? 'true' : 'false' }}">
-    <span>Use the cache</span>
+    <span>Enable cache</span>
     <span class="switch__track" aria-hidden="true"></span>
   </button>
 </form>

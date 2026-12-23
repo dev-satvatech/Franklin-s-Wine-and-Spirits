@@ -42,6 +42,10 @@ class OptionField
     public static function from(Option $option): self
     {
         $value = $option->option_value;
+        // Always a number, so it can never be saved empty.
+        if ($option->option_key === StoreSettings::TAX_RATE && ! is_int($value) && ! is_float($value)) {
+            $value = is_numeric($value) ? (float) $value : (float) config('store.tax.rate');
+        }
 
         return new self($option->getKey(), $option->option_key, self::typeOf($value), $value);
     }
@@ -67,6 +71,9 @@ class OptionField
         if (isset(DeliveryRules::NUMBERS[$this->key])) {
             return DeliveryRules::NUMBERS[$this->key]['label'];
         }
+        if (isset(StoreSettings::FIELDS[$this->key])) {
+            return StoreSettings::FIELDS[$this->key]['label'];
+        }
         $words = preg_split('/[^\pL\pN]+/u', preg_replace('/^(store|topbar|social|delivery)_(?=.)/', '', $this->key), -1, PREG_SPLIT_NO_EMPTY);
 
         return Str::ucfirst(implode(' ', array_map(fn ($word) => self::WORDS[strtolower($word)] ?? $word, $words))) ?: $this->key;
@@ -76,6 +83,7 @@ class OptionField
     {
         return match (true) {
             isset(DeliveryRules::NUMBERS[$this->key]) => DeliveryRules::NUMBERS[$this->key]['hint'],
+            isset(StoreSettings::FIELDS[$this->key]) => StoreSettings::FIELDS[$this->key]['hint'],
             $this->key === DeliveryRules::TOWNS => 'One per line, spelled as customers should see it. All in '.config('store.delivery.state').'.',
             $this->isMap() => 'The code from Google Maps (Share, Embed a map), or its address.',
             $this->endsWith('dates') && in_array($this->type, ['lines', 'text', 'textarea'], true) => 'One date per line, as YYYY-MM-DD.',
@@ -163,9 +171,16 @@ class OptionField
             : $value !== $this->value;
     }
 
-    /** @return list<string> */
+    /** @return list<mixed> */
     private function numberRules(): array
     {
+        if ($this->key === StoreSettings::TAX_RATE) {
+            return [function (string $attribute, mixed $value, Closure $fail) {
+                if (! StoreSettings::isTaxRate($value)) {
+                    $fail('Enter a rate from 0 to '.StoreSettings::MAX_TAX_RATE.' with at most four decimals. 0.0975 is 9.75%.');
+                }
+            }];
+        }
         $limits = DeliveryRules::NUMBERS[$this->key] ?? null;
 
         return $limits === null

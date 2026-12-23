@@ -25,11 +25,14 @@ return [
     // Time zone for store hours, time slots and order times shown to shoppers and staff.
     'timezone' => 'America/Chicago',
 
+    // order_email, events_email and tax.rate below are defaults, for when nothing is saved yet. The Store Settings card on
+    // the Admin Panel's Settings page changes them (StoreSettings).
+
     // New-order emails go here. Empty: no store email is sent (the customer still gets theirs).
-    'order_email' => env('STORE_ORDER_EMAIL'),
+    'order_email' => '',
 
     // Wedding, party and event enquiries go here. Empty: the store's email from the options table (store_email).
-    'events_email' => env('STORE_EVENTS_EMAIL'),
+    'events_email' => '',
 
     // Most of one item a shopper can have in the cart (the design's quantity limit), and never more than in stock.
     'max_quantity' => 12,
@@ -73,7 +76,7 @@ return [
     | future changes (a category exemption also covers its subcategories).
     */
     'tax' => [
-        'rate' => (float) env('STORE_TAX_RATE', 0.0975),
+        'rate' => 0.0975,
         'exempt_departments' => [],
         'exempt_categories' => [],
         'delivery_fee_taxable' => false,

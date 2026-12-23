@@ -12,7 +12,7 @@ use Throwable;
  *
  * The choice is kept in the options cache_enabled and cache_duration and copied to config('features.cache') and
  * config('features.cache_duration') at the start of every web request, so code that caches only ever checks the
- * config. Without a saved choice the config's own values count (APP_FEATURE_CACHE in .env). The two options are
+ * config. Without a saved choice the config's own values count: off (config/features.php). The two options are
  * always read from the database, never from the cache, so switching works at once.
  */
 class CacheSettings

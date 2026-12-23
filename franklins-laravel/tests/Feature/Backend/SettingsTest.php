@@ -84,7 +84,7 @@ class SettingsTest extends TestCase
         app(OptionService::class)->set('one.off "key"', '<script>alert(1)</script>');
 
         $page = $this->get('/portal/settings')->assertOk()
-            ->assertSeeInOrder(['Store details', 'Address', 'Delivery rules', 'Links and map', 'Top bar', 'Social links', 'Loyalty', 'Other settings'])
+            ->assertSeeInOrder(['Store details', 'Store Settings', 'Address', 'Delivery rules', 'Links and map', 'Top bar', 'Social links', 'Loyalty', 'Other settings'])
             ->assertSee('<script>alert(1)</script>')
             ->assertDontSee('<script>alert(1)</script>', false);
 
@@ -227,27 +227,30 @@ class SettingsTest extends TestCase
 
         $this->switchCache(true)->assertOk()->assertJson(['message' => 'Caching is on.']);
         $this->assertTrue($this->stored('cache_enabled'));
-        config(['features.cache' => false]); // as a new request starts: the .env value
+        config(['features.cache' => false]); // as a new request starts: the default
         $this->get('/')->assertOk();
         $this->assertTrue(Cache::has('options:store_name'));
 
         $this->switchCache(false)->assertOk()->assertJson(['message' => 'Caching is off.']);
         $this->assertFalse(Cache::has('options:store_name'));
-        config(['features.cache' => true]); // the saved choice wins over .env
+        config(['features.cache' => true]); // the saved choice wins over the config
         $this->get('/')->assertOk();
         $this->assertFalse(Cache::has('options:store_name'));
     }
 
-    public function test_without_a_saved_choice_the_env_value_counts(): void
+    public function test_without_a_saved_choice_caching_is_off_whatever_env_says(): void
     {
         Option::whereIn('option_key', CacheSettings::KEYS)->delete();
-        config(['features.cache' => true]);
+        $this->assertFalse((require config_path('features.php'))['cache']);
+        $this->assertStringNotContainsString('env(', file_get_contents(config_path('features.php')).file_get_contents(config_path('store.php')));
 
         $this->get('/')->assertOk();
-        $this->assertTrue(Cache::has('options:store_name'));
+        $this->assertFalse(Cache::has('options:store_name'));
 
-        $this->switchCache(false)->assertOk();
-        $this->assertFalse($this->stored('cache_enabled'));
+        $this->switchCache(true)->assertOk();
+        $this->assertTrue($this->stored('cache_enabled'));
+        $this->get('/')->assertOk();
+        $this->assertTrue(Cache::has('options:store_name'));
     }
 
     public function test_saving_a_setting_updates_the_cached_website_at_once(): void
@@ -265,7 +268,7 @@ class SettingsTest extends TestCase
         $this->switchCache(true)->assertOk();
         $this->get('/')->assertOk();
 
-        config(['features.cache' => false]); // a command: no web request, so the .env value
+        config(['features.cache' => false]); // a command: no web request, so the default
         app(OptionService::class)->set('store_name', 'From a command');
 
         $this->get('/')->assertSee('From a command');

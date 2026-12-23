@@ -150,8 +150,7 @@ class OptionService
     }
 
     /**
-     * Also with the switch off: commands (seeders, tinker) use the .env value, which can differ from the switch
-     * the website uses. With it off, a cache that can't be reached must not stop a setting from being saved.
+     * Also with the switch off: commands (seeders, tinker) never use the cache, while the website may. With it off, a cache that can't be reached must not stop a setting from being saved.
      */
     private function forget(string $key): void
     {
