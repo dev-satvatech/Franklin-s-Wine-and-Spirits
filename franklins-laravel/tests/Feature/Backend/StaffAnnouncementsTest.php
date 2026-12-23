@@ -4,11 +4,10 @@ namespace Tests\Feature\Backend;
 
 use App\Models\StaffAnnouncement;
 use App\Models\User;
-use App\Services\Notifications\StaffAnnouncements;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
-/** Announcements from admins to staff: show once, sticky, dismissed, resolved, and the history. */
+/** Announcements from admins to staff: show once, sticky, resolved, and the history. */
 class StaffAnnouncementsTest extends TestCase
 {
     use RefreshDatabase;
@@ -62,19 +61,27 @@ class StaffAnnouncementsTest extends TestCase
         $this->dashboardAs($this->manager)->assertSee('Message 1')->assertDontSee('Message 4');
     }
 
-    public function test_a_sticky_announcement_stays_until_that_person_dismisses_it(): void
+    public function test_a_sticky_announcement_stays_on_every_page_and_staff_cannot_end_it(): void
     {
         $announcement = $this->announce('Freezer is down');
+        $url = "/portal/announcements/{$announcement->getKey()}";
+        // Someone who dismissed it while that was still possible sees it again.
+        $announcement->reads()->create(['user_id' => $this->manager->id])->forceFill(['staff_announcement_read_dismissed_at' => now()])->save();
 
-        $this->dashboardAs($this->manager)->assertSee('Freezer is down')->assertSee('&lt;b&gt;Line two&lt;/b&gt;', false)->assertDontSee('<b>Line two</b>', false);
-        $this->dashboardAs($this->manager)->assertSee('Freezer is down');
+        $this->dashboardAs($this->manager)->assertSee('&lt;b&gt;Line two&lt;/b&gt;', false)->assertDontSee('<b>Line two</b>', false);
+        foreach (['/portal/dashboard', '/portal/orders', '/portal/customers', '/portal/notifications', '/portal/notifications?tab=announcements'] as $page) {
+            $this->get($page)->assertOk()->assertSee('data-notice>', false)->assertSee('Freezer is down')
+                ->assertDontSee('data-notice-resolve', false)->assertDontSee('data-notice-close', false)->assertDontSee('Dismiss');
+        }
+        $this->postJson("{$url}/dismiss")->assertNotFound();
+        $this->postJson("{$url}/resolve")->assertForbidden();
+        $this->assertFalse($announcement->fresh()->isResolved());
 
-        $this->postJson("/portal/announcements/{$announcement->getKey()}/dismiss")->assertOk();
-        $this->postJson("/portal/announcements/{$announcement->getKey()}/dismiss")->assertOk();
-
+        $this->dashboardAs($this->admin)->assertSee('data-notice-resolve', false);
+        $this->postJson("{$url}/resolve")->assertOk();
+        $this->assertDatabaseHas('staff_announcements', ['staff_announcement_id' => $announcement->getKey(), 'staff_announcement_resolved_by' => $this->admin->id]);
         $this->dashboardAs($this->manager)->assertDontSee('Freezer is down');
-        $this->dashboardAs($this->admin)->assertSee('Freezer is down');
-        $this->assertSame(2, $announcement->reads()->count());
+        $this->dashboardAs($this->admin)->assertDontSee('Freezer is down');
     }
 
     public function test_resolving_hides_it_for_everyone_and_reopening_shows_it_again(): void
@@ -107,7 +114,8 @@ class StaffAnnouncementsTest extends TestCase
         $this->get("{$url}/edit")->assertOk()->assertSee('Tpyo');
         $this->put($url, ['title' => 'Typo', 'body' => 'Fixed', 'type' => 'warning', 'display' => 'sticky'])->assertSessionHasNoErrors();
         $this->assertSame('Typo', $announcement->fresh()->staff_announcement_title);
-        app(StaffAnnouncements::class)->dismiss($announcement, $this->manager);
+        $this->dashboardAs($this->manager)->assertSee('Typo');
+        $this->actingAs($this->admin, 'admin');
         $this->getJson('/portal/announcements')->assertOk()->assertJsonStructure(['list']);
 
         $this->deleteJson($url)->assertOk();

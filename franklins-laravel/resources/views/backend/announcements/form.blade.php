@@ -10,7 +10,7 @@
 <div class="page-head">
   <div class="page-head__text">
     <h1 class="page-head__title">{{ $new ? 'New announcement' : 'Edit announcement' }}</h1>
-    <p class="page-head__meta">{{ $new ? 'Shown at the top of the Admin Panel to every admin and shop manager.' : 'People who already saw or dismissed it won’t be shown it again.' }}</p>
+    <p class="page-head__meta">{{ $new ? 'Shown at the top of the Admin Panel to every admin and shop manager.' : 'People who already saw a “Show once” announcement won’t be shown it again.' }}</p>
   </div>
 </div>
 

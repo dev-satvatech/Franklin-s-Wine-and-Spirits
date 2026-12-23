@@ -5,12 +5,11 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 
-/** When one staff member saw and dismissed one announcement. */
+/** When one staff member saw one announcement. (The dismissed_at column is no longer used: only an admin can end a sticky one.) */
 #[Fillable([
     'staff_announcement_id',
     'user_id',
     'staff_announcement_read_seen_at',
-    'staff_announcement_read_dismissed_at',
 ])]
 class StaffAnnouncementRead extends Model
 {
@@ -25,7 +24,6 @@ class StaffAnnouncementRead extends Model
     {
         return [
             'staff_announcement_read_seen_at' => 'datetime',
-            'staff_announcement_read_dismissed_at' => 'datetime',
         ];
     }
 }

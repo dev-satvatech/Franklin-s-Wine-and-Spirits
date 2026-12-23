@@ -7,10 +7,13 @@
       <p class="notice__body">{!! nl2br(e($announcement->staff_announcement_body)) !!}</p>
     </div>
     @if ($announcement->isSticky())
-      <form method="post" action="{{ route('admin.announcements.dismiss', $announcement) }}" data-notice-dismiss>
-        @csrf
-        <button type="submit" class="btn btn--sm btn--secondary" aria-label="Dismiss: {{ $announcement->staff_announcement_title }}">Dismiss</button>
-      </form>
+      {{-- Stays on every page for all staff. Only an admin can end it, for everyone at once. --}}
+      @can('manage-notifications')
+        <form method="post" action="{{ route('admin.announcements.resolve', $announcement) }}" data-notice-resolve>
+          @csrf
+          <button type="submit" class="btn btn--sm btn--secondary" aria-label="Resolve for all staff: {{ $announcement->staff_announcement_title }}">Resolve</button>
+        </form>
+      @endcan
     @else
       {{-- Already counted as seen, so closing it needs no request. --}}
       <button type="button" class="btn btn--sm btn--secondary" aria-label="Close: {{ $announcement->staff_announcement_title }}" data-notice-close>Close</button>
