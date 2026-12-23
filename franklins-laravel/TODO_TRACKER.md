@@ -383,6 +383,7 @@ Do not mark a task completed until it has been implemented and tested.
 - [x] P350 — Public `/notifications` page with image, title, description, link and "Load More", managed at `/portal/site-notifications` (owner request 2026-12-23). Note: table `site_notifications`; the footer's Notifications link, which was a 404, opens it. Verified 2026-12-23: `SiteNotificationsTest` on SQLite and MySQL 8; Chromium 390/1440.
 - [x] P351 — Staff notifications about orders: created, updated, status changed, delivery failed, cancelled, refunded, with a Notification types page to switch each on or off and choose roles and people (owner request 2026-12-23, D070). Note: event `OrderActivity` from `OrderPlacer`, `OrderEditor` and `OrderWorkflow`; tables `notifications`, `notification_types`, `notification_type_users`; the bell now opens `/portal/notifications` instead of the New orders tab. Verified 2026-12-23: `OrderNotificationsTest` on SQLite and MySQL 8; Chromium 390/1440.
 - [x] P352 — Staff announcements with types, show once or sticky, dismiss, resolve, and a history page (owner request 2026-12-23). Note: tables `staff_announcements`, `staff_announcement_reads`. See `docs/notifications.md`. Verified 2026-12-23: `StaffAnnouncementsTest` on SQLite and MySQL 8; Chromium 390/1440.
+- [x] P354 — Broken notification images on `/notifications` and in the Admin Panel (owner request 2026-12-23). Note: two causes, a site opened on another host or port than `APP_URL`, and no `public/storage` link; the address now follows the visitor's, and the public disk is served by Laravel while the link is missing. Verified 2026-12-23: `SiteNotificationsTest`; Chromium uploads with each cause.
 - [?] P353 — Notifications, not built: emailing staff about order events, and a separate "staff" role (D071).
 - [ ] P310 — Rest of the order page: resend confirmation email, choosing a driver by name, booking couriers (D034), partial refunds.
 - [ ] P308 — New-order check with sound, Export CSV.
@@ -614,6 +615,7 @@ Add a new entry whenever a meaningful development task is completed.
 | 2026-12-23 | P350, P351, P352 | Notifications: public page, staff notifications about orders, announcements | All 584 tests on SQLite; the 34 new ones on MySQL 8.0, migrations down and up again; `pint --test` passed; Chromium 390/1440 |
 | 2026-12-23 | P360, P361 | Login logs, their admin page and the yearly clean-up | All 576 tests on SQLite; `tests/Feature/Auth` and the admin sign-in, list and layout tests on MySQL 8.0; `pint --test` passed; Chromium 390/800/1440 |
 | 2026-12-23 | P343 | Policy page width; claims form in the Wedding and Party form's design | All 629 tests on SQLite; `pint --test` passed; Chromium 390/768/1440 |
+| 2026-12-23 | P354 | Fixed broken notification images (website and Admin Panel) | All 631 tests on SQLite; `pint --test` passed; Chromium uploads without the storage link and with another `APP_URL` |
 
 # Instructions for Maintaining This Tracker
 
