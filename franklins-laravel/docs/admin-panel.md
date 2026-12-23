@@ -20,6 +20,7 @@ The staff area at `/portal`, converted from `html templates/Admin-panel/`. The d
 | Customer account buttons | `/portal/customers/{user id}/password` (`PUT`), `/reset-link`, `/reset-email`, `/verification-email`, `/block`, `/unblock` (`POST`) | `admin.customers.*` | `Backend\CustomerAccountController` |
 | Customer profile | `GET /portal/customers/{user id}`, `/portal/customers/guest/{order_number}` | `admin.customers.show`, `.guest` | `Backend\CustomerController` |
 | Settings | `GET /portal/settings`; `PUT .../options`, `PUT .../cache`, `POST .../cache/flush` | `admin.settings.*` | `Backend\SettingsController` |
+| Login logs | `GET` and `DELETE /portal/login-logs` | `admin.login-logs.index`, `.destroy` | `Backend\LoginLogController` |
 | Hours & delivery | `GET /portal/hours` (saves to `.../settings/options`) | `admin.hours.index` | `Backend\SettingsController@hours` |
 
 Routes are in `routes/backend.php`. The number in the order address is `orders.order_number`, the one customers see
@@ -29,12 +30,12 @@ Routes are in `routes/backend.php`. The number in the order address is `orders.o
 
 - Accounts in the `users` table with `user_role` = `admin` or `shop_manager`. Everyone else gets the same "incorrect"
   message as a wrong password.
-- Shop managers can't refund or export orders, can't change customer accounts, can't open Settings or Hours & delivery, and won't manage staff accounts when that page is built. These limits
+- Shop managers can't refund or export orders, can't change customer accounts, can't open Settings, Hours & delivery or Login logs, and won't manage staff accounts when that page is built. These limits
   are gates in `AdminServiceProvider`, checked on the route as well as on the page.
 - The Admin Panel has its own guard (`admin` in `config/auth.php`) on the same table. Signing in to the shop never
   opens the Admin Panel, and signing out of one leaves the other signed in.
 - The role is checked again on every page (`EnsureUserIsStaff`). Five wrong passwords pause sign-in for a minute.
-  Each sign-in writes a line to the Laravel log.
+  Every try is in the login logs.
 - "Forgot password?" uses the customer site's reset page, which works for every account.
 
 There is no sign-up. On your own machine the seeders create `admin@example.com` (password: `SEED_DUMMY_PASSWORD`, default
@@ -177,6 +178,22 @@ request, so a change counts from the next page on. That costs one small query pe
   in the cache. Sessions and carts are not in it.
 - With `CACHE_STORE=database` cached options still come from the database, so the gain is small; `file` avoids that.
 
+## Login logs
+
+Only admins (gate `manage-login-logs`). Every sign-in and failed sign-in on the website and the staff portal, in `login_logs`,
+with the account, email, IP address, browser, device, time and, for a failed one, the reason. `LoginRecorder`
+(`app/Services/Authentication`) writes them; the sign-in requests, sign-up and the "Keep me signed in" cookie call it.
+
+- **Never logged:** passwords, cookies and tokens. The recorder is only given the email address. A form sent without a valid
+  email address or without a password is not a try.
+- A paused sign-in (after 5 wrong passwords) is logged once a minute per email and IP address, not on every press.
+- The reason ("No account with this email", "Not a staff account") is only for admins. The sign-in pages still don't tell.
+- A log that can't be saved is reported in the Laravel log and never stops the sign-in.
+- Browser and device are worked out from what the browser says about itself (`App\Support\BrowserName`), so they can be faked.
+- Behind a proxy or CDN such as Cloudflare the IP address is the proxy's until `trustProxies` is set in `bootstrap/app.php`.
+- Search covers name, email, user ID and IP address. Ticked rows can be deleted; who deleted how many is in the Laravel log.
+- `model:prune` deletes logs older than a year every day at 3:30 AM store time (`routes/console.php`). It needs the scheduler (README 2.4).
+
 ## Delivery method
 
 On a delivery order, staff choose Self delivery, Uber or DoorDash while the order is Ready for pickup. "Save method" saves
@@ -224,7 +241,7 @@ These are in the design and show on the pages, switched off:
 - Resend confirmation email, partial refunds.
 - Choosing a driver by name, and booking Uber or DoorDash couriers.
 - New-order check with sound, Export CSV, Sync now.
-- The menu pages other than Dashboard, Orders, Customers, Hours & delivery and Settings.
+- The menu pages other than Dashboard, Orders, Customers, Hours & delivery, Settings and Login logs.
 
 Two parts of the design have nothing behind them in this shop: tips and store credit. Tips are left out and store
 credit shows a dash. "Paid online" is left out of the payment filter, because the shop only takes payment at the door

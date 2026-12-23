@@ -15,7 +15,7 @@ final class OrderFilters
     public const PAYMENTS = ['' => 'All payments', 'paid' => 'Paid', 'pay_at_pickup' => 'Pay at pickup', 'pay_at_door' => 'Pay at door', 'refunded' => 'Refunded'];
 
     /** "Any date" is first: with "Today" first, yesterday's unaccepted orders would be missing from the New tab. */
-    public const DATES = ['' => 'Any date', 'today' => 'Today', 'yesterday' => 'Yesterday', '7d' => 'Last 7 days', '30d' => 'Last 30 days', 'custom' => 'Custom range…'];
+    public const DATES = DateChoice::CHOICES;
 
     public const SORTS = ['updated_desc' => 'Sort: Last update', 'created_desc' => 'Sort: Newest first', 'created_asc' => 'Sort: Oldest first', 'total_desc' => 'Sort: Total, high to low'];
 
@@ -39,7 +39,7 @@ final class OrderFilters
     {
         $text = fn (string $key) => is_string($query[$key] ?? null) ? trim($query[$key]) : '';
         $choice = fn (string $key, array $choices, string $default) => array_key_exists($text($key), $choices) ? $text($key) : $default;
-        $day = fn (string $key) => self::day($text($key)) ? $text($key) : '';
+        $day = fn (string $key) => DateChoice::clean($text($key));
 
         return new self(
             status: $choice('status', OrderStatusView::TABS + [self::ALL => null], self::ALL),
@@ -70,36 +70,12 @@ final class OrderFilters
     }
 
     /**
-     * First moment and the moment just after the last day, in UTC as the database stores times. Days are the
-     * store's days. Null means no limit.
+     * First moment and the moment just after the last day, in UTC. Null means no limit.
      *
      * @return array{0: CarbonImmutable|null, 1: CarbonImmutable|null}
      */
     public function period(): array
     {
-        $today = CarbonImmutable::now(self::timezone())->startOfDay();
-
-        [$from, $until] = match ($this->date) {
-            'today' => [$today, null],
-            'yesterday' => [$today->subDay(), $today],
-            '7d' => [$today->subDays(6), null],
-            '30d' => [$today->subDays(29), null],
-            'custom' => [self::day($this->from), self::day($this->to)?->addDay()],
-            default => [null, null],
-        };
-
-        return [$from?->utc(), $until?->utc()];
-    }
-
-    private static function day(string $value): ?CarbonImmutable
-    {
-        return preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', $value, $m) && checkdate((int) $m[2], (int) $m[3], (int) $m[1])
-            ? CarbonImmutable::createFromFormat('!Y-m-d', $value, self::timezone())
-            : null;
-    }
-
-    private static function timezone(): string
-    {
-        return (string) config('store.timezone');
+        return DateChoice::period($this->date, $this->from, $this->to);
     }
 }
