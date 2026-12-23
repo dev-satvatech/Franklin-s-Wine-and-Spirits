@@ -134,6 +134,28 @@ class OrderPresenter
         ] + $o;
     }
 
+    /**
+     * Everything <x-emails.order-details> shows: details() with product images that mail apps can show (null: none).
+     * Loads what is missing, so any saved order can be passed.
+     *
+     * @return array<string, mixed>
+     */
+    public function forEmail(Order $order): array
+    {
+        $order->loadMissing([
+            ...array_map(fn (string $relation) => 'items.productItem.family.'.$relation, ProductImageResolver::RELATIONS),
+            'addresses', 'payments', 'appliedCoupons',
+        ]);
+        $o = $this->details($order);
+
+        foreach ($order->items->values() as $i => $item) {
+            $family = $item->productItem?->family;
+            $o['items'][$i]['image'] = $family ? $this->images->emailUrl($family) : null;
+        }
+
+        return $o;
+    }
+
     /** @return list<string> */
     private function addressLines(?OrderAddress $address): array
     {

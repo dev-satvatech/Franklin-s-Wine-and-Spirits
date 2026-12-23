@@ -9,11 +9,12 @@
 <meta name="color-scheme" content="light">
 <meta name="supported-color-schemes" content="light">
 <title>{{ $title }}</title>
-<!--[if mso]><style>body, table, td, th, p, a, h1 { font-family: Arial, sans-serif !important; }</style><![endif]-->
+<!--[if mso]><style>body, table, td, th, p, a, h1, h2 { font-family: Arial, sans-serif !important; }</style><![endif]-->
 <style>
 @media only screen and (max-width: 480px) {
   .email-pad { padding-left: 20px !important; padding-right: 20px !important; }
   .email-outer { padding: 0 !important; }
+  .email-col { display: block !important; width: 100% !important; padding-left: 0 !important; padding-right: 0 !important; }
   .email-links a { display: block !important; padding: 12px 0 !important; }
   .email-links span { display: none !important; }
 }

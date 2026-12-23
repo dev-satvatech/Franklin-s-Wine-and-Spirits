@@ -34,14 +34,23 @@ class ProductImageResolver
             return $media->getAvailableUrl([$size]);
         }
 
-        foreach ($this->items($family) as $item) {
-            $path = $item->metaValue('image');
-            if (is_string($path) && $path !== '' && is_file(public_path($path))) {
-                return asset($path);
-            }
+        return asset($this->metaImage($family) ?? $this->placeholder($family));
+    }
+
+    /**
+     * The image for an email, as a full address, or null when the product has none of its own: the placeholders are
+     * SVG drawings, which mail apps don't show. A PNG where there is one, because Outlook doesn't show WebP.
+     */
+    public function emailUrl(ProductFamily $family): ?string
+    {
+        if ($media = $this->approvedImage($family)) {
+            return url($media->getAvailableUrl([ProductFamily::EMAIL_IMAGE, 'thumb']));
         }
 
-        return asset($this->placeholder($family));
+        $path = $this->metaImage($family);
+        $png = $path === null ? null : preg_replace('/\.webp$/', '.png', $path);
+
+        return $path === null ? null : asset(is_file(public_path($png)) ? $png : $path);
     }
 
     /** Alt text: the image's own alt text, or the product name. */
@@ -50,6 +59,19 @@ class ProductImageResolver
         $alt = $this->approvedImage($family)?->getCustomProperty('alt');
 
         return is_string($alt) && $alt !== '' ? $alt : $family->product_family_name;
+    }
+
+    /** The "image" path in item meta, when that file exists. */
+    private function metaImage(ProductFamily $family): ?string
+    {
+        foreach ($this->items($family) as $item) {
+            $path = $item->metaValue('image');
+            if (is_string($path) && $path !== '' && is_file(public_path($path))) {
+                return $path;
+            }
+        }
+
+        return null;
     }
 
     private function approvedImage(ProductFamily $family): ?Media

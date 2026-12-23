@@ -8,6 +8,7 @@ links, copyright line and website address.
 | Layout | `components/emails/layout.blade.php` |
 | Header, footer | `components/emails/header.blade.php`, `components/emails/footer.blade.php` |
 | Button, label and value table | `components/emails/button.blade.php`, `components/emails/rows.blade.php` |
+| The whole order: details, products, totals, addresses, customer, payment | `components/emails/order-details.blade.php` |
 | Laravel's notification emails in that layout | `vendor/notifications/email.blade.php`, `vendor/mail` |
 
 ## The emails
@@ -22,6 +23,15 @@ links, copyright line and website address.
 | Finish your account (after a guest order) | customer | `Notifications\FinishYourAccount` | the notification itself |
 | Verify your email address | customer | Laravel's `VerifyEmail` | Laravel's own words |
 | Reset your password | customer or staff | Laravel's `ResetPassword` | Laravel's own words |
+
+## Order emails
+
+The confirmation, the store's new-order email and every status email show the whole order with
+`<x-emails.order-details :o="$o" />`, where `$o` is `OrderPresenter::forEmail($order)`: the same words and amounts as the order
+page in My Account, read from the saved order when the email is sent. Status emails also show the new status in a box at the top.
+
+Product images are small PNG copies, because Outlook doesn't show WebP. Uploaded images get one by themselves (`email`, see
+`docs/product-content.md`). A product without its own image has none in the email.
 
 ## A new email
 

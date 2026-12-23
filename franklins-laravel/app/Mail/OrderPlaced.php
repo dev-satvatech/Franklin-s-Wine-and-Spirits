@@ -30,7 +30,7 @@ class OrderPlaced extends Mailable
     {
         return new Content(
             view: 'emails.orders.placed',
-            with: ['o' => app(OrderPresenter::class)->present($this->order), 'order' => $this->order, 'forStore' => $this->forStore, 'inAccount' => $this->inAccount],
+            with: ['o' => app(OrderPresenter::class)->forEmail($this->order), 'forStore' => $this->forStore, 'inAccount' => $this->inAccount],
         );
     }
 }

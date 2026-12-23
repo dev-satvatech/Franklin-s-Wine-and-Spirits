@@ -6,12 +6,13 @@ use App\Enums\Fulfilment;
 use App\Enums\OrderStatus;
 use App\Enums\PaymentStatus;
 use App\Models\Order;
+use App\Services\Orders\OrderPresenter;
 use App\Support\Money;
 use Illuminate\Mail\Mailable;
 use Illuminate\Mail\Mailables\Content;
 use Illuminate\Mail\Mailables\Envelope;
 
-/** Tells the customer about their order's new status. Never contains the staff's own reason or admin notes. */
+/** Tells the customer about their order's new status, with the full order details. Never contains the staff's own reason or admin notes. */
 class OrderStatusChanged extends Mailable
 {
     public function __construct(public Order $order, public OrderStatus $status, public bool $deliveryFailed = false) {}
@@ -23,23 +24,35 @@ class OrderStatusChanged extends Mailable
 
     public function content(): Content
     {
+        $o = app(OrderPresenter::class)->forEmail($this->order);
         $total = Money::format(Money::toCents($this->order->order_total));
         $handover = $this->status === OrderStatus::OutForDelivery || ($this->status === OrderStatus::ReadyForPickup && ! $this->isDelivery());
 
         return new Content(view: 'emails.orders.status', with: [
-            'order' => $this->order,
+            'o' => $o,
+            'statusLabel' => $this->statusLabel(),
             'heading' => $this->heading(),
             'text' => $this->sentence($total),
             'pay' => $handover && $this->order->payments->contains('payment_status', PaymentStatus::Pending) ? $total : null,
             'handover' => $handover,
             'delivery' => $this->isDelivery(),
-            'orderUrl' => $this->order->user?->hasVerifiedEmail() ? route('account.orders.show', $this->order->order_number) : null,
         ]);
     }
 
     private function isDelivery(): bool
     {
         return $this->order->order_fulfilment === Fulfilment::Delivery;
+    }
+
+    /** The new status in the words of heading(). */
+    private function statusLabel(): string
+    {
+        return match (true) {
+            $this->deliveryFailed => 'Delivery failed',
+            $this->status === OrderStatus::ReadyForPickup && $this->isDelivery() => 'Packed',
+            $this->status === OrderStatus::Completed => $this->isDelivery() ? 'Delivered' : 'Picked up',
+            default => $this->status->label(),
+        };
     }
 
     private function heading(): string

@@ -43,12 +43,13 @@ All 162 seeded test families and 216 items pass these rules (`ProductContentTest
 - Both `ProductFamily` and `ProductItem` have an `images` collection (`App\Models\Concerns\HasProductImages`):
   JPEG, PNG or WebP, at most 10 MB, stored on the `public` disk (`MEDIA_DISK`).
 - Each upload gets three WebP copies: `thumb` 200 px, `card` 400 px and `large` 800 px (longest side), the
-  same sizes the site already uses. They are made during the upload (no queue worker needed).
+  same sizes the site already uses, and a 160 px square PNG, `email`, for order emails. They are made during the upload (no queue worker needed).
 - Order: the first image is the main image (`mainImage()`); reorder with `Media::setNewOrder()`.
 - Alt text: custom property `alt` (falls back to the product name).
 - Which image a page shows: `App\Services\Products\ProductImageResolver` picks the family image, then an
   item image, then an `image` path in item meta (the seeded test products), then the department placeholder.
   Eager load `media`, `items.media`, `items.meta` and `department` in listings and it runs no extra queries.
+- Images uploaded before the `email` copy existed (2026-12-23) get it with `php artisan media-library:regenerate --only=email`.
 - Only approved images are added; third-party images are not attached automatically (CLAUDE.md §9).
 - Server needs: PHP `exif`, `fileinfo` and `gd`, and `php artisan storage:link` once.
 
