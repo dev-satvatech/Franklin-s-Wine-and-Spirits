@@ -1,0 +1,7 @@
+/* Only the text that Laravel makes from Markdown in notification emails; Laravel copies these into style attributes.
+   Everything else is styled in resources/views/components/emails. */
+.email-content p { margin: 0 0 16px; }
+.email-content p a { color: #5a192c; }
+.email-content .subcopy { margin-top: 24px; padding-top: 16px; border-top: 1px solid #e3dcdf; }
+.email-content .subcopy p { margin: 0; font-size: 13px; color: #5e5257; }
+.break-all { word-break: break-all; }

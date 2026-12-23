@@ -184,7 +184,7 @@ days to choose from (options `delivery_*`). The cart, checkout, Edit order and e
 
 **Social links.** `social_facebook`, `social_instagram`, `social_tiktok`, `social_youtube` and `social_x` are the icons in the website's
 footer, below the email address. An empty link has no icon. Another platform needs a line in `StoreDetails` (`KEYS`, `SOCIAL`) and its
-logo in `components/frontend/social-icon.blade.php`.
+logo in `components/frontend/social-icon.blade.php`. Emails show the same platforms (`docs/emails.md`).
 
 **Cache.** One switch for application data caching (`CacheSettings`), saved in the options `cache_enabled` and `cache_duration`.
 `ApplyCacheSettings` copies them to `config('features.cache')` and `config('features.cache_duration')` at the start of every web
