@@ -19,8 +19,9 @@ is added to `User::STAFF_ROLES`, add its name to `NotificationTypes::ROLE_LABELS
 - Hidden ones are not on the website. Publishing one again gives it a new date, so it moves to the top.
 - "Load More" adds 9 at a time (`SiteNotifications::PER_LOAD`) through the same address with `?cursor=`. Without JavaScript it is a
   normal link to the next ones.
-- The image is in the media library, collection `image`, with one 800 px WebP copy. `php artisan storage:link` is needed, as for
-  product images.
+- The image is in the media library, collection `image`, with one 800 px WebP copy. Its address follows
+  the one the visitor uses, whatever `APP_URL` says. Laravel sends the file itself while `public/storage` is missing;
+  `php artisan storage:link` is still better, because then the web server does it.
 
 ## Order activity
 
