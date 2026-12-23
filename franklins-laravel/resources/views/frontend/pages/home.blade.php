@@ -4,12 +4,12 @@
 @section('title', 'Franklin\'s Wine and Spirits | Wine, Spirits and Beer in Lebanon, TN')
 
 @push('meta')
-  <meta name="description" content="Shop wine, spirits, beer and THC products at Franklin's Wine and Spirits, 3961 Lebanon Road, Lebanon, TN. Order online for store pickup or local delivery to Lebanon, Mount Juliet and Gallatin.">
+  <meta name="description" content="Shop wine, spirits, beer and THC products at Franklin's Wine and Spirits, 3961 Lebanon Road, Lebanon, TN. Order online for store pickup or local delivery to {{ $deliveryRules->townList() }}.">
   <link rel="canonical" href="{{ url('/') }}">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="Franklin's Wine and Spirits">
   <meta property="og:title" content="Franklin's Wine and Spirits | Lebanon, TN">
-  <meta property="og:description" content="Wine, spirits and beer for store pickup or local delivery to Lebanon, Mount Juliet and Gallatin.">
+  <meta property="og:description" content="Wine, spirits and beer for store pickup or local delivery to {{ $deliveryRules->townList() }}.">
   <meta property="og:url" content="{{ url('/') }}">
   <meta property="og:image" content="{{ url('/assets/img/banners/banner-1-desktop.webp') }}">
 @endpush
@@ -42,7 +42,7 @@
       { "@type": "OpeningHoursSpecification", "dayOfWeek": ["Friday", "Saturday"], "opens": "09:00", "closes": "22:00" },
       { "@type": "OpeningHoursSpecification", "dayOfWeek": "Sunday", "opens": "10:00", "closes": "19:00" }
     ],
-    "areaServed": ["Lebanon, TN", "Mount Juliet, TN", "Gallatin, TN"]
+    "areaServed": {!! json_encode(array_map(fn ($town) => $town.', '.config('store.delivery.state'), $deliveryRules->towns()), JSON_HEX_TAG | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) !!}
   }
   </script>
 @endpush
@@ -168,7 +168,7 @@
         <span class="perk__icon"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-truck"></use></svg></span>
         <span class="perk__text">
           <span class="perk__title">Local delivery</span>
-          <span>Within the hour to Lebanon, Mount Juliet and Gallatin. $5, free over $100. $40 minimum.</span>
+          <span>{{ ucfirst($deliveryRules->within()) }} to {{ $deliveryRules->townList() }}. {{ implode('. ', array_filter([$deliveryRules->price(), $deliveryRules->minimum()])) }}.</span>
         </span>
       </li>
       <li class="perk">

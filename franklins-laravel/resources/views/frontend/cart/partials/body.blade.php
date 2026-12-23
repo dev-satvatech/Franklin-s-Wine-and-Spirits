@@ -9,9 +9,6 @@
 @php
   $promoError ??= isset($errors) ? ($errors->getBag('promo')->first('code') ?: null) : null;
   $promoCode ??= (string) old('code', '');
-  $minimum = \App\Support\Money::format(\App\Support\Money::toCents(config('store.delivery.minimum')));
-  $fee = \App\Support\Money::format(\App\Support\Money::toCents(config('store.delivery.fee')));
-  $freeOver = \App\Support\Money::format(\App\Support\Money::toCents(config('store.delivery.free_over')));
 @endphp
 
   @if ($summary->isEmpty())
@@ -85,14 +82,14 @@
           </label>
           <label class="mode">
             <input type="radio" name="mode" value="delivery" @checked($summary->mode === 'delivery') data-mode>
-            <span class="mode__box"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-truck"></use></svg><span><strong>Delivery</strong><span class="mode__text">Within 1 hour · {{ $fee }}, free over {{ $freeOver }}</span></span></span>
+            <span class="mode__box"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-truck"></use></svg><span><strong>Delivery</strong><span class="mode__text">{{ ucfirst($deliveryRules->within()) }} · {{ $deliveryRules->price() }}</span></span></span>
           </label>
         </fieldset>
         <button class="btn btn--outline btn--compact js-hide" type="submit">Update</button>
       </form>
 
       @if ($summary->mode === 'delivery')
-        @php $remaining = $summary->freeDeliveryRemainingCents; $target = \App\Support\Money::toCents(config('store.delivery.free_over')); @endphp
+        @php $remaining = $summary->freeDeliveryRemainingCents; $target = $deliveryRules->freeOverCents(); @endphp
         <div class="free-bar" data-free-bar>
           <p class="free-bar__text" data-free-text>{{ $remaining === 0 ? 'You get free delivery.' : 'Add '.\App\Support\Money::format($remaining).' more for free delivery.' }}</p>
           <div class="free-bar__track" aria-hidden="true"><span class="free-bar__fill" data-free-fill style="width: {{ $target > 0 ? min(100, (int) round($summary->subtotalCents / $target * 100)) : 100 }}%"></span></div>
@@ -153,7 +150,7 @@
         <li><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-cash"></use></svg><span>Pay at pickup or pay the driver, with cash or card.</span></li>
         <li><svg class="icon" aria-hidden="true" focusable="false" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="11" r="2"/><path d="M6 16c.6-1.6 1.7-2.4 3-2.4s2.4.8 3 2.4M14 10h4M14 14h3"/></svg><span>21+ only. We check ID at pickup and at the door.</span></li>
       </ul>
-      <p class="summary__fine">Delivery to {{ implode(', ', array_slice(config('store.delivery.towns'), 0, -1)) }} and {{ last(config('store.delivery.towns')) }}. {{ $minimum }} minimum for delivery. Shelf prices are before tax; {{ $summary->taxRateLabel }} tax is added to each item.</p>
+      <p class="summary__fine">Delivery to {{ $deliveryRules->townList() }}.@if ($deliveryRules->minimum() !== '') {{ $deliveryRules->minimum() }} for delivery.@endif Shelf prices are before tax; {{ $summary->taxRateLabel }} tax is added to each item.</p>
     </aside>
   </div>
   @endif

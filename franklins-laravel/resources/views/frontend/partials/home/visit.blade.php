@@ -34,7 +34,7 @@
             <dt>{{ $row['days'] }}</dt><dd>{{ $row['hours'] }}</dd>
           @endforeach
         </dl>
-        <p class="info-card__note">We deliver to {{ implode(', ', array_slice(config('store.delivery.towns'), 0, -1)) }} and {{ last(config('store.delivery.towns')) }}.</p>
+        <p class="info-card__note">We deliver to {{ $deliveryRules->townList() }}.</p>
         <a class="link-icon" href="{{ url('/delivery') }}">
           <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-pin"></use></svg>
           <span>Check your address</span>

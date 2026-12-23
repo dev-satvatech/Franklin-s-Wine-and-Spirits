@@ -64,7 +64,10 @@ class OptionField
     /** "store_postal_code" -> "Postal code" (its card already says "Address"). */
     public function label(): string
     {
-        $words = preg_split('/[^\pL\pN]+/u', preg_replace('/^(store|topbar|social)_(?=.)/', '', $this->key), -1, PREG_SPLIT_NO_EMPTY);
+        if (isset(DeliveryRules::NUMBERS[$this->key])) {
+            return DeliveryRules::NUMBERS[$this->key]['label'];
+        }
+        $words = preg_split('/[^\pL\pN]+/u', preg_replace('/^(store|topbar|social|delivery)_(?=.)/', '', $this->key), -1, PREG_SPLIT_NO_EMPTY);
 
         return Str::ucfirst(implode(' ', array_map(fn ($word) => self::WORDS[strtolower($word)] ?? $word, $words))) ?: $this->key;
     }
@@ -72,6 +75,8 @@ class OptionField
     public function hint(): string
     {
         return match (true) {
+            isset(DeliveryRules::NUMBERS[$this->key]) => DeliveryRules::NUMBERS[$this->key]['hint'],
+            $this->key === DeliveryRules::TOWNS => 'One per line, spelled as customers should see it. All in '.config('store.delivery.state').'.',
             $this->isMap() => 'The code from Google Maps (Share, Embed a map), or its address.',
             $this->endsWith('dates') && in_array($this->type, ['lines', 'text', 'textarea'], true) => 'One date per line, as YYYY-MM-DD.',
             $this->type === 'lines' => 'One per line.',
@@ -127,7 +132,7 @@ class OptionField
 
         return [$name => match ($this->type) {
             'switch' => ['required', 'boolean'],
-            'number' => ['bail', 'required', 'numeric', 'between:-999999999999,999999999999'],
+            'number' => ['bail', 'required', 'numeric', ...$this->numberRules()],
             'json' => ['bail', 'required', 'string', 'max:'.self::MAX_LENGTH, $this->jsonList(...)],
             default => ['bail', 'nullable', 'string', 'max:'.self::MAX_LENGTH, ...$this->textRules()],
         }];
@@ -158,10 +163,28 @@ class OptionField
             : $value !== $this->value;
     }
 
+    /** @return list<string> */
+    private function numberRules(): array
+    {
+        $limits = DeliveryRules::NUMBERS[$this->key] ?? null;
+
+        return $limits === null
+            ? ['between:-999999999999,999999999999']
+            : [$limits['money'] ? 'decimal:0,2' : 'integer', "between:{$limits['min']},{$limits['max']}"];
+    }
+
     /** @return list<mixed> */
     private function textRules(): array
     {
         return match (true) {
+            $this->key === DeliveryRules::TOWNS => ['required', function (string $attribute, mixed $value, Closure $fail) {
+                $towns = self::lines((string) $value);
+                if ($towns === [] || max(array_map(mb_strlen(...), $towns)) > 100) {
+                    $fail('Enter at least one town, one per line.');
+                } elseif (count(array_unique(array_map(mb_strtolower(...), $towns))) < count($towns)) {
+                    $fail('A town is on the list twice.');
+                }
+            }],
             $this->isMap() => [function (string $attribute, mixed $value, Closure $fail) {
                 if (StoreDetails::mapEmbedUrl($value) === '') {
                     $fail('Paste the embed code from Google Maps, or its https address.');

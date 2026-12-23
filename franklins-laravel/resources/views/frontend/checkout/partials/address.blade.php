@@ -44,9 +44,9 @@
     <div class="field-wrap field-wrap--half">
       <label class="field-wrap__label" for="city">City</label>
       <span class="select select--block">
-        <select id="city" name="city" autocomplete="address-level2" @if ($typedRequired) required @endif aria-describedby="city-error" @if ($err('city')) aria-invalid="true" @endif>
+        <select id="city" name="city" data-missing="Choose {{ $deliveryRules->townList('or') }}." autocomplete="address-level2" @if ($typedRequired) required @endif aria-describedby="city-error" @if ($err('city')) aria-invalid="true" @endif>
           <option value="">Choose a city</option>
-          @foreach (config('store.delivery.towns') as $town)
+          @foreach ($deliveryRules->towns() as $town)
             <option @selected(old('city') === $town)>{{ $town }}</option>
           @endforeach
         </select>

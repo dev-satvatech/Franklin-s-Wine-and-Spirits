@@ -148,7 +148,7 @@ gains `metaValues('award')`, which returns all of them; `metaValue()` returns th
 |---|---|---|
 | `carts` (`cart_`) | id, user_id (nullable), session_id | session_id unique; user_id |
 | `cart_items` (`cart_item_`) | id, cart_id, pos_item_id, quantity | unique(cart_id, pos_item_id) |
-| `orders` (`order_`) | id, **number** (sequential, unique), user_id (nullable), status, fulfilment, scheduled_for, first_name, last_name, email, phone (contact for this order), notes, **billing_same_as_shipping** (boolean), subtotal, discount_total, delivery_fee, **tax_total** (default 0), total, age_confirmed_at, placed_at | number unique; user_id; (status, placed_at) |
+| `orders` (`order_`) | id, **number** (sequential, unique), user_id (nullable), status, fulfilment, scheduled_for, **delivery_minutes** (nullable; the promised window or "within" time, added 2026-12-23), first_name, last_name, email, phone (contact for this order), notes, **billing_same_as_shipping** (boolean), subtotal, discount_total, delivery_fee, **tax_total** (default 0), total, age_confirmed_at, placed_at | number unique; user_id; (status, placed_at) |
 | `order_addresses` (`order_address_`) **new** | id, order_id, type (0 = Billing, 1 = Shipping, same comment), first_name, last_name, company, phone, address_line_1, address_line_2, city, state, postal_code, country, delivery_instructions | unique(order_id, type) |
 | `order_items` (`order_item_`) | as v1, with pos_item_id (FK, nullable) and bottlepos_id (snapshot) | order_id |
 | `order_applied_coupons` (`order_applied_coupon_`) **new** | id, order_id, coupon_id (nullable, no FK yet), code, description, discount_type (`percent` / `fixed` / `free_delivery`), discount_value, discount_amount, snapshot (JSON) | order_id; code |

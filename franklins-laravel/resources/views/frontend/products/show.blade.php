@@ -193,7 +193,7 @@
         </li>
         <li class="service__item">
           <span class="service__icon"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-truck"></use></svg></span>
-          <span><strong>Local delivery</strong><span class="service__text">Within 1 hour to Lebanon, Mount Juliet and Gallatin · $5, free over $100 · $40 minimum</span></span>
+          <span><strong>Local delivery</strong><span class="service__text">{{ ucfirst($deliveryRules->within()) }} to {{ $deliveryRules->townList() }} · {{ implode(' · ', array_filter([$deliveryRules->price(), $deliveryRules->minimum()])) }}</span></span>
         </li>
         <li class="service__item">
           <span class="service__icon"><svg class="icon" aria-hidden="true" focusable="false" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="11" r="2"/><path d="M6 16c.6-1.6 1.7-2.4 3-2.4s2.4.8 3 2.4M14 10h4M14 14h3"/></svg></span>

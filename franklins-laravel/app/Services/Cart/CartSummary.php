@@ -29,6 +29,7 @@ final readonly class CartSummary
         public int $discountCents = 0,            // all promo code discounts on the items together
         public array $promos = [],                // list<AppliedPromo>, in the order they were applied
         public bool $freeDeliveryByCoupon = false, // the delivery fee was waived by a code
+        public string $deliveryTerms = '',        // the fee and from when it is free, as they are now
     ) {}
 
     /** The code just tried (the last one), or null: used when a code is applied. */
@@ -78,6 +79,8 @@ final readonly class CartSummary
         $parts = array_map(fn (CartLine $l) => $l->posItemId.':'.$l->quantity.':'.$l->unitCents.':'.$l->discountCents, $this->lines);
         sort($parts);
         $parts[] = 'coupons:'.implode(',', array_map(fn (AppliedPromo $p) => $p->code.'='.$p->discountCents, $this->promos));
+
+        $parts[] = 'delivery:'.$this->deliveryTerms;
 
         return hash('sha256', implode('|', $parts));
     }

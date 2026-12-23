@@ -6,7 +6,7 @@
 @section('title', 'Wedding and Party Drinks | Franklin\'s Wine and Spirits, Lebanon TN')
 
 @push('meta')
-  <meta name="description" content="Planning a wedding, party or company event? Tell Franklin's Wine and Spirits about it and we'll help with drinks, quantities and pickup or delivery in Lebanon, Mount Juliet and Gallatin.">
+  <meta name="description" content="Planning a wedding, party or company event? Tell Franklin's Wine and Spirits about it and we'll help with drinks, quantities and pickup or delivery in {{ $deliveryRules->townList() }}.">
   <link rel="canonical" href="{{ url('/weddings-and-parties') }}">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="Franklin's Wine and Spirits">
@@ -57,7 +57,7 @@
           "name": "Do you deliver to event venues?",
           "acceptedAnswer": {
             "@type": "Answer",
-            "text": "We deliver to Lebanon, Mount Juliet and Gallatin. [Anything about venue delivery, timing or larger orders.]"
+            "text": {!! json_encode('We deliver to '.$deliveryRules->townList().'. [Anything about venue delivery, timing or larger orders.]', JSON_HEX_TAG | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) !!}
           }
         },
         {
@@ -124,7 +124,7 @@
         <li class="how__step">
           <span class="how__icon"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-truck"></use></svg></span>
           <h3 class="how__title"><span class="how__num">3.</span> Pick up or we deliver</h3>
-          <p>Collect your order from the store, or we deliver to Lebanon, Mount Juliet and Gallatin.</p>
+          <p>Collect your order from the store, or we deliver to {{ $deliveryRules->townList() }}.</p>
         </li>
       </ol>
     </div>
@@ -309,7 +309,7 @@
         <div class="panel party-card">
           <h2 class="party-card__title">Good to know</h2>
           <ul class="party-card__list" role="list">
-            <li><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-truck"></use></svg><span>Delivery to Lebanon, Mount Juliet and Gallatin.</span></li>
+            <li><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-truck"></use></svg><span>Delivery to {{ $deliveryRules->townList() }}.</span></li>
             <li><svg class="icon" aria-hidden="true" focusable="false" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="11" r="2"/><path d="M6 16c.6-1.6 1.7-2.4 3-2.4s2.4.8 3 2.4M14 10h4M14 14h3"/></svg><span>21+ only. We check a valid photo ID at pickup and delivery.</span></li>
             <li><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-cash"></use></svg><span>Pay online by card, or with cash or card at pickup or delivery.</span></li>
           </ul>
@@ -339,7 +339,7 @@
       </details>
       <details class="faq__item">
         <summary class="faq__q"><span>Do you deliver to event venues?</span><svg class="icon faq__chev" aria-hidden="true" focusable="false"><use href="#i-chevron-down"></use></svg></summary>
-        <p class="faq__a">We deliver to Lebanon, Mount Juliet and Gallatin. [Anything about venue delivery, timing or larger orders.]</p>
+        <p class="faq__a">We deliver to {{ $deliveryRules->townList() }}. [Anything about venue delivery, timing or larger orders.]</p>
       </details>
       <details class="faq__item">
         <summary class="faq__q"><span>Can I pay in advance?</span><svg class="icon faq__chev" aria-hidden="true" focusable="false"><use href="#i-chevron-down"></use></svg></summary>

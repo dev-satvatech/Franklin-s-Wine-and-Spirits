@@ -318,7 +318,7 @@
 
       if (mode() === 'delivery' && !usesSavedAddress()) {
         check('street', val('street') !== '', 'Enter the street address.');
-        check('city', val('city') !== '', 'Choose Lebanon, Mount Juliet or Gallatin.');
+        check('city', val('city') !== '', document.getElementById('city').dataset.missing);
         check('zip', /^\d{5}$/.test(val('zip')), 'Enter a 5-digit ZIP code.');
       } else {
         deliveryFields.forEach(function (id) { setError(id, ''); });

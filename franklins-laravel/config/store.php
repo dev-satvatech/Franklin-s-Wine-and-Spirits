@@ -39,6 +39,8 @@ return [
         'slot_minutes' => 15,    // pickup times every 15 minutes, last one 15 minutes before closing
     ],
 
+    // Starting values: once the delivery_* options are in the options table (the seeder and a migration add them), the
+    // Delivery rules card on the Admin Panel's Settings page counts. Only 'state' is always read from here.
     'delivery' => [
         'towns' => ['Lebanon', 'Mount Juliet', 'Gallatin'],
         'state' => 'TN',
@@ -49,7 +51,7 @@ return [
         'window_minutes' => 60,  // chosen deliveries come in 1-hour windows
     ],
 
-    // How many days ahead a shopper can choose (today included).
+    // How many days ahead a shopper can choose (today included). Starting value, like 'delivery' above.
     'schedule_days' => 7,
 
     // Opening hours per day, 24-hour clock, store time zone. A missing day means closed.

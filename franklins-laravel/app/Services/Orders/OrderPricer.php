@@ -9,6 +9,7 @@ use App\Models\Order;
 use App\Models\OrderAppliedCoupon;
 use App\Services\Cart\CartLine;
 use App\Services\Coupons\CouponCalculator;
+use App\Services\Settings\DeliveryRules;
 use App\Support\Money;
 
 /**
@@ -22,6 +23,7 @@ class OrderPricer
     public function __construct(
         private readonly TaxCalculator $tax,
         private readonly CouponCalculator $coupons,
+        private readonly DeliveryRules $rules,
     ) {}
 
     /**
@@ -49,8 +51,8 @@ class OrderPricer
             $promos[$id] = ['discount' => array_sum($taken), 'problem' => $result->problem, 'freeDelivery' => $result->freeDelivery, 'lines' => array_filter($taken)];
         }
 
-        $fee = $delivery && ! $freeDelivery && $subtotal < Money::toCents(config('store.delivery.free_over'))
-            ? Money::toCents(config('store.delivery.fee')) : 0;
+        $fee = $delivery && ! $freeDelivery && $subtotal < $this->rules->freeOverCents()
+            ? $this->rules->feeCents() : 0;
         $tax = $this->tax->deliveryFeeTax($fee);
         foreach ($lines as $i => $line) {
             $off = $line->lineCents - $remaining[$line->cartItemId];

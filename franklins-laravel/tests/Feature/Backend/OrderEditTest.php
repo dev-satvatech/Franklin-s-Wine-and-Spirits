@@ -16,6 +16,7 @@ use App\Models\ProductItem;
 use App\Models\User;
 use App\Services\Coupons\CouponCalculator;
 use App\Services\Orders\OrderEditor;
+use App\Services\Settings\OptionService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Mail;
 use Tests\TestCase;
@@ -91,6 +92,24 @@ class OrderEditTest extends TestCase
             $this->assertSame($allowed ? 'Pat' : 'Sam', $order->fresh()->order_first_name, $status->value);
             $this->assertSame($status, $order->fresh()->order_status);
         }
+    }
+
+    public function test_the_promised_delivery_time_changes_only_with_the_time_or_the_type(): void
+    {
+        $order = $this->order();
+        $this->save($order, ['fulfilment' => 'delivery', 'delivery_slot' => '2026-12-23 15:30'] + self::ADDRESS)->assertOk();
+        $this->assertSame(60, $order->fresh()->order_delivery_minutes);
+
+        app(OptionService::class)->set('delivery_window_minutes', 120);
+        $delivery = ['delivery_slot' => 'keep'] + self::ADDRESS;
+        $this->save($order, ['first_name' => 'Pat'] + $delivery)->assertOk();
+        $this->assertSame(60, $order->fresh()->order_delivery_minutes);
+
+        $this->save($order, ['delivery_slot' => '2026-12-23 13:30'] + $delivery)->assertOk();
+        $this->assertSame(120, $order->fresh()->order_delivery_minutes);
+
+        $this->save($order, ['fulfilment' => 'pickup', 'pickup_slot' => 'asap'])->assertOk();
+        $this->assertNull($order->fresh()->order_delivery_minutes);
     }
 
     public function test_changing_items_works_the_total_out_again_and_keeps_the_agreed_price(): void
@@ -188,7 +207,7 @@ class OrderEditTest extends TestCase
         $this->save($order, ['items' => [$order->items->sole()->getKey() => 1]] + self::ADDRESS)
             ->assertStatus(422)->assertJsonPath('message', 'Delivery needs items for $40.00 or more. This order has $25.00.');
 
-        $this->save($order, ['fulfilment' => 'pickup'])->assertOk();
+        $this->save($order, ['fulfilment' => 'pickup', 'pickup_slot' => 'asap'])->assertOk();
         $this->assertSame('54.88', $order->fresh()->order_total);
         $this->assertSame(0, $order->addresses()->count());
     }

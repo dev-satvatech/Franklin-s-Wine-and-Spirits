@@ -6,6 +6,7 @@ use App\Enums\AddressType;
 use App\Models\UserAddress;
 use App\Services\Orders\DeliveryArea;
 use App\Services\Orders\FulfilmentSlots;
+use App\Services\Settings\DeliveryRules;
 use App\Support\UsPhone;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Http\FormRequest;
@@ -73,7 +74,7 @@ class CheckoutRequest extends FormRequest
             'mode' => ['required', Rule::in(['pickup', 'delivery'])],
             'street' => [$typed ? 'required' : 'nullable', 'string', 'max:255'],
             'apt' => ['nullable', 'string', 'max:255'],
-            'city' => $typed ? ['required', 'string', Rule::in(config('store.delivery.towns'))] : ['nullable'],
+            'city' => $typed ? ['required', 'string', Rule::in(app(DeliveryRules::class)->towns())] : ['nullable'],
             'zip' => $typed ? ['required', 'regex:/^\d{5}$/'] : ['nullable'],
             'save_address' => ['nullable', 'boolean'],
             'instructions' => ['nullable', 'string', 'max:500'],
@@ -98,7 +99,7 @@ class CheckoutRequest extends FormRequest
             'email.*' => 'Enter an email address like name@example.com.',
             'phone.*' => 'Enter a 10-digit phone number.',
             'street.required' => 'Enter the street address.',
-            'city.*' => 'Choose Lebanon, Mount Juliet or Gallatin.',
+            'city.*' => 'Choose '.app(DeliveryRules::class)->townList('or').'.',
             'zip.*' => 'Enter a 5-digit ZIP code.',
             'dob_month.*' => 'Enter your date of birth as MM, DD and YYYY.',
             'dob_day.*' => 'Enter your date of birth as MM, DD and YYYY.',

@@ -20,6 +20,7 @@ class StoreDetails
         'store_opening_hours', 'store_delivery_hours', 'store_holiday_dates', 'store_map_embed_url', 'store_directions_url',
         'store_google_review_url',
         'topbar_promo_text', 'topbar_promo_cta',
+        ...DeliveryRules::KEYS,
     ];
 
     /** Google Maps hosts an embedded map may come from. Anything else is not shown. */

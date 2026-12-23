@@ -12,6 +12,7 @@ use App\Models\OrderAddress;
 use App\Models\OrderStaffNote;
 use App\Models\Payment;
 use App\Services\Products\ProductImageResolver;
+use App\Services\Settings\DeliveryRules;
 use App\Support\Money;
 use Carbon\CarbonImmutable;
 
@@ -31,8 +32,8 @@ class OrderPresenter
         $kind = $delivery ? 'delivery' : 'pickup';
 
         $when = $order->order_scheduled_for
-            ? $this->slots->describe($kind, CarbonImmutable::parse($order->order_scheduled_for))
-            : ($delivery ? 'Arriving within 1 hour' : 'Ready in about '.config('store.pickup.ready_minutes', 15).' minutes');
+            ? $this->slots->describe($kind, CarbonImmutable::parse($order->order_scheduled_for), DeliveryRules::minutesOf($order))
+            : ($delivery ? 'Arriving within '.DeliveryRules::duration(DeliveryRules::minutesOf($order)) : 'Ready in about '.config('store.pickup.ready_minutes', 15).' minutes');
 
         $steps = $delivery
             ? [OrderStatus::Received, OrderStatus::BeingPacked, OrderStatus::OutForDelivery, OrderStatus::Completed]
