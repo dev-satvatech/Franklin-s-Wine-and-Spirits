@@ -2,7 +2,6 @@
    Policy and legal pages. Loaded only on those pages, after styles.css.
    ========================================================================== */
 .policy {
-  max-width: 80ch;
   margin-top: 16px;
   line-height: 1.7;
   color: var(--text);
@@ -33,11 +32,9 @@
 .policy__sections ol > li::before { position: absolute; left: 0; font-weight: 600; content: counters(policy, "."); }
 .policy__sections ol > li + li, .policy__sections ol > li > * + * { margin-top: 12px; }
 
-/* Delivery & Shipping Claims form */
-.claim-form { display: grid; gap: 20px; justify-items: start; line-height: 1.5; }
-.claim-form .field-grid { width: 100%; }
-.claim-form__note { font-size: 0.9375rem; color: var(--muted); }
+/* Delivery & Shipping Claims: the cards, fields and messages are the Wedding and Party form's (styles.css). */
+.claim-page { max-width: 80ch; margin: 16px auto 0; }
+.claim-form__note { color: var(--text); }
 .claim-form__star { color: #b42318; }
-.claim-form__alert { font-weight: 600; color: #b42318; }
+.claim-form__alert { font-weight: 700; color: #b42318; }
 .claim-form select[aria-invalid="true"] { border-color: #b42318; border-width: 2px; }
-.claim-done:focus { outline: none; }

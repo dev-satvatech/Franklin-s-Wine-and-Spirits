@@ -10,6 +10,7 @@
   if (!form || !window.fetch || !window.FormData) return;
   var alertBox = form.querySelector('[data-claim-alert]');
   var button = form.querySelector('[data-claim-submit]');
+  var buttonLabel = form.querySelector('[data-claim-label]');
   var done = document.querySelector('[data-claim-done]');
   var sending = false;
 
@@ -40,7 +41,7 @@
     sending = true;
     showAlert('');
     button.setAttribute('aria-disabled', 'true');
-    button.textContent = 'Sending…';
+    buttonLabel.textContent = 'Sending…';
 
     fetch(form.action, {
       method: 'POST',
@@ -52,6 +53,8 @@
         form.hidden = true;
         done.hidden = false;
         done.focus();
+        // The page just got much shorter; without this a phone is left looking at the footer.
+        done.scrollIntoView({ block: 'center', behavior: 'instant' });
       } else if (response.status === 422) {
         return response.json().then(function (data) {
           var first = null;
@@ -75,7 +78,7 @@
     }).then(function () {
       sending = false;
       button.removeAttribute('aria-disabled');
-      button.textContent = 'Submit';
+      buttonLabel.textContent = 'Submit';
     });
   });
 })();

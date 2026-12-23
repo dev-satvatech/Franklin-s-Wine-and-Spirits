@@ -39,7 +39,7 @@ class PolicyPagesTest extends TestCase
             $this->assertSame(1, preg_match('/<meta name="description" content="([^"]+)">/', $html, $description), $url);
             $descriptions[] = $description[1];
 
-            $this->assertSame(1, preg_match('#<article class="policy">(.+)</article>#s', $html, $text), $url);
+            $this->assertSame(1, preg_match('#<article class="(?:policy|claim-page)">(.+)</article>#s', $html, $text), $url);
             $this->assertGreaterThan(100, strlen(trim(strip_tags($text[1]))), $url);
         }
 
