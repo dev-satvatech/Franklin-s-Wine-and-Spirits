@@ -2,10 +2,8 @@
 
 namespace App\Services\Admin;
 
-use App\Enums\InquiryNoteAuthor;
 use App\Enums\InquiryStatus;
 use App\Models\Contracts\Inquiry;
-use App\Models\InquiryNote;
 use App\Services\Catalog\SearchTerms;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
@@ -38,10 +36,7 @@ abstract class InquiryListing
     public function paginate(InquiryFilters $filters): LengthAwarePaginator
     {
         $key = $this->prefix().'_id';
-        $notes = InquiryNote::query()->whereColumn('inquiry_notes.'.$key, $this->query()->getModel()->qualifyColumn($key));
-        $query = $this->filtered($filters)->withCount('notes')
-            ->addSelect(['last_note_author' => $notes->select('inquiry_note_author')->orderByDesc('inquiry_note_id')->limit(1)])
-            ->orderByDesc($key);
+        $query = $this->filtered($filters)->withCount('notes')->orderByDesc($key);
 
         $page = (clone $query)->paginate(self::PER_PAGE);
         // A page past the end (its last row was just deleted, say) shows the last page.
@@ -57,8 +52,6 @@ abstract class InquiryListing
             'status' => $inquiry->status(),
             'sent' => $this->text->ago($inquiry->{$inquiry::CREATED_AT}),
             'notes' => $inquiry->notes_count,
-            // Someone wrote after staff did: worth a look.
-            'customerReplied' => $inquiry->last_note_author === InquiryNoteAuthor::Customer->value,
         ]))->withQueryString();
     }
 

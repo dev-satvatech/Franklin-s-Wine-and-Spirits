@@ -25,33 +25,23 @@ class InquiryNotes
 
     public function addFromStaff(Inquiry $inquiry, User $staff, string $body): InquiryNote
     {
-        return $this->add($inquiry, $staff, InquiryNoteAuthor::forStaff($staff), $body);
-    }
-
-    public function addFromCustomer(DeliveryClaim $claim, User $customer, string $body): InquiryNote
-    {
-        return $this->add($claim, $customer, InquiryNoteAuthor::Customer, $body);
-    }
-
-    /** Emails a note with the inquiry's details to the address on the inquiry. */
-    public function emailCustomer(InquiryNote $note, User $staff): bool
-    {
-        return $this->email($note, $staff, $note->inquiry()->customerEmail());
+        return $inquiry->notes()->create([
+            'user_id' => $staff->getKey(),
+            'inquiry_note_author' => InquiryNoteAuthor::forStaff($staff),
+            'inquiry_note_author_name' => $staff->fullName(),
+            'inquiry_note_author_email' => $staff->email,
+            'inquiry_note_body' => $body,
+        ]);
     }
 
     /**
-     * Emails customers a copy of their own note. Always to their account's confirmed address: the one on the claim is
-     * whatever was typed there, so it could be used to send emails to strangers.
+     * Emails a note with the inquiry's details to the address on the inquiry. The note is already saved, so a failed email
+     * is logged and shown in the history, and never an error page.
      */
-    public function emailCopy(InquiryNote $note, User $customer): bool
-    {
-        return $this->email($note, $customer, $customer->email);
-    }
-
-    /** The note is already saved, so a failed email is logged and shown in the history, and never an error page. */
-    private function email(InquiryNote $note, User $by, string $to): bool
+    public function emailCustomer(InquiryNote $note, User $staff): bool
     {
         $inquiry = $note->inquiry();
+        $to = $inquiry->customerEmail();
 
         try {
             Mail::to($to)->send(new InquiryNoteMail($inquiry, $note, $this->storeEmail($inquiry)));
@@ -62,25 +52,14 @@ class InquiryNotes
         }
 
         $inquiry->activities()->create([
-            'user_id' => $by->getKey(),
+            'user_id' => $staff->getKey(),
             'inquiry_note_id' => $note->getKey(),
-            'inquiry_activity_actor_name' => $by->fullName(),
+            'inquiry_activity_actor_name' => $staff->fullName(),
             'inquiry_activity_type' => $sent ? InquiryActivityType::Emailed : InquiryActivityType::EmailFailed,
             'inquiry_activity_recipient' => $to,
         ]);
 
         return $sent;
-    }
-
-    private function add(Inquiry $inquiry, User $author, InquiryNoteAuthor $as, string $body): InquiryNote
-    {
-        return $inquiry->notes()->create([
-            'user_id' => $author->getKey(),
-            'inquiry_note_author' => $as,
-            'inquiry_note_author_name' => $author->fullName(),
-            'inquiry_note_author_email' => $author->email,
-            'inquiry_note_body' => $body,
-        ]);
     }
 
     /** Where the customer's reply to the email goes: the inbox that gets these inquiries. */

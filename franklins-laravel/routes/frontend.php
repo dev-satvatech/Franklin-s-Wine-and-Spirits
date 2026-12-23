@@ -145,8 +145,6 @@ Route::middleware('auth')->group(function () {
             Route::get('/orders/{number}', [AccountOrderController::class, 'show'])->whereNumber('number')->name('orders.show');
             Route::get('/claims', [ClaimController::class, 'index'])->name('claims');
             Route::get('/claims/{claim}', [ClaimController::class, 'show'])->whereNumber('claim')->name('claims.show');
-            // It can send an email, so fewer tries than the other forms.
-            Route::post('/claims/{claim}/notes', [ClaimController::class, 'storeNote'])->whereNumber('claim')->middleware('throttle:6,1,claim-note')->name('claims.notes.store');
             Route::get('/addresses/new/{type}', [AddressController::class, 'create'])->whereIn('type', ['billing', 'shipping'])->name('addresses.create');
             Route::get('/addresses/{address}/edit', [AddressController::class, 'edit'])->whereNumber('address')->name('addresses.edit');
 

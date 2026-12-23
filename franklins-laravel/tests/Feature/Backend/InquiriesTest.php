@@ -93,7 +93,7 @@ class InquiriesTest extends TestCase
         $this->get('/portal/event-inquiries?status=spam')->assertSeeText('No inquiries here');
     }
 
-    public function test_claims_search_filters_and_the_customers_reply(): void
+    public function test_claims_search_and_filters(): void
     {
         $a = DeliveryClaim::factory()->create(['delivery_claim_order_number' => '100123'])->getKey();
         $b = DeliveryClaim::factory()->create(['delivery_claim_type' => 'Loss', 'delivery_claim_method' => 'Shipping', 'delivery_claim_order_number' => 'none'])->getKey();
@@ -101,11 +101,6 @@ class InquiriesTest extends TestCase
         $this->assertSame([$a], $this->found('delivery-claims?q=%23100123'));
         $this->assertSame([$b], $this->found('delivery-claims?type=Loss&method=Shipping'));
         $this->assertSame([], $this->found('delivery-claims?type=Loss&method=Delivery'));
-
-        DeliveryClaim::find($b)->notes()->create(['inquiry_note_author' => 'customer', 'inquiry_note_author_name' => 'X', 'inquiry_note_author_email' => 'x@example.com', 'inquiry_note_body' => 'Hello?']);
-        $this->get('/portal/delivery-claims?q=%23'.$b)->assertSeeText('Customer wrote last');
-        $this->postJson("/portal/delivery-claims/{$b}/notes", ['note' => 'We are on it'])->assertOk();
-        $this->get('/portal/delivery-claims')->assertDontSeeText('Customer wrote last');
     }
 
     #[DataProvider('kinds')]

@@ -4,7 +4,7 @@ namespace App\Enums;
 
 use App\Models\User;
 
-/** Who wrote a note on an event enquiry or a delivery claim. */
+/** Who wrote a note on an event enquiry or a delivery claim. Customers can't write any (D077); Customer is for notes saved before that. */
 enum InquiryNoteAuthor: string
 {
     case Admin = 'admin';

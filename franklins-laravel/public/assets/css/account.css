@@ -212,8 +212,6 @@
 .claim-note { display: grid; gap: 4px; padding: 14px 16px; background: var(--brand-tint-3); border-radius: var(--radius); }
 .claim-note--mine { background: var(--surface); border: 1px solid var(--line); }
 .claim-note small { font-size: 0.9375rem; color: var(--muted); }
-.account-card .claim-note-form { gap: 14px; margin-top: 6px; padding-top: 16px; border-top: 1px solid var(--line); }
-.claim-note-form__status { padding: 12px 14px; font-weight: 600; color: #14663a; background: #e7f4ec; border-radius: var(--radius); }
 
 @media (min-width: 640px) {
   .account-facts--wide > div { grid-template-columns: 200px minmax(0, 1fr); }

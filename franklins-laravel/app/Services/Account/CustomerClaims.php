@@ -50,18 +50,11 @@ class CustomerClaims
             'messageLabel' => $messageLabel,
             'message' => $message,
             'notes' => $this->notes($claim),
-            'canWrite' => $this->canWrite($claim),
-            'notesUrl' => route('account.claims.notes.store', $claim),
         ];
     }
 
-    public function canWrite(DeliveryClaim $claim): bool
-    {
-        return $claim->status() !== InquiryStatus::Spam;
-    }
-
-    /** Oldest first, like a conversation. Staff write as the store: their names and emails stay in the Admin Panel. */
-    public function notes(DeliveryClaim $claim): array
+    /** @return list<array<string, mixed>> oldest first. Staff write as the store: their names and emails stay in the Admin Panel. */
+    private function notes(DeliveryClaim $claim): array
     {
         return $claim->notes()->orderBy('inquiry_note_id')->get()->map(fn (InquiryNote $note) => [
             'mine' => $note->isFromCustomer(),

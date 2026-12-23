@@ -2,16 +2,16 @@
 
 namespace Tests\Feature\Frontend;
 
-use App\Mail\InquiryNoteMail;
 use App\Models\DeliveryClaim;
 use App\Models\InquiryNote;
 use App\Models\User;
 use Illuminate\Auth\Events\Verified;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Str;
 use Tests\TestCase;
 
-/** Delivery & Shipping Claims in My Account: whose claims show, the claim page and the customer's notes. */
+/** Delivery & Shipping Claims in My Account: whose claims show, and the claim page, which is read-only. */
 class AccountClaimsTest extends TestCase
 {
     use RefreshDatabase;
@@ -76,10 +76,7 @@ class AccountClaimsTest extends TestCase
         $this->actingAs($this->dana);
         foreach ([$other, $guest] as $claim) {
             $this->get('/account/claims/'.$claim->getKey())->assertNotFound();
-            $this->postJson("/account/claims/{$claim->getKey()}/notes", ['note' => 'Hi', 'email_copy' => '1'])->assertNotFound();
         }
-        $this->assertSame(0, InquiryNote::count());
-        Mail::assertNothingSent();
 
         $this->actingAs(User::factory()->unverified()->create());
         $this->get('/account/claims/'.$other->getKey())->assertRedirect('/email/verify');
@@ -104,36 +101,21 @@ class AccountClaimsTest extends TestCase
         $this->actingAs($this->dana, 'web')->get($page)->assertSeeText(['Rejected', 'Why we rejected your claim', 'No such order.']);
     }
 
-    public function test_the_customer_adds_a_note_and_gets_a_copy_at_their_own_address(): void
-    {
-        $claim = DeliveryClaim::factory()->create(['user_id' => $this->dana->id, 'delivery_claim_email' => 'stranger@example.com']);
-        $this->actingAs($this->dana);
-        $url = "/account/claims/{$claim->getKey()}/notes";
-
-        $this->postJson($url, ['note' => ''])->assertUnprocessable()->assertJsonPath('errors.note.0', 'Write your note first.');
-        $html = $this->postJson($url, ['note' => '<i>Any news?</i>'])->assertCreated()->json('notes');
-        $this->assertStringContainsString('&lt;i&gt;Any news?&lt;/i&gt;', $html);
-        Mail::assertNothingSent();
-
-        $this->postJson($url, ['note' => 'Copy please', 'email_copy' => '1'])->assertCreated();
-        Mail::assertSentCount(1);
-        Mail::assertSent(InquiryNoteMail::class, fn ($mail) => $mail->hasTo('dana@example.com') && ! $mail->hasTo('stranger@example.com'));
-
-        $this->actingAs(User::factory()->admin()->create(), 'admin')->get('/portal/delivery-claims/'.$claim->getKey())
-            ->assertSeeText(['Copy please', 'Customer', 'Note emailed to dana@example.com']);
-
-        $claim->forceFill(['delivery_claim_status' => 'spam'])->save();
-        $this->actingAs($this->dana, 'web')->postJson($url, ['note' => 'More'])->assertForbidden();
-        $this->get('/account/claims/'.$claim->getKey())->assertDontSee('data-claim-note-form', false);
-    }
-
-    public function test_a_note_works_without_javascript(): void
+    public function test_customers_can_only_read_their_claim(): void
     {
         $claim = DeliveryClaim::factory()->create(['user_id' => $this->dana->id]);
         $page = '/account/claims/'.$claim->getKey();
+        $this->actingAs($this->dana);
 
-        $this->actingAs($this->dana)->from($page)->followingRedirects()->post("{$page}/notes", ['note' => 'Plain form'])
-            ->assertSeeText(['Plain form', 'Your note is added.']);
+        $main = Str::betweenFirst($this->get($page)->assertOk()->assertSeeText('No notes yet.')->getContent(), 'All claims', '</main>');
+        foreach (['<form', '<button', '<textarea', '<input'] as $control) {
+            $this->assertStringNotContainsString($control, $main);
+        }
+
+        $this->postJson("{$page}/notes", ['note' => 'Hi', 'email_copy' => '1'])->assertNotFound();
+        $this->postJson($page, ['status' => 'resolved'])->assertMethodNotAllowed();
+        $this->assertSame(0, InquiryNote::count());
+        Mail::assertNothingSent();
     }
 
     public function test_the_thank_you_links_to_the_tab(): void

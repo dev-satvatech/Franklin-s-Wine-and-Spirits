@@ -28,7 +28,7 @@
             <td data-label="Type"><span class="cell-stack"><span>{{ $row['type'] }}</span><small>{{ $row['method'] }}</small></span></td>
             <td data-label="Asks for">{{ $row['wants'] ?? '—' }}</td>
             <td data-label="Status"><span class="status status--{{ $row['status']->css() }}">{{ $row['status']->label() }}</span></td>
-            <td data-label="Notes"><span class="cell-stack cell-stack--start"><span>{{ $row['notes'] }}</span>@if ($row['customerReplied'])<span class="pill pill--info">Customer wrote last</span>@endif</span></td>
+            <td data-label="Notes">{{ $row['notes'] }}</td>
             <td class="col-action"><a class="btn btn--sm btn--secondary" href="{{ $row['url'] }}">View<span class="sr-only"> claim #{{ $row['id'] }}</span></a></td>
           </tr>
         @endforeach
