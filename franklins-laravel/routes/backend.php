@@ -32,6 +32,7 @@ use App\Http\Controllers\Backend\ProductSearchController;
 use App\Http\Controllers\Backend\SearchController;
 use App\Http\Controllers\Backend\SettingsController;
 use App\Http\Controllers\Backend\SiteNotificationController;
+use App\Http\Controllers\Backend\SmsController;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware('guest:admin')->group(function () {
@@ -102,6 +103,16 @@ Route::middleware(['auth:admin', 'staff', 'cache.headers:no_store;private'])->gr
         Route::resource('site-notifications', SiteNotificationController::class)->except('show')->parameters(['site-notifications' => 'notification'])->whereNumber('notification');
         Route::post('/site-notifications/{notification}/publish', [SiteNotificationController::class, 'publish'])->whereNumber('notification')->name('site-notifications.publish');
         Route::post('/site-notifications/{notification}/hide', [SiteNotificationController::class, 'hide'])->whereNumber('notification')->name('site-notifications.hide');
+
+        // Text messages: subscribers, sending and history. Sent in the background by admin-sms.js. See docs/sms.md.
+        Route::prefix('/sms-notifications')->name('sms.')->group(function () {
+            Route::get('/', [SmsController::class, 'index'])->name('index');
+            Route::post('/unsubscribe', [SmsController::class, 'unsubscribe'])->name('unsubscribe');
+            Route::get('/history', [SmsController::class, 'history'])->name('history');
+            Route::post('/messages', [SmsController::class, 'store'])->middleware('throttle:10,1,sms-message')->name('messages.store');
+            Route::get('/messages/{message}', [SmsController::class, 'show'])->whereNumber('message')->name('messages.show');
+            Route::post('/messages/{message}/send', [SmsController::class, 'send'])->whereNumber('message')->name('messages.send');
+        });
     });
 
     // Only admins. Filters and deleting are sent in the background by admin-login-logs.js.

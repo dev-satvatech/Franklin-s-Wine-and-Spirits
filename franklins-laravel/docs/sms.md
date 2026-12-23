@@ -1,0 +1,34 @@
+# Text messages (SMS)
+
+**No SMS provider is connected yet (D006), so nothing can be sent.** Sign-ups are saved; the Admin Panel refuses to send and says why.
+
+## Signing up
+
+The home page's "Get discounts by text" form posts to `/sms/subscribe` (`sms.js`, works without JavaScript too).
+
+- US mobile numbers in any format, saved as `+16155550100`. One row per number in `sms_subscribers`.
+- The box must be ticked. The wording is `SmsSubscriptions::CONSENT`, and the wording, time, IP address and browser are saved with every
+  sign-up. When you change the wording, older sign-ups keep the one they agreed to.
+- A number that unsubscribed can sign up again; its row then holds the new consent.
+- The "promotions" box on the Create account page is separate and does not subscribe anyone to texts.
+
+## Sending: `/portal/sms-notifications` (admins only, gate `manage-notifications`)
+
+- To the ticked subscribers or to everyone subscribed. Unsubscribed numbers are left out when the message is made, and checked again just
+  before each text.
+- "Reply STOP to opt out." is added unless the message says STOP itself.
+- The message and its numbers are saved first. The page then asks the server to send a few at a time (20 numbers or 8 seconds), so no queue
+  worker is needed. A page that was closed halfway: Sending history, open the message, **Continue sending**. No number is sent to twice.
+- Results per number: Waiting, Sending, Sent, Failed, Skipped. **Sent means the provider accepted it**, not that it arrived.
+- "Mark as unsubscribed" is for customers who ask in the store or by phone. Staff can't subscribe a number: that takes the customer's consent.
+
+## Connecting a provider
+
+1. Write a class in `app/Services/Sms/Providers` that implements `App\Services\Sms\SmsProvider`. Use Laravel's HTTP client with a timeout of
+   about 10 seconds, and read the credentials with `config('sms.key')`, `config('sms.secret')` and `config('sms.from')`.
+2. Add it to `providers` in `config/sms.php`: `'name' => TheClass::class`.
+3. In `.env`: `SMS_PROVIDER=name`, `SMS_API_KEY`, `SMS_API_SECRET`, `SMS_FROM`. Then `php artisan config:clear`.
+4. Send one text to your own phone first.
+
+Still to build with the provider (P383): STOP replies that unsubscribe the number here, and delivery reports (matched by
+`sms_message_recipient_provider_id`). US providers normally also ask you to register the business and its messages before marketing texts go out.

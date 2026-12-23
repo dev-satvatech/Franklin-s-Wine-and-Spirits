@@ -1,6 +1,6 @@
 # Notifications
 
-Three separate things. Only admins manage them (gate `manage-notifications`); every staff member reads their own.
+Text messages to customers are in `docs/sms.md`. Here: three separate things. Only admins manage them (gate `manage-notifications`); every staff member reads their own.
 
 | What | For | Page | Managed at |
 |---|---|---|---|
