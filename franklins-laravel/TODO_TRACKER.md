@@ -380,6 +380,8 @@ Do not mark a task completed until it has been implemented and tested.
 - [x] P360 — Login logs (owner request 2026-12-23, D066): sign-ins and failed sign-ins on the website and the staff portal with user, email, IP address, browser, device, reason and time; admin page with search, filters and deleting; never a password. Note: migration `2026_12_23_100000_create_login_logs_table`, `LoginRecorder`, `/portal/login-logs`. Verified 2026-12-23: `LoginLogTest`, `LoginLogsPageTest`, `BrowserNameTest`; Chromium 390/800/1440.
 - [x] P361 — Login logs older than 1 year are deleted daily by the Laravel scheduler (owner request 2026-12-23). Verified 2026-12-23: `LoginLogTest`.
 - [ ] P362 — Add the scheduler's cron job on the live server (README 2.4 step 7); without it old login logs stay.
+- [x] P370 — Social media icons in the footer below the email address, one for each platform with a link in Settings, Social links (owner request 2026-12-23). Note: options `social_*`, `StoreDetails::SOCIAL`, `<x-frontend.social-icon>`; logos from Simple Icons (CC0). Verified 2026-12-23: `SocialLinksTest`, Chromium 390/1440.
+- [x] P371 — Automatic Log Cleanup card on Settings, below Cache: how often and what time old login logs are deleted, next and last cleanup, and Flush Logs (owner request 2026-12-23, D072). Note: `LogCleanup`, command `login-logs:clean` in place of `model:prune`; the 1 year stays. Verified 2026-12-23: `LogCleanupTest`, `LoginLogTest`, Chromium 390/1440.
 - [x] P350 — Public `/notifications` page with image, title, description, link and "Load More", managed at `/portal/site-notifications` (owner request 2026-12-23). Note: table `site_notifications`; the footer's Notifications link, which was a 404, opens it. Verified 2026-12-23: `SiteNotificationsTest` on SQLite and MySQL 8; Chromium 390/1440.
 - [x] P351 — Staff notifications about orders: created, updated, status changed, delivery failed, cancelled, refunded, with a Notification types page to switch each on or off and choose roles and people (owner request 2026-12-23, D070). Note: event `OrderActivity` from `OrderPlacer`, `OrderEditor` and `OrderWorkflow`; tables `notifications`, `notification_types`, `notification_type_users`; the bell now opens `/portal/notifications` instead of the New orders tab. Verified 2026-12-23: `OrderNotificationsTest` on SQLite and MySQL 8; Chromium 390/1440.
 - [x] P352 — Staff announcements with types, show once or sticky, dismiss, resolve, and a history page (owner request 2026-12-23). Note: tables `staff_announcements`, `staff_announcement_reads`. See `docs/notifications.md`. Verified 2026-12-23: `StaffAnnouncementsTest` on SQLite and MySQL 8; Chromium 390/1440.
@@ -532,6 +534,7 @@ Keep this section updated as decisions are made.
 | D066 | Login logs are for admins only, not shop managers, and are kept for 1 year. The year is the owner's (2026-12-23); admins only was chosen while building, because the logs hold IP addresses | [x] Implemented (P360) |
 | D070 | Notifications: only admins manage website notifications, notification types and announcements; order status changes start switched off, refunds start with admins only | [?] Built this way as a starting point; owner to confirm |
 | D071 | The request names "admin, staff and shop manager", but only the roles admin and shop_manager exist. "Staff" is taken as both of them; what a separate staff role may do is not decided | [?] Owner to decide |
+| D072 | Automatic Log Cleanup: "logs" is taken as the login logs, not the files in `storage/logs`; the choices are daily, every Sunday or the 1st of the month; Flush Logs deletes all login logs, not only old ones | [?] Built this way (P371); owner to confirm |
 
 # Implementation Notes
 
@@ -618,6 +621,7 @@ Add a new entry whenever a meaningful development task is completed.
 | 2026-12-23 | P343 | Policy page width; claims form in the Wedding and Party form's design | All 629 tests on SQLite; `pint --test` passed; Chromium 390/768/1440 |
 | 2026-12-23 | P354 | Fixed broken notification images (website and Admin Panel) | All 631 tests on SQLite; `pint --test` passed; Chromium uploads without the storage link and with another `APP_URL` |
 | 2026-12-23 | P355 | Sticky announcements: only an admin can end one, for all staff at once | All 631 tests on SQLite; `pint --test` passed; Chromium 1440 as admin and shop manager |
+| 2026-12-23 | P370, P371 | Social icons in the footer; Automatic Log Cleanup card with schedule and Flush Logs | All 643 tests on SQLite and on MySQL 8.0; `pint --test` passed; Chromium 390/1440 |
 
 # Instructions for Maintaining This Tracker
 

@@ -158,7 +158,7 @@ vendor/bin/pint --test    # code style check
    and the code out of public reach.
 6. Make `storage/` and `bootstrap/cache/` writable by the web server.
 7. In cPanel's **Cron Jobs**, add this command for every minute (`* * * * *`), with your own path. It runs Laravel's
-   scheduled tasks, such as deleting login logs older than a year:
+   scheduled tasks, such as deleting login logs older than a year (its time is on the Settings page):
 
    ```bash
    cd /home/your-account/fws-repo/franklins-laravel && php artisan schedule:run >> /dev/null 2>&1

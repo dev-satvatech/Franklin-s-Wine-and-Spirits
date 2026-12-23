@@ -5,6 +5,7 @@ namespace Tests\Feature\Backend;
 use App\Models\Option;
 use App\Models\User;
 use App\Services\Settings\CacheSettings;
+use App\Services\Settings\LogCleanup;
 use App\Services\Settings\OptionService;
 use Database\Seeders\OptionSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -76,7 +77,7 @@ class SettingsTest extends TestCase
 
     // Options -----------------------------------------------------------------------------------------
 
-    public function test_every_option_is_on_the_page_except_the_two_of_the_cache_card(): void
+    public function test_every_option_is_on_the_page_except_those_with_a_card_of_their_own(): void
     {
         app(OptionService::class)->set('loyalty_points', 5);
         app(OptionService::class)->set('loyalty_open', true);
@@ -94,7 +95,7 @@ class SettingsTest extends TestCase
         foreach (Option::all() as $option) {
             $this->assertSame(in_array($option->option_key, $onHours, true), str_contains($hours, 'name="options['.$option->option_id.']'), $option->option_key);
             $shown = str_contains($page->getContent(), 'name="options['.$option->option_id.']');
-            $this->assertSame(! in_array($option->option_key, [...CacheSettings::KEYS, ...$onHours], true), $shown, $option->option_key);
+            $this->assertSame(! in_array($option->option_key, [...CacheSettings::KEYS, ...LogCleanup::KEYS, ...$onHours], true), $shown, $option->option_key);
         }
     }
 

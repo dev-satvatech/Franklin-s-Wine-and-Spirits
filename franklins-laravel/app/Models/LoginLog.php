@@ -45,7 +45,7 @@ class LoginLog extends Model
         ];
     }
 
-    /** What the daily model:prune (routes/console.php) deletes: everything older than a year. */
+    /** What the automatic cleanup (LogCleanup, routes/console.php) deletes: everything older than a year. */
     public function prunable(): Builder
     {
         return static::where('login_log_created_at', '<', now()->subYear());

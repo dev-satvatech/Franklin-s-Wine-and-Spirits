@@ -61,7 +61,7 @@ class OptionForm
      */
     public function fields(?array $ids = null): Collection
     {
-        return Option::whereNotIn('option_key', CacheSettings::KEYS)
+        return Option::whereNotIn('option_key', [...CacheSettings::KEYS, ...LogCleanup::KEYS])
             ->when($ids !== null, fn ($query) => $query->whereKey($ids))
             ->orderBy('option_id')
             ->get()

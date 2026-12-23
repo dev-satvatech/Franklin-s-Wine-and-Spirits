@@ -4,15 +4,18 @@ namespace App\Http\Controllers\Backend;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Backend\Settings\UpdateCacheRequest;
+use App\Http\Requests\Backend\Settings\UpdateLogCleanupRequest;
 use App\Http\Requests\Backend\Settings\UpdateOptionsRequest;
 use App\Services\Settings\CacheSettings;
 use App\Services\Settings\CacheSettingsException;
+use App\Services\Settings\LogCleanup;
 use App\Services\Settings\OptionForm;
 use Closure;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Str;
 use Illuminate\View\View;
 
 /**
@@ -24,11 +27,12 @@ class SettingsController extends Controller
     public function __construct(
         private readonly OptionForm $form,
         private readonly CacheSettings $cache,
+        private readonly LogCleanup $logs,
     ) {}
 
     public function index(): View
     {
-        return view('backend.settings.index', ['groups' => $this->form->groups()->except(OptionForm::HOURS), 'cache' => $this->cache]);
+        return view('backend.settings.index', ['groups' => $this->form->groups()->except(OptionForm::HOURS), 'cache' => $this->cache, 'logs' => $this->logs]);
     }
 
     public function hours(): View
@@ -62,21 +66,41 @@ class SettingsController extends Controller
         return $this->run($request, 'The cache was cleared.', fn () => $this->cache->flush());
     }
 
+    public function updateLogs(UpdateLogCleanupRequest $request): RedirectResponse|JsonResponse
+    {
+        $this->logs->setSchedule($request->validated('frequency'), $request->validated('time'));
+
+        return $this->done($request, 'Cleanup schedule saved.', 'logs');
+    }
+
+    /** Every login log. The line in the Laravel log stays, so it is known who did it. */
+    public function flushLogs(Request $request): RedirectResponse|JsonResponse
+    {
+        $count = $this->logs->flush();
+
+        return $this->done($request, number_format($count).' '.Str::plural('log', $count).' deleted.', 'logs');
+    }
+
     private function run(Request $request, string $message, Closure $action): RedirectResponse|JsonResponse
     {
-        $page = redirect()->route('admin.settings.index');
-
         try {
             $action();
         } catch (CacheSettingsException $e) {
             return $request->expectsJson()
                 ? response()->json(['message' => $e->getMessage()], 422)
-                : $page->withErrors(['cache' => $e->getMessage()]);
+                : redirect()->route('admin.settings.index')->withErrors(['cache' => $e->getMessage()]);
         }
-        Log::info($message, ['staff' => $request->user()->getKey()]);
+
+        return $this->done($request, $message, 'cache');
+    }
+
+    /** $card: "cache" or "logs", drawn again for the page's script. */
+    private function done(Request $request, string $message, string $card): RedirectResponse|JsonResponse
+    {
+        Log::info("Settings, {$card}: {$message}", ['staff' => $request->user()->getKey()]);
 
         return $request->expectsJson()
-            ? response()->json(['message' => $message, 'html' => view('backend.settings.partials.cache', ['cache' => $this->cache])->render()])
-            : $page->with('status', $message);
+            ? response()->json(['message' => $message, 'html' => view("backend.settings.partials.{$card}", [$card => $this->{$card}])->render()])
+            : redirect()->route('admin.settings.index')->with('status', $message);
     }
 }

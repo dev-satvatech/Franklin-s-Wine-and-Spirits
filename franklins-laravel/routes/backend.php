@@ -77,6 +77,8 @@ Route::middleware(['auth:admin', 'staff', 'cache.headers:no_store;private'])->gr
         Route::put('/options', [SettingsController::class, 'updateOptions'])->name('options.update');
         Route::put('/cache', [SettingsController::class, 'updateCache'])->name('cache.update');
         Route::post('/cache/flush', [SettingsController::class, 'flushCache'])->name('cache.flush');
+        Route::put('/logs', [SettingsController::class, 'updateLogs'])->name('logs.update');
+        Route::delete('/logs', [SettingsController::class, 'flushLogs'])->middleware('can:manage-login-logs')->name('logs.flush');
     });
 
     // Notifications: everyone reads their own. See docs/notifications.md.
