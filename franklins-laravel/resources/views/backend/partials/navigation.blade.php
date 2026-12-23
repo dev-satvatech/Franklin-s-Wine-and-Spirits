@@ -22,4 +22,7 @@
     <x-backend.nav-link label="Hours & delivery" icon="clock" route="admin.hours.index" />
     <x-backend.nav-link label="Settings" icon="settings" route="admin.settings.index" active="admin.settings.*" />
   @endcan
+  @can('manage-login-logs')
+    <x-backend.nav-link label="Login logs" icon="shield" route="admin.login-logs.index" />
+  @endcan
 </nav>
