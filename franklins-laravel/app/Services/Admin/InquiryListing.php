@@ -17,6 +17,9 @@ abstract class InquiryListing
     /** At most this many at once in a bulk action, and in "select all". */
     public const MAX_SELECTED = 500;
 
+    /** At most this many claims resolved or rejected at once: each customer gets an email, and staff wait for them. */
+    public const MAX_EMAILED = 25;
+
     private const SUGGESTIONS = 6;
 
     private const SUGGEST_FROM = 3; // characters; the search box has the same number

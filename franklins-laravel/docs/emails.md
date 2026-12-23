@@ -20,7 +20,7 @@ links, copyright line and website address.
 | Order status changed, delivery failed | customer | `Mail\OrderStatusChanged` | `emails/orders/status` |
 | Delivery or shipping claim | store | `Mail\DeliveryClaimReceived` | `emails/orders/claim` |
 | Event enquiry | store | `Mail\EventEnquiryReceived` | `emails/events/enquiry` |
-| Note on an event inquiry or a claim, see `docs/inquiries.md` | customer | `Mail\InquiryNoteMail` | `emails/inquiries/note` |
+| Note on an event inquiry or a claim; a claim was resolved or rejected, see `docs/inquiries.md` | customer | `Mail\InquiryNoteMail` | `emails/inquiries/note` |
 | Finish your account (after a guest order) | customer | `Notifications\FinishYourAccount` | the notification itself |
 | Verify your email address | customer | Laravel's `VerifyEmail` | Laravel's own words |
 | Reset your password | customer or staff | Laravel's `ResetPassword` | Laravel's own words |

@@ -386,7 +386,8 @@ class InquiriesTest extends TestCase
 
         $this->postJson($url, ['status' => 'resolved', 'ids' => $ids])->assertUnprocessable()->assertJsonPath('message', 'Write the resolution or rejection reason first.');
         $this->postJson($url, ['status' => 'confirmed', 'ids' => $ids])->assertUnprocessable();
-        $this->postJson($url, ['status' => 'resolved', 'reason' => 'Refunded', 'ids' => $ids])->assertOk()->assertJsonPath('message', '1 claim is now resolved');
+        $this->postJson($url, ['status' => 'resolved', 'reason' => 'Refunded', 'ids' => $ids])->assertOk()
+            ->assertJsonPath('message', '1 claim is now resolved')->assertJsonPath('details', ['1 customer email sent', '1 already resolved']);
         $this->assertSame(['Older reason', 'Refunded'], [$a->fresh()->delivery_claim_outcome, $b->fresh()->delivery_claim_outcome]);
     }
 
@@ -424,5 +425,72 @@ class InquiriesTest extends TestCase
         $ids = $this->getJson("/portal/{$path}?status=pending&page=2&ids=1")->assertOk()->json('ids');
         $this->assertCount(26, $ids);
         $this->assertNotContains($inquiries[0]->getKey(), $ids);
+    }
+
+    public function test_resolving_or_rejecting_a_claim_emails_the_customer_once(): void
+    {
+        Mail::fake();
+        $claim = DeliveryClaim::factory()->create(['delivery_claim_email' => 'dana@example.com']);
+        $url = '/portal/delivery-claims/'.$claim->getKey();
+        $this->postJson("{$url}/notes", ['note' => 'We asked <the> driver.'])->assertOk();
+        $this->postJson("{$url}/status", ['status' => 'on_hold'])->assertOk();
+        $this->postJson("{$url}/status", ['status' => 'resolved'])->assertUnprocessable();
+        Mail::assertNothingSent();
+
+        $body = $this->postJson("{$url}/status", ['status' => 'resolved', 'reason' => 'A new bottle is on its way.'])->assertOk()->json();
+        $this->assertSame([$claim->title().' is now resolved, emailed to dana@example.com', false], [$body['message'], $body['failed']]);
+        $this->assertStringContainsString('Email about the status Resolved sent to dana@example.com', $body['parts']['history']);
+        Mail::assertSent(InquiryNoteMail::class, function (InquiryNoteMail $mail) use ($claim) {
+            $mail->assertHasTo('dana@example.com');
+            $mail->assertHasSubject('Your delivery claim #'.$claim->getKey().' is resolved');
+            $mail->assertSeeInOrderInHtml(['Resolved', 'How we resolved it', 'A new bottle is on its way.', '12 Main Street, Lebanon, TN 37087', 'We asked <the> driver.', 'Dec 23, 2026 10:00 AM']);
+            $mail->assertDontSeeInHtml('Morgan');
+
+            return true;
+        });
+
+        // The same status again, or only another reason: no second email. Rejecting after all is news.
+        $this->postJson("{$url}/status", ['status' => 'resolved', 'reason' => 'Two bottles.'])->assertOk()->assertJsonPath('message', 'Reason saved');
+        Mail::assertSentCount(1);
+        $this->postJson("{$url}/status", ['status' => 'rejected', 'reason' => 'No such order.'])->assertOk();
+        Mail::assertSentCount(2);
+
+        // Event inquiries never do.
+        $enquiry = EventEnquiry::factory()->create();
+        $this->postJson("/portal/event-inquiries/{$enquiry->getKey()}/status", ['status' => 'rejected'])->assertOk();
+        $this->postJson('/portal/event-inquiries/bulk/status', ['status' => 'rejected', 'ids' => (string) EventEnquiry::factory()->create()->getKey()])->assertOk();
+        Mail::assertSentCount(2);
+    }
+
+    public function test_resolving_several_claims_emails_each_customer(): void
+    {
+        Mail::fake();
+        $claims = DeliveryClaim::factory()->count(26)->create();
+        $send = fn ($ids, array $status) => $this->postJson('/portal/delivery-claims/bulk/status', $status + ['ids' => $ids->map->getKey()->join(',')]);
+
+        $send($claims, ['status' => 'rejected', 'reason' => 'No'])->assertUnprocessable()
+            ->assertJsonPath('message', 'Resolve or reject at most 25 claims at a time, because each customer gets an email.');
+        $send($claims, ['status' => 'on_hold'])->assertOk();
+        Mail::assertNothingSent();
+
+        $send($claims->take(3), ['status' => 'rejected', 'reason' => 'No such order.'])->assertOk()
+            ->assertJsonPath('details', ['3 customer emails sent'])->assertJsonPath('failed', false);
+        Mail::assertSentCount(3);
+    }
+
+    public function test_a_claim_is_still_resolved_when_the_email_fails(): void
+    {
+        [$one, $a, $b, $c] = DeliveryClaim::factory()->count(4)->create();
+        Mail::shouldReceive('to->send')->times(3)->andThrow(new RuntimeException('SMTP down'));
+
+        $body = $this->postJson("/portal/delivery-claims/{$one->getKey()}/status", ['status' => 'resolved', 'reason' => 'Refunded.'])->assertOk()->json();
+        $this->assertSame([$one->title().' is now resolved, but the email could not be sent', true], [$body['message'], $body['failed']]);
+        $this->assertSame(InquiryStatus::Resolved, $one->fresh()->status());
+
+        // After two failures the third is not tried, but its history says that it got no email.
+        $this->postJson('/portal/delivery-claims/bulk/status', ['status' => 'resolved', 'reason' => 'Refunded.', 'ids' => "{$a->getKey()},{$b->getKey()},{$c->getKey()}"])
+            ->assertOk()->assertJsonPath('failed', true)->assertJsonPath('details', ['No customer emails could be sent']);
+        $this->assertSame(InquiryStatus::Resolved, $c->fresh()->status());
+        $this->assertSame('email_failed', $c->activities()->orderByDesc('inquiry_activity_id')->first()->inquiry_activity_type->value);
     }
 }

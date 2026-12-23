@@ -15,7 +15,8 @@ My Account, where they can only read.
 ## Rules
 
 - **Permissions:** all staff can open, change, add notes and notify (gate `manage-inquiries`); only admins can delete (`delete-inquiries`).
-- **Status:** any status can follow any other. Changing one does not email the customer; a note can.
+- **Status:** any status can follow any other. Resolving or rejecting a claim emails the customer (below); no other
+  change does, and event inquiries never do.
 - **Reason:** resolving or rejecting a claim needs one. The customer reads it on the claim page and in emails sent after it. Moving the claim
   to another status clears it, but the history keeps it. The suggested responses are in `InquiryStatus::suggestedReasons()`.
 - **Spam** reads "Closed" for the customer.
@@ -23,6 +24,9 @@ My Account, where they can only read.
   without a name.
 - **Emails** (`Mail\InquiryNoteMail`) hold the note, the status, the reason and what was sent in with the form. Staff send one with the
   checkbox on a new note, or later with Send Email. Replying writes to the store. If sending fails the note is kept and the history says so.
+- **Resolved or rejected:** when a claim's status changes to one of these, the customer gets the same email without a new note: status, reason,
+  claim details and all notes (`InquiryNotes::emailDecisions`). Saving another reason for the same status sends nothing. If the email
+  fails the status stays, staff see it at once and in the history; a note with the email checkbox sends the reason again.
 - **Notify admin** (claims) lists the other admins. They get a notification under Orders and claims at `/portal/notifications`, not an email.
 - **Customers** can't add notes, send emails or change anything on their claim page (owner request 2026-12-23). To add something they
   reply to an email or call the store.
@@ -37,7 +41,8 @@ My Account, where they can only read.
   list no longer finds. "Select all" takes everything the search and filters find, on every page (`?ids=1`), at most 500 at a time
   (`InquiryListing::MAX_SELECTED`).
 - **Update status** changes all of them or, when something fails, none. Rows that already have the status are left alone, and each change is in the
-  history. Resolving or rejecting claims needs one reason for all of them. No emails are sent.
+  history. Resolving or rejecting claims needs one reason for all of them, emails each customer, and takes at most 25 claims at a time
+  (`MAX_EMAILED`), because staff wait while the emails go out. After two failures in a row the rest is not tried.
 - **Delete** asks first and is for admins only, as on the detail page.
 - The bulk actions need JavaScript; search, filters, sorting and pages don't.
 
