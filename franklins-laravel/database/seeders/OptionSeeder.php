@@ -3,6 +3,7 @@
 namespace Database\Seeders;
 
 use App\Services\Settings\DeliveryRules;
+use App\Services\Settings\LogCleanup;
 use App\Services\Settings\OptionService;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
@@ -10,7 +11,7 @@ use Illuminate\Support\Facades\DB;
 /**
  * Site settings. Store details, opening and delivery hours, the directions link and the top bar line come
  * from the existing website (its contact details, Visit section and JSON-LD). Social links are not on the
- * existing website, so they are created empty for the owner to fill in. Holiday dates start empty.
+ * existing website, so they are created empty for the owner to fill in; the footer shows an icon for each one with a link. Holiday dates start empty.
  *
  * Settings are only added when missing: a rerun never overwrites a value someone changed.
  *
@@ -74,6 +75,8 @@ class OptionSeeder extends Seeder
             'social_x' => '',
             'cache_enabled' => false,
             'cache_duration' => 3600,
+            LogCleanup::FREQUENCY => LogCleanup::DEFAULT_FREQUENCY,
+            LogCleanup::TIME => LogCleanup::DEFAULT_TIME,
         ];
     }
 

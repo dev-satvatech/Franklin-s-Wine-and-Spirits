@@ -1400,6 +1400,16 @@ address { font-style: normal; }
 
 .site-footer__email { overflow-wrap: anywhere; }
 
+.site-footer__social { display: flex; flex-wrap: wrap; gap: 4px; margin-inline-start: -12px; }
+
+.site-footer__social a { justify-content: center; width: 44px; border-radius: 50%; }
+
+.site-footer__social svg { width: 20px; height: 20px; }
+
+@media (hover: hover) {
+  .site-footer__social a:hover { background: rgb(255 255 255 / 14%); }
+}
+
 .site-footer__name { margin-bottom: 8px; font-size: var(--title-3); font-weight: 700; color: #fff; }
 
 .site-footer__title {

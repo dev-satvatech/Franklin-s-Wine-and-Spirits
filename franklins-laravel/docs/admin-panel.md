@@ -19,7 +19,7 @@ The staff area at `/portal`, converted from `html templates/Admin-panel/`. The d
 | Customers | `GET /portal/customers` | `admin.customers.index` | `Backend\CustomerController@index` |
 | Customer account buttons | `/portal/customers/{user id}/password` (`PUT`), `/reset-link`, `/reset-email`, `/verification-email`, `/block`, `/unblock` (`POST`) | `admin.customers.*` | `Backend\CustomerAccountController` |
 | Customer profile | `GET /portal/customers/{user id}`, `/portal/customers/guest/{order_number}` | `admin.customers.show`, `.guest` | `Backend\CustomerController` |
-| Settings | `GET /portal/settings`; `PUT .../options`, `PUT .../cache`, `POST .../cache/flush` | `admin.settings.*` | `Backend\SettingsController` |
+| Settings | `GET /portal/settings`; `PUT .../options`, `PUT .../cache`, `POST .../cache/flush`, `PUT` and `DELETE .../logs` | `admin.settings.*` | `Backend\SettingsController` |
 | Login logs | `GET` and `DELETE /portal/login-logs` | `admin.login-logs.index`, `.destroy` | `Backend\LoginLogController` |
 | Hours & delivery | `GET /portal/hours` (saves to `.../settings/options`) | `admin.hours.index` | `Backend\SettingsController@hours` |
 | Notifications | `/portal/notifications`, `/announcements`, `/notification-types`, `/site-notifications` | `admin.notifications.*`, `.announcements.*`, `.notification-types.*`, `.site-notifications.*` | see `docs/notifications.md` |
@@ -166,7 +166,11 @@ days to choose from (options `delivery_*`). The cart, checkout, Edit order and e
   (`app/Services/Settings/OptionField.php`).
 - The card follows from the key: the groups in `OptionForm.php`, else the first word when options share it, else "Other settings".
 - Each card is saved on its own, all or nothing. Who changed which options is in the Laravel log, without the values.
-- Not used by the website yet, so changing them shows nowhere: `store_address`, `store_country` and the `social_*` links.
+- Not used by the website yet, so changing them shows nowhere: `store_address` and `store_country`.
+
+**Social links.** `social_facebook`, `social_instagram`, `social_tiktok`, `social_youtube` and `social_x` are the icons in the website's
+footer, below the email address. An empty link has no icon. Another platform needs a line in `StoreDetails` (`KEYS`, `SOCIAL`) and its
+logo in `components/frontend/social-icon.blade.php`.
 
 **Cache.** One switch for application data caching (`CacheSettings`), saved in the options `cache_enabled` and `cache_duration`.
 `ApplyCacheSettings` copies them to `config('features.cache')` and `config('features.cache_duration')` at the start of every web
@@ -178,6 +182,15 @@ request, so a change counts from the next page on. That costs one small query pe
 - Flush cache does the same as `php artisan cache:clear`. It also resets the sign-in pause after wrong passwords, which Laravel keeps
   in the cache. Sessions and carts are not in it.
 - With `CACHE_STORE=database` cached options still come from the database, so the gain is small; `file` avoids that.
+
+**Automatic Log Cleanup.** When login logs older than 1 year are deleted (`LogCleanup`): every day, every Sunday or on the 1st of the
+month, at a time in the store's time zone. Saved in `log_cleanup_frequency` and `log_cleanup_time`; without them it is daily at 3:30 AM.
+
+- The scheduler asks every minute whether it is time (`routes/console.php`), then runs `php artisan login-logs:clean`. It needs the
+  scheduler to run (README 2.4). "Last cleanup" (`log_cleanup_last_run`) shows whether it does.
+- The year is not a setting: `LoginLog::prunable()`.
+- Flush Logs deletes every login log, new ones too, after a question. Who did it and how many is in the Laravel log.
+- It is about the login logs only, not the files in `storage/logs`.
 
 ## Login logs
 
@@ -193,7 +206,7 @@ with the account, email, IP address, browser, device, time and, for a failed one
 - Browser and device are worked out from what the browser says about itself (`App\Support\BrowserName`), so they can be faked.
 - Behind a proxy or CDN such as Cloudflare the IP address is the proxy's until `trustProxies` is set in `bootstrap/app.php`.
 - Search covers name, email, user ID and IP address. Ticked rows can be deleted; who deleted how many is in the Laravel log.
-- `model:prune` deletes logs older than a year every day at 3:30 AM store time (`routes/console.php`). It needs the scheduler (README 2.4).
+- Logs older than a year are deleted by the Automatic Log Cleanup, see Settings.
 
 ## Delivery method
 

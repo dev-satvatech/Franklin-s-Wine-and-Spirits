@@ -10,6 +10,14 @@
         @if ($store['email'])
           <a class="site-footer__email" href="mailto:{{ $store['email'] }}">{{ $store['email'] }}</a>
         @endif
+        {{-- Only the platforms with a link (Settings page, Social links). --}}
+        @if ($store['social'])
+          <ul class="site-footer__social" role="list" aria-label="Follow us">
+            @foreach ($store['social'] as $platform)
+              <li><a href="{{ $platform['url'] }}" target="_blank" rel="noopener" aria-label="{{ $platform['label'] }} (opens in a new tab)" title="{{ $platform['label'] }}"><x-frontend.social-icon :name="$platform['name']" /></a></li>
+            @endforeach
+          </ul>
+        @endif
       </div>
       <nav aria-labelledby="footer-shop">
         <h2 class="site-footer__title" id="footer-shop">Shop</h2>

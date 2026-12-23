@@ -14,9 +14,14 @@
 
 <div class="settings-grid">
   {{-- admin-settings.js puts the new content in here after each button. --}}
-  <section class="card settings-cache" aria-labelledby="cache-title" data-cache>
-    @include('backend.settings.partials.cache')
-  </section>
+  <div class="settings-side">
+    <section class="card" aria-labelledby="cache-title" data-panel>
+      @include('backend.settings.partials.cache')
+    </section>
+    <section class="card" aria-labelledby="logs-title" data-panel>
+      @include('backend.settings.partials.logs')
+    </section>
+  </div>
 
   <div class="stack">
     @include('backend.settings.partials.groups')

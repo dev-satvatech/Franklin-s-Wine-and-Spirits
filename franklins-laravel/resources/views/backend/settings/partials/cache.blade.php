@@ -5,7 +5,7 @@
 </div>
 <p class="settings-text">Keeps store settings ready, so pages don’t read them from the database each time. Saving a setting here updates it at once.</p>
 
-<form method="post" action="{{ route('admin.settings.cache.update') }}" data-cache-form>
+<form method="post" action="{{ route('admin.settings.cache.update') }}" data-panel-form data-failed="The cache was not changed">
   @csrf
   @method('PUT')
   <input type="hidden" name="enabled" value="{{ $cache->enabled() ? 0 : 1 }}">
@@ -15,7 +15,7 @@
   </button>
 </form>
 
-<form method="post" action="{{ route('admin.settings.cache.update') }}" class="edit-field" novalidate data-cache-form>
+<form method="post" action="{{ route('admin.settings.cache.update') }}" class="edit-field" novalidate data-panel-form data-failed="The cache was not changed">
   @csrf
   @method('PUT')
   <label for="cache-duration">Keep data for (seconds)</label>
@@ -31,7 +31,7 @@
   </span>
 </form>
 
-<form method="post" action="{{ route('admin.settings.cache.flush') }}" data-cache-form>
+<form method="post" action="{{ route('admin.settings.cache.flush') }}" data-panel-form data-failed="The cache was not changed">
   @csrf
   <button type="submit" class="btn btn--secondary btn--block">
     <x-backend.icon name="trash" class="icon" />

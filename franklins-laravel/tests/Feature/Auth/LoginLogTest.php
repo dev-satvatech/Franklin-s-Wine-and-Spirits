@@ -160,7 +160,7 @@ class LoginLogTest extends TestCase
         $this->assertTrue(mb_check_encoding($agent, 'UTF-8'));
     }
 
-    public function test_logs_older_than_a_year_are_deleted_every_day(): void
+    public function test_the_cleanup_deletes_only_logs_older_than_a_year(): void
     {
         $add = fn ($when) => tap(new LoginLog(['login_log_email' => 'sam@example.com', 'login_log_portal' => LoginPortal::Website,
             'login_log_method' => LoginMethod::Password, 'login_log_successful' => true]), function (LoginLog $log) use ($when) {
@@ -171,9 +171,9 @@ class LoginLogTest extends TestCase
         $kept = $add(now()->subYear()->addMinute());
 
         // Run what the scheduler would run.
-        $this->artisan('model:prune', ['--model' => LoginLog::class])->assertSuccessful();
+        $this->artisan('login-logs:clean')->assertSuccessful();
         $this->assertSame([$kept->getKey()], LoginLog::pluck('login_log_id')->all());
 
-        $this->artisan('schedule:list')->expectsOutputToContain('model:prune')->assertSuccessful();
+        $this->artisan('schedule:list')->expectsOutputToContain('login-logs:clean')->assertSuccessful();
     }
 }

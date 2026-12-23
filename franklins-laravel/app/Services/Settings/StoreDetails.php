@@ -20,8 +20,12 @@ class StoreDetails
         'store_opening_hours', 'store_delivery_hours', 'store_holiday_dates', 'store_map_embed_url', 'store_directions_url',
         'store_google_review_url',
         'topbar_promo_text', 'topbar_promo_cta',
+        'social_facebook', 'social_instagram', 'social_tiktok', 'social_youtube', 'social_x',
         ...DeliveryRules::KEYS,
     ];
+
+    /** The footer's icons, in this order: the option is social_ and the name, the logo is in <x-frontend.social-icon>. */
+    public const SOCIAL = ['facebook' => 'Facebook', 'instagram' => 'Instagram', 'tiktok' => 'TikTok', 'youtube' => 'YouTube', 'x' => 'X'];
 
     /** Google Maps hosts an embedded map may come from. Anything else is not shown. */
     private const MAP_HOSTS = ['www.google.com', 'google.com', 'maps.google.com'];
@@ -48,7 +52,7 @@ class StoreDetails
     }
 
     /**
-     * @return array{name: string, line_1: string, line_2: string, city_line: string, short_address: string, phone: string, phone_href: string, email: string, map_embed_url: string, directions_url: string, google_review_url: string, promo_text: string, promo_cta: string}
+     * @return array{name: string, line_1: string, line_2: string, city_line: string, short_address: string, phone: string, phone_href: string, email: string, map_embed_url: string, directions_url: string, google_review_url: string, promo_text: string, promo_cta: string, social: list<array{name: string, label: string, url: string}>}
      */
     public function all(): array
     {
@@ -79,10 +83,29 @@ class StoreDetails
             'google_review_url' => self::webUrl($o['store_google_review_url']) ?? (string) config('store.google_review_url'),
             'promo_text' => $o['topbar_promo_text'],
             'promo_cta' => $o['topbar_promo_cta'],
+            'social' => self::social($o),
         ];
         $request->attributes->set(self::REQUEST_KEY, $details);
 
         return $details;
+    }
+
+    /**
+     * The platforms with a usable link; the others have no icon.
+     *
+     * @param  array<string, string>  $options
+     * @return list<array{name: string, label: string, url: string}>
+     */
+    private static function social(array $options): array
+    {
+        $links = [];
+        foreach (self::SOCIAL as $name => $label) {
+            if ($url = self::webUrl($options["social_{$name}"])) {
+                $links[] = ['name' => $name, 'label' => $label, 'url' => $url];
+            }
+        }
+
+        return $links;
     }
 
     /**
