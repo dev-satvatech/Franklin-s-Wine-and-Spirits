@@ -9,6 +9,7 @@ The home page's "Get discounts by text" form posts to `/sms/subscribe` (`sms.js`
 - US mobile numbers in any format, saved as `+16155550100`. One row per number in `sms_subscribers`.
 - The box must be ticked. The wording is `SmsSubscriptions::CONSENT`, and the wording, time, IP address and browser are saved with every
   sign-up. When you change the wording, older sign-ups keep the one they agreed to.
+  The Admin Panel doesn't show this record; it is in the table when someone asks for proof.
 - A number that unsubscribed can sign up again; its row then holds the new consent.
 - The "promotions" box on the Create account page is separate and does not subscribe anyone to texts.
 

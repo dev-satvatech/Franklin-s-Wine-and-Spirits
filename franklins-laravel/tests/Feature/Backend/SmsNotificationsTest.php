@@ -30,7 +30,7 @@ class SmsNotificationsTest extends TestCase
 
     private function subscriber(string $phone, ?User $user = null, bool $subscribed = true): SmsSubscriber
     {
-        app(SmsSubscriptions::class)->subscribe($phone, $user?->id, '203.0.113.7', 'Mozilla/5.0 (Windows NT 10.0) Chrome/143.0.0.0 <script>alert(1)</script>');
+        app(SmsSubscriptions::class)->subscribe($phone, $user?->id, '203.0.113.7', 'Mozilla/5.0 (Windows NT 10.0) Chrome/143.0.0.0');
         $row = SmsSubscriber::where('sms_subscriber_phone', $phone)->sole();
         if (! $subscribed) {
             app(SmsSubscriptions::class)->unsubscribe([$row->getKey()]);
@@ -68,17 +68,17 @@ class SmsNotificationsTest extends TestCase
         $this->get('/portal/sms-notifications')->assertRedirect('/portal/login');
     }
 
-    public function test_the_list_shows_the_details_as_text(): void
+    public function test_the_list_shows_the_details_without_the_consent_record(): void
     {
         $sam = User::factory()->create(['user_first_name' => 'Sam', 'user_last_name' => 'Hill', 'email' => 'sam@example.com']);
         $this->subscriber('+16155550100', $sam);
         $this->subscriber('+16155550101', subscribed: false);
 
         $this->get('/portal/sms-notifications')->assertOk()
-            ->assertSeeText(['(615) 555-0100', 'Sam Hill', 'sam@example.com', 'Subscribed', 'Agreed ', '203.0.113.7', 'Chrome 143', SmsSubscriptions::CONSENT])
-            ->assertSeeText(['(615) 555-0101', 'Guest', 'Unsubscribed', 'Withdrawn, agreed', 'Showing 1–2 of 2 subscribers'])
+            ->assertSeeText(['(615) 555-0100', 'Sam Hill', 'sam@example.com', 'Subscribed'])
+            ->assertSeeText(['(615) 555-0101', 'Guest', 'Unsubscribed', 'Showing 1–2 of 2 subscribers'])
             ->assertSee(route('admin.customers.show', $sam), false)
-            ->assertDontSee('<script>alert(1)', false);
+            ->assertDontSee(['SMS consent', '203.0.113.7', SmsSubscriptions::CONSENT]);
     }
 
     public function test_search_and_filters(): void
