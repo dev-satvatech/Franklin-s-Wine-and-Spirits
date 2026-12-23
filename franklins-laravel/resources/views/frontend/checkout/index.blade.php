@@ -214,7 +214,7 @@
       @guest
         <p class="summary__fine">We'll set up an account with your email so you can see this order later. If you already have one, the order goes there.</p>
       @endguest
-      <p class="summary__fine">By placing your order you agree to our <a href="{{ url('/terms') }}">terms</a> and <a href="{{ url('/policies/delivery-and-pickup') }}">delivery and pickup policy</a>. You pay when you collect your order or when it arrives. Tax is {{ $summary->taxRateLabel }} on each item; the delivery fee is not taxed.</p>
+      <p class="summary__fine">By placing your order you agree to our <a href="{{ route('policy', 'terms-and-conditions') }}">terms</a> and <a href="{{ route('policy', 'fulfillment-policy') }}">fulfillment policy</a>. You pay when you collect your order or when it arrives. Tax is {{ $summary->taxRateLabel }} on each item; the delivery fee is not taxed.</p>
     </aside>
   </form>
 

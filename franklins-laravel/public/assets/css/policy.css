@@ -1,0 +1,43 @@
+/* ==========================================================================
+   Policy and legal pages. Loaded only on those pages, after styles.css.
+   ========================================================================== */
+.policy {
+  max-width: 80ch;
+  margin-top: 16px;
+  line-height: 1.7;
+  color: var(--text);
+  overflow-wrap: anywhere;
+}
+
+.policy > * + * { margin-top: 16px; }
+.policy h2, .policy h3 { font-weight: var(--weight-heading); line-height: 1.3; color: var(--ink); }
+.policy h2 { margin-top: 32px; font-size: 1.375rem; }
+.policy h3 { margin-top: 24px; font-size: 1.125rem; }
+.policy > :first-child { margin-top: 0; }
+
+.policy ul, .policy ol { padding-left: 24px; }
+.policy ul { list-style: disc; }
+.policy ol { list-style: decimal; }
+.policy li + li { margin-top: 8px; }
+.policy li > ul, .policy li > ol { margin-top: 8px; }
+
+.policy a { font-weight: 600; color: var(--brand); text-decoration: underline; text-underline-offset: 3px; }
+
+/* Numbered sections: 1, 1.1, 1.2, 2 ... */
+.policy .policy__sections, .policy .policy__sections ol { padding-left: 0; list-style: none; counter-reset: policy; }
+.policy__sections > li, .policy__sections ol > li { position: relative; counter-increment: policy; }
+.policy__sections > li + li { margin-top: 32px; }
+.policy__sections > li > * + * { margin-top: 12px; }
+.policy__sections > li > h2::before { content: counter(policy) ". "; }
+.policy__sections ol > li { padding-left: 44px; }
+.policy__sections ol > li::before { position: absolute; left: 0; font-weight: 600; content: counters(policy, "."); }
+.policy__sections ol > li + li, .policy__sections ol > li > * + * { margin-top: 12px; }
+
+/* Delivery & Shipping Claims form */
+.claim-form { display: grid; gap: 20px; justify-items: start; line-height: 1.5; }
+.claim-form .field-grid { width: 100%; }
+.claim-form__note { font-size: 0.9375rem; color: var(--muted); }
+.claim-form__star { color: #b42318; }
+.claim-form__alert { font-weight: 600; color: #b42318; }
+.claim-form select[aria-invalid="true"] { border-color: #b42318; border-width: 2px; }
+.claim-done:focus { outline: none; }
