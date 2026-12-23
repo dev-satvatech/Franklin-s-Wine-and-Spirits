@@ -2,9 +2,12 @@
 
 namespace App\Http\Controllers\Frontend\Auth;
 
+use App\Enums\LoginMethod;
+use App\Enums\LoginPortal;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Frontend\Auth\RegisterRequest;
 use App\Services\Authentication\CustomerRegistrar;
+use App\Services\Authentication\LoginRecorder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Auth;
@@ -18,11 +21,12 @@ class RegisterController extends Controller
     }
 
     /** Creates the account and signs in. JSON for the page script (register.js), a redirect without JavaScript. */
-    public function store(RegisterRequest $request, CustomerRegistrar $registrar): JsonResponse|RedirectResponse
+    public function store(RegisterRequest $request, CustomerRegistrar $registrar, LoginRecorder $logins): JsonResponse|RedirectResponse
     {
         $user = $registrar->register($request->registrationData());
 
         Auth::login($user);
+        $logins->succeeded(LoginPortal::Website, $user, LoginMethod::SignUp);
         $request->session()->regenerate();
 
         if ($request->expectsJson()) {

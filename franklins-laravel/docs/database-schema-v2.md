@@ -221,6 +221,19 @@ The requested names were mapped to the prefix convention: `tag_id` became `produ
 - `$tag->badgeStyle()` returns safe inline CSS for the badge. A slug is filled from the name when left empty.
 - Deactivating a tag hides it and keeps its mappings.
 
+### D.9 `login_logs` (added 2026-12-23, owner request, tracker P360)
+
+| Column | Type | Notes |
+|---|---|---|
+| login_log_id | bigint unsigned, auto increment | primary key |
+| user_id | FK to users, nullable | the account with this email; empty when there is none or it was deleted |
+| login_log_email | varchar(255) | index |
+| login_log_portal, login_log_method, login_log_failure | varchar(20) | enums `LoginPortal`, `LoginMethod`, `LoginFailure` (empty when successful) |
+| login_log_successful | boolean | |
+| login_log_ip | varchar(45), nullable | IPv4 or IPv6 |
+| login_log_user_agent | varchar(500), nullable | |
+| login_log_created_at | timestamp, nullable | index, for the date filter and the yearly clean-up |
+
 ## E. Relationships
 
 ```mermaid
@@ -239,6 +252,7 @@ erDiagram
     sync_runs ||--o{ sync_issues : raises
     users ||--o{ user_addresses : saves
     users ||--o{ wishlists : keeps
+    users |o--o{ login_logs : "signs in"
     users ||--o{ product_reviews : writes
     product_families ||--o{ product_reviews : has
     product_items ||--o{ wishlists : "saved in"

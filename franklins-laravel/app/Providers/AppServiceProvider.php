@@ -2,11 +2,14 @@
 
 namespace App\Providers;
 
+use App\Enums\LoginMethod;
+use App\Enums\LoginPortal;
 use App\Models\ProductFamily;
 use App\Models\ProductItem;
 use App\Models\User;
 use App\Rules\NotCommonPassword;
 use App\Services\Account\WishlistService;
+use App\Services\Authentication\LoginRecorder;
 use App\Services\Cart\CartService;
 use App\Services\Orders\GuestAccounts;
 use App\Services\Settings\DeliveryRules;
@@ -16,6 +19,7 @@ use Carbon\CarbonImmutable;
 use Illuminate\Auth\Events\Login;
 use Illuminate\Auth\Events\Verified;
 use Illuminate\Database\Eloquent\Relations\Relation;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\View;
 use Illuminate\Support\ServiceProvider;
@@ -53,6 +57,15 @@ class AppServiceProvider extends ServiceProvider
         Event::listen(Login::class, function (Login $event) {
             if ($event->guard !== 'admin' && $event->user instanceof User) {
                 app(CartService::class)->mergeGuestCart($event->user);
+            }
+        });
+
+        // Login logs: someone whose "Keep me signed in" cookie signs them in again. The sign-in forms and sign-up write
+        // their own line.
+        Event::listen(Login::class, function (Login $event) {
+            $staff = $event->guard === 'admin';
+            if ($event->user instanceof User && Auth::guard($event->guard)->viaRemember() && (! $staff || $event->user->isStaff())) {
+                app(LoginRecorder::class)->succeeded($staff ? LoginPortal::Staff : LoginPortal::Website, $event->user, LoginMethod::Remembered);
             }
         });
 
