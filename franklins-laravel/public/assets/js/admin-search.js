@@ -3,6 +3,9 @@
  * The form's own address (or its data-suggest-url) is asked, with the form's other choices and suggest=1, so the suggestions are the first rows
  * the list would show. Up and Down move through them, Enter opens the marked one, Escape closes them. Enter with
  * nothing marked sends the form.
+ *
+ * A box with data-suggest="product" and an input without a name looks for something to filter on instead: it asks with
+ * suggest=product&term=..., and its suggestions are data-filter-link links to the filtered list.
  */
 (function () {
   'use strict';
@@ -63,7 +66,8 @@
     }
     function address() {
       var query = AdminAjax.query(form);
-      query.set('suggest', '1');
+      query.set('suggest', box.dataset.suggest || '1');
+      if (!input.name) query.set('term', input.value.trim());
       return (form.dataset.suggestUrl || form.action) + '?' + query;
     }
     function find(url) {
@@ -116,6 +120,15 @@
     });
 
     list.addEventListener('click', function (e) {
+      // A choice that sets a filter of the list (admin-list.js opens it): this box is ready for another one.
+      if (e.target.closest('[data-filter-link]') && !e.ctrlKey && !e.metaKey && !e.shiftKey) {
+        stop();
+        shown = null;
+        input.value = '';
+        list.innerHTML = '';
+        toggle(false);
+        return;
+      }
       var all = e.target.closest('[data-search-all]');
       if (!all || e.ctrlKey || e.metaKey || e.shiftKey) return;
       e.preventDefault();

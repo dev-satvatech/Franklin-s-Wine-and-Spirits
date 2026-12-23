@@ -19,6 +19,7 @@ The staff area at `/portal`, converted from `html templates/Admin-panel/`. The d
 | Customers | `GET /portal/customers` | `admin.customers.index` | `Backend\CustomerController@index` |
 | Customer account buttons | `/portal/customers/{user id}/password` (`PUT`), `/reset-link`, `/reset-email`, `/verification-email`, `/block`, `/unblock` (`POST`) | `admin.customers.*` | `Backend\CustomerAccountController` |
 | Customer profile | `GET /portal/customers/{user id}`, `/portal/customers/guest/{order_number}` | `admin.customers.show`, `.guest` | `Backend\CustomerController` |
+| Products, departments, categories, tags, reviews | `/portal/products`, `/departments`, `/categories`, `/tags`, `/reviews` | `admin.products.*`, `.departments.*`, `.categories.*`, `.tags.*`, `.reviews.*` | `Backend\ProductController` and others, see `docs/catalog-admin.md` |
 | Inquiries | `/portal/event-inquiries`, `/portal/delivery-claims` | `admin.event-inquiries.*`, `admin.delivery-claims.*` | `Backend\EventInquiryController`, `DeliveryClaimController`, see `docs/inquiries.md` |
 | Settings | `GET /portal/settings`; `PUT .../options`, `PUT .../cache`, `POST .../cache/flush`, `PUT` and `DELETE .../logs` | `admin.settings.*` | `Backend\SettingsController` |
 | Login logs | `GET` and `DELETE /portal/login-logs` | `admin.login-logs.index`, `.destroy` | `Backend\LoginLogController` |
@@ -34,7 +35,7 @@ Routes are in `routes/backend.php`. The number in the order address is `orders.o
 
 - Accounts in the `users` table with `user_role` = `admin` or `shop_manager`. Everyone else gets the same "incorrect"
   message as a wrong password.
-- Shop managers can't refund or export orders, can't change customer accounts, can't delete inquiries or claims, can't open Pages & Banners, Settings, Hours & delivery or Login logs, can't manage notifications, and won't manage staff accounts when that page is built. These limits
+- Shop managers can't refund or export orders, can't change customer accounts, can't delete inquiries or claims, can't approve or disable reviews, can't open Pages & Banners, Settings, Hours & delivery or Login logs, can't manage notifications, and won't manage staff accounts when that page is built. These limits
   are gates in `AdminServiceProvider`, checked on the route as well as on the page.
 - The Admin Panel has its own guard (`admin` in `config/auth.php`) on the same table. Signing in to the shop never
   opens the Admin Panel, and signing out of one leaves the other signed in.

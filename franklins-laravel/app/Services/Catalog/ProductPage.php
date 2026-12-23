@@ -68,10 +68,12 @@ class ProductPage
 
         $department = $family->department;
         $category = $family->category;
+        // Only active top-level categories have a page to link to.
+        $top = $category?->parent ?? $category;
+        $top = $top?->category_is_active ? $top : null;
         $breadcrumbs = array_values(array_filter([
             $department ? ['label' => $department->department_name, 'url' => '/shop/'.$department->department_slug] : null,
-            $category?->parent ? ['label' => $category->parent->category_name, 'url' => '/shop/'.$department->department_slug.'/'.$category->parent->category_slug] : null,
-            $category && ! $category->parent ? ['label' => $category->category_name, 'url' => '/shop/'.$department->department_slug.'/'.$category->category_slug] : null,
+            $top ? ['label' => $top->category_name, 'url' => '/shop/'.$department->department_slug.'/'.$top->category_slug] : null,
         ]));
 
         $brand = $family->brand;
@@ -117,8 +119,8 @@ class ProductPage
                     : ProductFamily::query()->where('department_id', $family->department_id),
                 $family,
             ),
-            'shopAll' => $category
-                ? ['url' => '/shop/'.$department->department_slug.'/'.$category->category_slug, 'label' => 'Shop all '.mb_strtolower($category->category_name)]
+            'shopAll' => $top
+                ? ['url' => '/shop/'.$department->department_slug.'/'.$top->category_slug, 'label' => 'Shop all '.mb_strtolower($top->category_name)]
                 : ($department ? ['url' => '/shop/'.$department->department_slug, 'label' => 'Shop all '.mb_strtolower($department->department_name)] : null),
         ];
     }

@@ -6,6 +6,7 @@ use App\Models\User;
 use App\Services\Admin\OrderQueue;
 use App\Services\Notifications\StaffAnnouncements;
 use App\Services\Notifications\StaffInbox;
+use App\Services\Reviews\ReviewModeration;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\View;
@@ -19,6 +20,7 @@ class AdminServiceProvider extends ServiceProvider
         // One per request, so the counts in the side menu, the header and the dashboard take one query together.
         $this->app->scoped(OrderQueue::class);
         $this->app->scoped(StaffInbox::class);
+        $this->app->scoped(ReviewModeration::class);
     }
 
     public function boot(): void
@@ -31,6 +33,9 @@ class AdminServiceProvider extends ServiceProvider
         // Weddings & Parties inquiries and delivery claims: all staff work on them, deleting one is for admins.
         Gate::define('manage-inquiries', fn (User $user) => $user->isStaff());
         Gate::define('delete-inquiries', fn (User $user) => $user->isAdmin());
+        // Products, departments, categories, tags and reviews: all staff. Which reviews show is for admins.
+        Gate::define('manage-catalog', fn (User $user) => $user->isStaff());
+        Gate::define('moderate-reviews', fn (User $user) => $user->isAdmin());
         // What the website's pages show: Pages & Banners.
         Gate::define('manage-storefront', fn (User $user) => $user->isAdmin());
         // Announcements, notification types and the website's notifications. Reading one's own needs no gate.
@@ -48,6 +53,11 @@ class AdminServiceProvider extends ServiceProvider
         // The number on the bell and in the side menu.
         View::composer(['backend.partials.header', 'backend.partials.navigation'], function ($view) {
             $view->with('unreadNotifications', app(StaffInbox::class)->unread(Auth::guard('admin')->user()));
+        });
+
+        // Reviews that wait for approval, in the side menu.
+        View::composer('backend.partials.navigation', function ($view) {
+            $view->with('waitingReviews', app(ReviewModeration::class)->waiting());
         });
 
         // Announcements at the top of every page. Showing them marks them as seen.

@@ -17,10 +17,12 @@
 
 use App\Http\Controllers\Backend\AnnouncementController;
 use App\Http\Controllers\Backend\AuthController;
+use App\Http\Controllers\Backend\CategoryController;
 use App\Http\Controllers\Backend\CustomerAccountController;
 use App\Http\Controllers\Backend\CustomerController;
 use App\Http\Controllers\Backend\DashboardController;
 use App\Http\Controllers\Backend\DeliveryClaimController;
+use App\Http\Controllers\Backend\DepartmentController;
 use App\Http\Controllers\Backend\EventInquiryController;
 use App\Http\Controllers\Backend\HomeBannerController;
 use App\Http\Controllers\Backend\LoginLogController;
@@ -32,11 +34,14 @@ use App\Http\Controllers\Backend\OrderEditController;
 use App\Http\Controllers\Backend\OrderNoteController;
 use App\Http\Controllers\Backend\OrderStatusController;
 use App\Http\Controllers\Backend\PagesController;
+use App\Http\Controllers\Backend\ProductController;
 use App\Http\Controllers\Backend\ProductSearchController;
+use App\Http\Controllers\Backend\ReviewController;
 use App\Http\Controllers\Backend\SearchController;
 use App\Http\Controllers\Backend\SettingsController;
 use App\Http\Controllers\Backend\SiteNotificationController;
 use App\Http\Controllers\Backend\SmsController;
+use App\Http\Controllers\Backend\TagController;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware('guest:admin')->group(function () {
@@ -98,6 +103,21 @@ Route::middleware(['auth:admin', 'staff', 'cache.headers:no_store;private'])->gr
             Route::post('/{claim}/notify', 'notify')->whereNumber('claim')->middleware('throttle:30,1,claim-notify')->name('notify');
             Route::delete('/{claim}', 'destroy')->whereNumber('claim')->middleware('can:delete-inquiries')->name('destroy');
         });
+    });
+
+    // Products, departments, categories, tags and reviews, for all staff; only admins approve and disable reviews. See docs/catalog-admin.md.
+    Route::middleware('can:manage-catalog')->group(function () {
+        Route::controller(ProductController::class)->prefix('/products')->name('products.')->group(function () {
+            Route::get('/', 'index')->name('index');
+            Route::get('/{family}', 'show')->whereNumber('family')->name('show');
+            Route::put('/{family}', 'update')->whereNumber('family')->name('update');
+            Route::put('/{family}/sizes/{item}', 'updateItem')->whereNumber(['family', 'item'])->scopeBindings()->name('items.update');
+        });
+        Route::resource('departments', DepartmentController::class)->only(['index', 'show', 'update'])->whereNumber('department');
+        Route::resource('categories', CategoryController::class)->only(['index', 'show', 'update'])->whereNumber('category');
+        Route::resource('tags', TagController::class)->only(['index', 'show', 'update'])->whereNumber('tag');
+        Route::get('/reviews', [ReviewController::class, 'index'])->name('reviews.index');
+        Route::post('/reviews/{review}/status', [ReviewController::class, 'status'])->whereNumber('review')->middleware('can:moderate-reviews')->name('reviews.status');
     });
 
     // Only admins. The buttons are sent in the background by admin-settings.js. Both pages save to settings.options.update.

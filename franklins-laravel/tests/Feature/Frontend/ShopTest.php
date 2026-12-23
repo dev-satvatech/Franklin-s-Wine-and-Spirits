@@ -263,6 +263,7 @@ class ShopTest extends TestCase
     public function test_listing_runs_the_same_number_of_queries_for_more_products(): void
     {
         $count = function (): int {
+            app()->forgetScopedInstances(); // each request starts without them outside tests
             DB::flushQueryLog();
             DB::enableQueryLog();
             $this->get('/shop/wine')->assertOk();

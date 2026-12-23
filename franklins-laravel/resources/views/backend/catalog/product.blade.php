@@ -1,0 +1,66 @@
+{{-- A product's page. $family, $p: ProductDetails::for(), $tags, $departments, $categories, $brands --}}
+@use('App\Enums\ProductStatus')
+@extends('backend.layouts.app', ['css' => ['admin-order', 'admin-settings', 'admin-catalog'], 'js' => ['admin-catalog']])
+
+@section('title', $family->product_family_name)
+@section('page_class', 'page--detail')
+
+@section('content')
+@include('backend.partials.breadcrumbs', ['url' => route('admin.products.index'), 'label' => 'Back to products'])
+<div class="detail-head" data-part="head">
+  @include('backend.catalog.partials.product-head')
+</div>
+
+<div class="detail-grid">
+  <div class="stack">
+    <section class="card" aria-labelledby="content-title">
+      <h2 class="card__title" id="content-title">Website content</h2>
+      <form method="post" action="{{ route('admin.products.update', $family) }}" class="settings-form" data-catalog-form novalidate>
+        @csrf
+        @method('PUT')
+        <div class="settings-fields">
+          <x-backend.field name="product_family_name" label="Name" wide required maxlength="255" :value="$family->product_family_name" />
+          <x-backend.field name="product_family_slug" label="Slug" required maxlength="255" :value="$family->product_family_slug" hint="The product’s address. Old links stop working when it changes." />
+          <x-backend.field name="product_family_status" label="Status" :options="ProductStatus::choices()" :value="$family->product_family_status->value" hint="Only published products show on the website." />
+          <x-backend.field name="department_id" label="Department" :options="$departments" :value="$family->department_id" />
+          <x-backend.field name="category_id" label="Category" :options="['' => 'No category']" :groups="$categories" :value="$family->category_id" data-by-department="department_id" />
+          <x-backend.field name="brand_id" label="Brand" wide :options="['' => 'No brand'] + $brands" :value="$family->brand_id" />
+          <x-backend.field name="product_family_description" label="Description" optional type="textarea" rows="6" maxlength="20000" :value="$family->product_family_description" />
+          <x-backend.field name="product_family_tasting_notes" label="Tasting notes" optional type="textarea" rows="3" maxlength="5000" :value="$family->product_family_tasting_notes" />
+          <x-backend.field name="product_family_meta_title" label="SEO title" optional wide maxlength="255" :value="$family->product_family_meta_title" />
+          <x-backend.field name="product_family_meta_description" label="SEO description" optional type="textarea" rows="2" maxlength="500" :value="$family->product_family_meta_description" />
+        </div>
+        <div class="settings-form__actions"><button type="submit" class="btn btn--primary">Save changes</button></div>
+      </form>
+    </section>
+
+    <section class="card card--flush" aria-labelledby="sizes-title">
+      <div class="card__bar">
+        <h2 class="card__title" id="sizes-title">Sizes</h2>
+        <span class="chip">{{ count($p['sizes']) }}</span>
+      </div>
+      @forelse ($p['sizes'] as $size)
+        @include('backend.catalog.partials.size')
+      @empty
+        <div class="empty"><strong>No sizes yet</strong><span>A product without a size can’t be ordered.</span></div>
+      @endforelse
+    </section>
+  </div>
+
+  <div class="stack">
+    <section class="card" aria-labelledby="image-title">
+      <h2 class="card__title" id="image-title">Image</h2>
+      <img class="product-image" src="{{ $p['image'] }}" alt="{{ $p['hasImage'] ? $family->product_family_name : '' }}">
+      @unless ($p['hasImage'])<p class="info__muted">No image yet. The website shows this drawing instead.</p>@endunless
+    </section>
+    <section class="card" aria-labelledby="about-title">
+      <h2 class="card__title" id="about-title">About this product</h2>
+      <dl class="kv kv--rows">
+        <div><dt>Reviews</dt><dd><a href="{{ route('admin.reviews.index', ['product' => $family->product_family_id]) }}">{{ $p['reviews'] }}@if ($p['waiting'] > 0) ({{ $p['waiting'] }} to approve)@endif</a></dd></div>
+        <div><dt>Added</dt><dd>{{ $p['added'] }}</dd></div>
+        <div><dt>Last changed</dt><dd>{{ $p['changed'] }}</dd></div>
+      </dl>
+    </section>
+  </div>
+</div>
+@endsection

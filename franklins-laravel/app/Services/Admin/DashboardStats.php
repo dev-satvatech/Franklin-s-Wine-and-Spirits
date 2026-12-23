@@ -190,10 +190,7 @@ class DashboardStats
                 ->whereHas('productItem', fn ($q) => $q->where($published)->whereHas('family', fn ($f) => $f->where('product_family_status', ProductStatus::Published)))
                 ->groupBy('product_item_id')->havingRaw('MAX(pos_item_qty_on_hand) <= 0')
                 ->select('product_item_id'), 'out_of_stock')->count(),
-            // No approved image on the product or any of its sizes, and no image path either (see ProductImageResolver).
-            'images' => $this->live()->whereDoesntHave('media')
-                ->whereDoesntHave('items', fn ($q) => $q->whereHas('media')->orWhereHas('meta', fn ($m) => $m->where('product_item_meta_key', 'image')))
-                ->count(),
+            'images' => $this->live()->withoutImages()->count(),
             'uncategorized' => $this->live()->whereNull('category_id')->count(),
         ];
     }

@@ -6,6 +6,7 @@ use App\Enums\ProductStatus;
 use App\Models\Concerns\HasProductImages;
 use Database\Factories\ProductFamilyFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -50,6 +51,13 @@ class ProductFamily extends Model implements HasMedia
         return [
             'product_family_status' => ProductStatus::class,
         ];
+    }
+
+    /** No approved image on the product or any of its sizes, and no image path either (see ProductImageResolver). @param  Builder<ProductFamily>  $query */
+    public function scopeWithoutImages(Builder $query): void
+    {
+        $query->whereDoesntHave('media')
+            ->whereDoesntHave('items', fn ($q) => $q->whereHas('media')->orWhereHas('meta', fn ($m) => $m->where('product_item_meta_key', 'image')));
     }
 
     /** @return BelongsTo<Department, $this> */

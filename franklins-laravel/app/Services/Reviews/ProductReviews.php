@@ -3,6 +3,7 @@
 namespace App\Services\Reviews;
 
 use App\Enums\OrderStatus;
+use App\Enums\ReviewStatus;
 use App\Models\OrderItem;
 use App\Models\ProductFamily;
 use App\Models\ProductReview;
@@ -21,6 +22,9 @@ use Illuminate\Validation\ValidationException;
 class ProductReviews
 {
     public const PER_PAGE = 5;
+
+    /** Reviews with fewer stars wait for an admin before shoppers see them (owner request 2026-12-23). */
+    public const SHOWN_FROM = 3;
 
     /**
      * Everything the reviews section shows (resources/views/frontend/products/partials/reviews.blade.php).
@@ -51,6 +55,7 @@ class ProductReviews
             'breakdown' => collect([5, 4, 3, 2, 1])->mapWithKeys(fn (int $stars) => [$stars => (int) ($counts[$stars] ?? 0)])->all(),
             'reviews' => $reviews,
             'own' => $own,
+            'waiting' => $own?->product_review_status === ReviewStatus::Pending,
             // sign-in: signed out, or the email isn't confirmed yet; not-bought; write; edit.
             'access' => match (true) {
                 $user === null || ! $user->hasVerifiedEmail() => 'sign-in',
@@ -78,20 +83,42 @@ class ProductReviews
 
         try {
             // The unique key decides, so two requests at once can't both save. Its own savepoint keeps the connection usable.
-            return DB::transaction(fn () => $family->reviews()->create(['user_id' => $user->getKey()] + $this->columns($data)));
+            return DB::transaction(function () use ($user, $family, $data) {
+                $review = $family->reviews()->make(['user_id' => $user->getKey()] + $this->columns($data));
+                $review->product_review_status = $this->statusFor($review);
+                $review->save();
+
+                return $review;
+            });
         } catch (UniqueConstraintViolationException) {
             throw $this->refused('You have already reviewed this product. Reload the page to edit your review.');
         }
     }
 
     /**
-     * Change the customer's own review; a 404 when they have none. A hidden review stays hidden.
+     * Change the customer's own review; a 404 when they have none. A hidden review stays hidden. An approved review with
+     * few stars waits for approval again, because its words are new.
      *
      * @param  array{rating: int, comment: string|null}  $data
      */
-    public function update(User $user, ProductFamily $family, array $data): void
+    public function update(User $user, ProductFamily $family, array $data): ProductReview
     {
-        ($this->own($user, $family) ?? abort(404))->update($this->columns($data));
+        return DB::transaction(function () use ($user, $family, $data) {
+            // Locked, so an admin who disables it at the same moment is not overruled.
+            $review = $family->reviews()->where('user_id', $user->getKey())->lockForUpdate()->first() ?? abort(404);
+            $review->fill($this->columns($data));
+            if ($review->isDirty() && $review->product_review_status !== ReviewStatus::Hidden) {
+                $review->product_review_status = $this->statusFor($review);
+            }
+            $review->save();
+
+            return $review;
+        });
+    }
+
+    private function statusFor(ProductReview $review): ReviewStatus
+    {
+        return $review->product_review_rating < self::SHOWN_FROM ? ReviewStatus::Pending : ReviewStatus::Published;
     }
 
     private function own(User $user, ProductFamily $family): ?ProductReview

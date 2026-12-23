@@ -13,6 +13,7 @@ use App\Rules\NotCommonPassword;
 use App\Services\Account\WishlistService;
 use App\Services\Authentication\LoginRecorder;
 use App\Services\Cart\CartService;
+use App\Services\Catalog\ShopLinks;
 use App\Services\Orders\DeliveryClaimService;
 use App\Services\Orders\GuestAccounts;
 use App\Services\Settings\DeliveryRules;
@@ -35,7 +36,8 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
+        // One query per page, however many of its parts ask.
+        $this->app->scoped(ShopLinks::class);
     }
 
     /**
@@ -136,6 +138,13 @@ class AppServiceProvider extends ServiceProvider
         // the same for every visitor and may be cached one day.
         View::composer('components.frontend.product-card', function ($view) {
             $view->with('savedProducts', app(WishlistService::class)->savedProducts(request()));
+        });
+
+        // Links to departments and categories that are written in the templates: left out while staff have them switched off.
+        View::composer([
+            'frontend.partials.category-strip', 'frontend.partials.menu', 'frontend.partials.footer', 'frontend.pages.home',
+        ], function ($view) {
+            $view->with('shopLinks', app(ShopLinks::class));
         });
 
         // The cart count in the header (one query per page).

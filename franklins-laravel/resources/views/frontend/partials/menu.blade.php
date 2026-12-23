@@ -9,11 +9,11 @@
   </div>
   <nav aria-label="Main">
     <ul class="drawer__list" role="list">
-      <li><a href="{{ route('shop.department', 'wine') }}">Wine</a></li>
-      <li><a href="{{ route('shop.department', 'spirits') }}">Spirits</a></li>
-      <li><a href="{{ route('shop.department', 'beer') }}">Beer</a></li>
-      <li><a href="{{ route('shop.department', 'thc') }}">THC &amp; Hemp</a></li>
-      <li><a href="{{ route('shop.department', 'extras') }}">Extras</a></li>
+      @if ($shopLinks->open('wine'))<li><a href="{{ route('shop.department', 'wine') }}">Wine</a></li>@endif
+      @if ($shopLinks->open('spirits'))<li><a href="{{ route('shop.department', 'spirits') }}">Spirits</a></li>@endif
+      @if ($shopLinks->open('beer'))<li><a href="{{ route('shop.department', 'beer') }}">Beer</a></li>@endif
+      @if ($shopLinks->open('thc'))<li><a href="{{ route('shop.department', 'thc') }}">THC &amp; Hemp</a></li>@endif
+      @if ($shopLinks->open('extras'))<li><a href="{{ route('shop.department', 'extras') }}">Extras</a></li>@endif
       <li><a href="{{ route('new-arrivals') }}">New Arrivals</a></li>
       <li><a href="{{ route('on-sale') }}">On Sale</a></li>
       <li><a href="{{ url('/deals') }}">Our Deals</a></li>

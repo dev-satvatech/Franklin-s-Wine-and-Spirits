@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Database\Factories\CategoryFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -19,6 +20,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
     'category_slug',
     'category_path',
     'category_sort_order',
+    'category_is_active',
     'category_thumbnail',
     'category_banner_img',
     'category_short_description',
@@ -40,6 +42,32 @@ class Category extends Model
     const CREATED_AT = 'category_created_at';
 
     const UPDATED_AT = 'category_updated_at';
+
+    protected $attributes = [
+        'category_is_active' => true,
+    ];
+
+    /**
+     * @return array<string, mixed>
+     */
+    protected function casts(): array
+    {
+        return [
+            'category_is_active' => 'boolean',
+        ];
+    }
+
+    /** Only categories that have a page on the website. @param  Builder<Category>  $query */
+    public function scopeActive(Builder $query): void
+    {
+        $query->where('category_is_active', true);
+    }
+
+    /** Its products and subcategories are in the same department, so it can only move without them. */
+    public function canChangeDepartment(): bool
+    {
+        return ! $this->children()->exists() && ! $this->productFamilies()->exists();
+    }
 
     /** @return BelongsTo<Department, $this> */
     public function department(): BelongsTo

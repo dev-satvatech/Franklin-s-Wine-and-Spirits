@@ -295,6 +295,7 @@ class CartCheckoutTest extends TestCase
     {
         $this->add($this->item('Q1', 10), 1);
         $count = function () {
+            app()->forgetScopedInstances(); // each request starts without them outside tests
             DB::enableQueryLog();
             DB::flushQueryLog();
             $this->get(route('cart'))->assertOk();
