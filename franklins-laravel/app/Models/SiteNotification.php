@@ -7,6 +7,8 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Str;
 use Spatie\Image\Enums\Fit;
 use Spatie\MediaLibrary\HasMedia;
 use Spatie\MediaLibrary\InteractsWithMedia;
@@ -62,9 +64,15 @@ class SiteNotification extends Model implements HasMedia
         return $this->site_notification_published_at !== null;
     }
 
+    /** On the address the visitor is using, so the image also shows when APP_URL has another host or port. */
     public function imageUrl(): ?string
     {
-        return $this->getFirstMedia(self::IMAGE_COLLECTION)?->getAvailableUrl(['card']);
+        $media = $this->getFirstMedia(self::IMAGE_COLLECTION);
+        $url = $media?->getAvailableUrl(['card']);
+
+        return $media?->disk === 'public'
+            ? asset('storage/'.ltrim(Str::after($url, Storage::disk('public')->url('')), '/'))
+            : $url;
     }
 
     /** The link as a full address, whether it was saved as one or as a page of this site. */

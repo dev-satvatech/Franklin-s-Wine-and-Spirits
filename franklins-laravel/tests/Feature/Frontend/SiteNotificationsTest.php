@@ -102,6 +102,30 @@ class SiteNotificationsTest extends TestCase
         $this->assertDatabaseEmpty('site_notifications');
     }
 
+    public function test_the_image_uses_the_address_of_the_visitor_on_both_pages(): void
+    {
+        $this->asAdmin();
+        $this->post('/portal/site-notifications', $this->form(['image' => UploadedFile::fake()->image('Our shop.jpg', 900, 600)]))->assertSessionHasNoErrors();
+        $media = SiteNotification::sole()->getFirstMedia(SiteNotification::IMAGE_COLLECTION);
+        // APP_URL is something else.
+        $expected = "src=\"http://shop.test:8080/storage/{$media->id}/conversions/Our-shop-card.webp\"";
+
+        $this->get('http://shop.test:8080/notifications')->assertOk()->assertSee($expected, false);
+        $this->get('http://shop.test:8080/portal/site-notifications')->assertOk()->assertSee($expected, false);
+        $this->get('http://shop.test:8080/portal/site-notifications/'.$media->model_id.'/edit')->assertOk()->assertSee($expected, false);
+    }
+
+    public function test_images_load_without_the_storage_link_but_private_files_do_not(): void
+    {
+        Storage::disk('public')->put('1/shop.webp', 'image');
+        Storage::fake('local')->put('secret.txt', 'private');
+
+        $this->get('/storage/1/shop.webp')->assertOk()->assertStreamedContent('image');
+        $this->get('/storage/secret.txt')->assertNotFound();
+        $this->get('/storage/../private/secret.txt')->assertNotFound();
+        $this->put('/storage/1/shop.webp?upload=1')->assertForbidden();
+    }
+
     public function test_deleting_removes_the_image_file(): void
     {
         $this->asAdmin();

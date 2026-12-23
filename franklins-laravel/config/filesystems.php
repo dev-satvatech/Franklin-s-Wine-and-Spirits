@@ -33,7 +33,7 @@ return [
         'local' => [
             'driver' => 'local',
             'root' => storage_path('app/private'),
-            'serve' => true,
+            'serve' => false, // private files have no web address
             'throw' => false,
             'report' => false,
         ],
@@ -43,6 +43,9 @@ return [
             'root' => storage_path('app/public'),
             'url' => rtrim(env('APP_URL', 'http://localhost'), '/').'/storage',
             'visibility' => 'public',
+            // Laravel answers /storage/... itself while the public/storage link (php artisan storage:link) is missing.
+            // With the link the web server sends the files, which is faster.
+            'serve' => true,
             'throw' => false,
             'report' => false,
         ],
