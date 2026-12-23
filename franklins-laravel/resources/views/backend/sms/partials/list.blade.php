@@ -6,7 +6,7 @@
   </div>
 @else
   <div class="table-wrap">
-    <table class="table table--orders table--sms">
+    <table class="table table--orders table--sms table--subscribers">
       <thead>
         <tr>
           <th scope="col" class="col-check"><input type="checkbox" id="check-all" aria-label="Select all subscribed numbers on this page"></th>
@@ -14,7 +14,6 @@
           <th scope="col">Subscribed on</th>
           <th scope="col">Customer</th>
           <th scope="col">Status</th>
-          <th scope="col">SMS consent</th>
         </tr>
       </thead>
       <tbody>
@@ -38,14 +37,6 @@
                 <span class="pill pill--dot pill--{{ $subscriber['subscribed'] ? 'success' : 'neutral' }}">{{ $subscriber['status'] }}</span>
                 @if ($subscriber['unsubscribed'])<small>{{ $subscriber['unsubscribed'] }}</small>@endif
               </span>
-            </td>
-            <td data-label="SMS consent" class="col-consent">
-              <span class="cell-stack"><span>{{ $subscriber['consent'] }}</span><small>{{ $subscriber['ip'] }} · {{ $subscriber['browser'] }}</small></span>
-              <details>
-                <summary>Details</summary>
-                <span>Agreed to: “{{ $subscriber['consentText'] }}”</span>
-                @if ($subscriber['userAgent'])<span>Browser: {{ $subscriber['userAgent'] }}</span>@endif
-              </details>
             </td>
           </tr>
         @endforeach

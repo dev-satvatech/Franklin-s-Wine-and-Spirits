@@ -5,12 +5,10 @@
 .table--sms .col-customer, .table--sms .col-message { overflow-wrap: anywhere; }
 .table--sms .col-message { width: 42%; }
 .sms-text { white-space: pre-line; }
-.table--sms .col-consent { width: 34%; }
+.table--subscribers { min-width: 720px; table-layout: fixed; }
+.table--subscribers th:nth-child(2), .table--subscribers th:nth-child(3) { width: 22%; }
+.table--subscribers th:last-child { width: 24%; }
 .table--sms .col-check input:disabled { cursor: not-allowed; }
-.table--sms details { font-size: 12px; color: var(--muted); overflow-wrap: anywhere; }
-.table--sms details span { display: block; padding-bottom: 6px; }
-.table--sms summary { display: inline-block; padding: 6px 0; color: var(--accent-hover); cursor: pointer; }
-.table--sms summary:hover { text-decoration: underline; }
 .table--sms a:hover { color: var(--accent); }
 
 /* Below the top bar, which stays in place. */
@@ -28,6 +26,6 @@
 .sms-counts dd { margin: 0; font-size: 18px; font-weight: 600; font-variant-numeric: tabular-nums; }
 
 @media (max-width: 760px) {
-  .table--sms { min-width: 0; }
-  .table--sms .col-customer, .table--sms .col-consent, .table--sms .col-message { grid-column: 1 / -1; width: auto; }
+  .table--sms, .table--subscribers { min-width: 0; }
+  .table--sms .col-customer, .table--sms .col-message { grid-column: 1 / -1; width: auto; }
 }

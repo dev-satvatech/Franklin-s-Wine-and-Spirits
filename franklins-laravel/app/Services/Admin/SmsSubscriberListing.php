@@ -4,7 +4,6 @@ namespace App\Services\Admin;
 
 use App\Enums\SmsSubscriberStatus;
 use App\Models\SmsSubscriber;
-use App\Support\BrowserName;
 use App\Support\UsPhone;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
@@ -52,7 +51,6 @@ class SmsSubscriberListing
     private function row(SmsSubscriber $subscriber): array
     {
         $user = $subscriber->user;
-        $browser = BrowserName::from($subscriber->sms_subscriber_user_agent);
 
         return [
             'id' => $subscriber->getKey(),
@@ -66,12 +64,6 @@ class SmsSubscriberListing
             'subscribed' => $subscriber->sms_subscriber_status === SmsSubscriberStatus::Subscribed,
             'status' => $subscriber->sms_subscriber_status->label(),
             'unsubscribed' => $subscriber->sms_subscriber_unsubscribed_at ? $this->text->local($subscriber->sms_subscriber_unsubscribed_at)->format('M j, Y g:i A') : null,
-            'consent' => ($subscriber->sms_subscriber_consent ? 'Agreed ' : 'Withdrawn, agreed ')
-                .$this->text->local($subscriber->sms_subscriber_consent_at)->format('M j, Y g:i A'),
-            'consentText' => $subscriber->sms_subscriber_consent_text,
-            'ip' => $subscriber->sms_subscriber_ip ?? 'No IP address',
-            'browser' => implode(' · ', array_filter([$browser->browser, $browser->system])),
-            'userAgent' => $subscriber->sms_subscriber_user_agent,
         ];
     }
 }
