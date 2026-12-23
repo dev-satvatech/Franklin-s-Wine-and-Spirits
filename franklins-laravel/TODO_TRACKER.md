@@ -335,6 +335,10 @@ Do not mark a task completed until it has been implemented and tested.
 - [?] P342 — Update the policy texts that describe the old City Hive website (D064).
 - [x] P343 — Policy pages use the full page width; the claims form is centered at its old width and looks like the Wedding and Party form (owner request 2026-12-23). Note: same fields, checks and messages; after sending, phones now scroll to the thank-you message. Verified 2026-12-23: `PolicyPagesTest`, `DeliveryClaimTest`; Chromium 390/768/1440.
 
+# Phase 10o — 404 Page (owner request 2026-12-23)
+
+- [x] P400 — Custom 404 page for unknown addresses and missing products, categories and orders. Note: `resources/views/errors/404.blade.php` on the global layout, status 404, `noindex, follow`; the header search box is now `<x-frontend.search>` and is used on both; `App\Support\UnknownAddressPage` starts the session so the header keeps the customer's account and cart; the Admin Panel keeps Laravel's plain 404 page. Verified 2026-12-23: `NotFoundPageTest`; Chromium 320/390/768/1280/1440.
+
 # Phase 11 — Admin Panel Planning
 
 - [ ] P172 — Decide admin panel requirements.
@@ -651,6 +655,7 @@ Add a new entry whenever a meaningful development task is completed.
 | 2026-12-23 | P391 | Shared layout for all emails | All 702 tests on SQLite; `pint --test` passed; Chromium 390/760 |
 | 2026-12-23 | P393 | Full order details in all order emails | All 707 tests on SQLite; `pint --test` passed; Chromium 390/760 |
 | 2026-12-23 | P395, P396 | Spacing on the login and password pages; hover menu for Login/Register and Account | All 707 tests on SQLite; `pint --test` passed; Chromium 320/360/390/768/1280/1440 |
+| 2026-12-23 | P400 | Custom 404 page with search and Shop Now | All 711 tests on SQLite; `pint --test` passed; Chromium 320/390/768/1280/1440 |
 
 # Instructions for Maintaining This Tracker
 

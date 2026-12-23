@@ -2,11 +2,14 @@
 
 namespace Tests\Feature;
 
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Route;
 use Tests\TestCase;
 
 class RouteSeparationTest extends TestCase
 {
+    use RefreshDatabase;
+
     public function test_frontend_routes_use_the_web_middleware_group(): void
     {
         $this->assertContains('web', Route::getRoutes()->getByName('home')->gatherMiddleware());

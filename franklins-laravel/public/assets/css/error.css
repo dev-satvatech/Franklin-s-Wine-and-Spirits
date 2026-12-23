@@ -1,0 +1,58 @@
+/* ==========================================================================
+   404 page (errors/404.blade.php). Loaded only there, after styles.css.
+   ========================================================================== */
+.error-page { padding-block: 24px var(--section-space); }
+
+/* No overflow: hidden here: the search suggestions may reach below the card. */
+.error-card {
+  max-width: 800px;
+  margin-inline: auto;
+  text-align: center;
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-card);
+}
+
+.error-card__art {
+  display: flex;
+  justify-content: center;
+  padding: 0 16px;
+  background: linear-gradient(120deg, var(--brand-tint), #f4dfe6);
+  border-radius: calc(var(--radius-lg) - 1px) calc(var(--radius-lg) - 1px) 0 0;
+}
+
+/* The pictures have a white background; multiply lets the band's color through. */
+.error-card__art img { width: clamp(88px, 24vw, 160px); height: auto; mix-blend-mode: multiply; }
+
+.error-card__body { padding: 20px 16px 32px; }
+
+.error-card__code {
+  font-family: var(--font-heading);
+  font-size: clamp(5.5rem, 4.5rem + 4vw, 7.5rem);
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.04em;
+  color: var(--brand);
+}
+
+.error-card__title {
+  margin-top: 12px;
+  font-size: var(--title-2);
+  font-weight: var(--weight-heading);
+  line-height: 1.25;
+  letter-spacing: -0.02em;
+  color: var(--ink);
+  text-wrap: balance;
+}
+
+.error-card__text { max-width: 52ch; margin: 12px auto 0; color: var(--text); text-wrap: pretty; }
+
+.error-card__search { max-width: 600px; margin: 24px auto 0; text-align: left; }
+
+.error-card__shop { margin-top: 20px; }
+
+@media (min-width: 640px) {
+  .error-page { padding-top: 32px; }
+  .error-card__body { padding: 20px 40px 36px; }
+}
