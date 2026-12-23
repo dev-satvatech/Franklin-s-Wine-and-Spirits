@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Enums\CouponDiscountType;
 use App\Enums\CouponStatus;
+use App\Services\Settings\StoreSettings;
 use Carbon\CarbonInterface;
 use Database\Factories\CouponFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -87,7 +88,7 @@ class Coupon extends Model
     public function scopeAvailable(Builder $query): void
     {
         $query->where('coupon_status', CouponStatus::Active->value)
-            ->where(fn (Builder $q) => $q->whereNull('coupon_expiry_date')->orWhere('coupon_expiry_date', '>=', now()->toDateString()))
+            ->where(fn (Builder $q) => $q->whereNull('coupon_expiry_date')->orWhere('coupon_expiry_date', '>=', now(StoreSettings::timezone())->toDateString()))
             ->where(fn (Builder $q) => $q->where('coupon_usage_limit', 0)->orWhereColumn('coupon_used', '<', 'coupon_usage_limit'))
             ->where(fn (Builder $q) => $q->where('coupon_amount', '>', 0)->orWhere('coupon_allow_free_delivery', true));
     }
@@ -97,13 +98,13 @@ class Coupon extends Model
         return $this->coupon_status === CouponStatus::Active;
     }
 
-    /** Expired when today is after the expiry date (the expiry date itself still counts). */
+    /** Expired when today, in the store's time zone, is after the expiry date (the expiry date itself still counts). */
     public function isExpired(?CarbonInterface $today = null): bool
     {
-        $today ??= now();
+        $today ??= now(StoreSettings::timezone());
 
         return $this->coupon_expiry_date !== null
-            && $this->coupon_expiry_date->endOfDay()->lt($today);
+            && $this->coupon_expiry_date->toDateString() < $today->toDateString();
     }
 
     /** Whether the cart subtotal is within the minimum and (optional) maximum spend. */

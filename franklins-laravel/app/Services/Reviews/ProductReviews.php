@@ -7,6 +7,7 @@ use App\Models\OrderItem;
 use App\Models\ProductFamily;
 use App\Models\ProductReview;
 use App\Models\User;
+use App\Services\Settings\StoreSettings;
 use App\Support\Rating;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
@@ -107,7 +108,7 @@ class ProductReviews
     /** @return array{name: string, stars: int, comment: string|null, date: string, iso: string, edited: bool, own: bool} */
     private function present(ProductReview $review, ?User $viewer): array
     {
-        $created = $review->product_review_created_at->timezone(config('store.timezone'));
+        $created = $review->product_review_created_at->timezone(StoreSettings::timezone());
         $initial = mb_strtoupper(mb_substr((string) $review->user->user_last_name, 0, 1));
 
         return [

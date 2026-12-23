@@ -182,7 +182,7 @@ class StoreSettingsTest extends TestCase
             }
             $migration->down();
             $migration->up();
-            $this->assertSame(['orders@example.com', '', 0.0925], array_map(app(OptionService::class)->get(...), StoreSettings::KEYS));
+            $this->assertSame(['orders@example.com', '', 0.0925], array_map(app(OptionService::class)->get(...), [StoreSettings::ORDER_EMAIL, StoreSettings::EVENTS_EMAIL, StoreSettings::TAX_RATE]));
 
             // A second time, and with an empty rate: nothing saved is overwritten, and empty is not 0%.
             $_SERVER['STORE_TAX_RATE'] = $_ENV['STORE_TAX_RATE'] = '';

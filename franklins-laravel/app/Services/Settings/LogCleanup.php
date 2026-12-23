@@ -125,6 +125,6 @@ class LogCleanup
 
     private function timezone(): string
     {
-        return (string) config('store.timezone');
+        return StoreSettings::timezone();
     }
 }

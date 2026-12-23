@@ -3,6 +3,7 @@
 namespace App\Http\Requests\Frontend\Auth;
 
 use App\Models\User;
+use App\Services\Settings\StoreSettings;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Carbon;
 use Illuminate\Validation\Rules\Password;
@@ -54,7 +55,7 @@ class RegisterRequest extends FormRequest
                 $dob = $this->dateOfBirth();
                 if ($dob === null || $dob->year < 1900) {
                     $validator->errors()->add('dob_month', 'Enter a real date of birth.');
-                } elseif ($dob->greaterThan(now()->subYears(self::MINIMUM_AGE))) {
+                } elseif ($dob->copy()->shiftTimezone(StoreSettings::timezone())->age < self::MINIMUM_AGE) {
                     $validator->errors()->add('dob_month', $this->underageMessage());
                 }
             },

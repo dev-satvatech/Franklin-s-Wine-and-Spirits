@@ -6,6 +6,7 @@ use App\Enums\Fulfilment;
 use App\Enums\PaymentStatus;
 use App\Models\Order;
 use App\Services\Orders\OrderWorkflow;
+use App\Services\Settings\StoreSettings;
 use App\Support\Money;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
@@ -69,7 +70,7 @@ class OrderText
 
     public function local(CarbonInterface $time): CarbonImmutable
     {
-        return CarbonImmutable::instance($time)->setTimezone((string) config('store.timezone'));
+        return CarbonImmutable::instance($time)->setTimezone(StoreSettings::timezone());
     }
 
     /** "+16155550142" => "(615) 555-0142"; anything else as it is. */

@@ -7,6 +7,7 @@ use App\Models\UserAddress;
 use App\Services\Orders\DeliveryArea;
 use App\Services\Orders\FulfilmentSlots;
 use App\Services\Settings\DeliveryRules;
+use App\Services\Settings\StoreSettings;
 use App\Support\UsPhone;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Http\FormRequest;
@@ -123,7 +124,7 @@ class CheckoutRequest extends FormRequest
                 [$y, $m, $d] = [(int) $this->input('dob_year'), (int) $this->input('dob_month'), (int) $this->input('dob_day')];
                 if ($y < 1900 || ! checkdate($m, $d, $y)) {
                     $errors->add('dob_month', 'Enter your date of birth as MM, DD and YYYY.');
-                } elseif (CarbonImmutable::create($y, $m, $d)->age < self::MINIMUM_AGE) {
+                } elseif (CarbonImmutable::create($y, $m, $d, timezone: StoreSettings::timezone())->age < self::MINIMUM_AGE) {
                     $errors->add('dob_month', 'You must be 21 or older to order.');
                 } else {
                     $this->dateOfBirth = CarbonImmutable::create($y, $m, $d);

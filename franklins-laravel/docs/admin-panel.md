@@ -168,6 +168,10 @@ days to choose from (options `delivery_*`). The cart, checkout, Edit order and e
 - Store Tax Rate (`store_tax_rate`): 0 to 0.25, at most four decimals; 0.0975 is 9.75%. It can't be saved empty, and an empty or broken
   value in the database counts as 0.0975, never as 0%. Placed orders keep their rate until their items are edited. A
   shopper who is checking out while it changes is asked to look at the order again.
+- Display Timezone (`store_timezone`, default `America/Chicago` in `config/store.php`): every date and time on the website, in emails
+  and in the Admin Panel. The store has one zone, so opening hours, pickup and delivery times, the day a coupon ends, a 21st birthday and
+  the log cleanup follow it too. An unknown zone counts as the default.
+- Database Storage Timezone is shown as UTC and can't be changed. See `docs/conventions.md`, Dates and times.
 
 **Options.** Every row of the `options` table is a field, without a list of fields in the code. A new option shows up by itself:
 

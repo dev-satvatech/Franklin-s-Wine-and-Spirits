@@ -14,7 +14,7 @@ Every store rule is in `config/store.php`. The server enforces them; the pages a
 | Delivery fee | $5.00, free from a $100 item subtotal | Settings page, Delivery rules (starts as `store.delivery.fee`, `free_over`) |
 | Delivery minimum | $40 item subtotal; pickup has no minimum | Settings page, Delivery rules (starts as `store.delivery.minimum`) |
 | Delivery times | within 1 hour, or a chosen 1-hour window | Settings page, Delivery rules (starts as `store.delivery.lead_minutes`, `window_minutes`) |
-| Opening and delivery hours | per weekday, store time (America/Chicago) | `store.store_hours`, `store.delivery_hours` |
+| Opening and delivery hours | per weekday, store time (Settings page, Display Timezone; America/Chicago) | `store.store_hours`, `store.delivery_hours` |
 | Tax | 9.75% on every item, per line | Settings page, Store Settings (starts as `store.tax.rate`) |
 | Tax exemptions | none yet; lists of department and category slugs | `store.tax.exempt_departments`, `exempt_categories` |
 | Delivery fee taxed | no | `store.tax.delivery_fee_taxable` |

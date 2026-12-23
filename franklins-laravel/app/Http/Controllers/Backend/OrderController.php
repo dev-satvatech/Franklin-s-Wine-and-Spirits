@@ -9,6 +9,7 @@ use App\Services\Admin\OrderDetails;
 use App\Services\Admin\OrderFilters;
 use App\Services\Admin\OrderListing;
 use App\Services\Admin\OrderQueue;
+use App\Services\Settings\StoreSettings;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -43,7 +44,7 @@ class OrderController extends Controller
                 'chip' => view('backend.orders.partials.customer-chip', $data)->render(),
                 'list' => view('backend.orders.partials.list', $data)->render(),
                 'counts' => ['open' => $queue->open(), 'new' => $queue->count('new')],
-                'updated' => 'Updated '.now(config('store.timezone'))->format('g:i A'),
+                'updated' => 'Updated '.now(StoreSettings::timezone())->format('g:i A'),
             ])
             : view('backend.orders.index', $data);
     }

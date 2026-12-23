@@ -25,7 +25,7 @@ class OptionForm
         'Delivery rules' => '/^delivery_/',
         'Links and map' => '/^store_.*_url$/',
         'Address' => '/^store_(address|city|state|postal|country)/',
-        'Store Settings' => '/^store_(order_email|events_email|tax_rate)$/',
+        'Store Settings' => '/^store_(order_email|events_email|tax_rate|timezone)$/',
         'Store details' => '/^store_/',
     ];
 

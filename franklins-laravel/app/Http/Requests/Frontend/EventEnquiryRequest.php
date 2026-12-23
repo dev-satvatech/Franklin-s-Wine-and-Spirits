@@ -4,6 +4,7 @@ namespace App\Http\Requests\Frontend;
 
 use App\Models\EventEnquiry;
 use App\Services\Settings\StoreDetails;
+use App\Services\Settings\StoreSettings;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -48,7 +49,7 @@ class EventEnquiryRequest extends FormRequest
             'phone' => ['required', 'string', 'regex:/^\(\d{3}\) \d{3}-\d{4}$/D'],
             'contact_by' => ['required', Rule::in(EventEnquiry::CONTACT_BY)],
             'event_type' => ['required', Rule::in(EventEnquiry::TYPES)],
-            'event_date' => ['required', 'date_format:Y-m-d', 'after_or_equal:'.now(config('store.timezone'))->toDateString()],
+            'event_date' => ['required', 'date_format:Y-m-d', 'after_or_equal:'.now(StoreSettings::timezone())->toDateString()],
             'guests' => ['required', 'integer', 'between:1,'.EventEnquiry::MAX_GUESTS],
             'event_hours' => ['nullable', Rule::in(EventEnquiry::HOURS)],
             'venue' => ['nullable', 'string', 'max:255'],
