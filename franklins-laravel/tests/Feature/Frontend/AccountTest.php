@@ -475,6 +475,7 @@ class AccountTest extends TestCase
     public function test_the_number_of_queries_does_not_grow_with_the_lists(): void
     {
         $count = function (): int {
+            app()->forgetScopedInstances(); // each request starts without them outside tests
             DB::flushQueryLog();
             DB::enableQueryLog();
             $this->actingAs($this->user->fresh())->get('/account')->assertOk();

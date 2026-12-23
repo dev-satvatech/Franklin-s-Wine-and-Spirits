@@ -4,6 +4,7 @@ namespace Tests\Feature\Frontend;
 
 use App\Enums\OrderStatus;
 use App\Enums\ProductStatus;
+use App\Enums\ReviewStatus;
 use App\Models\Department;
 use App\Models\Order;
 use App\Models\OrderItem;
@@ -142,6 +143,28 @@ class ProductReviewTest extends TestCase
 
         $this->assertSame(5, $other->fresh()->product_review_rating);
         $this->assertSame([1, 'hidden'], [$own->fresh()->product_review_rating, $own->fresh()->product_review_status->value]);
+    }
+
+    public function test_fewer_than_three_stars_wait_for_approval_also_after_an_edit(): void
+    {
+        $this->buy($this->user, $this->family);
+        $this->actingAs($this->user);
+        $status = fn () => ProductReview::sole()->product_review_status;
+
+        $this->send('POST', ['rating' => '2', 'comment' => 'Too sweet'])->assertOk()->assertJson(['message' => 'Thanks, your review is saved. It will show here once our team has approved it.']);
+        $this->assertSame(ReviewStatus::Pending, $status());
+        $this->get('/product/four-roses')->assertSee('Your review is waiting for approval')->assertSee('No reviews yet');
+        $this->actingAs(User::factory()->create())->get('/product/four-roses')->assertDontSee('Too sweet')->assertDontSee('waiting for approval');
+        $this->actingAs($this->user);
+
+        $this->send('PUT', ['rating' => '3', 'comment' => 'Fine'])->assertOk()->assertJson(['message' => 'Your review is updated.']);
+        $this->assertSame(ReviewStatus::Published, $status());
+
+        ProductReview::sole()->update(['product_review_rating' => 2, 'product_review_status' => 'published']); // approved
+        $this->send('PUT', ['rating' => '2', 'comment' => 'Fine'])->assertOk(); // nothing new
+        $this->assertSame(ReviewStatus::Published, $status());
+        $this->send('PUT', ['rating' => '2', 'comment' => 'New words'])->assertOk();
+        $this->assertSame(ReviewStatus::Pending, $status());
     }
 
     public function test_the_form_is_validated_and_works_without_javascript(): void

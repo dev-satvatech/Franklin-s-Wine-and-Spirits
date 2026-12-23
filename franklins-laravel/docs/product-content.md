@@ -6,7 +6,7 @@ pack). BottlePOS data (price, sale price, stock, active status, POS name and dep
 
 ## One way in: `App\Services\Products\ProductContentService`
 
-Every change to website content (from the future admin, an importer or third-party enrichment) goes through
+Every change to website content (from the Admin Panel, `docs/catalog-admin.md`, an importer or third-party enrichment) goes through
 `updateFamily()` or `updateItem()`, with a `ContentSource`:
 
 | | Staff (`ContentSource::Staff`) | Enrichment (`ContentSource::Enrichment`) |
@@ -26,8 +26,7 @@ Every change to website content (from the future admin, an importer or third-par
 
 ## Validation rules: `App\Services\Products\ProductContentRules`
 
-`family()` and `item()` return the rules. The admin Form Requests (when the admin is built) should use these
-same rules instead of writing their own. Highlights:
+`family()` and `item()` return the rules. The Admin Panel's Form Requests use these same rules. Highlights:
 - Slug: lowercase words and hyphens, unique.
 - Status: `draft`, `published` or `hidden`.
 - A family's category must be in the family's department (`App\Rules\CategoryInDepartment`).
@@ -53,5 +52,5 @@ All 162 seeded test families and 216 items pass these rules (`ProductContentTest
 - Only approved images are added; third-party images are not attached automatically (CLAUDE.md §9).
 - Server needs: PHP `exif`, `fileinfo` and `gd`, and `php artisan storage:link` once.
 
-Not built yet: uploading from the admin (waits for the admin requirements, D012) and turning the seeded `image`
+Not built yet: uploading from the admin (waits for the image requirements, P179) and turning the seeded `image`
 meta paths into Media Library images.

@@ -17,10 +17,15 @@
 
 <nav class="nav-group" aria-label="Catalog">
   <span class="nav-group__label">Catalog</span>
-  <x-backend.nav-link label="Products" icon="bottle" />
-  <x-backend.nav-link label="Categories" icon="categories" />
+  @can('manage-catalog')
+    <x-backend.nav-link label="Products" icon="bottle" route="admin.products.index" active="admin.products.*" />
+    <x-backend.nav-link label="Departments" icon="window" route="admin.departments.index" active="admin.departments.*" />
+    <x-backend.nav-link label="Categories" icon="categories" route="admin.categories.index" active="admin.categories.*" />
+    <x-backend.nav-link label="Tags" icon="tag" route="admin.tags.index" active="admin.tags.*" />
+    <x-backend.nav-link label="Reviews" icon="message" route="admin.reviews.index" active="admin.reviews.*" :count="$waitingReviews" count-label="reviews to approve" />
+  @endcan
   <x-backend.nav-link label="POS sync" icon="refresh" />
-  <x-backend.nav-link label="Promotions" icon="tag" />
+  <x-backend.nav-link label="Promotions" icon="megaphone" />
 </nav>
 
 <nav class="nav-group" aria-label="Notifications">

@@ -1,0 +1,36 @@
+<?php
+
+namespace App\Http\Controllers\Backend;
+
+use App\Http\Requests\Backend\Catalog\UpdateDepartmentRequest;
+use App\Models\Department;
+use App\Services\Admin\Catalog\DepartmentListing;
+use App\Services\Catalog\CatalogEditor;
+use Illuminate\Contracts\View\View;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
+
+class DepartmentController extends CatalogController
+{
+    public function index(Request $request, DepartmentListing $listing): View|JsonResponse
+    {
+        return $this->list($request, $listing, 'backend.catalog.departments-list', [
+            'title' => 'Departments', 'intro' => 'The top level of the shop. Every product and category belongs to one.',
+        ]);
+    }
+
+    public function show(Department $department): View
+    {
+        return view('backend.catalog.department', ['department' => $department->loadCount(['categories', 'productFamilies'])]);
+    }
+
+    public function update(UpdateDepartmentRequest $request, Department $department, CatalogEditor $editor): JsonResponse|RedirectResponse
+    {
+        $editor->updateDepartment($department, $request->validated(), $request->user());
+
+        return $this->saved($request, 'Department saved', [
+            'head' => view('backend.catalog.partials.department-head', ['department' => $department])->render(),
+        ], route('admin.departments.show', $department));
+    }
+}

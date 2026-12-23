@@ -33,6 +33,9 @@
   </div>
 
   <div class="reviews__main">
+    @if ($waiting)
+      <p class="reviews__note">Your review is waiting for approval by our team. Only you can see this message.</p>
+    @endif
     @if ($access === 'write' || $editing)
       <details class="review-form" @if ($open) open @endif data-review-form>
         <summary class="btn btn--outline">{{ $editing ? 'Edit Review' : 'Write a Review' }}</summary>

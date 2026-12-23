@@ -106,7 +106,7 @@ window.AdminList = function (options) {
   options.area.addEventListener('click', function (e) {
     if (e.target.closest('[data-list-retry]')) { load(focusList); return; }
     var link = e.target.closest('a[href]');
-    if (!link || link.closest('[data-live-search]') || e.defaultPrevented || e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+    if (!link || (link.closest('[data-live-search]') && !link.matches('[data-filter-link]')) || e.defaultPrevented || e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
     if (link.origin !== window.location.origin || link.pathname !== window.location.pathname) return;
     e.preventDefault();
     open(link.search, link.closest('.tabs') ? focusTab : focusList);

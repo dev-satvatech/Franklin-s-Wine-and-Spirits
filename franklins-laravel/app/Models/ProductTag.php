@@ -34,7 +34,7 @@ class ProductTag extends Model
     const UPDATED_AT = 'product_tag_updated_at';
 
     /** Allowed colour formats: #rgb, #rrggbb(aa), rgb()/rgba()/hsl()/hsla() with numbers, or a plain colour name. */
-    private const COLOUR_PATTERN = '/^(#[0-9a-fA-F]{3,8}|(rgb|rgba|hsl|hsla)\([0-9.,%\s]+\)|[a-zA-Z]{3,30})$/';
+    public const COLOUR_PATTERN = '/^(#[0-9a-fA-F]{3,8}|(rgb|rgba|hsl|hsla)\([0-9.,%\s]+\)|[a-zA-Z]{3,30})$/';
 
     /**
      * @return array<string, mixed>

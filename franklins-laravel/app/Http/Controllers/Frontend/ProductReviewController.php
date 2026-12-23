@@ -2,9 +2,11 @@
 
 namespace App\Http\Controllers\Frontend;
 
+use App\Enums\ReviewStatus;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Frontend\Product\ReviewRequest;
 use App\Models\ProductFamily;
+use App\Models\ProductReview;
 use App\Services\Catalog\ProductPage;
 use App\Services\Reviews\ProductReviews;
 use Illuminate\Http\JsonResponse;
@@ -41,20 +43,20 @@ class ProductReviewController extends Controller
         $family = $this->family($slug);
 
         try {
-            $this->reviews->add($request->user(), $family, $request->reviewData());
+            $review = $this->reviews->add($request->user(), $family, $request->reviewData());
         } catch (ValidationException $e) {
             throw $e->redirectTo($this->formUrl($slug));
         }
 
-        return $this->saved($request, $family, 'Thanks, your review is posted.');
+        return $this->saved($request, $family, $review, 'Thanks, your review is posted.');
     }
 
     public function update(ReviewRequest $request, string $slug): JsonResponse|RedirectResponse
     {
         $family = $this->family($slug);
-        $this->reviews->update($request->user(), $family, $request->reviewData());
+        $review = $this->reviews->update($request->user(), $family, $request->reviewData());
 
-        return $this->saved($request, $family, 'Your review is updated.');
+        return $this->saved($request, $family, $review, 'Your review is updated.');
     }
 
     private function family(string $slug): ProductFamily
@@ -67,8 +69,12 @@ class ProductReviewController extends Controller
         return route('product.show', ['slug' => $slug, 'review' => 1]).'#reviews';
     }
 
-    private function saved(Request $request, ProductFamily $family, string $message): JsonResponse|RedirectResponse
+    private function saved(Request $request, ProductFamily $family, ProductReview $review, string $message): JsonResponse|RedirectResponse
     {
+        if ($review->product_review_status === ReviewStatus::Pending) {
+            $message = 'Thanks, your review is saved. It will show here once our team has approved it.';
+        }
+
         return $request->expectsJson()
             ? $this->section($request, $family, 1, $message)
             : redirect()->to(route('product.show', $family->product_family_slug).'#reviews')->with('status', $message);

@@ -23,12 +23,13 @@ class ShopListing
         return Department::where('department_slug', $slug)->where('department_is_active', true)->first();
     }
 
-    /** A top-level category of the department, or null. */
+    /** An active top-level category of the department, or null. */
     public function category(Department $department, string $slug): ?Category
     {
         return Category::where('department_id', $department->department_id)
             ->whereNull('parent_category_id')
             ->where('category_slug', $slug)
+            ->active()
             ->first();
     }
 
@@ -204,6 +205,7 @@ class ShopListing
         if ($pills === 'categories') {
             return Category::where('department_id', $department->department_id)
                 ->whereNull('parent_category_id')
+                ->active()
                 ->orderBy('category_sort_order')->orderBy('category_name')
                 ->get()
                 ->map(fn (Category $c) => [
@@ -227,6 +229,7 @@ class ShopListing
             ->orderBy('department_sort_order')->orderBy('department_name')
             ->get();
         $categories = Category::whereNull('parent_category_id')
+            ->active()
             ->orderBy('category_sort_order')->orderBy('category_name')
             ->get()->groupBy('department_id');
 

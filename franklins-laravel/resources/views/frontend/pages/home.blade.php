@@ -99,6 +99,7 @@
     <div class="container">
       <h2 class="section-title" id="categories-title">Shop by category</h2>
       <ul class="cat-cards" role="list">
+        @if ($shopLinks->open('wine'))
         <li>
           <article class="cat-card">
             <img class="cat-card__img" src="{{ asset('assets/img/sections/wine.webp') }}" alt="" width="900" height="480" loading="lazy" decoding="async">
@@ -114,21 +115,25 @@
             </div>
           </article>
         </li>
+        @endif
+        @if ($shopLinks->open('spirits'))
         <li>
           <article class="cat-card">
             <img class="cat-card__img" src="{{ asset('assets/img/sections/spirits.webp') }}" alt="" width="900" height="480" loading="lazy" decoding="async">
             <div class="cat-card__body">
               <h3 class="cat-card__title">Spirits</h3>
               <ul class="chips" role="list">
-                <li><a class="chip" href="{{ route('shop.category', ['spirits', 'whiskey']) }}">Whiskey</a></li>
-                <li><a class="chip" href="{{ url('/shop/spirits/vodka') }}">Vodka</a></li>
-                <li><a class="chip" href="{{ url('/shop/spirits/tequila') }}">Tequila</a></li>
-                <li><a class="chip" href="{{ url('/shop/spirits/rum') }}">Rum</a></li>
+                @if ($shopLinks->open('spirits', 'whiskey'))<li><a class="chip" href="{{ route('shop.category', ['spirits', 'whiskey']) }}">Whiskey</a></li>@endif
+                @if ($shopLinks->open('spirits', 'vodka'))<li><a class="chip" href="{{ url('/shop/spirits/vodka') }}">Vodka</a></li>@endif
+                @if ($shopLinks->open('spirits', 'tequila'))<li><a class="chip" href="{{ url('/shop/spirits/tequila') }}">Tequila</a></li>@endif
+                @if ($shopLinks->open('spirits', 'rum'))<li><a class="chip" href="{{ url('/shop/spirits/rum') }}">Rum</a></li>@endif
               </ul>
               <a class="link-arrow" href="{{ route('shop.department', 'spirits') }}"><span>Shop all spirits</span><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-arrow-right"></use></svg></a>
             </div>
           </article>
         </li>
+        @endif
+        @if ($shopLinks->open('beer'))
         <li>
           <article class="cat-card">
             <img class="cat-card__img" src="{{ asset('assets/img/sections/beer.webp') }}" alt="" width="900" height="480" loading="lazy" decoding="async">
@@ -144,6 +149,8 @@
             </div>
           </article>
         </li>
+        @endif
+        @if ($shopLinks->open('thc'))
         <li>
           <article class="cat-card">
             <img class="cat-card__img" src="{{ asset('assets/img/sections/thc.webp') }}" alt="" width="900" height="480" loading="lazy" decoding="async">
@@ -159,6 +166,7 @@
             </div>
           </article>
         </li>
+        @endif
       </ul>
     </div>
   </section>

@@ -240,6 +240,8 @@ Read these files before development:
 | `docs/authentication.md` | How customer accounts, sign-in and password reset work |
 | `docs/account.md` | My Account: tabs, orders, details, addresses, wishlist, and setting the Google review link |
 | `docs/product-content.md` | Who may change product content, validation rules and product images |
+| `docs/catalog-admin.md` | Products, departments, categories, tags and reviews in the Admin Panel |
+| `docs/reviews.md` | Ratings and reviews: rules, approval |
 | `docs/emails.md` | The shared email layout, every email the site sends, adding a new one |
 | `docs/sms.md` | Text message sign-ups, sending from the Admin Panel, connecting an SMS provider |
 | `docs/notifications.md` | Website notifications, staff notifications about orders, staff announcements |
