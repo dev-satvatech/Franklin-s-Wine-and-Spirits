@@ -45,18 +45,24 @@ class SmsController extends Controller
             ]);
     }
 
-    /** The list's own query string comes along in the address, so the answer holds the same list. */
     public function unsubscribe(UnsubscribeRequest $request, SmsSubscriptions $subscriptions): JsonResponse
     {
         $count = $subscriptions->unsubscribe($request->validated('subscribers'));
 
         Log::info('SMS subscribers unsubscribed by staff', ['by_user_id' => $request->user()->getKey(), 'count' => $count]);
 
-        return response()->json([
-            'message' => $count.' '.Str::plural('number', $count).' unsubscribed',
-            'list' => $this->list(SmsSubscriberFilters::fromQuery($request->query())),
-            'eligible' => SmsSubscriber::query()->eligible()->count(),
-        ]);
+        return $this->changed($request, $count.' '.Str::plural('number', $count).' unsubscribed');
+    }
+
+    public function resubscribe(Request $request, SmsSubscriber $subscriber, SmsSubscriptions $subscriptions): JsonResponse
+    {
+        if (! $subscriptions->resubscribe($subscriber)) {
+            return response()->json(['message' => 'Only numbers unsubscribed by an admin can be resubscribed. Refresh the page to see this one.'], 422);
+        }
+
+        Log::info('SMS subscriber resubscribed by staff', ['by_user_id' => $request->user()->getKey(), 'sms_subscriber_id' => $subscriber->getKey()]);
+
+        return $this->changed($request, '1 number resubscribed');
     }
 
     public function history(): View
@@ -99,6 +105,16 @@ class SmsController extends Controller
         }
 
         return response()->json(['progress' => $this->sender->progress($message)]);
+    }
+
+    /** The list with the page's own search and filters, after a number changed. */
+    private function changed(Request $request, string $message): JsonResponse
+    {
+        return response()->json([
+            'message' => $message,
+            'list' => $this->list(SmsSubscriberFilters::fromQuery($request->query())),
+            'eligible' => SmsSubscriber::query()->eligible()->count(),
+        ]);
     }
 
     private function list(SmsSubscriberFilters $filters): string

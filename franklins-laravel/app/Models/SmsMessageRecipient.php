@@ -5,7 +5,6 @@ namespace App\Models;
 use App\Enums\SmsRecipientStatus;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /** One number of a text message, and what the provider said about it. */
 #[Fillable([
@@ -27,11 +26,5 @@ class SmsMessageRecipient extends Model
     protected function casts(): array
     {
         return ['sms_message_recipient_status' => SmsRecipientStatus::class];
-    }
-
-    /** @return BelongsTo<SmsSubscriber, $this> */
-    public function subscriber(): BelongsTo
-    {
-        return $this->belongsTo(SmsSubscriber::class, 'sms_subscriber_id', 'sms_subscriber_id');
     }
 }

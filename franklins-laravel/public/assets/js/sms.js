@@ -1,7 +1,7 @@
 /**
  * Franklin's Wine and Spirits: the home page's "Get discounts by text" form.
  * Sends the form in the background and shows the server's messages (SmsSubscribeRequest) next to the fields, or a
- * thank-you message, without reloading. Without JavaScript the form posts normally.
+ * thank-you message that makes room for an empty form after 5 seconds, without reloading. Without JavaScript the form posts normally.
  */
 (function () {
   'use strict';
@@ -15,6 +15,37 @@
   var done = document.querySelector('[data-sms-done]');
   var sending = false;
   form.noValidate = true; // the server's messages are clearer than the browser's
+
+  /* ---------- Mask: (615) 555-0100 ---------- */
+
+  var phone = form.elements.phone;
+  var last = ''; // the field before this change
+
+  /** Null: not a US number, so it is left as typed and the server says what is wrong. */
+  function mask(value) {
+    if (/^\s*\+(?!\s*1)/.test(value)) return null;
+    var digits = value.replace(/\D/g, '').replace(/^1/, ''); // no area code starts with 1
+    if (digits.length > 10) return null;
+    if (digits.length > 6) return '(' + digits.slice(0, 3) + ') ' + digits.slice(3, 6) + '-' + digits.slice(6);
+    if (digits.length > 3) return '(' + digits.slice(0, 3) + ') ' + digits.slice(3);
+    return digits ? '(' + digits : '';
+  }
+
+  phone.addEventListener('input', function () {
+    var typed = phone.value;
+    var masked = mask(typed);
+    // One digit too many after a complete number is dropped. A longer number that was pasted stays, to be refused.
+    if (masked === null && /^\(\d{3}\) \d{3}-\d{4}$/.test(last) && typed.length === last.length + 1) masked = last;
+    if (masked !== null && masked !== typed) {
+      // Keep the cursor after the same digit.
+      var after = typed.slice(phone.selectionStart).replace(/\D/g, '').length;
+      phone.value = masked;
+      var at = masked.length;
+      while (after > 0 && at > 0) { at--; if (/\d/.test(masked[at])) after--; }
+      phone.setSelectionRange(at, at);
+    }
+    last = phone.value;
+  });
 
   function setError(field, message) {
     var slot = document.getElementById(field.id + '-error');
@@ -32,6 +63,20 @@
   fields.forEach(function (field) {
     field.addEventListener('input', function () { setError(field, ''); });
   });
+
+  /** The message goes after 5 seconds, and the empty form comes back. */
+  function startOver() {
+    window.setTimeout(function () {
+      var focused = document.activeElement === done;
+      form.reset();
+      last = '';
+      done.hidden = true;
+      form.hidden = false;
+      // Not to the phone field: that would open the keyboard on a phone.
+      if (focused) form.focus({ preventScroll: true });
+    }, 5000);
+  }
+  if (!done.hidden) startOver(); // signed up before this script was there
 
   form.addEventListener('submit', function (event) {
     event.preventDefault();
@@ -53,6 +98,7 @@
           done.textContent = data.message;
           done.hidden = false;
           done.focus({ preventScroll: true });
+          startOver();
         });
       } else if (response.status === 422) {
         return response.json().then(function (data) {

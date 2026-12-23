@@ -8,7 +8,7 @@ use Carbon\CarbonImmutable;
 /** The SMS subscribers' query string (?q=&status=&customer=&date=&from=&to=), cleaned up. An unknown choice shows everything. */
 final class SmsSubscriberFilters
 {
-    public const CUSTOMERS = ['' => 'Customers and guests', 'account' => 'With an account', 'guest' => 'Guests'];
+    public const CUSTOMERS = ['' => 'Customers and guests', 'account' => 'Customers', 'guest' => 'Guests'];
 
     private function __construct(
         public readonly string $search,

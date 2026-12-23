@@ -5,9 +5,14 @@
 .table--sms .col-customer, .table--sms .col-message { overflow-wrap: anywhere; }
 .table--sms .col-message { width: 42%; }
 .sms-text { white-space: pre-line; }
-.table--subscribers { min-width: 720px; table-layout: fixed; }
-.table--subscribers th:nth-child(2), .table--subscribers th:nth-child(3) { width: 22%; }
-.table--subscribers th:last-child { width: 24%; }
+.table--subscribers { min-width: 1080px; }
+.table--subscribers th { vertical-align: bottom; }
+.table--subscribers .cell-num, .table--subscribers .cell-stack > span { white-space: nowrap; }
+.table--subscribers .cell-stack + .cell-stack { margin-top: 8px; }
+.table--subscribers .cell-stack small { max-width: 180px; }
+.sms-none { color: var(--subtle); }
+.sms-resubscribe { padding: 0; }
+.sms-resubscribe:hover { text-decoration: underline; }
 .table--sms .col-check input:disabled { cursor: not-allowed; }
 .table--sms a:hover { color: var(--accent); }
 

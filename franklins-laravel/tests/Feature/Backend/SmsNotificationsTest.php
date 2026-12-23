@@ -4,6 +4,7 @@ namespace Tests\Feature\Backend;
 
 use App\Enums\SmsRecipientStatus;
 use App\Enums\SmsSubscriberStatus;
+use App\Enums\SmsUnsubscribeSource;
 use App\Models\SmsMessage;
 use App\Models\SmsMessageRecipient;
 use App\Models\SmsSubscriber;
@@ -63,27 +64,81 @@ class SmsNotificationsTest extends TestCase
         $this->postJson(route('admin.sms.messages.store'))->assertForbidden();
         $this->postJson(route('admin.sms.messages.send', $message))->assertForbidden();
         $this->postJson(route('admin.sms.unsubscribe'))->assertForbidden();
+        $this->postJson(route('admin.sms.resubscribe', $this->subscriber('+16155550100', subscribed: false)))->assertForbidden();
 
         auth('admin')->logout();
         $this->get('/portal/sms-notifications')->assertRedirect('/portal/login');
     }
 
-    public function test_the_list_shows_the_details_without_the_consent_record(): void
+    public function test_the_list_shows_customers_and_guests_by_phone_number(): void
     {
-        $sam = User::factory()->create(['user_first_name' => 'Sam', 'user_last_name' => 'Hill', 'email' => 'sam@example.com']);
-        $this->subscriber('+16155550100', $sam);
-        $this->subscriber('+16155550101', subscribed: false);
+        $sam = User::factory()->create(['user_first_name' => 'Sam', 'user_last_name' => 'Hill', 'email' => 'sam@example.com', 'user_phone' => '1 (615) 555.0100']);
+        $ann = User::factory()->create(['user_first_name' => 'Ann', 'user_last_name' => 'Lee', 'user_phone' => null]);
+        User::factory()->shopManager()->create(['user_phone' => '615-555-0102']);
+        User::factory()->create(['user_phone' => '+44 6155550102']);
+        $this->subscriber('+16155550100');
+        $this->subscriber('+16155550101', $ann);
+        $this->subscriber('+16155550102');
 
-        $this->get('/portal/sms-notifications')->assertOk()
-            ->assertSeeText(['(615) 555-0100', 'Sam Hill', 'sam@example.com', 'Subscribed'])
-            ->assertSeeText(['(615) 555-0101', 'Guest', 'Unsubscribed', 'Showing 1–2 of 2 subscribers'])
+        [$staffNumber, $signedIn, $matched] = $this->get('/portal/sms-notifications')->assertOk()
+            ->assertSeeText(['(615) 555-0100', 'Submitted by customer', 'Matching customer account', 'Showing 1–3 of 3 subscribers'])
             ->assertSee(route('admin.customers.show', $sam), false)
-            ->assertDontSee(['SMS consent', '203.0.113.7', SmsSubscriptions::CONSENT]);
+            ->assertDontSee(['SMS consent', '203.0.113.7', SmsSubscriptions::CONSENT])
+            ->viewData('subscribers')->all();
+
+        $this->assertSame(['Customer', true, ['Sam Hill']], [$matched['type'], $matched['byCustomer'], array_column($matched['accounts'], 'name')]);
+        $this->assertSame(['Guest', true, 'Ann Lee', []], [$signedIn['type'], $signedIn['byCustomer'], $signedIn['signedIn']['name'], $signedIn['accounts']]);
+        $this->assertSame(['Guest', false, null, []], [$staffNumber['type'], $staffNumber['byCustomer'], $staffNumber['signedIn'], $staffNumber['accounts']]);
+    }
+
+    public function test_an_admin_can_undo_only_an_admins_unsubscribe(): void
+    {
+        $sms = FakeSmsProvider::install();
+        $subscriptions = app(SmsSubscriptions::class);
+        $a = $this->subscriber('+16155550100', subscribed: false);
+        $b = $this->subscriber('+16155550101');
+        $subscriptions->stop('+16155550101');
+
+        [$stopped, $byAdmin] = $this->get('/portal/sms-notifications')->assertSeeText(['Customer (STOP)', 'Only the customer can sign up again'])->viewData('subscribers')->all();
+        $this->assertSame(['Customer', null], [$stopped['unsubscribedBy'], $stopped['resubscribeUrl']]);
+        $this->assertSame(['Admin', route('admin.sms.resubscribe', $a)], [$byAdmin['unsubscribedBy'], $byAdmin['resubscribeUrl']]);
+        $this->assertNotNull($byAdmin['unsubscribedDate']);
+
+        $this->postJson(route('admin.sms.resubscribe', $b))->assertUnprocessable();
+        $this->postJson(route('admin.sms.unsubscribe'), ['subscribers' => [$b->getKey()]])->assertJsonPath('message', '0 numbers unsubscribed');
+        $this->assertSame(SmsUnsubscribeSource::Customer, $b->refresh()->sms_subscriber_unsubscribed_by);
+        $this->create(['recipients' => 'selected', 'subscribers' => [$b->getKey()]])->assertUnprocessable();
+
+        $this->postJson(route('admin.sms.resubscribe', $a))->assertOk()->assertJsonPath('eligible', 1);
+        $this->postJson(route('admin.sms.resubscribe', $a))->assertUnprocessable();
+        // Shown only while unsubscribed, but still saved.
+        $row = $this->get('/portal/sms-notifications?q=0100')->viewData('subscribers')->first();
+        $this->assertSame([true, null, null], [$row['subscribed'], $row['unsubscribedBy'], $row['unsubscribedDate']]);
+        $this->assertSame(SmsUnsubscribeSource::Admin, $a->refresh()->sms_subscriber_unsubscribed_by);
+        $this->assertNotNull($a->sms_subscriber_unsubscribed_at);
+
+        $this->postJson($this->create(['recipients' => 'all'])->json('send'))->assertJsonPath('progress.sent', 1);
+        $this->assertSame(['+16155550100'], array_column($sms->sent, 'phone'));
+    }
+
+    public function test_a_stop_after_an_admins_unsubscribe_counts_as_the_customers(): void
+    {
+        $a = $this->subscriber('+16155550100', subscribed: false);
+        app(SmsSubscriptions::class)->stop('+16155550100');
+        $first = $a->refresh()->sms_subscriber_unsubscribed_at;
+        $this->travel(1)->days();
+        app(SmsSubscriptions::class)->stop('+16155550100');
+
+        $this->assertSame(SmsUnsubscribeSource::Customer, $a->refresh()->sms_subscriber_unsubscribed_by);
+        $this->assertFalse($a->sms_subscriber_consent);
+        $this->assertTrue($first->equalTo($a->sms_subscriber_unsubscribed_at));
+        $this->postJson(route('admin.sms.resubscribe', $a))->assertUnprocessable();
     }
 
     public function test_search_and_filters(): void
     {
-        $a = $this->subscriber('+16155550100', User::factory()->create())->getKey();
+        User::factory()->create(['user_phone' => '615.555.0100']);
+        $a = $this->subscriber('+16155550100')->getKey();
         $b = $this->subscriber('+16295550111', subscribed: false)->getKey();
         $this->travel(-10)->days();
         $c = $this->subscriber('+19015550122')->getKey();
@@ -124,7 +179,7 @@ class SmsNotificationsTest extends TestCase
 
         $a->refresh();
         $this->assertSame(SmsSubscriberStatus::Unsubscribed, $a->sms_subscriber_status);
-        $this->assertFalse($a->sms_subscriber_consent);
+        $this->assertSame(SmsUnsubscribeSource::Admin, $a->sms_subscriber_unsubscribed_by);
         $this->assertNotNull($a->sms_subscriber_unsubscribed_at);
         $this->postJson(route('admin.sms.unsubscribe'))->assertUnprocessable();
     }

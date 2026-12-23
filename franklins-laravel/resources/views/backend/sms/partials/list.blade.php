@@ -1,4 +1,4 @@
-{{-- One page of SMS subscribers. Drawn again when the search or a filter changes and after unsubscribing. $subscribers: SmsSubscriberListing's rows. --}}
+{{-- One page of SMS subscribers. Drawn again when the search or a filter changes and after unsubscribing or resubscribing. $subscribers: SmsSubscriberListing's rows. --}}
 @if ($subscribers->isEmpty())
   <div class="empty">
     <strong>No subscribers here</strong>
@@ -14,6 +14,10 @@
           <th scope="col">Subscribed on</th>
           <th scope="col">Customer</th>
           <th scope="col">Status</th>
+          <th scope="col">Unsubscribe by</th>
+          <th scope="col">Unsubscribe date &amp; time</th>
+          <th scope="col">Submitted by customer</th>
+          <th scope="col">Matching customer account</th>
         </tr>
       </thead>
       <tbody>
@@ -22,21 +26,40 @@
             <td class="col-check"><input type="checkbox" class="row-check" value="{{ $subscriber['id'] }}" aria-label="Select {{ $subscriber['phone'] }}" @unless ($subscriber['subscribed']) disabled title="Unsubscribed: can’t get messages" @endunless></td>
             <td data-label="Mobile number"><span class="cell-num">{{ $subscriber['phone'] }}</span></td>
             <td data-label="Subscribed on"><span class="cell-stack"><span>{{ $subscriber['date'] }}</span><small>{{ $subscriber['time'] }}</small></span></td>
-            <td data-label="Customer" class="col-customer">
+            <td data-label="Customer">{{ $subscriber['type'] }}</td>
+            <td data-label="Status"><span class="pill pill--dot pill--{{ $subscriber['subscribed'] ? 'success' : 'neutral' }}">{{ $subscriber['status'] }}</span></td>
+            <td data-label="Unsubscribe by">
+              @if ($subscriber['stopped'])
+                <span class="cell-stack cell-stack--start"><span class="pill pill--danger">{{ $subscriber['unsubscribedBy'] }} (STOP)</span><small>Only the customer can sign up again</small></span>
+              @elseif ($subscriber['resubscribeUrl'])
+                <span class="cell-stack cell-stack--start">
+                  <span class="pill pill--neutral">{{ $subscriber['unsubscribedBy'] }}</span>
+                  <button type="button" class="btn btn--sm btn--link sms-resubscribe" data-resubscribe="{{ $subscriber['resubscribeUrl'] }}" data-phone="{{ $subscriber['phone'] }}" aria-label="Resubscribe {{ $subscriber['phone'] }}">Resubscribe</button>
+                </span>
+              @else
+                <span class="sms-none">—</span>
+              @endif
+            </td>
+            <td data-label="Unsubscribe date &amp; time">
+              @if ($subscriber['unsubscribedDate'])
+                <span class="cell-stack"><span>{{ $subscriber['unsubscribedDate'] }}</span><small>{{ $subscriber['unsubscribedTime'] }}</small></span>
+              @else
+                <span class="sms-none">—</span>
+              @endif
+            </td>
+            <td data-label="Submitted by customer">
               <span class="cell-stack">
-                @if ($subscriber['url'])
-                  <a class="cell-strong" href="{{ $subscriber['url'] }}">{{ $subscriber['name'] }}</a>
-                @else
-                  <span @class(['cell-strong' => $subscriber['name']])>{{ $subscriber['name'] ?? 'Guest' }}</span>
-                @endif
-                @if ($subscriber['email'])<small>{{ $subscriber['email'] }}</small>@endif
+                <span>{{ $subscriber['byCustomer'] ? 'Yes' : 'No' }}</span>
+                {{-- Signed in, but with a number that is not in the account. --}}
+                @if ($subscriber['signedIn'])<small>Signed in as <a href="{{ $subscriber['signedIn']['url'] }}">{{ $subscriber['signedIn']['name'] }}</a></small>@endif
               </span>
             </td>
-            <td data-label="Status">
-              <span class="cell-stack cell-stack--start">
-                <span class="pill pill--dot pill--{{ $subscriber['subscribed'] ? 'success' : 'neutral' }}">{{ $subscriber['status'] }}</span>
-                @if ($subscriber['unsubscribed'])<small>{{ $subscriber['unsubscribed'] }}</small>@endif
-              </span>
+            <td data-label="Matching customer account" class="col-customer">
+              @forelse ($subscriber['accounts'] as $account)
+                <span class="cell-stack"><a class="cell-strong" href="{{ $account['url'] }}">{{ $account['name'] }}</a><small>{{ $account['email'] }}</small></span>
+              @empty
+                <span class="sms-none">—</span>
+              @endforelse
             </td>
           </tr>
         @endforeach

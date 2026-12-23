@@ -130,10 +130,22 @@
   <form method="post" action="{{ route('admin.sms.unsubscribe') }}" class="dialog__form" data-unsubscribe-form>
     @csrf
     <h2 class="card__title" id="unsubscribe-title"></h2>
-    <p>They get no more messages. Only the customer can sign up again, with the form on the home page.</p>
+    <p>They get no more messages. You can resubscribe them later.</p>
     <div class="dialog__actions">
       <button type="button" class="btn btn--secondary" data-dialog-close>Go back</button>
       <button type="submit" class="btn btn--danger-outline">Unsubscribe</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog class="dialog" id="resubscribe-dialog" aria-labelledby="resubscribe-title">
+  <form method="post" action="" class="dialog__form" data-resubscribe-form>
+    @csrf
+    <h2 class="card__title" id="resubscribe-title"></h2>
+    <p>They get text messages again. Only do this for someone who still wants them.</p>
+    <div class="dialog__actions">
+      <button type="button" class="btn btn--secondary" data-dialog-close>Go back</button>
+      <button type="submit" class="btn btn--primary">Resubscribe</button>
     </div>
   </form>
 </dialog>

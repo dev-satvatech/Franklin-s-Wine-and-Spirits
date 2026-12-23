@@ -1,6 +1,6 @@
 /*
  * Admin Panel SMS notifications: the subscribers list (admin-list.js) with a selection that lasts over pages and filters,
- * unsubscribing, and sending. A message is saved first; then its address is asked again and again, a few numbers each
+ * unsubscribing, resubscribing, and sending. A message is saved first; then its address is asked again and again, a few numbers each
  * time, until none is waiting. Also loaded on a sent message's page, for "Continue sending".
  */
 (function () {
@@ -142,25 +142,20 @@
     form.querySelector('[data-eligible-count]').textContent = count;
   }
 
-  /* ---------- Unsubscribing ---------- */
+  /* ---------- Unsubscribing and resubscribing ---------- */
 
-  var unsubscribe = document.getElementById('unsubscribe-dialog');
-  var unsubscribeForm = unsubscribe.querySelector('form');
-  bulk.querySelector('[data-unsubscribe-open]').addEventListener('click', function () {
-    unsubscribe.querySelector('h2').textContent = 'Unsubscribe ' + plural(selected.size, 'number') + '?';
-    unsubscribe.showModal();
-  });
-  unsubscribeForm.addEventListener('submit', function (e) {
-    e.preventDefault();
-    var button = unsubscribeForm.querySelector('[type="submit"]');
+  /** Sends a dialog's form with the page's own address, and draws the list from the answer. */
+  function change(dialog, failed, ids, done) {
+    var changing = dialog.querySelector('form');
+    var button = changing.querySelector('[type="submit"]');
     if (button.disabled) return;
     button.disabled = true;
     var shown = window.location.search;
-    var data = new FormData(unsubscribeForm);
-    selected.forEach(function (id) { data.append('subscribers[]', id); });
-    AdminAjax.request(unsubscribeForm.action + shown, { method: 'POST', body: data }).then(function (r) {
-      if (!r.response.ok) { AdminAjax.toast('Nobody was unsubscribed', [AdminAjax.problem(r.response, r.body)], true); return; }
-      selected.clear();
+    var data = new FormData(changing);
+    ids.forEach(function (id) { data.append('subscribers[]', id); });
+    AdminAjax.request(changing.action + shown, { method: 'POST', body: data }).then(function (r) {
+      if (!r.response.ok) { AdminAjax.toast(failed, [AdminAjax.problem(r.response, r.body)], true); return; }
+      done();
       setEligible(r.body.eligible);
       update();
       // Back or Forward was pressed in the meantime: this answer's list is not the one to show.
@@ -171,8 +166,32 @@
       AdminAjax.toast('No answer from the server', ['Check your connection, then refresh the page.'], true);
     }).then(function () {
       button.disabled = false;
-      unsubscribe.close();
+      dialog.close();
+      list.focus({ preventScroll: true });
     });
+  }
+
+  var unsubscribe = document.getElementById('unsubscribe-dialog');
+  bulk.querySelector('[data-unsubscribe-open]').addEventListener('click', function () {
+    unsubscribe.querySelector('h2').textContent = 'Unsubscribe ' + plural(selected.size, 'number') + '?';
+    unsubscribe.showModal();
+  });
+  unsubscribe.querySelector('form').addEventListener('submit', function (e) {
+    e.preventDefault();
+    change(unsubscribe, 'Nobody was unsubscribed', selected, function () { selected.clear(); });
+  });
+
+  var resubscribe = document.getElementById('resubscribe-dialog');
+  list.addEventListener('click', function (e) {
+    var open = e.target.closest('[data-resubscribe]');
+    if (!open) return;
+    resubscribe.querySelector('form').action = open.dataset.resubscribe;
+    resubscribe.querySelector('h2').textContent = 'Resubscribe ' + open.dataset.phone + '?';
+    resubscribe.showModal();
+  });
+  resubscribe.querySelector('form').addEventListener('submit', function (e) {
+    e.preventDefault();
+    change(resubscribe, 'The number was not resubscribed', [], function () {});
   });
 
   /* ---------- The message ---------- */

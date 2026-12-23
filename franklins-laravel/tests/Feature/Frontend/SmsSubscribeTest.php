@@ -3,6 +3,7 @@
 namespace Tests\Feature\Frontend;
 
 use App\Enums\SmsSubscriberStatus;
+use App\Enums\SmsUnsubscribeSource;
 use App\Models\SmsSubscriber;
 use App\Models\User;
 use App\Services\Sms\SmsSubscriptions;
@@ -92,15 +93,24 @@ class SmsSubscribeTest extends TestCase
     public function test_an_unsubscribed_number_can_join_again_with_new_consent(): void
     {
         $this->send()->assertCreated();
-        app(SmsSubscriptions::class)->unsubscribe([SmsSubscriber::sole()->getKey()]);
+        app(SmsSubscriptions::class)->stop('+16155550100');
         $this->travel(3)->days();
 
         $this->send()->assertCreated();
 
         $row = SmsSubscriber::sole();
         $this->assertTrue($row->sms_subscriber_consent);
-        $this->assertNull($row->sms_subscriber_unsubscribed_at);
+        $this->assertSame(SmsSubscriberStatus::Subscribed, $row->sms_subscriber_status);
+        $this->assertSame(SmsUnsubscribeSource::Customer, $row->sms_subscriber_unsubscribed_by);
+        $this->assertTrue($row->sms_subscriber_unsubscribed_at->isBefore($row->sms_subscriber_subscribed_at));
         $this->assertTrue($row->sms_subscriber_consent_at->isToday());
+    }
+
+    public function test_the_answer_does_not_tell_whether_a_number_has_an_account(): void
+    {
+        User::factory()->create(['user_phone' => '615-555-0100']);
+
+        $this->assertSame($this->send()->json(), $this->send(['phone' => '615-555-0101'])->json());
     }
 
     public function test_the_spam_trap_saves_nothing(): void
