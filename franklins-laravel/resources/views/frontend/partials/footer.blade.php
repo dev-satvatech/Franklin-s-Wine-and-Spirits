@@ -37,17 +37,19 @@
           <li><a href="{{ route('home') }}#visit">Location &amp; hours</a></li>
           <li><a href="{{ route('home') }}#events">Tastings &amp; events</a></li>
           <li><a href="{{ route('party') }}">Weddings and parties</a></li>
-          <li><a href="{{ url('/policies/delivery-and-pickup') }}">Delivery and pickup policy</a></li>
-          <li><a href="{{ url('/policies/returns') }}">Returns and refunds</a></li>
+          <li><a href="{{ route('policy', 'fulfillment-policy') }}">Fulfillment Policy</a></li>
+          <li><a href="{{ route('policy', 'return-and-refund-policy') }}">Return and Refund Policy</a></li>
+          <li><a href="{{ route('policy', 'delivery-shipping-claims') }}">Delivery &amp; Shipping Claims</a></li>
         </ul>
       </nav>
     </div>
     <div class="site-footer__bottom">
       <p>You must be 21 or older to order. Valid ID is checked at pickup and delivery.</p>
       <ul class="site-footer__legal" role="list">
-        <li><a href="{{ url('/terms') }}">Terms</a></li>
-        <li><a href="{{ url('/privacy') }}">Privacy</a></li>
-        <li><a href="{{ url('/accessibility') }}">Accessibility</a></li>
+        <li><a href="{{ route('policy', 'terms-and-conditions') }}">Terms and Conditions</a></li>
+        <li><a href="{{ route('policy', 'privacy-policy') }}">Privacy Policy</a></li>
+        <li><a href="{{ route('policy', 'accessibility') }}">Accessibility</a></li>
+        <li><a href="{{ route('policy', 'content-claim') }}">Content Claim</a></li>
       </ul>
     </div>
   </div>

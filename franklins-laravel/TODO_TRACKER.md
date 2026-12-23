@@ -328,6 +328,12 @@ Do not mark a task completed until it has been implemented and tested.
 - [x] P321 — Checkout uses the global layout (`frontend/layouts/app`: header, category strip, footer, phone menu). Note: signing in on the page also updates the header and phone menu links and the cart count. The order confirmation keeps the short header and footer (`frontend/layouts/checkout`). Verified 2026-12-22: all test files 471/471 on SQLite; `pint --test` passed; Chromium at 390, 768, 1024 and 1280 px: error summary, header search and a pickup order placed at each size; sign-in box at 768 px and wider.
 - [x] P322 — Order confirmation uses the global layout too (owner request 2026-12-22; replaces the last sentence of the P321 note before "Verified"). Note: the short header and footer (`layouts/checkout`, `partials/checkout-header`, `partials/checkout-footer`), their styles and their test are removed, nothing uses them any more; the "Questions or need to cancel?" button now wraps, so phones no longer scroll sideways. Verified 2026-12-22: all test files 470/470 on SQLite; `pint --test` passed; Chromium at 360, 390, 768 and 1280 px with a pickup order placed at each size.
 
+# Phase 10n — Policy and Legal Pages (owner request 2026-12-23)
+
+- [x] P340 — Seven pages with titles, search descriptions and footer links: `/content-claim`, `/accessibility`, `/terms-and-conditions`, `/privacy-policy`, `/return-and-refund-policy`, `/fulfillment-policy`, `/delivery-shipping-claims`. Note: `config/policies.php`, one shared page view; text copied word for word from the existing website; checkout links updated. See `docs/policy-pages.md`. Verified 2026-12-23: text of the five fixed pages compared with the live pages by script; `PolicyPagesTest` on SQLite and MySQL 8; Chromium 390/768/1440.
+- [x] P341 — Delivery & Shipping Claims form, same fields as the existing website, saved in the new table `delivery_claims` and emailed to the store. Verified 2026-12-23: `DeliveryClaimTest` on SQLite and MySQL 8; Chromium 390/768/1440.
+- [?] P342 — Update the policy texts that describe the old City Hive website (D064).
+
 # Phase 11 — Admin Panel Planning
 
 - [ ] P172 — Decide admin panel requirements.
@@ -512,6 +518,7 @@ Keep this section updated as decisions are made.
 | D061 | Customer management. Owner approved 2026-12-22: customers are Active or Blocked (blocking stops sign-in, not guest checkout); shop managers can look, only admins can set passwords, send or copy links and block; never on staff accounts | [x] Implemented (P327) |
 | D062 | Cache switch. Owner request 2026-12-22: admins turn caching on and off on the Settings page. It stays one switch and starts off: the saved choice (`cache_enabled`) counts, `APP_FEATURE_CACHE` is the value without one | [x] Implemented (P336) |
 | D063 | Delivery rules (D048 values) can be changed by admins on the Settings page. Owner request 2026-12-23 | [x] Implemented (P338) |
+| D064 | Policy texts copied from the existing website still name City Hive (site powered by, data stored with, privacy and copyright contact emails) and features this website does not have (Facebook sign-in, Google Pay, Apple Pay). Also its Fulfillment Policy shows three map areas with other fees ($5.99 plus per mile; $4.99, free above $50; $10, free above $75); ours shows the checkout's own rules (D048, D063) | [?] Owner to confirm or send new text before launch |
 
 # Implementation Notes
 
@@ -592,6 +599,7 @@ Add a new entry whenever a meaningful development task is completed.
 | 2026-12-22 | P335, P336 | Settings page: options editor, cache switch, cache time, flush | All 530 tests on SQLite (one query-count test updated for the switch's own query, then passed); all 530 on MySQL 8.0; `pint --test` passed; Chromium 390/900/1440 |
 | 2026-12-22 | P337 | Hours & delivery page | All 531 tests on SQLite; `pint --test` passed; Chromium 390/1440 |
 | 2026-12-23 | P338 | Delivery rules card; shop, checkout and Edit order follow it | All 550 tests on SQLite and on MySQL 8.0; `pint --test` passed; Chromium 390/1440 |
+| 2026-12-23 | P340, P341 | Policy and legal pages; Delivery & Shipping Claims form | All 569 tests on SQLite; `PolicyPagesTest` and `DeliveryClaimTest` 19/19 on MySQL 8.0, migration up and down; `pint --test` passed; Chromium 390/768/1440 |
 
 # Instructions for Maintaining This Tracker
 

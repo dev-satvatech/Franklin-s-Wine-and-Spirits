@@ -30,9 +30,11 @@ use App\Http\Controllers\Frontend\CartController;
 use App\Http\Controllers\Frontend\CheckoutController;
 use App\Http\Controllers\Frontend\CollectionController;
 use App\Http\Controllers\Frontend\DealsController;
+use App\Http\Controllers\Frontend\DeliveryClaimController;
 use App\Http\Controllers\Frontend\HomeController;
 use App\Http\Controllers\Frontend\OrderController;
 use App\Http\Controllers\Frontend\PartyController;
+use App\Http\Controllers\Frontend\PolicyController;
 use App\Http\Controllers\Frontend\ProductController;
 use App\Http\Controllers\Frontend\ProductReviewController;
 use App\Http\Controllers\Frontend\SearchController;
@@ -91,6 +93,10 @@ Route::get('/order/{number}', [OrderController::class, 'confirmation'])->name('o
 
 Route::get('/weddings-and-parties', [PartyController::class, 'show'])->name('party');
 Route::post('/weddings-and-parties/enquiry', [PartyController::class, 'store'])->middleware('throttle:6,1,party-enquiry')->name('party.enquiry');
+
+// Policy and legal pages, for example /privacy-policy: the ones listed in config/policies.php.
+Route::get('/{policy}', PolicyController::class)->whereIn('policy', array_keys(config('policies')))->name('policy');
+Route::post('/delivery-shipping-claims', DeliveryClaimController::class)->middleware('throttle:6,1,delivery-claim')->name('delivery-claims.store');
 
 /*
 | Customer accounts (Phase 5, D045: Laravel's built-in auth). Guest checkout does not need any of these.

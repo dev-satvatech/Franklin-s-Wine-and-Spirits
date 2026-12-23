@@ -12,6 +12,7 @@ use App\Services\Orders\GuestAccounts;
 use App\Services\Settings\DeliveryRules;
 use App\Services\Settings\StoreDetails;
 use App\Services\Settings\StoreHours;
+use Carbon\CarbonImmutable;
 use Illuminate\Auth\Events\Login;
 use Illuminate\Auth\Events\Verified;
 use Illuminate\Database\Eloquent\Relations\Relation;
@@ -90,8 +91,16 @@ class AppServiceProvider extends ServiceProvider
             'frontend.pages.home', 'frontend.pages.party', 'frontend.partials.home.visit', 'frontend.auth.partials.aside',
             'frontend.products.show', 'frontend.products.preview', 'frontend.cart.partials.body',
             'frontend.checkout.index', 'frontend.checkout.partials.address',
+            'frontend.policies.fulfillment-policy',
         ], function ($view) {
             $view->with('deliveryRules', app(DeliveryRules::class));
+        });
+
+        // Fulfillment Policy: today's opening hours, "09:00 AM", for the pickup line.
+        View::composer('frontend.policies.fulfillment-policy', function ($view) {
+            $hours = app(StoreHours::class);
+            $today = $hours->on('store', CarbonImmutable::now($hours->timezone()));
+            $view->with('pickupHours', $today ? array_map(fn (string $time) => CarbonImmutable::parse($time)->format('h:i A'), $today) : null);
         });
 
         // Orders placed as a guest join the account once it is certain that the email is the customer's.
