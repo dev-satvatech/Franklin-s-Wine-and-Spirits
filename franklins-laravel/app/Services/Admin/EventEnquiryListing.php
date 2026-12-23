@@ -4,6 +4,8 @@ namespace App\Services\Admin;
 
 use App\Models\Contracts\Inquiry;
 use App\Models\EventEnquiry;
+use App\Services\Settings\StoreSettings;
+use Carbon\CarbonImmutable;
 use Illuminate\Database\Eloquent\Builder;
 
 /** Weddings & Parties inquiries as rows ready to show. */
@@ -22,9 +24,60 @@ class EventEnquiryListing extends InquiryListing
         ];
     }
 
+    public function eventDates(): array
+    {
+        return [
+            '' => 'Any event date', 'today' => 'Event today', '7d' => 'Event in the next 7 days', '30d' => 'Event in the next 30 days',
+            'upcoming' => 'All upcoming events', 'past' => 'Past events', 'custom' => 'Custom event dates…',
+        ];
+    }
+
+    public function sorts(): array
+    {
+        return ['' => 'Sort: Newest first', 'event_asc' => 'Sort: Event date ascending', 'event_desc' => 'Sort: Event date descending'];
+    }
+
+    /** The event date is a day without a time zone, so it is compared with the store's days as they are. */
+    protected function narrow(Builder $query, InquiryFilters $filters): Builder
+    {
+        $today = CarbonImmutable::now(StoreSettings::timezone())->startOfDay();
+        [$first, $until] = match ($filters->event) {
+            'today' => [$today, $today->addDay()],
+            '7d' => [$today, $today->addDays(7)],
+            '30d' => [$today, $today->addDays(30)],
+            'upcoming' => [$today, null],
+            'past' => [null, $today],
+            'custom' => [
+                $filters->eventFrom !== '' ? CarbonImmutable::parse($filters->eventFrom) : null,
+                $filters->eventTo !== '' ? CarbonImmutable::parse($filters->eventTo)->addDay() : null,
+            ],
+            default => [null, null],
+        };
+
+        return $query
+            ->when($first, fn (Builder $q) => $q->where('event_enquiry_date', '>=', $first->toDateString()))
+            ->when($until, fn (Builder $q) => $q->where('event_enquiry_date', '<', $until->toDateString()));
+    }
+
+    /** Events on the same day: the newest inquiry first. */
+    protected function order(Builder $query, InquiryFilters $filters): Builder
+    {
+        return parent::order($query->when($filters->sort !== '', fn (Builder $q) => $q->orderBy('event_enquiry_date', $filters->sort === 'event_asc' ? 'asc' : 'desc')), $filters);
+    }
+
     protected function query(): Builder
     {
         return EventEnquiry::query();
+    }
+
+    protected function indexRoute(): string
+    {
+        return 'admin.event-inquiries.index';
+    }
+
+    public function noun(): string
+    {
+        return 'inquiry';
     }
 
     protected function prefix(): string

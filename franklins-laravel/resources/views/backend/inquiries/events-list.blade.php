@@ -5,10 +5,11 @@
     <span>Inquiries that match this search and these filters will show up here.</span>
   </div>
 @else
-  <div class="table-wrap">
+  <div class="table-wrap" data-total="{{ $rows->total() }}">
     <table class="table table--orders table--inquiries">
       <thead>
         <tr>
+          <th scope="col" class="col-check"><input type="checkbox" id="check-all" aria-label="Select everything on this page"></th>
           <th scope="col">Inquiry</th>
           <th scope="col">Customer</th>
           <th scope="col">Event</th>
@@ -22,6 +23,7 @@
       <tbody>
         @foreach ($rows as $row)
           <tr>
+            <td class="col-check"><input type="checkbox" class="row-check" value="{{ $row['id'] }}" aria-label="Select inquiry #{{ $row['id'] }}"></td>
             <td data-label="Inquiry"><span class="cell-stack"><a class="cell-strong" href="{{ $row['url'] }}">#{{ $row['id'] }}</a><small>{{ $row['sent'] }}</small></span></td>
             <td data-label="Customer" class="col-wide"><span class="cell-stack"><span class="cell-strong">{{ $row['name'] }}</span><small>{{ $row['email'] }}</small></span></td>
             <td data-label="Event"><span class="cell-stack"><span>{{ $row['type'] }}</span><small>{{ $row['eventDate'] }}</small></span></td>

@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers\Backend;
 
+use App\Http\Requests\Backend\Inquiries\BulkDeleteRequest;
+use App\Http\Requests\Backend\Inquiries\BulkStatusRequest;
 use App\Http\Requests\Backend\Inquiries\ChangeStatusRequest;
 use App\Http\Requests\Backend\Inquiries\NotifyAdminRequest;
 use App\Http\Requests\Backend\Inquiries\StoreNoteRequest;
@@ -16,9 +18,21 @@ use Illuminate\Http\Request;
 /** Delivery & Shipping Claims: what customers sent with the form on /delivery-shipping-claims. */
 class DeliveryClaimController extends InquiryController
 {
+    private const LIST = 'backend.inquiries.claims'; // the page; "-list" is its table
+
     public function index(Request $request, DeliveryClaimListing $listing): View|JsonResponse
     {
-        return $this->list($request, $listing, 'backend.inquiries.claims');
+        return $this->list($request, $listing, self::LIST);
+    }
+
+    public function bulkStatus(BulkStatusRequest $request, DeliveryClaimListing $listing): JsonResponse
+    {
+        return $this->changeStatuses($request, DeliveryClaim::class, $listing, self::LIST);
+    }
+
+    public function bulkDestroy(BulkDeleteRequest $request, DeliveryClaimListing $listing): JsonResponse
+    {
+        return $this->deleteSelected($request, DeliveryClaim::class, $listing, self::LIST);
     }
 
     public function show(Request $request, DeliveryClaim $claim, ClaimStaffRequests $requests): View

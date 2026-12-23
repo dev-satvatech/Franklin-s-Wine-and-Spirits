@@ -6,6 +6,7 @@ use App\Enums\InquiryActivityType;
 use App\Enums\InquiryStatus;
 use App\Models\Contracts\Inquiry;
 use App\Models\DeliveryClaim;
+use App\Models\EventEnquiry;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -48,6 +49,39 @@ class InquiryWorkflow
 
             return true;
         });
+    }
+
+    /**
+     * The same change for several of one kind, all or none. One that already has the status is left alone, so a claim keeps the
+     * reason it was resolved or rejected with.
+     *
+     * @param  class-string<EventEnquiry|DeliveryClaim>  $model
+     * @param  list<int>  $ids
+     * @return array{changed: int, same: int, missing: int}
+     */
+    public function changeStatusOfMany(string $model, array $ids, InquiryStatus $to, User $staff, ?string $reason = null): array
+    {
+        return DB::transaction(function () use ($model, $ids, $to, $staff, $reason) {
+            $inquiries = $model::query()->whereKey($ids)->orderBy((new $model)->getKeyName())->lockForUpdate()->get();
+            $changed = $inquiries->reject(fn (Inquiry $inquiry) => $inquiry->status() === $to)
+                ->each(fn (Inquiry $inquiry) => $this->changeStatus($inquiry, $to, $staff, $reason))->count();
+
+            return ['changed' => $changed, 'same' => $inquiries->count() - $changed, 'missing' => count($ids) - $inquiries->count()];
+        });
+    }
+
+    /**
+     * @param  class-string<EventEnquiry|DeliveryClaim>  $model
+     * @param  list<int>  $ids
+     * @return int how many there still were
+     */
+    public function deleteMany(string $model, array $ids, User $staff): int
+    {
+        $count = $model::query()->whereKey($ids)->delete();
+
+        Log::info('Inquiries deleted', ['kind' => class_basename($model), 'ids' => $ids, 'count' => $count, 'by_user_id' => $staff->getKey()]);
+
+        return $count;
     }
 
     /** Its notes and history go with it (foreign keys). */
