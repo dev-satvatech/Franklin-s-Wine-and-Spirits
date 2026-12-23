@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Backend;
 
+use App\Enums\InquiryActivityType;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Backend\Inquiries\BulkDeleteRequest;
 use App\Http\Requests\Backend\Inquiries\BulkStatusRequest;
@@ -63,16 +64,25 @@ abstract class InquiryController extends Controller
     {
         $status = $request->status();
         $label = mb_strtolower($status->label());
-        ['changed' => $changed, 'same' => $same, 'missing' => $missing] = $this->workflow->changeStatusOfMany(
+        ['changed' => $inquiries, 'same' => $same, 'missing' => $missing] = $this->workflow->changeStatusOfMany(
             $model, $request->ids(), $status, $request->user(), $request->validated('reason'),
         );
         $noun = $listing->noun();
+        $changed = $inquiries->count();
+        $emails = $model === DeliveryClaim::class && $status->needsReason() ? $this->notes->emailDecisions($inquiries, $request->user()) : null;
 
         return response()->json([
             'message' => $changed > 0
                 ? $changed.' '.Str::plural($noun, $changed).' '.($changed === 1 ? 'is' : 'are')." now {$label}"
                 : 'No '.Str::plural($noun).' were changed',
+            'failed' => $emails !== null && $emails < $changed,
             'details' => array_values(array_filter([
+                match (true) {
+                    $emails === null, $changed === 0 => null,
+                    $emails === 0 => 'No customer emails could be sent',
+                    $emails === $changed => $emails.' '.Str::plural('customer email', $emails).' sent',
+                    default => "{$emails} of {$changed} customer emails sent, the rest could not be sent",
+                },
                 $same > 0 ? "{$same} already {$label}" : null,
                 $missing > 0 ? "{$missing} not found, deleted by someone else" : null,
             ])),
@@ -107,14 +117,21 @@ abstract class InquiryController extends Controller
     protected function changeStatus(ChangeStatusRequest $request, Inquiry $inquiry): RedirectResponse|JsonResponse
     {
         $status = $request->status();
-        $before = $inquiry->status();
-        $changed = $this->workflow->changeStatus($inquiry, $status, $request->user(), $request->validated('reason'));
+        $change = $this->workflow->changeStatus($inquiry, $status, $request->user(), $request->validated('reason'));
 
-        return $this->done($request, $inquiry, match (true) {
-            ! $changed => "{$inquiry->title()} is already ".mb_strtolower($status->label()),
-            $before === $status => 'Reason saved',
+        $message = match ($change?->inquiry_activity_type) {
+            null => "{$inquiry->title()} is already ".mb_strtolower($status->label()),
+            InquiryActivityType::Reason => 'Reason saved',
             default => "{$inquiry->title()} is now ".mb_strtolower($status->label()),
-        }, ['head', 'outcome', 'history']);
+        };
+        $failed = false;
+        // The customer hears it once, when the status changes; a better reason afterwards sends nothing.
+        if ($change?->inquiry_activity_type === InquiryActivityType::Status && $inquiry instanceof DeliveryClaim && $status->needsReason()) {
+            $failed = $this->notes->emailDecisions([$inquiry], $request->user()) === 0;
+            $message .= $failed ? ', but the email could not be sent' : ', emailed to '.$inquiry->customerEmail();
+        }
+
+        return $this->done($request, $inquiry, $message, ['head', 'outcome', 'history'], $failed);
     }
 
     protected function addNote(StoreNoteRequest $request, Inquiry $inquiry): RedirectResponse|JsonResponse

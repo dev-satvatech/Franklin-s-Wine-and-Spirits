@@ -35,7 +35,7 @@
       <section class="card" id="notes" aria-labelledby="notes-title">
         <div>
           <h2 class="card__title" id="notes-title">Notes</h2>
-          <p class="card__sub">{{ $i['claim'] ? 'The customer sees every note on this claim in My Account, without the name of who wrote it.' : 'Only staff see these notes, unless you email one to the customer.' }}</p>
+          <p class="card__sub">{{ $i['claim'] ? 'The customer sees every note on this claim in My Account and in the email when it is resolved or rejected, without the name of who wrote it.' : 'Only staff see these notes, unless you email one to the customer.' }}</p>
         </div>
         <form method="post" action="{{ $i['routes']['notes'] }}" class="note-form" data-ajax="note" novalidate>
           @csrf

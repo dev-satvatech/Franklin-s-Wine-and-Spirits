@@ -10,16 +10,19 @@ use Illuminate\Mail\Mailables\Address;
 use Illuminate\Mail\Mailables\Content;
 use Illuminate\Mail\Mailables\Envelope;
 
-/** A note on an event enquiry or a delivery claim, with its status and details, sent to the customer. Never names the staff member. */
+/**
+ * A note on an event enquiry or a delivery claim, with its status and details, sent to the customer. Without a note it says that
+ * a claim was resolved or rejected, and holds all notes. Never names the staff member.
+ */
 class InquiryNoteMail extends Mailable
 {
-    public function __construct(public Inquiry $inquiry, public InquiryNote $note, private readonly ?string $storeEmail) {}
+    public function __construct(public Inquiry $inquiry, public ?InquiryNote $note, private readonly ?string $storeEmail) {}
 
     public function envelope(): Envelope
     {
         return new Envelope(
             replyTo: $this->storeEmail ? [new Address($this->storeEmail, config('store.name'))] : [],
-            subject: $this->heading(),
+            subject: $this->heading().($this->note ? '' : ' is '.mb_strtolower($this->inquiry->status()->customerLabel())),
         );
     }
 
@@ -31,6 +34,7 @@ class InquiryNoteMail extends Mailable
         return new Content(view: 'emails.inquiries.note', with: [
             'heading' => $this->heading(),
             'status' => $this->inquiry->status(),
+            'notes' => $this->note ? [] : $this->inquiry->notes()->orderBy('inquiry_note_id')->get(),
             'outcome' => $claim?->delivery_claim_outcome,
             'rows' => $this->inquiry->details(),
             'messageLabel' => $messageLabel,

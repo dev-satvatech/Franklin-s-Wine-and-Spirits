@@ -15,7 +15,7 @@ use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
 use Throwable;
 
-/** Notes on event enquiries and delivery claims, and the emails that send them to the customer. */
+/** Notes on event enquiries and delivery claims, and the emails to the customer: a note, or that a claim was resolved or rejected. */
 class InquiryNotes
 {
     public function __construct(
@@ -34,32 +34,64 @@ class InquiryNotes
         ]);
     }
 
-    /**
-     * Emails a note with the inquiry's details to the address on the inquiry. The note is already saved, so a failed email
-     * is logged and shown in the history, and never an error page.
-     */
+    /** Emails a note with the inquiry's details to the address on the inquiry. */
     public function emailCustomer(InquiryNote $note, User $staff): bool
     {
-        $inquiry = $note->inquiry();
+        return $this->email($note->inquiry(), $note, $staff);
+    }
+
+    /**
+     * Tells customers that their claims were resolved or rejected, with the reason, the details and all notes. After two
+     * failures in a row the mail server is taken to be down, so staff don't wait for each remaining claim to time out.
+     *
+     * @param  iterable<DeliveryClaim>  $claims
+     * @return int emails sent
+     */
+    public function emailDecisions(iterable $claims, User $staff): int
+    {
+        $sent = $failures = 0;
+        foreach ($claims as $claim) {
+            if ($failures >= 2) {
+                $this->record($claim, null, $staff, false);
+            } elseif ($this->email($claim, null, $staff)) {
+                $sent++;
+                $failures = 0;
+            } else {
+                $failures++;
+            }
+        }
+
+        return $sent;
+    }
+
+    /** What it is about is already saved, so a failed email is logged and shown in the history, and never an error page. */
+    private function email(Inquiry $inquiry, ?InquiryNote $note, User $staff): bool
+    {
         $to = $inquiry->customerEmail();
 
         try {
             Mail::to($to)->send(new InquiryNoteMail($inquiry, $note, $this->storeEmail($inquiry)));
             $sent = true;
         } catch (Throwable $e) {
-            Log::error('Inquiry note email failed', ['inquiry' => $inquiry->title(), 'note' => $note->getKey(), 'error' => $e->getMessage()]);
+            Log::error('Inquiry email failed', ['inquiry' => $inquiry->title(), 'note' => $note?->getKey(), 'error' => $e->getMessage()]);
             $sent = false;
         }
 
-        $inquiry->activities()->create([
-            'user_id' => $staff->getKey(),
-            'inquiry_note_id' => $note->getKey(),
-            'inquiry_activity_actor_name' => $staff->fullName(),
-            'inquiry_activity_type' => $sent ? InquiryActivityType::Emailed : InquiryActivityType::EmailFailed,
-            'inquiry_activity_recipient' => $to,
-        ]);
+        $this->record($inquiry, $note, $staff, $sent);
 
         return $sent;
+    }
+
+    private function record(Inquiry $inquiry, ?InquiryNote $note, User $staff, bool $sent): void
+    {
+        $inquiry->activities()->create([
+            'user_id' => $staff->getKey(),
+            'inquiry_note_id' => $note?->getKey(),
+            'inquiry_activity_actor_name' => $staff->fullName(),
+            'inquiry_activity_type' => $sent ? InquiryActivityType::Emailed : InquiryActivityType::EmailFailed,
+            'inquiry_activity_to' => $note ? null : $inquiry->status(),
+            'inquiry_activity_recipient' => $inquiry->customerEmail(),
+        ]);
     }
 
     /** Where the customer's reply to the email goes: the inbox that gets these inquiries. */

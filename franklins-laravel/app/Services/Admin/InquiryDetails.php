@@ -86,7 +86,7 @@ class InquiryDetails
         $text = match ($activity->inquiry_activity_type) {
             InquiryActivityType::Status => "Status changed from {$activity->inquiry_activity_from->label()} to {$activity->inquiry_activity_to->label()}",
             InquiryActivityType::Reason => "Reason changed ({$activity->inquiry_activity_to->label()})",
-            InquiryActivityType::Emailed => "Note emailed to {$to}",
+            InquiryActivityType::Emailed => $activity->inquiry_activity_to ? "Email about the status {$activity->inquiry_activity_to->label()} sent to {$to}" : "Note emailed to {$to}",
             InquiryActivityType::EmailFailed => "Email to {$to} could not be sent",
             InquiryActivityType::StaffNotified => "{$to} was asked to act on this claim",
         };

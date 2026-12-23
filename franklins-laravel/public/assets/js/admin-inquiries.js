@@ -163,7 +163,7 @@
         action.dispatchEvent(new Event('change'));
         // Back or Forward was pressed in the meantime: this answer's list is not the one to show.
         if (window.location.search === shown) draw(r.body); else { update(); inquiries.reload(); }
-        AdminAjax.toast(r.body.message, r.body.details);
+        AdminAjax.toast(r.body.message, r.body.details, r.body.failed);
         list.focus({ preventScroll: true });
       }).catch(function () {
         setSending(false);

@@ -7,7 +7,9 @@ use App\Enums\InquiryStatus;
 use App\Models\Contracts\Inquiry;
 use App\Models\DeliveryClaim;
 use App\Models\EventEnquiry;
+use App\Models\InquiryActivity;
 use App\Models\User;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 
@@ -17,9 +19,9 @@ class InquiryWorkflow
     /**
      * A claim that is resolved or rejected keeps the reason, which the customer sees; any other status takes it away.
      *
-     * @return bool false when nothing was different
+     * @return InquiryActivity|null the line of history, null when nothing was different
      */
-    public function changeStatus(Inquiry $inquiry, InquiryStatus $to, User $staff, ?string $reason = null): bool
+    public function changeStatus(Inquiry $inquiry, InquiryStatus $to, User $staff, ?string $reason = null): ?InquiryActivity
     {
         return DB::transaction(function () use ($inquiry, $to, $staff, $reason) {
             // Locked and read again, so two people pressing a button at once leave a history that adds up.
@@ -34,11 +36,11 @@ class InquiryWorkflow
                 $reason = null;
             }
             if (! $inquiry->isDirty()) {
-                return false;
+                return null;
             }
             $inquiry->save();
 
-            $inquiry->activities()->create([
+            return $inquiry->activities()->create([
                 'user_id' => $staff->getKey(),
                 'inquiry_activity_actor_name' => $staff->fullName(),
                 'inquiry_activity_type' => $from === $to ? InquiryActivityType::Reason : InquiryActivityType::Status,
@@ -46,8 +48,6 @@ class InquiryWorkflow
                 'inquiry_activity_to' => $to,
                 'inquiry_activity_text' => $to->needsReason() ? $reason : null,
             ]);
-
-            return true;
         });
     }
 
@@ -57,16 +57,16 @@ class InquiryWorkflow
      *
      * @param  class-string<EventEnquiry|DeliveryClaim>  $model
      * @param  list<int>  $ids
-     * @return array{changed: int, same: int, missing: int}
+     * @return array{changed: Collection<int, EventEnquiry|DeliveryClaim>, same: int, missing: int}
      */
     public function changeStatusOfMany(string $model, array $ids, InquiryStatus $to, User $staff, ?string $reason = null): array
     {
         return DB::transaction(function () use ($model, $ids, $to, $staff, $reason) {
             $inquiries = $model::query()->whereKey($ids)->orderBy((new $model)->getKeyName())->lockForUpdate()->get();
             $changed = $inquiries->reject(fn (Inquiry $inquiry) => $inquiry->status() === $to)
-                ->each(fn (Inquiry $inquiry) => $this->changeStatus($inquiry, $to, $staff, $reason))->count();
+                ->each(fn (Inquiry $inquiry) => $this->changeStatus($inquiry, $to, $staff, $reason))->values();
 
-            return ['changed' => $changed, 'same' => $inquiries->count() - $changed, 'missing' => count($ids) - $inquiries->count()];
+            return ['changed' => $changed, 'same' => $inquiries->count() - $changed->count(), 'missing' => count($ids) - $inquiries->count()];
         });
     }
 

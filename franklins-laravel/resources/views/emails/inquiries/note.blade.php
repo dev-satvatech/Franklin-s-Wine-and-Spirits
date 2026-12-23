@@ -1,4 +1,4 @@
-{{-- A note for the customer, with the details of their inquiry or claim (App\Mail\InquiryNoteMail). --}}
+{{-- A note for the customer, or that their claim was resolved or rejected (no $note, with all $notes), with the details of their inquiry or claim (App\Mail\InquiryNoteMail). --}}
 <x-emails.layout :title="$heading">
   <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="margin:0 0 24px;">
     <tr>
@@ -6,8 +6,10 @@
     </tr>
   </table>
 
+  @if ($note)
   <p style="margin:0 0 4px;"><strong>{{ $note->isFromCustomer() ? 'Your note' : 'Note from '.config('store.name') }}</strong></p>
   <p style="margin:0 0 24px;">{!! nl2br(e($note->inquiry_note_body)) !!}</p>
+  @endif
 
   @if ($outcome)
     <p style="margin:0 0 4px;"><strong>{{ $status === \App\Enums\InquiryStatus::Rejected ? 'Why we rejected it' : 'How we resolved it' }}</strong></p>
@@ -20,6 +22,13 @@
   @if ($customerMessage)
     <p style="margin:16px 0 4px;"><strong>{{ $messageLabel }}</strong></p>
     <p style="margin:0;">{!! nl2br(e($customerMessage)) !!}</p>
+  @endif
+
+  @if (count($notes))
+    <p style="margin:24px 0 4px;"><strong>Notes</strong></p>
+    @foreach ($notes as $line)
+      <p style="margin:0 0 12px;">{!! nl2br(e($line->inquiry_note_body)) !!}<br><span style="font-size:14px;color:#6b5a60;">{{ $line->isFromCustomer() ? 'You' : config('store.name') }}, {{ $line->inquiry_note_created_at->toImmutable()->setTimezone(\App\Services\Settings\StoreSettings::timezone())->format('M j, Y g:i A') }}</span></p>
+    @endforeach
   @endif
 
   @if ($url)
