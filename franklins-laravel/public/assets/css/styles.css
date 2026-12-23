@@ -55,7 +55,8 @@
   --radius-pill: 999px;
   --shadow-card: 0 1px 2px rgb(33 22 27 / 6%);
   --shadow-raised: 0 14px 28px -16px rgb(90 25 44 / 55%);
-  --section-space: 40px;
+  --page-space: 30px;    /* above and below the content of every page, on every screen size */
+  --section-space: 40px; /* between the sections of a page */
   --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
 }
 
@@ -119,6 +120,14 @@ address { font-style: normal; }
 [hidden] { display: none !important; }
 
 [id] { scroll-margin-top: 16px; }
+
+/* ---------- Page spacing ----------
+   The space between the category strip, the page content and the footer, for every page. Don't add top or bottom
+   padding for it to a page's own classes; inside a page, sections are separated by --section-space. */
+main { padding-block: var(--page-space); }
+
+/* The home page ends with the full-width "Get discounts by text" band, which touches the footer. */
+.home-page { padding-bottom: 0; }
 
 /* ---------- Utilities ---------- */
 .container {
@@ -810,6 +819,7 @@ html:not(.js) .account-menu:focus-within .account-menu__panel { display: block; 
 /* ---------- Sections ---------- */
 .section { padding-top: var(--section-space); }
 
+/* A section followed by a full-width band. Not for the end of a page: main has that space. */
 .section--last { padding-bottom: var(--section-space); }
 
 .section-title {
@@ -1652,8 +1662,6 @@ html:not(.js) .account-menu:focus-within .account-menu__panel { display: block; 
 .cat-link[aria-current="page"] .cat-link__label::after { width: 32px; }
 
 /* ---------- Breadcrumb and title ---------- */
-.page-head { padding-top: 8px; }
-
 .breadcrumb ol {
   margin: 0;
   padding: 0;
@@ -1717,11 +1725,7 @@ html:not(.js) .account-menu:focus-within .account-menu__panel { display: block; 
   display: grid;
   gap: 24px;
   padding-top: 16px;
-  padding-bottom: var(--section-space); /* space under the product grid and pagination before the footer */
 }
-
-/* The "About" section below the listing brings its own top space; don't double it. */
-.catalog + .section { padding-top: 0; }
 
 .catalog__aside {
   display: flex;
@@ -2843,10 +2847,6 @@ html:not(.js) .account-menu:focus-within .account-menu__panel { display: block; 
 /* ==========================================================================
    Cart, checkout and order confirmation
    ========================================================================== */
-.cart-page,
-.checkout-page,
-.confirm-page { padding-top: 20px; padding-bottom: var(--section-space); }
-
 .cart-page__title { margin-bottom: 20px; }
 
 /* While a background cart change runs (order.js): controls are locked and dimmed. */

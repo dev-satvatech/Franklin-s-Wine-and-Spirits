@@ -1,8 +1,6 @@
 /* ==========================================================================
    404 page (errors/404.blade.php). Loaded only there, after styles.css.
    ========================================================================== */
-.error-page { padding-block: 24px var(--section-space); }
-
 /* No overflow: hidden here: the search suggestions may reach below the card. */
 .error-card {
   max-width: 800px;
@@ -53,6 +51,5 @@
 .error-card__shop { margin-top: 20px; }
 
 @media (min-width: 640px) {
-  .error-page { padding-top: 32px; }
   .error-card__body { padding: 20px 40px 36px; }
 }

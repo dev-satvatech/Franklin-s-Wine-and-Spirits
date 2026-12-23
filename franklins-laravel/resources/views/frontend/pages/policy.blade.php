@@ -37,7 +37,7 @@
     <h1 class="page-title">{{ $title }}</h1>
   </div>
 
-  <div class="container section--last">
+  <div class="container">
     <article class="{{ $slug === 'delivery-shipping-claims' ? 'claim-page' : 'policy' }}">
       @include('frontend.policies.'.$slug)
     </article>

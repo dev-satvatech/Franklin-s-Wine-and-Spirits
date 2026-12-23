@@ -61,7 +61,7 @@
     </div>
   </section>
 
-  <section class="section section--last" id="coupons" aria-labelledby="coupons-title">
+  <section class="section" id="coupons" aria-labelledby="coupons-title">
     <div class="container">
       <h2 class="section-title" id="coupons-title">Current Deals – Coupons</h2>
       @if ($coupons === [])

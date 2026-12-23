@@ -13,6 +13,7 @@
 .policy h2 { margin-top: 32px; font-size: 1.375rem; }
 .policy h3 { margin-top: 24px; font-size: 1.125rem; }
 .policy > :first-child { margin-top: 0; }
+.policy > :last-child { margin-bottom: 0; } /* a list keeps no space of its own at the end of the page */
 
 .policy ul, .policy ol { padding-left: 24px; }
 .policy ul { list-style: disc; }

@@ -53,7 +53,7 @@
 @endpush
 
 @section('content')
-<main id="main">
+<main id="main" class="home-page">
   @include('frontend.partials.home.slider')
 
   {{-- Featured / Best Sellers / New Arrivals: products tagged by staff (D052). All three lists are in the
