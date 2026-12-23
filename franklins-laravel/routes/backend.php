@@ -20,6 +20,7 @@ use App\Http\Controllers\Backend\AuthController;
 use App\Http\Controllers\Backend\CustomerAccountController;
 use App\Http\Controllers\Backend\CustomerController;
 use App\Http\Controllers\Backend\DashboardController;
+use App\Http\Controllers\Backend\LoginLogController;
 use App\Http\Controllers\Backend\NotificationController;
 use App\Http\Controllers\Backend\NotificationTypeController;
 use App\Http\Controllers\Backend\OrderBulkController;
@@ -100,6 +101,12 @@ Route::middleware(['auth:admin', 'staff', 'cache.headers:no_store;private'])->gr
         Route::resource('site-notifications', SiteNotificationController::class)->except('show')->parameters(['site-notifications' => 'notification'])->whereNumber('notification');
         Route::post('/site-notifications/{notification}/publish', [SiteNotificationController::class, 'publish'])->whereNumber('notification')->name('site-notifications.publish');
         Route::post('/site-notifications/{notification}/hide', [SiteNotificationController::class, 'hide'])->whereNumber('notification')->name('site-notifications.hide');
+    });
+
+    // Only admins. Filters and deleting are sent in the background by admin-login-logs.js.
+    Route::prefix('/login-logs')->name('login-logs.')->middleware('can:manage-login-logs')->group(function () {
+        Route::get('/', [LoginLogController::class, 'index'])->name('index');
+        Route::delete('/', [LoginLogController::class, 'destroy'])->name('destroy');
     });
 
     Route::get('/products/search', ProductSearchController::class)->name('products.search');

@@ -157,6 +157,14 @@ vendor/bin/pint --test    # code style check
 5. Point the domain's **document root** at `franklins-laravel/public`, not at the project folder. This keeps `.env`
    and the code out of public reach.
 6. Make `storage/` and `bootstrap/cache/` writable by the web server.
+7. In cPanel's **Cron Jobs**, add this command for every minute (`* * * * *`), with your own path. It runs Laravel's
+   scheduled tasks, such as deleting login logs older than a year:
+
+   ```bash
+   cd /home/your-account/fws-repo/franklins-laravel && php artisan schedule:run >> /dev/null 2>&1
+   ```
+
+   On your own computer, `php artisan schedule:work` does the same while it is open.
 
 To update the server later:
 

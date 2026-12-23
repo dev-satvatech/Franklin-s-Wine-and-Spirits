@@ -2,7 +2,10 @@
 
 namespace App\Http\Requests\Frontend\Auth;
 
+use App\Enums\LoginFailure;
+use App\Enums\LoginPortal;
 use App\Models\User;
+use App\Services\Authentication\LoginRecorder;
 use Illuminate\Auth\Events\Lockout;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Facades\Auth;
@@ -38,7 +41,7 @@ class LoginRequest extends FormRequest
     {
         $this->ensureIsNotRateLimited();
 
-        $credentials = ['email' => mb_strtolower(trim($this->string('email'))), 'password' => $this->string('password')->toString()];
+        $credentials = ['email' => $this->loginEmail(), 'password' => $this->string('password')->toString()];
 
         $blocked = false;
         $mayEnter = function (User $user) use (&$blocked) {
@@ -49,6 +52,7 @@ class LoginRequest extends FormRequest
 
         if (! Auth::attemptWhen($credentials, $mayEnter, $this->boolean('remember'))) {
             RateLimiter::hit($this->throttleKey(), 60);
+            app(LoginRecorder::class)->failed($this->portal(), $this->loginEmail(), $blocked ? LoginFailure::Blocked : null);
 
             throw ValidationException::withMessages([
                 'email' => $blocked
@@ -58,6 +62,19 @@ class LoginRequest extends FormRequest
         }
 
         RateLimiter::clear($this->throttleKey());
+        app(LoginRecorder::class)->succeeded($this->portal(), Auth::user());
+    }
+
+    /** The address as accounts store it. */
+    protected function loginEmail(): string
+    {
+        return mb_strtolower(trim($this->string('email')));
+    }
+
+    /** Which sign-in page this is, for the login logs. */
+    protected function portal(): LoginPortal
+    {
+        return LoginPortal::Website;
     }
 
     protected function ensureIsNotRateLimited(): void
@@ -67,6 +84,9 @@ class LoginRequest extends FormRequest
         }
 
         event(new Lockout($this));
+        // Once a minute per email and IP address, so hammering a paused sign-in doesn't fill the login logs.
+        RateLimiter::attempt('logged|'.$this->throttleKey(), 1, fn () => app(LoginRecorder::class)
+            ->failed($this->portal(), $this->loginEmail(), LoginFailure::Paused), 60);
 
         $seconds = RateLimiter::availableIn($this->throttleKey());
 

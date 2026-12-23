@@ -1,0 +1,14 @@
+/* Admin Panel: login logs list only */
+.table--logins td { vertical-align: top; }
+.table--logins th:last-child, .table--logins td:last-child { text-align: left; }
+.table--logins .col-user, .table--logins .col-ip { overflow-wrap: anywhere; }
+.table--logins .col-ip { font-variant-numeric: tabular-nums; }
+.table--logins .col-browser { width: 26%; }
+.table--logins details { font-size: 12px; color: var(--muted); overflow-wrap: anywhere; }
+.table--logins summary { display: inline-block; padding: 6px 0; color: var(--accent-hover); cursor: pointer; }
+.table--logins summary:hover { text-decoration: underline; }
+
+@media (max-width: 760px) {
+  .table--logins td:first-of-type + td { padding-right: 32px !important; }
+  .table--logins .col-user, .table--logins .col-browser { grid-column: 1 / -1; width: auto; }
+}

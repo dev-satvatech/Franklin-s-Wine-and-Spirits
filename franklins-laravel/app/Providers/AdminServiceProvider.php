@@ -30,6 +30,8 @@ class AdminServiceProvider extends ServiceProvider
         Gate::define('manage-settings', fn (User $user) => $user->isAdmin());
         // Announcements, notification types and the website's notifications. Reading one's own needs no gate.
         Gate::define('manage-notifications', fn (User $user) => $user->isAdmin());
+        // IP addresses and sign-ins of customers and colleagues.
+        Gate::define('manage-login-logs', fn (User $user) => $user->isAdmin());
         // Passwords, sign-in links and blocking (D061). Never on a staff account, even one that has placed orders.
         Gate::define('manage-customer', fn (User $user, User $customer) => $user->isAdmin() && ! $customer->isStaff());
 

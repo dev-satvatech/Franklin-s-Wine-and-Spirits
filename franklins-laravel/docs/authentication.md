@@ -80,6 +80,8 @@ is chosen. Codes will be stored hashed and expire (CLAUDE.md §8).
 
 ## As built
 
+Every sign-in and failed sign-in is logged, without the password: `docs/admin-panel.md`, "Login logs".
+
 | Step | Route name | Controller | Notes |
 |---|---|---|---|
 | Create account | `register` | `Frontend\Auth\RegisterController` | `RegisterRequest` validates; `Services\Authentication\CustomerRegistrar` creates the user with role `customer` (never from the form), lowercases the email, stores date of birth and promotions consent time, then fires `Registered` (sends the confirmation email). Signs the customer in and shows "Confirm your email". 10 sign-ups per minute per IP. |
