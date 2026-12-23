@@ -10,7 +10,7 @@ class CleanLoginLogs extends Command
 {
     protected $signature = 'login-logs:clean';
 
-    protected $description = 'Delete login logs older than a year';
+    protected $description = 'Delete login logs older than the days chosen on the Settings page';
 
     public function handle(LogCleanup $cleanup): int
     {

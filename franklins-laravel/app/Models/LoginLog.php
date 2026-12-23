@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Enums\LoginFailure;
 use App\Enums\LoginMethod;
 use App\Enums\LoginPortal;
+use App\Services\Settings\LogCleanup;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\MassPrunable;
@@ -45,10 +46,10 @@ class LoginLog extends Model
         ];
     }
 
-    /** What the automatic cleanup (LogCleanup, routes/console.php) deletes: everything older than a year. */
+    /** What the automatic cleanup (LogCleanup, routes/console.php) deletes: older than the days on the Settings page. */
     public function prunable(): Builder
     {
-        return static::where('login_log_created_at', '<', now()->subYear());
+        return static::where('login_log_created_at', '<', now()->subDays(app(LogCleanup::class)->days()));
     }
 
     /** @return BelongsTo<User, $this> */

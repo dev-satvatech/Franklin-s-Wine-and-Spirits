@@ -232,7 +232,7 @@ The requested names were mapped to the prefix convention: `tag_id` became `produ
 | login_log_successful | boolean | |
 | login_log_ip | varchar(45), nullable | IPv4 or IPv6 |
 | login_log_user_agent | varchar(500), nullable | |
-| login_log_created_at | timestamp, nullable | index, for the date filter and the yearly clean-up |
+| login_log_created_at | timestamp, nullable | index, for the date filter and the automatic clean-up |
 
 ## E. Relationships
 

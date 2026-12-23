@@ -160,15 +160,15 @@ class LoginLogTest extends TestCase
         $this->assertTrue(mb_check_encoding($agent, 'UTF-8'));
     }
 
-    public function test_the_cleanup_deletes_only_logs_older_than_a_year(): void
+    public function test_the_cleanup_deletes_only_logs_older_than_365_days(): void
     {
         $add = fn ($when) => tap(new LoginLog(['login_log_email' => 'sam@example.com', 'login_log_portal' => LoginPortal::Website,
             'login_log_method' => LoginMethod::Password, 'login_log_successful' => true]), function (LoginLog $log) use ($when) {
                 $log->login_log_created_at = $when;
                 $log->save();
             });
-        $add(now()->subYear()->subMinute());
-        $kept = $add(now()->subYear()->addMinute());
+        $add(now()->subDays(365)->subMinute());
+        $kept = $add(now()->subDays(365)->addMinute());
 
         // Run what the scheduler would run.
         $this->artisan('login-logs:clean')->assertSuccessful();

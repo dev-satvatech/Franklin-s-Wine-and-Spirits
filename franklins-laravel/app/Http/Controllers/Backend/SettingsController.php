@@ -68,9 +68,9 @@ class SettingsController extends Controller
 
     public function updateLogs(UpdateLogCleanupRequest $request): RedirectResponse|JsonResponse
     {
-        $this->logs->setSchedule($request->validated('frequency'), $request->validated('time'));
+        $this->logs->save($request->validated('frequency'), $request->validated('time'), (int) $request->validated('days'));
 
-        return $this->done($request, 'Cleanup schedule saved.', 'logs');
+        return $this->done($request, 'Log cleanup saved.', 'logs');
     }
 
     /** Every login log. The line in the Laravel log stays, so it is known who did it. */

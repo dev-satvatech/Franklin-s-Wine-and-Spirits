@@ -2,11 +2,12 @@
 @php
   $count = $logs->count();
   $last = $logs->lastRun();
+  $age = number_format($logs->days()).' '.Str::plural('day', $logs->days());
 @endphp
 <h2 class="card__title" id="logs-title" tabindex="-1">Automatic Log Cleanup</h2>
-<p class="settings-text">Deletes <a href="{{ route('admin.login-logs.index') }}">login logs</a> older than 1 year. Newer ones are kept.</p>
+<p class="settings-text">Deletes <a href="{{ route('admin.login-logs.index') }}">login logs</a> older than {{ $age }}. Newer ones are kept.</p>
 
-<form method="post" action="{{ route('admin.settings.logs.update') }}" class="settings-side-form" novalidate data-panel-form data-failed="The schedule was not saved">
+<form method="post" action="{{ route('admin.settings.logs.update') }}" class="settings-side-form" novalidate data-panel-form data-failed="The log cleanup was not saved">
   @csrf
   @method('PUT')
   <div class="edit-field">
@@ -20,11 +21,20 @@
   </div>
   <div class="edit-field">
     <label for="log-time">Time (store time)</label>
-    <span class="settings-row">
-      <input id="log-time" name="time" type="time" value="{{ old('time', $logs->time()) }}" aria-describedby="log-time-error" @error('time') aria-invalid="true" @enderror>
-      <button type="submit" class="btn btn--secondary" aria-label="Save cleanup schedule">Save</button>
-    </span>
+    <input id="log-time" name="time" type="time" value="{{ old('time', $logs->time()) }}" aria-describedby="log-time-error" @error('time') aria-invalid="true" @enderror>
     <span class="edit-field__error" id="log-time-error" data-error="time">@error('time'){{ $message }}@enderror</span>
+  </div>
+  <div class="edit-field">
+    <label for="log-days">Delete logs older than (days)</label>
+    <span class="settings-row">
+      <input id="log-days" name="days" type="number" inputmode="numeric" step="1" min="{{ $logs::MIN_DAYS }}" max="{{ $logs::MAX_DAYS }}"
+        value="{{ old('days', $logs->days()) }}" aria-describedby="log-days-help" @error('days') aria-invalid="true" @enderror>
+      <button type="submit" class="btn btn--secondary" aria-label="Save log cleanup">Save</button>
+    </span>
+    <span id="log-days-help">
+      <span class="settings-hint">365 is one year. A lower number deletes more logs at the next cleanup.</span>
+      <span class="edit-field__error" data-error="days">@error('days'){{ $message }}@enderror</span>
+    </span>
   </div>
 </form>
 
@@ -44,7 +54,7 @@
     @csrf
     @method('DELETE')
     <h2 class="card__title" id="flush-logs-title">Delete all login logs?</h2>
-    <p>This deletes every login log, also the ones from today, not only those older than 1 year. This can’t be undone.</p>
+    <p>This deletes every login log, also the ones from today, not only those older than {{ $age }}. This can’t be undone.</p>
     <div class="dialog__actions">
       <button type="button" class="btn btn--secondary" data-dialog-close>Go back</button>
       <button type="submit" class="btn btn--danger-outline">Delete all logs</button>
