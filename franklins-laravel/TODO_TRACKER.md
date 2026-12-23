@@ -379,6 +379,10 @@ Do not mark a task completed until it has been implemented and tested.
 - [x] P360 — Login logs (owner request 2026-12-23, D066): sign-ins and failed sign-ins on the website and the staff portal with user, email, IP address, browser, device, reason and time; admin page with search, filters and deleting; never a password. Note: migration `2026_12_23_100000_create_login_logs_table`, `LoginRecorder`, `/portal/login-logs`. Verified 2026-12-23: `LoginLogTest`, `LoginLogsPageTest`, `BrowserNameTest`; Chromium 390/800/1440.
 - [x] P361 — Login logs older than 1 year are deleted daily by the Laravel scheduler (owner request 2026-12-23). Verified 2026-12-23: `LoginLogTest`.
 - [ ] P362 — Add the scheduler's cron job on the live server (README 2.4 step 7); without it old login logs stay.
+- [x] P350 — Public `/notifications` page with image, title, description, link and "Load More", managed at `/portal/site-notifications` (owner request 2026-12-23). Note: table `site_notifications`; the footer's Notifications link, which was a 404, opens it. Verified 2026-12-23: `SiteNotificationsTest` on SQLite and MySQL 8; Chromium 390/1440.
+- [x] P351 — Staff notifications about orders: created, updated, status changed, delivery failed, cancelled, refunded, with a Notification types page to switch each on or off and choose roles and people (owner request 2026-12-23, D070). Note: event `OrderActivity` from `OrderPlacer`, `OrderEditor` and `OrderWorkflow`; tables `notifications`, `notification_types`, `notification_type_users`; the bell now opens `/portal/notifications` instead of the New orders tab. Verified 2026-12-23: `OrderNotificationsTest` on SQLite and MySQL 8; Chromium 390/1440.
+- [x] P352 — Staff announcements with types, show once or sticky, dismiss, resolve, and a history page (owner request 2026-12-23). Note: tables `staff_announcements`, `staff_announcement_reads`. See `docs/notifications.md`. Verified 2026-12-23: `StaffAnnouncementsTest` on SQLite and MySQL 8; Chromium 390/1440.
+- [?] P353 — Notifications, not built: emailing staff about order events, and a separate "staff" role (D071).
 - [ ] P310 — Rest of the order page: resend confirmation email, choosing a driver by name, booking couriers (D034), partial refunds.
 - [ ] P308 — New-order check with sound, Export CSV.
 - [ ] P309 — Admin pages not designed yet: reports, products, categories, POS sync, promotions, pages and banners, staff and roles.
@@ -523,6 +527,8 @@ Keep this section updated as decisions are made.
 | D063 | Delivery rules (D048 values) can be changed by admins on the Settings page. Owner request 2026-12-23 | [x] Implemented (P338) |
 | D064 | Policy texts copied from the existing website still name City Hive (site powered by, data stored with, privacy and copyright contact emails) and features this website does not have (Facebook sign-in, Google Pay, Apple Pay). Also its Fulfillment Policy shows three map areas with other fees ($5.99 plus per mile; $4.99, free above $50; $10, free above $75); ours shows the checkout's own rules (D048, D063) | [?] Owner to confirm or send new text before launch |
 | D066 | Login logs are for admins only, not shop managers, and are kept for 1 year. The year is the owner's (2026-12-23); admins only was chosen while building, because the logs hold IP addresses | [x] Implemented (P360) |
+| D070 | Notifications: only admins manage website notifications, notification types and announcements; order status changes start switched off, refunds start with admins only | [?] Built this way as a starting point; owner to confirm |
+| D071 | The request names "admin, staff and shop manager", but only the roles admin and shop_manager exist. "Staff" is taken as both of them; what a separate staff role may do is not decided | [?] Owner to decide |
 
 # Implementation Notes
 
@@ -604,6 +610,7 @@ Add a new entry whenever a meaningful development task is completed.
 | 2026-12-22 | P337 | Hours & delivery page | All 531 tests on SQLite; `pint --test` passed; Chromium 390/1440 |
 | 2026-12-23 | P338 | Delivery rules card; shop, checkout and Edit order follow it | All 550 tests on SQLite and on MySQL 8.0; `pint --test` passed; Chromium 390/1440 |
 | 2026-12-23 | P340, P341 | Policy and legal pages; Delivery & Shipping Claims form | All 569 tests on SQLite; `PolicyPagesTest` and `DeliveryClaimTest` 19/19 on MySQL 8.0, migration up and down; `pint --test` passed; Chromium 390/768/1440 |
+| 2026-12-23 | P350, P351, P352 | Notifications: public page, staff notifications about orders, announcements | All 584 tests on SQLite; the 34 new ones on MySQL 8.0, migrations down and up again; `pint --test` passed; Chromium 390/1440 |
 | 2026-12-23 | P360, P361 | Login logs, their admin page and the yearly clean-up | All 576 tests on SQLite; `tests/Feature/Auth` and the admin sign-in, list and layout tests on MySQL 8.0; `pint --test` passed; Chromium 390/800/1440 |
 
 # Instructions for Maintaining This Tracker

@@ -240,6 +240,7 @@ Read these files before development:
 | `docs/authentication.md` | How customer accounts, sign-in and password reset work |
 | `docs/account.md` | My Account: tabs, orders, details, addresses, wishlist, and setting the Google review link |
 | `docs/product-content.md` | Who may change product content, validation rules and product images |
+| `docs/notifications.md` | Website notifications, staff notifications about orders, staff announcements |
 | `docs/home-page.md` | Header search, home tabs and collections, Order again, Shop by brand, brand pages |
 | `docs/checkout.md` | Cart, tax and cash-on-delivery checkout: how it works and where the rules live |
 | `docs/shop.md` | How shop listings, filters, sorting, pagination and product pages work |

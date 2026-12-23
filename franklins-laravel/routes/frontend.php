@@ -32,6 +32,7 @@ use App\Http\Controllers\Frontend\CollectionController;
 use App\Http\Controllers\Frontend\DealsController;
 use App\Http\Controllers\Frontend\DeliveryClaimController;
 use App\Http\Controllers\Frontend\HomeController;
+use App\Http\Controllers\Frontend\NotificationController;
 use App\Http\Controllers\Frontend\OrderController;
 use App\Http\Controllers\Frontend\PartyController;
 use App\Http\Controllers\Frontend\PolicyController;
@@ -71,6 +72,8 @@ Route::get('/new-arrivals', [CollectionController::class, 'show'])->defaults('sl
 Route::get('/on-sale', [CollectionController::class, 'show'])->defaults('slug', 'on-sale')->name('on-sale');
 // Our Deals: products on sale and in stock, plus the coupons that can be used today.
 Route::get('/deals', DealsController::class)->name('deals');
+// Store news, managed in the Admin Panel. "Load More" asks the same address for JSON.
+Route::get('/notifications', NotificationController::class)->name('notifications');
 Route::get('/brands/{slug}', [BrandController::class, 'show'])->name('brands.show');
 Route::get('/search', [SearchController::class, 'index'])->name('search');
 Route::get('/search/suggest', [SearchController::class, 'suggest'])->middleware('throttle:60,1,search-suggest')->name('search.suggest');
