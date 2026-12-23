@@ -28,7 +28,7 @@
         <ul role="list">
           <li><a href="{{ route('login') }}">Sign in</a></li>
           <li><a href="{{ url('/account/orders') }}">Order history</a></li>
-          <li><a href="{{ url('/account/notifications') }}">Notifications</a></li>
+          <li><a href="{{ route('notifications') }}">Notifications</a></li>
         </ul>
       </nav>
       <nav aria-labelledby="footer-info">

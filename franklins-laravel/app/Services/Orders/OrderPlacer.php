@@ -4,9 +4,11 @@ namespace App\Services\Orders;
 
 use App\Enums\AddressType;
 use App\Enums\Fulfilment;
+use App\Enums\OrderNotificationType;
 use App\Enums\OrderStatus;
 use App\Enums\PaymentMethod;
 use App\Enums\PaymentStatus;
+use App\Events\OrderActivity;
 use App\Mail\OrderPlaced;
 use App\Models\Cart;
 use App\Models\Coupon;
@@ -146,6 +148,7 @@ class OrderPlacer
             return $order;
         });
 
+        event(new OrderActivity(OrderNotificationType::Created, $order));
         $this->notify($order, $guestAccount);
 
         return $order;

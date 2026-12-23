@@ -22,6 +22,7 @@ The staff area at `/portal`, converted from `html templates/Admin-panel/`. The d
 | Settings | `GET /portal/settings`; `PUT .../options`, `PUT .../cache`, `POST .../cache/flush` | `admin.settings.*` | `Backend\SettingsController` |
 | Login logs | `GET` and `DELETE /portal/login-logs` | `admin.login-logs.index`, `.destroy` | `Backend\LoginLogController` |
 | Hours & delivery | `GET /portal/hours` (saves to `.../settings/options`) | `admin.hours.index` | `Backend\SettingsController@hours` |
+| Notifications | `/portal/notifications`, `/announcements`, `/notification-types`, `/site-notifications` | `admin.notifications.*`, `.announcements.*`, `.notification-types.*`, `.site-notifications.*` | see `docs/notifications.md` |
 
 Routes are in `routes/backend.php`. The number in the order address is `orders.order_number`, the one customers see
 (100001, 100002, ...), not the internal `order_id`.
@@ -30,7 +31,7 @@ Routes are in `routes/backend.php`. The number in the order address is `orders.o
 
 - Accounts in the `users` table with `user_role` = `admin` or `shop_manager`. Everyone else gets the same "incorrect"
   message as a wrong password.
-- Shop managers can't refund or export orders, can't change customer accounts, can't open Settings, Hours & delivery or Login logs, and won't manage staff accounts when that page is built. These limits
+- Shop managers can't refund or export orders, can't change customer accounts, can't open Settings, Hours & delivery or Login logs, can't manage notifications, and won't manage staff accounts when that page is built. These limits
   are gates in `AdminServiceProvider`, checked on the route as well as on the page.
 - The Admin Panel has its own guard (`admin` in `config/auth.php`) on the same table. Signing in to the shop never
   opens the Admin Panel, and signing out of one leaves the other signed in.
@@ -91,7 +92,7 @@ through `OrderWorkflow`, so mixed statuses are fine. The list, tabs and counts a
 - **Search boxes** (top bar, orders, customers): from two letters on, `admin-search.js` asks the list's own address with
   `suggest=1` and shows up to 6 matches, with a spinner while waiting. The form's other choices count too, so on the orders
   list the suggestions come from the open tab. Enter, or "Show all results", applies the search to the list.
-- The orders list opens on All orders; the bell and the dashboard's "Open queue" open New.
+- The orders list opens on All orders; the dashboard's "Open queue" opens New. The bell opens the staff member's notifications.
 - **Lists**: `admin-list.js` opens tabs, filters, searches and pages in the background and draws the list again. Each
   change goes in the address with `history.pushState`; Back and Forward set the filters from the address and load the list.
   A newer choice cancels the request before it.
@@ -241,7 +242,7 @@ These are in the design and show on the pages, switched off:
 - Resend confirmation email, partial refunds.
 - Choosing a driver by name, and booking Uber or DoorDash couriers.
 - New-order check with sound, Export CSV, Sync now.
-- The menu pages other than Dashboard, Orders, Customers, Hours & delivery, Settings and Login logs.
+- The menu pages other than Dashboard, Orders, Customers, Notifications, Hours & delivery, Settings and Login logs.
 
 Two parts of the design have nothing behind them in this shop: tips and store credit. Tips are left out and store
 credit shows a dash. "Paid online" is left out of the payment filter, because the shop only takes payment at the door

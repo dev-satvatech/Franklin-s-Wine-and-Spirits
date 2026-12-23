@@ -48,18 +48,14 @@ window.AdminAjax = (function () {
     return params;
   }
 
-  /** The order counts outside the replaced content: the side menu and the bell. */
+  /** The number of open orders in the side menu. The bell counts notifications: admin-notifications.js. */
   function setCounts(counts) {
-    var open = document.querySelector('.nav-link__count');
+    var open = document.querySelector('.nav-link__count[aria-label$="open orders"]');
     if (open) {
       open.textContent = counts.open;
       open.setAttribute('aria-label', counts.open + ' open orders');
       open.hidden = counts.open === 0;
     }
-    var bell = document.querySelector('[data-new-orders]');
-    bell.setAttribute('aria-label', 'Notifications, ' + counts.new + ' new ' + (counts.new === 1 ? 'order' : 'orders'));
-    var dot = bell.querySelector('.btn__dot');
-    if (dot) dot.hidden = counts.new === 0;
   }
 
   return { toast: toast, problem: problem, request: request, query: query, setCounts: setCounts };
