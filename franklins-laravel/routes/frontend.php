@@ -40,6 +40,7 @@ use App\Http\Controllers\Frontend\ProductController;
 use App\Http\Controllers\Frontend\ProductReviewController;
 use App\Http\Controllers\Frontend\SearchController;
 use App\Http\Controllers\Frontend\ShopController;
+use App\Http\Controllers\Frontend\SmsSubscriptionController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -48,6 +49,8 @@ use Illuminate\Support\Facades\Route;
 */
 
 Route::get('/', HomeController::class)->name('home');
+// The home page's "Get discounts by text" form, sent in the background by sms.js.
+Route::post('/sms/subscribe', SmsSubscriptionController::class)->middleware('throttle:6,1,sms-subscribe')->name('sms.subscribe');
 
 Route::get('/shop', [ShopController::class, 'index'])->name('shop');
 Route::get('/shop/{department}', [ShopController::class, 'department'])->name('shop.department');

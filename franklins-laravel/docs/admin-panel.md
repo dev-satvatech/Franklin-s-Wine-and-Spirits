@@ -23,6 +23,7 @@ The staff area at `/portal`, converted from `html templates/Admin-panel/`. The d
 | Login logs | `GET` and `DELETE /portal/login-logs` | `admin.login-logs.index`, `.destroy` | `Backend\LoginLogController` |
 | Hours & delivery | `GET /portal/hours` (saves to `.../settings/options`) | `admin.hours.index` | `Backend\SettingsController@hours` |
 | Notifications | `/portal/notifications`, `/announcements`, `/notification-types`, `/site-notifications` | `admin.notifications.*`, `.announcements.*`, `.notification-types.*`, `.site-notifications.*` | see `docs/notifications.md` |
+| SMS notifications | `/portal/sms-notifications`, `/history`, `/messages/{id}` | `admin.sms.*` | `Backend\SmsController`, see `docs/sms.md` |
 
 Routes are in `routes/backend.php`. The number in the order address is `orders.order_number`, the one customers see
 (100001, 100002, ...), not the internal `order_id`.

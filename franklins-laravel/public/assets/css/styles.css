@@ -1363,7 +1363,21 @@ address { font-style: normal; }
   .sms .btn--lg { flex: 0 0 auto; }
 }
 
-.sms__consent { font-size: 0.875rem; color: #f0e6ea; }
+.sms__input[aria-invalid="true"] { border-color: #ff9d9d; }
+
+.sms__consent { display: flex; align-items: flex-start; gap: 12px; padding-block: 4px; font-size: 0.875rem; color: #f0e6ea; cursor: pointer; }
+
+.sms__consent input { flex: none; width: 24px; height: 24px; margin: 0; accent-color: var(--ink); }
+
+.sms__links { font-size: 0.875rem; color: #f0e6ea; }
+
+.sms__links a { color: #fff; text-decoration: underline; }
+
+.sms__error { font-weight: 600; color: #ffd6d6; }
+
+.sms__done { padding: 20px 24px; font-size: 1.125rem; font-weight: 600; background: rgba(255, 255, 255, 0.12); border-radius: 10px; }
+
+.sms__error[hidden], .sms__done[hidden], .sms__form[hidden] { display: none; }
 
 /* ---------- Footer ---------- */
 .site-footer { color: #f0e6ea; background: var(--ink); }

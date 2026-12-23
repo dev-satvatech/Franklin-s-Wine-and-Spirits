@@ -1,4 +1,5 @@
 {{-- Home page (from index.html). --}}
+@use('App\Services\Sms\SmsSubscriptions')
 @extends('frontend.layouts.app')
 
 @section('title', 'Franklin\'s Wine and Spirits | Wine, Spirits and Beer in Lebanon, TN')
@@ -17,6 +18,10 @@
 @push('preload')
   <link rel="preload" href="{{ asset('assets/img/banners/banner-1-mobile.webp') }}" as="image" media="(max-width: 639px)" fetchpriority="high">
   <link rel="preload" href="{{ asset('assets/img/banners/banner-1-desktop.webp') }}" as="image" media="(min-width: 640px)" fetchpriority="high">
+@endpush
+
+@push('scripts')
+  <script src="{{ asset('assets/js/sms.js') }}?v={{ filemtime(public_path('assets/js/sms.js')) }}" defer></script>
 @endpush
 
 @push('structured-data')
@@ -386,19 +391,32 @@
     <div class="container sms__inner">
       <div>
         <h2 class="section-title" id="sms-title">Get discounts by text</h2>
-        <p class="sms__lead">Deals and new arrivals, sent to your phone. [YOUR SIGN-UP OFFER]</p>
+        <p class="sms__lead">Deals and new arrivals, sent to your phone.</p>
       </div>
-      <form class="sms__form" action="{{ url('/sms/subscribe') }}" method="post">
+      <form class="sms__form" action="{{ route('sms.subscribe') }}" method="post" data-sms-form @if (session('sms_signed_up')) hidden @endif>
+        @csrf
+        <div class="visually-hidden" aria-hidden="true">
+          <label for="sms-website">Leave this empty</label>
+          <input id="sms-website" name="website" type="text" tabindex="-1" autocomplete="off">
+        </div>
         <label class="sms__label" for="sms-phone">Mobile number</label>
         <div class="sms__row">
-          <input class="sms__input" id="sms-phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="(615) 555-0100" required>
-          <button class="btn btn--light btn--lg" type="submit">
+          <input class="sms__input" id="sms-phone" name="phone" type="tel" inputmode="tel" autocomplete="tel" placeholder="(615) 555-0100" maxlength="30" value="{{ old('phone') }}" required aria-describedby="sms-phone-error" @error('phone', 'sms') aria-invalid="true" @enderror>
+          <button class="btn btn--light btn--lg" type="submit" data-sms-submit>
             <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-send"></use></svg>
-            <span>Sign me up</span>
+            <span data-sms-label>Sign me up</span>
           </button>
         </div>
-        <p class="sms__consent">[SMS CONSENT WORDING from your text-message provider]</p>
+        <p class="sms__error" id="sms-phone-error" @unless ($errors->sms->has('phone')) hidden @endunless>{{ $errors->sms->first('phone') }}</p>
+        <label class="sms__consent">
+          <input type="checkbox" id="sms-consent" name="consent" value="1" required aria-describedby="sms-consent-error" @error('consent', 'sms') aria-invalid="true" @enderror>
+          <span>{{ SmsSubscriptions::CONSENT }}</span>
+        </label>
+        <p class="sms__error" id="sms-consent-error" @unless ($errors->sms->has('consent')) hidden @endunless>{{ $errors->sms->first('consent') }}</p>
+        <p class="sms__links">See our <a href="{{ route('policy', 'privacy-policy') }}">Privacy Policy</a> and <a href="{{ route('policy', 'terms-and-conditions') }}">Terms</a>.</p>
+        <p class="sms__error" role="alert" data-sms-alert hidden></p>
       </form>
+      <p class="sms__done" role="status" tabindex="-1" data-sms-done @unless (session('sms_signed_up')) hidden @endunless>{{ session('sms_signed_up') }}</p>
     </div>
   </section>
 </main>

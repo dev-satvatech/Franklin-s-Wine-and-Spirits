@@ -1,0 +1,140 @@
+@use('App\Services\Admin\DateChoice')
+@use('App\Services\Admin\SmsSubscriberFilters')
+@use('App\Services\Sms\SmsSender')
+{{-- admin-order.css has the look of the fields and the dialogs. --}}
+@extends('backend.layouts.app', ['css' => ['admin-order', 'admin-settings', 'admin-notifications', 'admin-sms'], 'js' => ['admin-list', 'admin-sms']])
+
+@section('title', 'SMS notifications')
+
+@section('page_class', 'page--settings')
+
+@section('content')
+<div class="page-head">
+  <div class="page-head__text">
+    <h1 class="page-head__title">SMS notifications</h1>
+    <p class="page-head__meta">Numbers from the home page’s “Get discounts by text” form, and the messages you send them.</p>
+  </div>
+  <div class="page-head__actions">
+    @include('backend.partials.refresh', ['label' => 'Refresh subscribers'])
+    <a class="btn btn--primary" href="#send">Write SMS</a>
+  </div>
+</div>
+
+@include('backend.sms.partials.tabs')
+
+<section class="card card--table" aria-label="Subscribers">
+  {{-- A plain GET form. admin-sms.js applies it without reloading: when a choice changes, or on Enter or Apply. --}}
+  <form class="filters" method="get" autocomplete="off" action="{{ route('admin.sms.index') }}" data-sms-filters>
+    <div class="filters__search">
+      <x-backend.icon name="search" />
+      <label for="sms-search" class="sr-only">Search by mobile number</label>
+      <input id="sms-search" name="q" type="search" inputmode="tel" maxlength="30" value="{{ $filters->search }}" placeholder="Mobile number">
+    </div>
+    @foreach ([
+        ['status', 'Status', SmsSubscriberFilters::statuses(), $filters->status?->value ?? ''],
+        ['customer', 'Customer', SmsSubscriberFilters::CUSTOMERS, $filters->customer],
+        ['date', 'Subscribed on', DateChoice::CHOICES, $filters->date],
+    ] as [$name, $label, $choices, $chosen])
+      <label class="select">
+        <span class="sr-only">{{ $label }}</span>
+        <select name="{{ $name }}">
+          @foreach ($choices as $value => $text)
+            <option value="{{ $value }}" @selected($value === $chosen)>{{ $text }}</option>
+          @endforeach
+        </select>
+      </label>
+    @endforeach
+    <div class="filters__dates" data-custom-dates @if ($filters->date !== 'custom') hidden @endif>
+      <label for="date-from">From</label>
+      <input id="date-from" name="from" type="date" value="{{ $filters->from }}">
+      <label for="date-to">to</label>
+      <input id="date-to" name="to" type="date" value="{{ $filters->to }}">
+      <button type="submit" class="btn btn--secondary">Apply</button>
+    </div>
+    <noscript><button type="submit" class="btn btn--secondary">Apply</button></noscript>
+  </form>
+
+  <div class="bulk" data-bulk hidden>
+    <span class="bulk__count"><strong data-selected-count>0</strong> selected</span>
+    <button type="button" class="btn btn--sm btn--primary" data-write>Write SMS</button>
+    <button type="button" class="btn btn--sm btn--danger-outline" data-unsubscribe-open>Mark as unsubscribed</button>
+    <button type="button" class="btn btn--sm btn--link" data-clear-selection>Clear</button>
+  </div>
+
+  <div data-sms-list>
+    @include('backend.sms.partials.list')
+  </div>
+</section>
+
+<section class="card news-form" id="send" aria-labelledby="send-title">
+  <h2 class="card__title" id="send-title">Send SMS</h2>
+  @unless ($provider)
+    <div class="callout">
+      <x-backend.icon name="message" class="icon" />
+      <span><strong>No SMS provider is set up yet, so messages can’t be sent.</strong> Sign-ups are saved in the meantime. A developer connects the provider: see docs/sms.md.</span>
+    </div>
+  @endunless
+
+  <form method="post" action="{{ route('admin.sms.messages.store') }}" class="settings-form" data-sms-form data-eligible="{{ $eligible }}" data-opt-out="{{ SmsSender::OPT_OUT }}">
+    @csrf
+    <fieldset class="choices">
+      <legend>Send to</legend>
+      <label class="choice">
+        <input type="radio" name="recipients" value="selected" checked>
+        <span><strong>Selected subscribers (<span class="sms-count" data-selected-count>0</span>)</strong><small>Tick them in the list above. Your selection stays while you search, filter or change pages.</small></span>
+      </label>
+      <label class="choice">
+        <input type="radio" name="recipients" value="all">
+        <span><strong>All subscribers (<span class="sms-count" data-eligible-count>{{ $eligible }}</span>)</strong><small>Everyone who is subscribed, whatever the list above shows. Unsubscribed numbers never get messages.</small></span>
+      </label>
+      <span class="edit-field__error" data-error="recipients"></span>
+    </fieldset>
+
+    @if ($provider?->supportsSubject())
+      <div class="edit-field">
+        <label for="sms-subject">Subject <span>(optional)</span></label>
+        <input id="sms-subject" name="subject" type="text" maxlength="100" aria-describedby="sms-subject-error">
+        <span class="edit-field__error" id="sms-subject-error" data-error="subject"></span>
+      </div>
+    @endif
+
+    <div class="edit-field">
+      <label for="sms-body">Message</label>
+      <textarea id="sms-body" name="body" rows="4" maxlength="{{ SmsSender::MAX_LENGTH }}" aria-describedby="sms-body-hint sms-body-error"></textarea>
+      <span class="settings-hint" id="sms-body-hint"><span data-length>0</span> of {{ number_format(SmsSender::MAX_LENGTH) }} characters. “{{ SmsSender::OPT_OUT }}” is added at the end unless your message says STOP. Long texts usually cost more than one message.</span>
+      <span class="edit-field__error" id="sms-body-error" data-error="body"></span>
+    </div>
+
+    <div class="settings-form__actions">
+      <button type="submit" class="btn btn--primary" @disabled(! $provider)>Send SMS</button>
+    </div>
+  </form>
+
+  @include('backend.sms.partials.progress', ['progress' => null])
+  <p data-sms-result hidden><a class="card__link" href="">See the result for each number</a></p>
+</section>
+
+<dialog class="dialog" id="send-dialog" aria-labelledby="send-dialog-title">
+  <div class="dialog__form">
+    <h2 class="card__title" id="send-dialog-title"></h2>
+    <p class="note-box sms-preview" data-preview></p>
+    <p>A sent text can’t be taken back.</p>
+    <div class="dialog__actions">
+      <button type="button" class="btn btn--secondary" data-dialog-close>Go back</button>
+      <button type="button" class="btn btn--primary" data-send-yes>Send now</button>
+    </div>
+  </div>
+</dialog>
+
+<dialog class="dialog" id="unsubscribe-dialog" aria-labelledby="unsubscribe-title">
+  <form method="post" action="{{ route('admin.sms.unsubscribe') }}" class="dialog__form" data-unsubscribe-form>
+    @csrf
+    <h2 class="card__title" id="unsubscribe-title"></h2>
+    <p>They get no more messages. Only the customer can sign up again, with the form on the home page.</p>
+    <div class="dialog__actions">
+      <button type="button" class="btn btn--secondary" data-dialog-close>Go back</button>
+      <button type="submit" class="btn btn--danger-outline">Unsubscribe</button>
+    </div>
+  </form>
+</dialog>
+@endsection

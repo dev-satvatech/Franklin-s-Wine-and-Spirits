@@ -389,6 +389,10 @@ Do not mark a task completed until it has been implemented and tested.
 - [x] P354 — Broken notification images on `/notifications` and in the Admin Panel (owner request 2026-12-23). Note: two causes, a site opened on another host or port than `APP_URL`, and no `public/storage` link; the address now follows the visitor's, and the public disk is served by Laravel while the link is missing. Verified 2026-12-23: `SiteNotificationsTest`; Chromium uploads with each cause.
 - [x] P355 — Sticky announcements stay on every Admin Panel page for all staff until an admin resolves them; staff can't dismiss them any more (owner request 2026-12-23, replaces that part of P352). Note: admins get a Resolve button on the announcement; no database change. Verified 2026-12-23: `StaffAnnouncementsTest`; Chromium as admin and shop manager.
 - [?] P353 — Notifications, not built: emailing staff about order events, and a separate "staff" role (D071).
+- [x] P380 — Home page "Get discounts by text" form works without reloading (owner request 2026-12-23). Note: `POST /sms/subscribe`, table `sms_subscribers` with consent, time, wording, IP address, browser and user; one row per number; placeholders removed, consent box with the Privacy Policy's text message terms added (D073). Verified 2026-12-23: `SmsSubscribeTest` on SQLite and MySQL 8; Chromium 390/1440.
+- [x] P381 — SMS notifications page, last under Notifications, admins only (owner request 2026-12-23): subscribers with search, filters and selection over pages, unsubscribing, sending to selected or all, confirmation, progress, history per number. Note: tables `sms_messages`, `sms_message_recipients`; `SmsSender` sends a few numbers per request, so no queue worker is needed; see `docs/sms.md`. Verified 2026-12-23 with a stand-in provider, no real text was sent: `SmsNotificationsTest` on SQLite and MySQL 8; Chromium 390/1440.
+- [!] P382 — Connect the SMS provider: one class for `config/sms.php` and the `SMS_` values in `.env`. Blocked by D006. Until then sending is refused and the page says so.
+- [!] P383 — With the provider (P382): replies of STOP unsubscribe the number here by themselves, and delivery reports show whether a text arrived. Both need an address the provider can call. Until then admins mark numbers as unsubscribed by hand.
 - [ ] P310 — Rest of the order page: resend confirmation email, choosing a driver by name, booking couriers (D034), partial refunds.
 - [ ] P308 — New-order check with sound, Export CSV.
 - [ ] P309 — Admin pages not designed yet: reports, products, categories, POS sync, promotions, pages and banners, staff and roles.
@@ -473,7 +477,7 @@ Keep this section updated as decisions are made.
 | D003 | UPC/GTIN normalization rules. Implemented as proposed in `GtinNormalizer` (GTIN-14, UPC-E expansion for 8-digit codes starting 0/1, check digit required); confirm with a real BottlePOS export (D023) | [/] |
 | D004 | Synchronization frequency | [?] |
 | D005 | Email delivery provider | [?] |
-| D006 | SMS provider | [?] |
+| D006 | SMS provider: also blocks sending from the Admin Panel (P382, P383) | [?] |
 | D007 | Guest checkout policy | [x] D048: guest checkout allowed, account optional. Changed 2026-12-22: a guest's order now creates an account (P297) |
 | D008 | Order status workflow | [x] D048: received, being packed, ready for pickup / out for delivery, completed, cancelled |
 | D009 | Stock reservation rules | [x] D048: no reservation; stock checked at add-to-cart and again when the order is placed |
@@ -536,6 +540,7 @@ Keep this section updated as decisions are made.
 | D070 | Notifications: only admins manage website notifications, notification types and announcements; order status changes start switched off, refunds start with admins only | [?] Built this way as a starting point; owner to confirm |
 | D071 | The request names "admin, staff and shop manager", but only the roles admin and shop_manager exist. "Staff" is taken as both of them; what a separate staff role may do is not decided | [?] Owner to decide |
 | D072 | Automatic Log Cleanup: "logs" is taken as the login logs, not the files in `storage/logs`; the choices are daily, every Sunday or the 1st of the month; Flush Logs deletes all login logs, not only old ones | [?] Built this way (P371); owner to confirm |
+| D073 | SMS consent wording on the home page: the Privacy Policy's Text Messaging terms plus "Consent is not a condition of purchase", with a box to tick. Owner and SMS provider to confirm the wording | [?] Built this way (P380) |
 
 # Implementation Notes
 
@@ -624,6 +629,7 @@ Add a new entry whenever a meaningful development task is completed.
 | 2026-12-23 | P355 | Sticky announcements: only an admin can end one, for all staff at once | All 631 tests on SQLite; `pint --test` passed; Chromium 1440 as admin and shop manager |
 | 2026-12-23 | P370, P371 | Social icons in the footer; Automatic Log Cleanup card with schedule and Flush Logs | All 643 tests on SQLite and on MySQL 8.0; `pint --test` passed; Chromium 390/1440 |
 | 2026-12-23 | P372 | Setting for how many days login logs are kept | All 645 tests on SQLite and on MySQL 8.0; `pint --test` passed; Chromium 390/1440 |
+| 2026-12-23 | P380, P381 | Text message sign-up on the home page; SMS notifications page with sending and history | All 671 tests on SQLite; the 26 new ones on MySQL 8.0, migration down and up; `pint --test` passed; Chromium 390/1440 |
 
 # Instructions for Maintaining This Tracker
 
