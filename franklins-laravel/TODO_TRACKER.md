@@ -333,6 +333,7 @@ Do not mark a task completed until it has been implemented and tested.
 - [x] P340 — Seven pages with titles, search descriptions and footer links: `/content-claim`, `/accessibility`, `/terms-and-conditions`, `/privacy-policy`, `/return-and-refund-policy`, `/fulfillment-policy`, `/delivery-shipping-claims`. Note: `config/policies.php`, one shared page view; text copied word for word from the existing website; checkout links updated. See `docs/policy-pages.md`. Verified 2026-12-23: text of the five fixed pages compared with the live pages by script; `PolicyPagesTest` on SQLite and MySQL 8; Chromium 390/768/1440.
 - [x] P341 — Delivery & Shipping Claims form, same fields as the existing website, saved in the new table `delivery_claims` and emailed to the store. Verified 2026-12-23: `DeliveryClaimTest` on SQLite and MySQL 8; Chromium 390/768/1440.
 - [?] P342 — Update the policy texts that describe the old City Hive website (D064).
+- [x] P343 — Policy pages use the full page width; the claims form is centered at its old width and looks like the Wedding and Party form (owner request 2026-12-23). Note: same fields, checks and messages; after sending, phones now scroll to the thank-you message. Verified 2026-12-23: `PolicyPagesTest`, `DeliveryClaimTest`; Chromium 390/768/1440.
 
 # Phase 11 — Admin Panel Planning
 
@@ -612,6 +613,7 @@ Add a new entry whenever a meaningful development task is completed.
 | 2026-12-23 | P340, P341 | Policy and legal pages; Delivery & Shipping Claims form | All 569 tests on SQLite; `PolicyPagesTest` and `DeliveryClaimTest` 19/19 on MySQL 8.0, migration up and down; `pint --test` passed; Chromium 390/768/1440 |
 | 2026-12-23 | P350, P351, P352 | Notifications: public page, staff notifications about orders, announcements | All 584 tests on SQLite; the 34 new ones on MySQL 8.0, migrations down and up again; `pint --test` passed; Chromium 390/1440 |
 | 2026-12-23 | P360, P361 | Login logs, their admin page and the yearly clean-up | All 576 tests on SQLite; `tests/Feature/Auth` and the admin sign-in, list and layout tests on MySQL 8.0; `pint --test` passed; Chromium 390/800/1440 |
+| 2026-12-23 | P343 | Policy page width; claims form in the Wedding and Party form's design | All 629 tests on SQLite; `pint --test` passed; Chromium 390/768/1440 |
 
 # Instructions for Maintaining This Tracker
 
