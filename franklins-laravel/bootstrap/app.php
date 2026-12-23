@@ -2,11 +2,13 @@
 
 use App\Http\Middleware\ApplyCacheSettings;
 use App\Http\Middleware\EnsureUserIsStaff;
+use App\Support\UnknownAddressPage;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
+use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -40,4 +42,7 @@ return Application::configure(basePath: dirname(__DIR__))
         $exceptions->shouldRenderJsonWhen(
             fn (Request $request) => $request->is('api/*') || $request->expectsJson(),
         );
+
+        // Every 404 shows resources/views/errors/404.blade.php; unknown addresses need the session started first.
+        $exceptions->render(fn (NotFoundHttpException $e, Request $request) => UnknownAddressPage::render($request));
     })->create();

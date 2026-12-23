@@ -132,6 +132,8 @@
         if (request !== latest) return; // an older answer
         setLoading(false);
         list.innerHTML = html;
+        // Ids stay unique when a page has a second search box (the 404 page).
+        options().forEach(function (item, i) { item.id = list.id + '-' + i; });
         active = -1;
         var count = options().length;
         if (allLink) allLink.href = form.action + '?q=' + encodeURIComponent(term);
