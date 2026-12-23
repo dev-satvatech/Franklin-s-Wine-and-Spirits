@@ -27,6 +27,16 @@ class DeliveryClaimListing extends InquiryListing
         return DeliveryClaim::query();
     }
 
+    protected function indexRoute(): string
+    {
+        return 'admin.delivery-claims.index';
+    }
+
+    public function noun(): string
+    {
+        return 'claim';
+    }
+
     protected function prefix(): string
     {
         return 'delivery_claim';

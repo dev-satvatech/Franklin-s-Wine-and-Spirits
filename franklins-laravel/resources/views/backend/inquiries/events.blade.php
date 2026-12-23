@@ -1,4 +1,4 @@
-@extends('backend.layouts.app', ['css' => ['admin-inquiries'], 'js' => ['admin-list', 'admin-inquiries']])
+@extends('backend.layouts.app', ['css' => ['admin-order', 'admin-inquiries'], 'js' => ['admin-list', 'admin-inquiries']])
 
 @section('title', 'Weddings & Parties Inquiries')
 
@@ -15,8 +15,11 @@
 
 <section class="card card--table" aria-label="Weddings &amp; Parties Inquiries">
   @include('backend.inquiries.partials.filters', ['action' => route('admin.event-inquiries.index'), 'placeholder' => 'Name, email, phone, venue or number'])
-  <div data-inquiry-list>
+  @include('backend.inquiries.partials.bulk')
+  <div data-inquiry-list data-noun="inquiry" data-nouns="inquiries" data-max="{{ $listing::MAX_SELECTED }}">
     @include('backend.inquiries.events-list')
   </div>
 </section>
+
+@include('backend.inquiries.partials.bulk-dialogs', ['route' => 'admin.event-inquiries'])
 @endsection

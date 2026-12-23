@@ -14,7 +14,7 @@ class ChangeStatusRequest extends FormRequest
     /** @return array<string, mixed> */
     public function rules(): array
     {
-        $claim = $this->route('claim') !== null;
+        $claim = $this->routeIs('admin.delivery-claims.*');
         $status = InquiryStatus::tryFrom($this->string('status')->toString());
 
         return [

@@ -93,7 +93,7 @@ through `OrderWorkflow`, so mixed statuses are fine. The list, tabs and counts a
 ## Search and filters without reloading
 
 - **Search boxes** (top bar, orders, customers): from two letters on, `admin-search.js` asks the list's own address with
-  `suggest=1` and shows up to 6 matches, with a spinner while waiting. The form's other choices count too, so on the orders
+  `suggest=1` (from 2 characters, or the box's `data-min-length`) and shows up to 6 matches, with a spinner while waiting. The form's other choices count too, so on the orders
   list the suggestions come from the open tab. Enter, or "Show all results", applies the search to the list.
 - The orders list opens on All orders; the dashboard's "Open queue" opens New. The bell opens the staff member's notifications.
 - **Lists**: `admin-list.js` opens tabs, filters, searches and pages in the background and draws the list again. Each

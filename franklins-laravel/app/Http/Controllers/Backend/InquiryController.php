@@ -3,9 +3,13 @@
 namespace App\Http\Controllers\Backend;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Backend\Inquiries\BulkDeleteRequest;
+use App\Http\Requests\Backend\Inquiries\BulkStatusRequest;
 use App\Http\Requests\Backend\Inquiries\ChangeStatusRequest;
 use App\Http\Requests\Backend\Inquiries\StoreNoteRequest;
 use App\Models\Contracts\Inquiry;
+use App\Models\DeliveryClaim;
+use App\Models\EventEnquiry;
 use App\Services\Admin\InquiryDetails;
 use App\Services\Admin\InquiryFilters;
 use App\Services\Admin\InquiryListing;
@@ -15,10 +19,11 @@ use Illuminate\Contracts\View\View;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Str;
 
 /**
- * What the pages of event enquiries and delivery claims share. admin-inquiries.js sends the filters and admin-inquiry.js the
- * buttons in the background; without JavaScript they are normal forms.
+ * What the pages of event enquiries and delivery claims share. admin-inquiries.js sends the filters and bulk actions, and admin-inquiry.js the
+ * buttons in the background; without JavaScript they are normal forms, except the bulk actions, which need it.
  */
 abstract class InquiryController extends Controller
 {
@@ -28,15 +33,69 @@ abstract class InquiryController extends Controller
         private readonly InquiryNotes $notes,
     ) {}
 
-    /** Search, filters and pages are all in the query string. The page's script asks the same address for JSON. */
+    /**
+     * Search, filters, order and pages are all in the query string. The page's scripts ask the same address for JSON: the
+     * list to draw again, with ?suggest=1 the search suggestions, or with ?ids=1 the numbers of everything found.
+     */
     protected function list(Request $request, InquiryListing $listing, string $view): View|JsonResponse
     {
         $filters = InquiryFilters::fromQuery($request->query(), $listing);
-        $rows = $listing->paginate($filters);
 
-        return $request->wantsJson()
-            ? response()->json(['list' => view($view.'-list', ['rows' => $rows])->render()])
-            : view($view, ['listing' => $listing, 'filters' => $filters, 'rows' => $rows]);
+        return match (true) {
+            ! $request->wantsJson() => view($view, ['listing' => $listing, 'filters' => $filters, 'rows' => $listing->paginate($filters)]),
+            $request->boolean('suggest') => response()->json(['html' => view('backend.inquiries.partials.suggestions', [
+                'rows' => $listing->suggestions($filters),
+                'search' => $filters->search,
+                'all' => $request->fullUrlWithoutQuery(['suggest']),
+            ])->render()]),
+            $request->boolean('ids') => response()->json(['ids' => $listing->ids($filters)]),
+            default => response()->json(['list' => $this->rows($request, $listing, $view)]),
+        };
+    }
+
+    /**
+     * The ticked rows of a list. The list's own query string comes along in the address, so the answer holds the same list
+     * after the change.
+     *
+     * @param  class-string<EventEnquiry|DeliveryClaim>  $model
+     */
+    protected function changeStatuses(BulkStatusRequest $request, string $model, InquiryListing $listing, string $view): JsonResponse
+    {
+        $status = $request->status();
+        $label = mb_strtolower($status->label());
+        ['changed' => $changed, 'same' => $same, 'missing' => $missing] = $this->workflow->changeStatusOfMany(
+            $model, $request->ids(), $status, $request->user(), $request->validated('reason'),
+        );
+        $noun = $listing->noun();
+
+        return response()->json([
+            'message' => $changed > 0
+                ? $changed.' '.Str::plural($noun, $changed).' '.($changed === 1 ? 'is' : 'are')." now {$label}"
+                : 'No '.Str::plural($noun).' were changed',
+            'details' => array_values(array_filter([
+                $same > 0 ? "{$same} already {$label}" : null,
+                $missing > 0 ? "{$missing} not found, deleted by someone else" : null,
+            ])),
+            'list' => $this->rows($request, $listing, $view),
+        ]);
+    }
+
+    /** @param  class-string<EventEnquiry|DeliveryClaim>  $model */
+    protected function deleteSelected(BulkDeleteRequest $request, string $model, InquiryListing $listing, string $view): JsonResponse
+    {
+        $count = $this->workflow->deleteMany($model, $request->ids(), $request->user());
+        $missing = count($request->ids()) - $count;
+
+        return response()->json([
+            'message' => $count.' '.Str::plural($listing->noun(), $count).' deleted',
+            'details' => $missing > 0 ? [$missing.($missing === 1 ? ' was' : ' were').' already deleted'] : [],
+            'list' => $this->rows($request, $listing, $view),
+        ]);
+    }
+
+    private function rows(Request $request, InquiryListing $listing, string $view): string
+    {
+        return view($view.'-list', ['rows' => $listing->paginate(InquiryFilters::fromQuery($request->query(), $listing))])->render();
     }
 
     /** @param  array<string, mixed>  $data */

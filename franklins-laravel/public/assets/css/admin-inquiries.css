@@ -28,6 +28,9 @@
 .timeline .is-failed .timeline__dot { background: var(--danger-dot); }
 .timeline .is-failed .timeline__text { color: var(--danger); }
 
+/* Bulk actions on the lists */
+.dialog .edit-field select + textarea { margin-top: 4px; }
+
 /* The dropdown of admins */
 .pick { position: relative; }
 .pick summary { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 44px; height: auto; padding: 8px 12px; cursor: pointer; list-style: none; }

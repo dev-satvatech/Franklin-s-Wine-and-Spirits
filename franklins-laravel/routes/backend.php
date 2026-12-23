@@ -79,6 +79,8 @@ Route::middleware(['auth:admin', 'staff', 'cache.headers:no_store;private'])->gr
     Route::middleware('can:manage-inquiries')->group(function () {
         Route::controller(EventInquiryController::class)->prefix('/event-inquiries')->name('event-inquiries.')->group(function () {
             Route::get('/', 'index')->name('index');
+            Route::post('/bulk/status', 'bulkStatus')->name('bulk.status');
+            Route::delete('/bulk', 'bulkDestroy')->middleware('can:delete-inquiries')->name('bulk.destroy');
             Route::get('/{enquiry}', 'show')->whereNumber('enquiry')->name('show');
             Route::post('/{enquiry}/status', 'status')->whereNumber('enquiry')->name('status');
             Route::post('/{enquiry}/notes', 'storeNote')->whereNumber('enquiry')->middleware('throttle:30,1,inquiry-note')->name('notes.store');
@@ -87,6 +89,8 @@ Route::middleware(['auth:admin', 'staff', 'cache.headers:no_store;private'])->gr
         });
         Route::controller(DeliveryClaimController::class)->prefix('/delivery-claims')->name('delivery-claims.')->group(function () {
             Route::get('/', 'index')->name('index');
+            Route::post('/bulk/status', 'bulkStatus')->name('bulk.status');
+            Route::delete('/bulk', 'bulkDestroy')->middleware('can:delete-inquiries')->name('bulk.destroy');
             Route::get('/{claim}', 'show')->whereNumber('claim')->name('show');
             Route::post('/{claim}/status', 'status')->whereNumber('claim')->name('status');
             Route::post('/{claim}/notes', 'storeNote')->whereNumber('claim')->middleware('throttle:30,1,inquiry-note')->name('notes.store');

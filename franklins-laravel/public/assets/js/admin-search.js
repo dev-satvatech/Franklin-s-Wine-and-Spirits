@@ -7,7 +7,7 @@
 (function () {
   'use strict';
 
-  var MIN_LENGTH = 2;
+  var MIN_LENGTH = 2; // or the box's data-min-length
   var WAIT = 250;
 
   document.querySelectorAll('[data-live-search]').forEach(function (box) {
@@ -18,6 +18,7 @@
     var list = box.querySelector('[data-search-options]');
     var note = box.querySelector('[data-search-note]');
     var status = box.querySelector('[data-search-status]');
+    var min = Number(box.dataset.minLength) || MIN_LENGTH;
     var timer = null;
     var running = null; // the request being waited for: { url, controller }
     var shown = null; // the address the panel's content came from
@@ -83,7 +84,7 @@
     }
 
     input.addEventListener('input', function () {
-      if (input.value.trim().length < MIN_LENGTH) {
+      if (input.value.trim().length < min) {
         stop();
         shown = null;
         list.innerHTML = '';

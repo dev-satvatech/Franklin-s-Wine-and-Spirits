@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers\Backend;
 
+use App\Http\Requests\Backend\Inquiries\BulkDeleteRequest;
+use App\Http\Requests\Backend\Inquiries\BulkStatusRequest;
 use App\Http\Requests\Backend\Inquiries\ChangeStatusRequest;
 use App\Http\Requests\Backend\Inquiries\StoreNoteRequest;
 use App\Models\EventEnquiry;
@@ -14,9 +16,21 @@ use Illuminate\Http\Request;
 /** Weddings & Parties Inquiries: what customers sent with the form on /weddings-and-parties. */
 class EventInquiryController extends InquiryController
 {
+    private const LIST = 'backend.inquiries.events'; // the page; "-list" is its table
+
     public function index(Request $request, EventEnquiryListing $listing): View|JsonResponse
     {
-        return $this->list($request, $listing, 'backend.inquiries.events');
+        return $this->list($request, $listing, self::LIST);
+    }
+
+    public function bulkStatus(BulkStatusRequest $request, EventEnquiryListing $listing): JsonResponse
+    {
+        return $this->changeStatuses($request, EventEnquiry::class, $listing, self::LIST);
+    }
+
+    public function bulkDestroy(BulkDeleteRequest $request, EventEnquiryListing $listing): JsonResponse
+    {
+        return $this->deleteSelected($request, EventEnquiry::class, $listing, self::LIST);
     }
 
     public function show(EventEnquiry $enquiry): View

@@ -6,8 +6,8 @@ use App\Enums\InquiryStatus;
 use Carbon\CarbonImmutable;
 
 /**
- * The query string of the two inquiry lists (?q=&status=&date=&from=&to= and the list's own choices), cleaned up. An
- * unknown choice shows everything.
+ * The query string of the two inquiry lists (?q=&status=&date=&from=&to=&event=&event_from=&event_to=&sort= and the list's own
+ * choices), cleaned up. An unknown choice shows everything. The ones about the event are for lists that have one.
  */
 final class InquiryFilters
 {
@@ -19,6 +19,10 @@ final class InquiryFilters
         public readonly string $date,
         public readonly string $from,
         public readonly string $to,
+        public readonly string $event,
+        public readonly string $eventFrom,
+        public readonly string $eventTo,
+        public readonly string $sort,
     ) {}
 
     /** @param  array<string, mixed>  $query */
@@ -38,6 +42,10 @@ final class InquiryFilters
             date: array_key_exists($text('date'), DateChoice::CHOICES) ? $text('date') : '',
             from: DateChoice::clean($text('from')),
             to: DateChoice::clean($text('to')),
+            event: array_key_exists($text('event'), $listing->eventDates()) ? $text('event') : '',
+            eventFrom: DateChoice::clean($text('event_from')),
+            eventTo: DateChoice::clean($text('event_to')),
+            sort: array_key_exists($text('sort'), $listing->sorts()) ? $text('sort') : '',
         );
     }
 

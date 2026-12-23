@@ -418,6 +418,8 @@ Do not mark a task completed until it has been implemented and tested.
 - [x] P412 — Delivery & Shipping Claims tab and claim page in My Account, to read only: customers can't add notes or send emails (owner requests 2026-12-23, D077). Note: a guest's claim joins the account that confirms its email, as guest orders do. Verified 2026-12-23: `InquiriesTest`, `AccountClaimsTest` on SQLite and MySQL 8.0; Chromium 390/768/1440.
 - [x] P413 — Success message of the claims form links to that tab (owner request 2026-12-23). Verified 2026-12-23: `InquiriesTest`, `AccountClaimsTest` on SQLite and MySQL 8.0; Chromium 390/768/1440.
 - [?] P414 — Owner to check the suggested responses for resolved and rejected claims; the wording was written while building (`InquiryStatus::suggestedReasons()`).
+- [x] P415 — Weddings & Parties list: event date filter and sorting by event date; search suggestions from 3 characters on both inquiry lists (owner request 2026-12-23). Verified 2026-12-23: `InquiriesTest` on SQLite and MySQL 8.0; Chromium 390/768/1024/1440.
+- [x] P416 — Both inquiry lists: selecting rows over pages, updating the status of the selected ones and deleting them after a confirmation (owner request 2026-12-23, D078). Note: at most 500 at a time; only admins delete. Verified 2026-12-23: `InquiriesTest` on SQLite and MySQL 8.0; Chromium 390/768/1024/1440.
 - [ ] P310 — Rest of the order page: resend confirmation email, choosing a driver by name, booking couriers (D034), partial refunds.
 - [ ] P308 — New-order check with sound, Export CSV.
 - [ ] P309 — Admin pages not designed yet: reports, products, categories, POS sync, promotions, staff and roles.
@@ -570,6 +572,7 @@ Keep this section updated as decisions are made.
 | D075 | One display time zone for the whole site, which is also the zone of opening hours and time slots; storage is always UTC and not a setting, because changing it would make stored times wrong | [x] Implemented (P389, P390) |
 | D076 | Homepage banners: `/pages` is taken as `/portal/pages`; only admins manage them; images must have the shape of 1920 × 600 (5% off is allowed) and be 1200 to 3840 px wide; an optional 800 × 960 phone image and a required image text were added to the request, because the slider already had both | [?] Built this way (P403); owner to confirm |
 | D077 | Inquiries: shop managers can work on them, only admins delete; every note on a claim is visible to the customer, without staff names; notes on event inquiries are staff-only unless emailed; a status change alone sends no email; Spam reads "Closed" for the customer; Notify admin lists admins only and is not emailed; customers only read their claims, which replaces the customer notes first asked for | [?] Built this way (P410–P412); owner to confirm |
+| D078 | Bulk actions on inquiries: a new search or filter empties the selection; resolving or rejecting several claims takes one reason for all of them, and claims that already have that status keep their own; customers are not emailed | [?] Built this way (P416); owner to confirm |
 
 # Implementation Notes
 
@@ -670,6 +673,7 @@ Add a new entry whenever a meaningful development task is completed.
 | 2026-12-23 | P401 | 30px page spacing on every customer page | All 711 tests on SQLite; `pint --test` passed; Chromium 390/768/1440 |
 | 2026-12-23 | P402, P403 | Pages & Banners page; homepage slider managed in the Admin Panel | All 736 tests on SQLite; `HomeBannersTest` on MySQL 8.0, migration down and up; `pint --test` passed; Chromium 390/768/900/1440 |
 | 2026-12-23 | P410–P413 | Inquiry management in the Admin Panel; claims in My Account | All 763 tests on SQLite; new tests on MySQL 8.0, migration down and up; `pint --test` passed; Chromium 390/768/1024/1440 |
+| 2026-12-23 | P415, P416 | Inquiry lists: event date filter and sorting, search suggestions, bulk status and delete | All 773 tests on SQLite; `InquiriesTest` on MySQL 8.0; `pint --test` passed; Chromium 390/768/1024/1440 |
 
 # Instructions for Maintaining This Tracker
 

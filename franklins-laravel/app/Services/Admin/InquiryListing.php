@@ -7,11 +7,19 @@ use App\Models\Contracts\Inquiry;
 use App\Services\Catalog\SearchTerms;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Collection;
 
-/** What the lists of event enquiries and delivery claims share: search, filters and pages, newest first. */
+/** What the lists of event enquiries and delivery claims share: search, filters, order, pages, suggestions and "select all". */
 abstract class InquiryListing
 {
     public const PER_PAGE = 25;
+
+    /** At most this many at once in a bulk action, and in "select all". */
+    public const MAX_SELECTED = 500;
+
+    private const SUGGESTIONS = 6;
+
+    private const SUGGEST_FROM = 3; // characters; the search box has the same number
 
     public function __construct(protected readonly OrderText $text) {}
 
@@ -23,8 +31,36 @@ abstract class InquiryListing
 
     abstract protected function query(): Builder;
 
+    /** @return array<string, string> the choices of the event date filter; none for a list without events */
+    public function eventDates(): array
+    {
+        return [];
+    }
+
+    /** @return array<string, string> the choices of the order, newest first being ''; none when it can't be changed */
+    public function sorts(): array
+    {
+        return [];
+    }
+
+    protected function narrow(Builder $query, InquiryFilters $filters): Builder
+    {
+        return $query;
+    }
+
+    protected function order(Builder $query, InquiryFilters $filters): Builder
+    {
+        return $query->orderByDesc($this->prefix().'_id');
+    }
+
     /** "event_enquiry" or "delivery_claim": the start of its column names. */
     abstract protected function prefix(): string;
+
+    /** The list's own page. */
+    abstract protected function indexRoute(): string;
+
+    /** "inquiry" or "claim" */
+    abstract public function noun(): string;
 
     /** @return list<string> columns the search looks in, besides the number */
     abstract protected function searchColumns(): array;
@@ -35,8 +71,7 @@ abstract class InquiryListing
     /** @return LengthAwarePaginator<int, array<string, mixed>> */
     public function paginate(InquiryFilters $filters): LengthAwarePaginator
     {
-        $key = $this->prefix().'_id';
-        $query = $this->filtered($filters)->withCount('notes')->orderByDesc($key);
+        $query = $this->order($this->filtered($filters), $filters)->withCount('notes');
 
         $page = (clone $query)->paginate(self::PER_PAGE);
         // A page past the end (its last row was just deleted, say) shows the last page.
@@ -44,15 +79,35 @@ abstract class InquiryListing
             $page = $query->paginate(self::PER_PAGE, page: $page->lastPage());
         }
 
-        return $page->setCollection($page->getCollection()->toBase()->map(fn (Inquiry $inquiry) => $this->row($inquiry) + [
-            'title' => $inquiry->title(),
+        return $page->setCollection($page->getCollection()->toBase()->map(fn (Inquiry $inquiry) => $this->summary($inquiry) + [
             'id' => $inquiry->getKey(),
+            'notes' => $inquiry->notes_count,
+        ]))->withPath(route($this->indexRoute()))->withQueryString(); // also when a bulk action draws the list
+    }
+
+    /** @return Collection<int, array<string, mixed>> the first rows the list would show, for under the search box */
+    public function suggestions(InquiryFilters $filters): Collection
+    {
+        return mb_strlen($filters->search) < self::SUGGEST_FROM ? collect() : $this->order($this->filtered($filters), $filters)
+            ->limit(self::SUGGESTIONS)->get()->toBase()->map(fn (Inquiry $inquiry) => $this->summary($inquiry));
+    }
+
+    /** @return list<int> everything the search and filters find, on all pages, for "select all"; the first ones when there are too many */
+    public function ids(InquiryFilters $filters): array
+    {
+        return $this->order($this->filtered($filters), $filters)->limit(self::MAX_SELECTED)->pluck($this->prefix().'_id')->all();
+    }
+
+    /** @return array<string, mixed> */
+    private function summary(Inquiry $inquiry): array
+    {
+        return $this->row($inquiry) + [
+            'title' => $inquiry->title(),
             'name' => $inquiry->customerName(),
             'email' => $inquiry->customerEmail(),
             'status' => $inquiry->status(),
             'sent' => $this->text->ago($inquiry->{$inquiry::CREATED_AT}),
-            'notes' => $inquiry->notes_count,
-        ]))->withQueryString();
+        ];
     }
 
     private function filtered(InquiryFilters $filters): Builder
@@ -65,7 +120,7 @@ abstract class InquiryListing
             $query->when($filters->choices[$name] !== '', fn (Builder $q) => $q->where($filter['column'], $filters->choices[$name]));
         }
 
-        return $query
+        return $this->narrow($query, $filters)
             ->when($filters->status, fn (Builder $q, $status) => $q->where($prefix.'_status', $status))
             ->when($from, fn (Builder $q) => $q->where($prefix.'_created_at', '>=', $from))
             ->when($until, fn (Builder $q) => $q->where($prefix.'_created_at', '<', $until))

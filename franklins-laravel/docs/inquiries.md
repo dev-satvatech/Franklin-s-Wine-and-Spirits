@@ -28,6 +28,19 @@ My Account, where they can only read.
   reply to an email or call the store.
 - **History** holds the status changes, reasons, emails and notified admins, with who and when. Deleting an inquiry deletes its notes and history.
 
+## The lists
+
+- **Search** suggests up to 6 matches from 3 characters on (`?suggest=1`). They follow the chosen filters. Enter shows all of them in the list.
+- **Event date** (weddings only): `?event=today|7d|30d|upcoming|past|custom` with `event_from` and `event_to`, in the store's days.
+  `?sort=event_asc` or `event_desc` sorts by it. It is separate from the date the inquiry was sent (`?date=`).
+- **Selection:** ticked rows stay ticked while paging and sorting. A new search or filter empties the selection, so nothing is changed that the
+  list no longer finds. "Select all" takes everything the search and filters find, on every page (`?ids=1`), at most 500 at a time
+  (`InquiryListing::MAX_SELECTED`).
+- **Update status** changes all of them or, when something fails, none. Rows that already have the status are left alone, and each change is in the
+  history. Resolving or rejecting claims needs one reason for all of them. No emails are sent.
+- **Delete** asks first and is for admins only, as on the detail page.
+- The bulk actions need JavaScript; search, filters, sorting and pages don't.
+
 ## Whose claim it is
 
 `delivery_claims.user_id` decides who sees a claim, the same way as for guest orders:

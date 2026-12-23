@@ -307,4 +307,122 @@ class InquiriesTest extends TestCase
         $this->from($page)->followingRedirects()->post("{$page}/status", ['status' => 'rejected'])->assertSeeText('Write the resolution or rejection reason first.');
         $this->from($page)->followingRedirects()->post("{$page}/notes", ['note' => 'Plain form'])->assertSeeText('Plain form');
     }
+
+    public function test_event_date_filter_and_sorting(): void
+    {
+        $on = fn (string $date) => EventEnquiry::factory()->create(['event_enquiry_date' => $date])->getKey();
+        [$far, $today, $past, $week] = [$on('2027-06-01'), $on('2026-12-23'), $on('2026-12-22'), $on('2026-12-29')];
+        $month = $on('2027-01-21');
+        $listed = fn (string $query) => $this->get('/portal/event-inquiries?'.$query)->assertOk()->viewData('rows')->pluck('id')->all();
+
+        $this->assertSame([$today], $listed('event=today'));
+        $this->assertSame([$week, $today], $listed('event=7d'));
+        $this->assertSame([$month, $week, $today], $listed('event=30d'));
+        $this->assertSame([$month, $week, $today, $far], $listed('event=upcoming'));
+        $this->assertSame([$past], $listed('event=past'));
+        $this->assertSame([$week, $today], $listed('event=custom&event_from=2026-12-23&event_to=2026-12-29'));
+        $this->assertSame([$past], $listed('event=custom&event_to=2026-12-22'));
+
+        $this->assertSame([$past, $today, $week, $month, $far], $listed('sort=event_asc'));
+        $this->assertSame([$far, $month, $week, $today, $past], $listed('sort=event_desc'));
+        $this->assertSame([$today, $week], $listed('event=7d&sort=event_asc'));
+        // Together with the date it was sent, and nonsense is ignored.
+        $this->assertSame([], $listed('event=today&date=yesterday'));
+        $this->assertCount(5, $listed('event=x&sort[]=event_asc&event_from=2026-99-99'));
+        // Claims have no event.
+        DeliveryClaim::factory()->create();
+        $this->get('/portal/delivery-claims?event=past&sort=event_asc')->assertOk()->assertDontSee('name="event"', false)->assertDontSee('name="sort"', false)
+            ->assertViewHas('rows', fn ($rows) => $rows->total() === 1);
+    }
+
+    #[DataProvider('kinds')]
+    public function test_search_suggestions_from_three_characters_with_the_filters(string $model, string $path): void
+    {
+        $name = $model === EventEnquiry::class ? 'event_enquiry_last_name' : 'delivery_claim_name';
+        $status = (new $model)->getKeyName() === 'event_enquiry_id' ? 'event_enquiry_status' : 'delivery_claim_status';
+        [$open, $spam] = [$model::factory()->create([$name => '<b>Hillman']), $model::factory()->create([$name => 'Hillary'])];
+        $spam->forceFill([$status => 'spam'])->save();
+        $suggest = fn (string $query) => $this->getJson("/portal/{$path}?suggest=1&{$query}")->assertOk()->json('html');
+
+        $html = $suggest('q=hil');
+        $this->assertStringContainsString("/portal/{$path}/{$open->getKey()}\"", $html);
+        $this->assertStringContainsString('&lt;b&gt;Hillman', $html);
+        $this->assertStringContainsString('Hillary', $html);
+        $this->assertStringContainsString("/portal/{$path}?q=hil\"", $html);
+        $this->assertStringNotContainsString('Hillman', $suggest('q=hil&status=spam'));
+        $this->assertSame('', trim($suggest('q=hi')));
+        $this->assertSame('', trim($suggest('q=nobody')));
+
+        $model::factory()->count(8)->create([$name => 'Hilltop']);
+        $this->assertSame(6, substr_count($suggest('q=hilltop'), 'live-search__text'));
+    }
+
+    #[DataProvider('kinds')]
+    public function test_several_get_a_new_status_and_the_list_keeps_its_page_and_filters(string $model, string $path): void
+    {
+        $inquiries = $model::factory()->count(28)->create();
+        [$a, $b, $kept] = [$inquiries[0], $inquiries[27], $inquiries[5]];
+        $this->postJson("/portal/{$path}/{$b->getKey()}/status", ['status' => 'on_hold']);
+
+        $body = $this->postJson("/portal/{$path}/bulk/status?status=pending&page=2", ['status' => 'on_hold', 'ids' => "{$a->getKey()},{$b->getKey()},9999,{$a->getKey()}"])
+            ->assertOk()->json();
+
+        $noun = $model === EventEnquiry::class ? 'inquiry' : 'claim';
+        $this->assertSame("1 {$noun} is now on hold", $body['message']);
+        $this->assertSame(['1 already on hold', '1 not found, deleted by someone else'], $body['details']);
+        $this->assertStringContainsString('Showing 26–26 of 26', $body['list']);
+        $this->assertStringContainsString("/portal/{$path}?status=pending&amp;page=1", $body['list']);
+        $this->assertSame([InquiryStatus::OnHold, InquiryStatus::Pending], [$a->fresh()->status(), $kept->fresh()->status()]);
+        $this->assertSame(['status'], $a->activities()->pluck('inquiry_activity_type')->map->value->all());
+        $this->assertSame(1, $b->activities()->count());
+    }
+
+    public function test_resolving_several_claims_needs_a_reason_and_keeps_older_ones(): void
+    {
+        [$a, $b] = DeliveryClaim::factory()->count(2)->create();
+        $this->postJson("/portal/delivery-claims/{$a->getKey()}/status", ['status' => 'resolved', 'reason' => 'Older reason']);
+        $url = '/portal/delivery-claims/bulk/status';
+        $ids = "{$a->getKey()},{$b->getKey()}";
+
+        $this->postJson($url, ['status' => 'resolved', 'ids' => $ids])->assertUnprocessable()->assertJsonPath('message', 'Write the resolution or rejection reason first.');
+        $this->postJson($url, ['status' => 'confirmed', 'ids' => $ids])->assertUnprocessable();
+        $this->postJson($url, ['status' => 'resolved', 'reason' => 'Refunded', 'ids' => $ids])->assertOk()->assertJsonPath('message', '1 claim is now resolved');
+        $this->assertSame(['Older reason', 'Refunded'], [$a->fresh()->delivery_claim_outcome, $b->fresh()->delivery_claim_outcome]);
+    }
+
+    #[DataProvider('kinds')]
+    public function test_only_admins_delete_several(string $model, string $path): void
+    {
+        [$a, $b, $kept] = $model::factory()->count(3)->create();
+        $this->postJson("/portal/{$path}/{$a->getKey()}/notes", ['note' => 'Hi'])->assertOk();
+        $ids = "{$a->getKey()},{$b->getKey()}";
+
+        $this->actingAs(User::factory()->shopManager()->create(), 'admin');
+        $this->get("/portal/{$path}")->assertSee('bulk-status-dialog', false)->assertDontSee('bulk-delete-dialog', false);
+        $this->deleteJson("/portal/{$path}/bulk", ['ids' => $ids])->assertForbidden();
+        $this->postJson("/portal/{$path}/bulk/status", ['status' => 'spam', 'ids' => (string) $kept->getKey()])->assertOk();
+
+        $this->actingAs($this->admin, 'admin')->get("/portal/{$path}")->assertSee('bulk-delete-dialog', false);
+        foreach ([[], ['ids' => ''], ['ids' => 'x,1'], ['ids' => ['1']], ['ids' => implode(',', range(1, 501))]] as $wrong) {
+            $this->deleteJson("/portal/{$path}/bulk", $wrong)->assertUnprocessable();
+        }
+        $this->assertSame(3, $model::count());
+
+        $this->deleteJson("/portal/{$path}/bulk", ['ids' => $ids.',9999'])->assertOk()
+            ->assertJsonPath('message', '2 '.($model === EventEnquiry::class ? 'inquiries' : 'claims').' deleted')
+            ->assertJsonPath('details', ['1 was already deleted']);
+        $this->assertSame([$kept->getKey()], $model::pluck((new $model)->getKeyName())->all());
+        $this->assertSame(0, InquiryNote::count());
+    }
+
+    #[DataProvider('kinds')]
+    public function test_everything_found_can_be_selected(string $model, string $path): void
+    {
+        $inquiries = $model::factory()->count(27)->create();
+        $this->postJson("/portal/{$path}/{$inquiries[0]->getKey()}/status", ['status' => 'spam']);
+
+        $ids = $this->getJson("/portal/{$path}?status=pending&page=2&ids=1")->assertOk()->json('ids');
+        $this->assertCount(26, $ids);
+        $this->assertNotContains($inquiries[0]->getKey(), $ids);
+    }
 }
