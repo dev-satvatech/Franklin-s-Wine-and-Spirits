@@ -16,8 +16,12 @@
 @endpush
 
 @push('preload')
-  <link rel="preload" href="{{ asset('assets/img/banners/banner-1-mobile.webp') }}" as="image" media="(max-width: 639px)" fetchpriority="high">
-  <link rel="preload" href="{{ asset('assets/img/banners/banner-1-desktop.webp') }}" as="image" media="(min-width: 640px)" fetchpriority="high">
+  @if ($slides !== [])
+    @if ($slides[0]['phone'])
+      <link rel="preload" href="{{ $slides[0]['phone'] }}" as="image" media="(max-width: 639px)" fetchpriority="high">
+    @endif
+    <link rel="preload" href="{{ $slides[0]['image'] }}" as="image" @if ($slides[0]['phone']) media="(min-width: 640px)" @endif fetchpriority="high">
+  @endif
 @endpush
 
 @push('scripts')

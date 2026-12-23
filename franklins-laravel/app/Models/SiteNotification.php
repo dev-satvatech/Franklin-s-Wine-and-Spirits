@@ -2,13 +2,13 @@
 
 namespace App\Models;
 
+use App\Support\MediaUrl;
+use App\Support\SiteLink;
 use Database\Factories\SiteNotificationFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Support\Facades\Storage;
-use Illuminate\Support\Str;
 use Spatie\Image\Enums\Fit;
 use Spatie\MediaLibrary\HasMedia;
 use Spatie\MediaLibrary\InteractsWithMedia;
@@ -64,22 +64,14 @@ class SiteNotification extends Model implements HasMedia
         return $this->site_notification_published_at !== null;
     }
 
-    /** On the address the visitor is using, so the image also shows when APP_URL has another host or port. */
     public function imageUrl(): ?string
     {
-        $media = $this->getFirstMedia(self::IMAGE_COLLECTION);
-        $url = $media?->getAvailableUrl(['card']);
-
-        return $media?->disk === 'public'
-            ? asset('storage/'.ltrim(Str::after($url, Storage::disk('public')->url('')), '/'))
-            : $url;
+        return MediaUrl::of($this->getFirstMedia(self::IMAGE_COLLECTION), 'card');
     }
 
     /** The link as a full address, whether it was saved as one or as a page of this site. */
     public function link(): ?string
     {
-        $url = $this->site_notification_url;
-
-        return $url !== null && str_starts_with($url, '/') ? url($url) : $url;
+        return SiteLink::url($this->site_notification_url);
     }
 }

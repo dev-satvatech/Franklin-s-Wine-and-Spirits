@@ -20,6 +20,7 @@ use App\Http\Controllers\Backend\AuthController;
 use App\Http\Controllers\Backend\CustomerAccountController;
 use App\Http\Controllers\Backend\CustomerController;
 use App\Http\Controllers\Backend\DashboardController;
+use App\Http\Controllers\Backend\HomeBannerController;
 use App\Http\Controllers\Backend\LoginLogController;
 use App\Http\Controllers\Backend\NotificationController;
 use App\Http\Controllers\Backend\NotificationTypeController;
@@ -28,6 +29,7 @@ use App\Http\Controllers\Backend\OrderController;
 use App\Http\Controllers\Backend\OrderEditController;
 use App\Http\Controllers\Backend\OrderNoteController;
 use App\Http\Controllers\Backend\OrderStatusController;
+use App\Http\Controllers\Backend\PagesController;
 use App\Http\Controllers\Backend\ProductSearchController;
 use App\Http\Controllers\Backend\SearchController;
 use App\Http\Controllers\Backend\SettingsController;
@@ -80,6 +82,16 @@ Route::middleware(['auth:admin', 'staff', 'cache.headers:no_store;private'])->gr
         Route::post('/cache/flush', [SettingsController::class, 'flushCache'])->name('cache.flush');
         Route::put('/logs', [SettingsController::class, 'updateLogs'])->name('logs.update');
         Route::delete('/logs', [SettingsController::class, 'flushLogs'])->middleware('can:manage-login-logs')->name('logs.flush');
+    });
+
+    // Only admins. Pages & Banners: the home page slider now, the website's pages later. See docs/home-page.md.
+    Route::prefix('/pages')->name('pages.')->middleware('can:manage-storefront')->group(function () {
+        Route::get('/', PagesController::class)->name('index');
+        // The new order after dragging, sent by admin-banners.js.
+        Route::put('/banners/order', [HomeBannerController::class, 'reorder'])->name('banners.reorder');
+        Route::resource('banners', HomeBannerController::class)->except(['index', 'show'])->whereNumber('banner');
+        Route::post('/banners/{banner}/enable', [HomeBannerController::class, 'enable'])->whereNumber('banner')->name('banners.enable');
+        Route::post('/banners/{banner}/disable', [HomeBannerController::class, 'disable'])->whereNumber('banner')->name('banners.disable');
     });
 
     // Notifications: everyone reads their own. See docs/notifications.md.

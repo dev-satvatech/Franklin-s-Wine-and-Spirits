@@ -410,9 +410,12 @@ Do not mark a task completed until it has been implemented and tested.
 - [x] P386 — SMS subscribers: unsubscribed by an admin (can be resubscribed) or by the customer's STOP (can't), Customer or Guest by phone number, and four new columns (owner request 2026-12-23). Note: column `sms_subscriber_unsubscribed_by`, `SmsCustomers`, `SmsSubscriptions::stop()` for P383 to call; see `docs/sms.md`. Verified 2026-12-23: `SmsNotificationsTest` on SQLite and MySQL 8; Chromium 390/1440.
 - [!] P382 — Connect the SMS provider: one class for `config/sms.php` and the `SMS_` values in `.env`. Blocked by D006. Until then sending is refused and the page says so.
 - [!] P383 — With the provider (P382): replies of STOP unsubscribe the number here by themselves (`SmsSubscriptions::stop()` is ready), and delivery reports show whether a text arrived. Both need an address the provider can call. Until then admins mark numbers as unsubscribed by hand.
+- [x] P402 — Pages & Banners at `/portal/pages`: first link under Storefront, with a Banners tab and an empty Pages tab (owner request 2026-12-23, D076). Note: gate `manage-storefront`, admins only. Verified 2026-12-23: `HomeBannersTest`, `BackendLayoutTest`; Chromium 390/900/1440.
+- [x] P403 — Homepage slider from the database: add, edit, delete, enable or disable, link, order by dragging or arrows, optimized WebP or original image (owner request 2026-12-23, D076). Note: table `home_banners`, images in the media library; migration `2026_12_23_160000_create_home_banners_table` takes over the two slides there were. See `docs/home-page.md`. Verified 2026-12-23: `HomeBannersTest` on SQLite and MySQL 8.0; Chromium 390/768/1440, dragging by mouse and by touch.
+- [ ] P404 — Page management on the Pages tab. Waits for the owner's requirements.
 - [ ] P310 — Rest of the order page: resend confirmation email, choosing a driver by name, booking couriers (D034), partial refunds.
 - [ ] P308 — New-order check with sound, Export CSV.
-- [ ] P309 — Admin pages not designed yet: reports, products, categories, POS sync, promotions, pages and banners, staff and roles.
+- [ ] P309 — Admin pages not designed yet: reports, products, categories, POS sync, promotions, staff and roles.
 
 # Phase 12 — Tax and Future Payment Methods
 
@@ -560,6 +563,7 @@ Keep this section updated as decisions are made.
 | D073 | SMS consent wording on the home page: the Privacy Policy's Text Messaging terms plus "Consent is not a condition of purchase", with a box to tick. Owner and SMS provider to confirm the wording | [?] Built this way (P380) |
 | D074 | `APP_FEATURE_CACHE`, `STORE_ORDER_EMAIL`, `STORE_EVENTS_EMAIL` and `STORE_TAX_RATE` leave `.env`; admins change them on the Settings page (replaces the switch of D062 and the settings named in D048, D049 and D051). The tax rate is never empty; the highest accepted, 0.25, was chosen while building to catch typing mistakes | [x] Implemented (P387, P388) |
 | D075 | One display time zone for the whole site, which is also the zone of opening hours and time slots; storage is always UTC and not a setting, because changing it would make stored times wrong | [x] Implemented (P389, P390) |
+| D076 | Homepage banners: `/pages` is taken as `/portal/pages`; only admins manage them; images must have the shape of 1920 × 600 (5% off is allowed) and be 1200 to 3840 px wide; an optional 800 × 960 phone image and a required image text were added to the request, because the slider already had both | [?] Built this way (P403); owner to confirm |
 
 # Implementation Notes
 
@@ -658,6 +662,7 @@ Add a new entry whenever a meaningful development task is completed.
 | 2026-12-23 | P395, P396 | Spacing on the login and password pages; hover menu for Login/Register and Account | All 707 tests on SQLite; `pint --test` passed; Chromium 320/360/390/768/1280/1440 |
 | 2026-12-23 | P400 | Custom 404 page with search and Shop Now | All 711 tests on SQLite; `pint --test` passed; Chromium 320/390/768/1280/1440 |
 | 2026-12-23 | P401 | 30px page spacing on every customer page | All 711 tests on SQLite; `pint --test` passed; Chromium 390/768/1440 |
+| 2026-12-23 | P402, P403 | Pages & Banners page; homepage slider managed in the Admin Panel | All 736 tests on SQLite; `HomeBannersTest` on MySQL 8.0, migration down and up; `pint --test` passed; Chromium 390/768/900/1440 |
 
 # Instructions for Maintaining This Tracker
 
