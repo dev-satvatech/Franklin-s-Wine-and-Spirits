@@ -7,7 +7,7 @@
 <div class="page-head">
   <div class="page-head__text">
     <h1 class="page-head__title">Notifications</h1>
-    <p class="page-head__meta">What happened with orders, and announcements to staff.</p>
+    <p class="page-head__meta">What happened with orders, claims that need your action, and announcements to staff.</p>
   </div>
   @can('manage-notifications')
     <div class="page-head__actions">

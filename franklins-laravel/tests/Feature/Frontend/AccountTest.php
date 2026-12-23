@@ -110,7 +110,7 @@ class AccountTest extends TestCase
 
     public function test_sign_in_keeps_the_tab_in_the_address(): void
     {
-        $this->get('/login')->assertOk()->assertSee('["dashboard","orders","account-details","addresses","wishlist"]', false);
+        $this->get('/login')->assertOk()->assertSee('["dashboard","orders","claims","account-details","addresses","wishlist"]', false);
     }
 
     public function test_the_dashboard_counts_only_the_customers_own_records(): void

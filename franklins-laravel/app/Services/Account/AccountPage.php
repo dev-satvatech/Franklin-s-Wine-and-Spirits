@@ -19,6 +19,7 @@ class AccountPage
     public const TABS = [
         'dashboard' => 'Dashboard',
         'orders' => 'Orders',
+        'claims' => 'Delivery & Shipping Claims',
         'account-details' => 'Account Details',
         'addresses' => 'Addresses',
         'wishlist' => 'Wishlist',
@@ -27,6 +28,7 @@ class AccountPage
     public function __construct(
         private readonly WishlistService $wishlist,
         private readonly StoreDetails $store,
+        private readonly CustomerClaims $claims,
     ) {}
 
     /** The address of a tab, e.g. "/account#orders". */
@@ -45,6 +47,7 @@ class AccountPage
         return ['user' => $user] + match ($tab) {
             'dashboard' => $this->dashboard($user),
             'orders' => $this->orders($user, $page),
+            'claims' => ['claims' => $this->claims->rows($user)],
             'account-details' => [],
             'addresses' => $this->addresses($user),
             'wishlist' => ['entries' => $this->wishlist->entries($user)],

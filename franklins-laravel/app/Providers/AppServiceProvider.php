@@ -13,6 +13,7 @@ use App\Rules\NotCommonPassword;
 use App\Services\Account\WishlistService;
 use App\Services\Authentication\LoginRecorder;
 use App\Services\Cart\CartService;
+use App\Services\Orders\DeliveryClaimService;
 use App\Services\Orders\GuestAccounts;
 use App\Services\Settings\DeliveryRules;
 use App\Services\Settings\StoreDetails;
@@ -123,10 +124,11 @@ class AppServiceProvider extends ServiceProvider
             $view->with('pickupHours', $today ? array_map(fn (string $time) => CarbonImmutable::parse($time)->format('h:i A'), $today) : null);
         });
 
-        // Orders placed as a guest join the account once it is certain that the email is the customer's.
+        // Orders placed and claims sent as a guest join the account once it is certain that the email is the customer's.
         Event::listen(Verified::class, function (Verified $event) {
             if ($event->user instanceof User) {
                 app(GuestAccounts::class)->claim($event->user);
+                app(DeliveryClaimService::class)->join($event->user);
             }
         });
 

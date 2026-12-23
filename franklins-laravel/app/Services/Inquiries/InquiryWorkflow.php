@@ -1,0 +1,60 @@
+<?php
+
+namespace App\Services\Inquiries;
+
+use App\Enums\InquiryActivityType;
+use App\Enums\InquiryStatus;
+use App\Models\Contracts\Inquiry;
+use App\Models\DeliveryClaim;
+use App\Models\User;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
+
+/** Changes the status of an event enquiry or a delivery claim, and deletes them. Each change is one line of history. */
+class InquiryWorkflow
+{
+    /**
+     * A claim that is resolved or rejected keeps the reason, which the customer sees; any other status takes it away.
+     *
+     * @return bool false when nothing was different
+     */
+    public function changeStatus(Inquiry $inquiry, InquiryStatus $to, User $staff, ?string $reason = null): bool
+    {
+        return DB::transaction(function () use ($inquiry, $to, $staff, $reason) {
+            // Locked and read again, so two people pressing a button at once leave a history that adds up.
+            $inquiry->newQuery()->whereKey($inquiry->getKey())->lockForUpdate()->firstOrFail();
+            $inquiry->refresh();
+            $from = $inquiry->status();
+
+            $inquiry->setStatus($to);
+            if ($inquiry instanceof DeliveryClaim) {
+                $inquiry->delivery_claim_outcome = $to->needsReason() ? $reason : null;
+            } else {
+                $reason = null;
+            }
+            if (! $inquiry->isDirty()) {
+                return false;
+            }
+            $inquiry->save();
+
+            $inquiry->activities()->create([
+                'user_id' => $staff->getKey(),
+                'inquiry_activity_actor_name' => $staff->fullName(),
+                'inquiry_activity_type' => $from === $to ? InquiryActivityType::Reason : InquiryActivityType::Status,
+                'inquiry_activity_from' => $from,
+                'inquiry_activity_to' => $to,
+                'inquiry_activity_text' => $to->needsReason() ? $reason : null,
+            ]);
+
+            return true;
+        });
+    }
+
+    /** Its notes and history go with it (foreign keys). */
+    public function delete(Inquiry $inquiry, User $staff): void
+    {
+        $inquiry->delete();
+
+        Log::info('Inquiry deleted', ['inquiry' => $inquiry->title(), 'by_user_id' => $staff->getKey()]);
+    }
+}

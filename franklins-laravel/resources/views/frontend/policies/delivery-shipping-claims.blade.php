@@ -7,7 +7,8 @@
 @endpush
 
 @php
-  $sent = session('claim_sent');
+  $sent = session()->has('claim_sent');
+  $claimsUrl = \App\Services\Account\AccountPage::url('claims');
   // Each field: label, kind, then its autocomplete and longest length, or its choices.
   $steps = [
       'About you' => [
@@ -81,6 +82,11 @@
   <span class="confirm-hero__icon" aria-hidden="true"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-check"></use></svg></span>
   <div>
     <h2 class="party-done__title">Thanks! We've got your claim.</h2>
+    @auth
+      <p>Follow its status and read our notes in My Account, under <a href="{{ $claimsUrl }}">Delivery &amp; Shipping Claims</a>.</p>
+    @else
+      <p>To follow its status and read our notes, sign in or create an account with the email address on your claim<span data-claim-email-wrap @if (! session('claim_sent')) hidden @endif> (<strong data-claim-email>{{ session('claim_sent') }}</strong>)</span>. You will find it in My Account, under <a href="{{ $claimsUrl }}">Delivery &amp; Shipping Claims</a>.</p>
+    @endauth
     <p>If you need us sooner, call the store at <a class="nowrap" href="tel:{{ config('store.phone_href') }}">{{ config('store.phone') }}</a>.</p>
   </div>
 </div>

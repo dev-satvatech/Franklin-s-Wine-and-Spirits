@@ -234,6 +234,36 @@ The requested names were mapped to the prefix convention: `tag_id` became `produ
 | login_log_user_agent | varchar(500), nullable | |
 | login_log_created_at | timestamp, nullable | index, for the date filter and the automatic clean-up |
 
+### D.10 Inquiries (added 2026-12-23, owner request, tracker P410)
+
+`event_enquiries` got `event_enquiry_status` (index). `delivery_claims` got `user_id` (FK to users, nullable: the customer who may see
+it), `delivery_claim_status` (index) and `delivery_claim_outcome` (text, nullable: why it was resolved or rejected). Statuses are the enum
+`InquiryStatus`, `pending` at first.
+
+**`inquiry_notes`** and **`inquiry_activities`** (the history). Each row has `event_enquiry_id` or `delivery_claim_id`, never both; it is
+deleted with that inquiry.
+
+| Column | Type | Notes |
+|---|---|---|
+| inquiry_note_id | bigint unsigned, auto increment | primary key |
+| user_id | FK to users, nullable | who wrote it; empty when the account was deleted |
+| inquiry_note_author | varchar(20) | enum `InquiryNoteAuthor` |
+| inquiry_note_author_name, inquiry_note_author_email | varchar(255) | as they were then |
+| inquiry_note_body | text | |
+| inquiry_note_created_at, inquiry_note_updated_at | timestamp, nullable | |
+
+| Column | Type | Notes |
+|---|---|---|
+| inquiry_activity_id | bigint unsigned, auto increment | primary key |
+| inquiry_note_id | FK to inquiry_notes, nullable | the note that was emailed |
+| user_id | FK to users, nullable | who did it |
+| inquiry_activity_type | varchar(20) | enum `InquiryActivityType` |
+| inquiry_activity_actor_name | varchar(255) | as it was then |
+| inquiry_activity_from, inquiry_activity_to | varchar(20), nullable | status before and after |
+| inquiry_activity_recipient | varchar(255), nullable | email address, or the notified admin |
+| inquiry_activity_text | text, nullable | reason, or message to the admin |
+| inquiry_activity_created_at | timestamp, nullable | |
+
 ## E. Relationships
 
 ```mermaid
@@ -253,6 +283,11 @@ erDiagram
     users ||--o{ user_addresses : saves
     users ||--o{ wishlists : keeps
     users |o--o{ login_logs : "signs in"
+    users |o--o{ delivery_claims : sends
+    delivery_claims |o--o{ inquiry_notes : has
+    delivery_claims |o--o{ inquiry_activities : logs
+    event_enquiries |o--o{ inquiry_notes : has
+    event_enquiries |o--o{ inquiry_activities : logs
     users ||--o{ product_reviews : writes
     product_families ||--o{ product_reviews : has
     product_items ||--o{ wishlists : "saved in"

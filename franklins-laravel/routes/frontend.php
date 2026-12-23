@@ -16,6 +16,7 @@
 */
 
 use App\Http\Controllers\Frontend\Account\AddressController;
+use App\Http\Controllers\Frontend\Account\ClaimController;
 use App\Http\Controllers\Frontend\Account\OrderController as AccountOrderController;
 use App\Http\Controllers\Frontend\Account\ProfileController;
 use App\Http\Controllers\Frontend\Account\WishlistController;
@@ -133,7 +134,7 @@ Route::middleware('auth')->group(function () {
 
     /*
     | My Account: one page, with the tab in the #hash (/account#orders). Needs a confirmed email. Every order,
-    | address and wishlist entry is looked up through the signed-in customer, so someone else's is a 404.
+    | claim, address and wishlist entry is looked up through the signed-in customer, so someone else's is a 404.
     | no_store: the browser keeps no copy to show after signing out.
     */
     Route::middleware(['verified', 'cache.headers:no_store;private'])->prefix('account')->group(function () {
@@ -142,6 +143,10 @@ Route::middleware('auth')->group(function () {
         Route::name('account.')->group(function () {
             Route::get('/orders', [AccountOrderController::class, 'index'])->name('orders');
             Route::get('/orders/{number}', [AccountOrderController::class, 'show'])->whereNumber('number')->name('orders.show');
+            Route::get('/claims', [ClaimController::class, 'index'])->name('claims');
+            Route::get('/claims/{claim}', [ClaimController::class, 'show'])->whereNumber('claim')->name('claims.show');
+            // It can send an email, so fewer tries than the other forms.
+            Route::post('/claims/{claim}/notes', [ClaimController::class, 'storeNote'])->whereNumber('claim')->middleware('throttle:6,1,claim-note')->name('claims.notes.store');
             Route::get('/addresses/new/{type}', [AddressController::class, 'create'])->whereIn('type', ['billing', 'shipping'])->name('addresses.create');
             Route::get('/addresses/{address}/edit', [AddressController::class, 'edit'])->whereNumber('address')->name('addresses.edit');
 

@@ -2,13 +2,14 @@
 
 namespace App\Services\Notifications;
 
+use App\Enums\InquiryNotificationType;
 use App\Enums\OrderNotificationType;
 use App\Models\User;
 use App\Services\Admin\OrderText;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Notifications\DatabaseNotification;
 
-/** One staff member's notifications about orders, newest first. Always through the person, so nobody reads someone else's. */
+/** One staff member's notifications about orders and claims, newest first. Always through the person, so nobody reads someone else's. */
 class StaffInbox
 {
     public const PER_PAGE = 25;
@@ -54,7 +55,7 @@ class StaffInbox
     {
         return [
             'id' => $notification->id,
-            'type' => OrderNotificationType::tryFrom($notification->type),
+            'type' => OrderNotificationType::tryFrom($notification->type) ?? InquiryNotificationType::tryFrom($notification->type),
             'title' => (string) ($notification->data['title'] ?? ''),
             'body' => (string) ($notification->data['body'] ?? ''),
             'unread' => $notification->read_at === null,

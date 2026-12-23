@@ -44,6 +44,11 @@ table `notifications`). A failure is logged and never stops the order. Nothing i
 - The person who made the change is notified too. Cancel reasons and the changed fields are not in the text; they are on the order page.
 - The bell counts unread ones when a page is opened. It does not check by itself (see P308).
 
+## Claims that need action
+
+Notify admin on a delivery claim (`docs/inquiries.md`) sends `Notifications\ClaimActionRequested` to the chosen admins. It shows in the same
+list and bell as order activity, on the tab Orders and claims, and is not on the Notification types page: staff choose the admins each time.
+
 ## Announcements
 
 - Types: Info, Update, Reminder, Warning, Alert (`App\Enums\AnnouncementType`).

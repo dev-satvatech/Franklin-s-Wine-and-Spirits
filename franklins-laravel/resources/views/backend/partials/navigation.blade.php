@@ -7,6 +7,14 @@
   <x-backend.nav-link label="Reports" icon="reports" />
 </nav>
 
+@can('manage-inquiries')
+<nav class="nav-group" aria-label="Inquiries">
+  <span class="nav-group__label">Inquiries</span>
+  <x-backend.nav-link label="Weddings & Parties" icon="message" route="admin.event-inquiries.index" active="admin.event-inquiries.*" />
+  <x-backend.nav-link label="Delivery & Shipping Claims" icon="truck" route="admin.delivery-claims.index" active="admin.delivery-claims.*" />
+</nav>
+@endcan
+
 <nav class="nav-group" aria-label="Catalog">
   <span class="nav-group__label">Catalog</span>
   <x-backend.nav-link label="Products" icon="bottle" />

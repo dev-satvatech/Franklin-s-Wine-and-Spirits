@@ -16,4 +16,4 @@ existing website shows a Google map with three areas and other fees there (D064)
 **Delivery & Shipping Claims** is a form. `DeliveryClaimRequest` checks it, `DeliveryClaimService` saves a row in
 `delivery_claims` and emails the store (the Order Email on the Settings page, or the `store_email` setting when that is empty). A claim
 changes no order. If the email fails the row stays, with `delivery_claim_notified_at` empty. 6 tries a minute, spam trap
-as on the events form.
+as on the events form. What happens to a claim after that is in `docs/inquiries.md`.

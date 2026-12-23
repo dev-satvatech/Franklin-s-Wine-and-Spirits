@@ -20,6 +20,8 @@ use App\Http\Controllers\Backend\AuthController;
 use App\Http\Controllers\Backend\CustomerAccountController;
 use App\Http\Controllers\Backend\CustomerController;
 use App\Http\Controllers\Backend\DashboardController;
+use App\Http\Controllers\Backend\DeliveryClaimController;
+use App\Http\Controllers\Backend\EventInquiryController;
 use App\Http\Controllers\Backend\HomeBannerController;
 use App\Http\Controllers\Backend\LoginLogController;
 use App\Http\Controllers\Backend\NotificationController;
@@ -71,6 +73,27 @@ Route::middleware(['auth:admin', 'staff', 'cache.headers:no_store;private'])->gr
         Route::post('/verification-email', [CustomerAccountController::class, 'emailVerification'])->name('verification-email');
         Route::post('/block', [CustomerAccountController::class, 'block'])->name('block');
         Route::post('/unblock', [CustomerAccountController::class, 'unblock'])->name('unblock');
+    });
+
+    // Weddings & Parties Inquiries and Delivery & Shipping Claims, for all staff; only admins may delete. See docs/inquiries.md.
+    Route::middleware('can:manage-inquiries')->group(function () {
+        Route::controller(EventInquiryController::class)->prefix('/event-inquiries')->name('event-inquiries.')->group(function () {
+            Route::get('/', 'index')->name('index');
+            Route::get('/{enquiry}', 'show')->whereNumber('enquiry')->name('show');
+            Route::post('/{enquiry}/status', 'status')->whereNumber('enquiry')->name('status');
+            Route::post('/{enquiry}/notes', 'storeNote')->whereNumber('enquiry')->middleware('throttle:30,1,inquiry-note')->name('notes.store');
+            Route::post('/{enquiry}/notes/{note}/email', 'sendNote')->whereNumber(['enquiry', 'note'])->middleware('throttle:30,1,inquiry-email')->name('notes.email');
+            Route::delete('/{enquiry}', 'destroy')->whereNumber('enquiry')->middleware('can:delete-inquiries')->name('destroy');
+        });
+        Route::controller(DeliveryClaimController::class)->prefix('/delivery-claims')->name('delivery-claims.')->group(function () {
+            Route::get('/', 'index')->name('index');
+            Route::get('/{claim}', 'show')->whereNumber('claim')->name('show');
+            Route::post('/{claim}/status', 'status')->whereNumber('claim')->name('status');
+            Route::post('/{claim}/notes', 'storeNote')->whereNumber('claim')->middleware('throttle:30,1,inquiry-note')->name('notes.store');
+            Route::post('/{claim}/notes/{note}/email', 'sendNote')->whereNumber(['claim', 'note'])->middleware('throttle:30,1,inquiry-email')->name('notes.email');
+            Route::post('/{claim}/notify', 'notify')->whereNumber('claim')->middleware('throttle:30,1,claim-notify')->name('notify');
+            Route::delete('/{claim}', 'destroy')->whereNumber('claim')->middleware('can:delete-inquiries')->name('destroy');
+        });
     });
 
     // Only admins. The buttons are sent in the background by admin-settings.js. Both pages save to settings.options.update.

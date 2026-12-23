@@ -111,4 +111,10 @@ class User extends Authenticatable implements MustVerifyEmail
     {
         return $this->hasMany(Order::class, 'user_id', 'id');
     }
+
+    /** @return HasMany<DeliveryClaim, $this> */
+    public function deliveryClaims(): HasMany
+    {
+        return $this->hasMany(DeliveryClaim::class, 'user_id', 'id');
+    }
 }
