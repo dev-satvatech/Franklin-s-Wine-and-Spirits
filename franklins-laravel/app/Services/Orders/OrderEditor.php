@@ -4,8 +4,10 @@ namespace App\Services\Orders;
 
 use App\Enums\AddressType;
 use App\Enums\Fulfilment;
+use App\Enums\OrderNotificationType;
 use App\Enums\OrderStatus;
 use App\Enums\PaymentStatus;
+use App\Events\OrderActivity;
 use App\Models\Coupon;
 use App\Models\Order;
 use App\Models\OrderAddress;
@@ -131,6 +133,9 @@ class OrderEditor
         });
 
         $order->setRelations([])->refresh();
+        if ($changes !== []) {
+            event(new OrderActivity(OrderNotificationType::Updated, $order, $staff));
+        }
 
         return $changes;
     }

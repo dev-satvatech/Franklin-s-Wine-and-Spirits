@@ -15,10 +15,13 @@
 |
 */
 
+use App\Http\Controllers\Backend\AnnouncementController;
 use App\Http\Controllers\Backend\AuthController;
 use App\Http\Controllers\Backend\CustomerAccountController;
 use App\Http\Controllers\Backend\CustomerController;
 use App\Http\Controllers\Backend\DashboardController;
+use App\Http\Controllers\Backend\NotificationController;
+use App\Http\Controllers\Backend\NotificationTypeController;
 use App\Http\Controllers\Backend\OrderBulkController;
 use App\Http\Controllers\Backend\OrderController;
 use App\Http\Controllers\Backend\OrderEditController;
@@ -27,6 +30,7 @@ use App\Http\Controllers\Backend\OrderStatusController;
 use App\Http\Controllers\Backend\ProductSearchController;
 use App\Http\Controllers\Backend\SearchController;
 use App\Http\Controllers\Backend\SettingsController;
+use App\Http\Controllers\Backend\SiteNotificationController;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware('guest:admin')->group(function () {
@@ -72,6 +76,30 @@ Route::middleware(['auth:admin', 'staff', 'cache.headers:no_store;private'])->gr
         Route::put('/options', [SettingsController::class, 'updateOptions'])->name('options.update');
         Route::put('/cache', [SettingsController::class, 'updateCache'])->name('cache.update');
         Route::post('/cache/flush', [SettingsController::class, 'flushCache'])->name('cache.flush');
+    });
+
+    // Notifications: everyone reads their own. See docs/notifications.md.
+    Route::prefix('/notifications')->name('notifications.')->group(function () {
+        Route::get('/', [NotificationController::class, 'index'])->name('index');
+        Route::post('/read-all', [NotificationController::class, 'readAll'])->name('read-all');
+        Route::get('/{notification}/open', [NotificationController::class, 'open'])->whereUuid('notification')->name('open');
+        Route::post('/{notification}/read', [NotificationController::class, 'read'])->whereUuid('notification')->name('read');
+    });
+    Route::post('/announcements/{announcement}/dismiss', [NotificationController::class, 'dismiss'])->whereNumber('announcement')->name('announcements.dismiss');
+
+    // Only admins.
+    Route::middleware('can:manage-notifications')->group(function () {
+        Route::resource('announcements', AnnouncementController::class)->except('show')->whereNumber('announcement');
+        Route::post('/announcements/{announcement}/resolve', [AnnouncementController::class, 'resolve'])->whereNumber('announcement')->name('announcements.resolve');
+        Route::post('/announcements/{announcement}/reopen', [AnnouncementController::class, 'reopen'])->whereNumber('announcement')->name('announcements.reopen');
+
+        Route::get('/notification-types', [NotificationTypeController::class, 'index'])->name('notification-types.index');
+        Route::put('/notification-types/{type}', [NotificationTypeController::class, 'update'])->name('notification-types.update');
+
+        // The website's /notifications page.
+        Route::resource('site-notifications', SiteNotificationController::class)->except('show')->parameters(['site-notifications' => 'notification'])->whereNumber('notification');
+        Route::post('/site-notifications/{notification}/publish', [SiteNotificationController::class, 'publish'])->whereNumber('notification')->name('site-notifications.publish');
+        Route::post('/site-notifications/{notification}/hide', [SiteNotificationController::class, 'hide'])->whereNumber('notification')->name('site-notifications.hide');
     });
 
     Route::get('/products/search', ProductSearchController::class)->name('products.search');

@@ -4,6 +4,8 @@ namespace App\Providers;
 
 use App\Models\User;
 use App\Services\Admin\OrderQueue;
+use App\Services\Notifications\StaffAnnouncements;
+use App\Services\Notifications\StaffInbox;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\View;
@@ -16,6 +18,7 @@ class AdminServiceProvider extends ServiceProvider
     {
         // One per request, so the counts in the side menu, the header and the dashboard take one query together.
         $this->app->scoped(OrderQueue::class);
+        $this->app->scoped(StaffInbox::class);
     }
 
     public function boot(): void
@@ -25,12 +28,24 @@ class AdminServiceProvider extends ServiceProvider
         Gate::define('refund-orders', fn (User $user) => $user->isAdmin());
         Gate::define('export-orders', fn (User $user) => $user->isAdmin());
         Gate::define('manage-settings', fn (User $user) => $user->isAdmin());
+        // Announcements, notification types and the website's notifications. Reading one's own needs no gate.
+        Gate::define('manage-notifications', fn (User $user) => $user->isAdmin());
         // Passwords, sign-in links and blocking (D061). Never on a staff account, even one that has placed orders.
         Gate::define('manage-customer', fn (User $user, User $customer) => $user->isAdmin() && ! $customer->isStaff());
 
         View::composer(['backend.partials.sidebar', 'backend.partials.header', 'backend.dashboard.index'], function ($view) {
             $view->with('admin', Auth::guard('admin')->user());
             $view->with('queue', app(OrderQueue::class));
+        });
+
+        // The number on the bell and in the side menu.
+        View::composer(['backend.partials.header', 'backend.partials.navigation'], function ($view) {
+            $view->with('unreadNotifications', app(StaffInbox::class)->unread(Auth::guard('admin')->user()));
+        });
+
+        // Announcements at the top of every page. Showing them marks them as seen.
+        View::composer('backend.partials.announcements', function ($view) {
+            $view->with('announcements', app(StaffAnnouncements::class)->show(Auth::guard('admin')->user()));
         });
     }
 }

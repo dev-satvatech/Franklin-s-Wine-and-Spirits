@@ -4,8 +4,10 @@ namespace App\Services\Orders;
 
 use App\Enums\DeliveryMethod;
 use App\Enums\Fulfilment;
+use App\Enums\OrderNotificationType;
 use App\Enums\OrderStatus;
 use App\Enums\PaymentStatus;
+use App\Events\OrderActivity;
 use App\Models\Order;
 use App\Models\OrderStatusChange;
 use App\Models\User;
@@ -177,7 +179,10 @@ class OrderWorkflow
 
         $order->refresh();
 
-        return $change->setRelation('order', $order);
+        $change->setRelation('order', $order);
+        event(new OrderActivity(OrderNotificationType::forStatusChange($change->order_status_change_from, $to), $order, $staff, $change));
+
+        return $change;
     }
 
     /** @param  array<string, mixed>  $also */

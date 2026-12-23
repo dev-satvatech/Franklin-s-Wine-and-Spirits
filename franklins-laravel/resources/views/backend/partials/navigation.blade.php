@@ -15,6 +15,16 @@
   <x-backend.nav-link label="Promotions" icon="tag" />
 </nav>
 
+<nav class="nav-group" aria-label="Notifications">
+  <span class="nav-group__label">Notifications</span>
+  <x-backend.nav-link label="My notifications" icon="bell" route="admin.notifications.index" active="admin.notifications.*" :count="$unreadNotifications" count-label="unread notifications" />
+  @can('manage-notifications')
+    <x-backend.nav-link label="Staff announcements" icon="megaphone" route="admin.announcements.index" active="admin.announcements.*" />
+    <x-backend.nav-link label="Website notifications" icon="message" route="admin.site-notifications.index" active="admin.site-notifications.*" />
+    <x-backend.nav-link label="Notification types" icon="sound-on" route="admin.notification-types.index" active="admin.notification-types.*" />
+  @endcan
+</nav>
+
 <nav class="nav-group" aria-label="Storefront">
   <span class="nav-group__label">Storefront</span>
   <x-backend.nav-link label="Pages & banners" icon="window" />

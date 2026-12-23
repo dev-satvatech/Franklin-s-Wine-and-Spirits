@@ -370,6 +370,10 @@ Do not mark a task completed until it has been implemented and tested.
 - [x] P337 — Hours and holidays moved from Settings to their own page, Hours & delivery (owner request 2026-12-22). Note: `/portal/hours`, admins only, same fields and checks; delivery towns, fee, minimum and time windows stay in `config/store.php`. Verified 2026-12-22: `SettingsTest`, `BackendLayoutTest` on SQLite; Chromium 390/1440.
 - [x] P338 — Delivery rules card on the Settings page (owner request 2026-12-23, D063): towns, fee, free from, minimum order, delivered within, length of a delivery time, days to choose from. Note: `DeliveryRules` is asked by the cart, checkout, Edit order and every page that mentions delivery; migration `2026_12_23_090000_add_delivery_rules` adds the options and `orders.order_delivery_minutes`, so a placed order keeps its promised time. The state and pickup times stay in `config/store.php`. Verified 2026-12-23: `DeliveryRulesTest`, `OrderEditTest` on SQLite and MySQL 8; Chromium 390/1440.
 - [ ] P339 — Home page delivery banner is a picture with the towns, $5 and $100 in it; it needs a new picture when those rules change.
+- [x] P350 — Public `/notifications` page with image, title, description, link and "Load More", managed at `/portal/site-notifications` (owner request 2026-12-23). Note: table `site_notifications`; the footer's Notifications link, which was a 404, opens it. Verified 2026-12-23: `SiteNotificationsTest` on SQLite and MySQL 8; Chromium 390/1440.
+- [x] P351 — Staff notifications about orders: created, updated, status changed, delivery failed, cancelled, refunded, with a Notification types page to switch each on or off and choose roles and people (owner request 2026-12-23, D070). Note: event `OrderActivity` from `OrderPlacer`, `OrderEditor` and `OrderWorkflow`; tables `notifications`, `notification_types`, `notification_type_users`; the bell now opens `/portal/notifications` instead of the New orders tab. Verified 2026-12-23: `OrderNotificationsTest` on SQLite and MySQL 8; Chromium 390/1440.
+- [x] P352 — Staff announcements with types, show once or sticky, dismiss, resolve, and a history page (owner request 2026-12-23). Note: tables `staff_announcements`, `staff_announcement_reads`. See `docs/notifications.md`. Verified 2026-12-23: `StaffAnnouncementsTest` on SQLite and MySQL 8; Chromium 390/1440.
+- [?] P353 — Notifications, not built: emailing staff about order events, and a separate "staff" role (D071).
 - [ ] P310 — Rest of the order page: resend confirmation email, choosing a driver by name, booking couriers (D034), partial refunds.
 - [ ] P308 — New-order check with sound, Export CSV.
 - [ ] P309 — Admin pages not designed yet: reports, products, categories, POS sync, promotions, pages and banners, staff and roles.
@@ -512,6 +516,8 @@ Keep this section updated as decisions are made.
 | D061 | Customer management. Owner approved 2026-12-22: customers are Active or Blocked (blocking stops sign-in, not guest checkout); shop managers can look, only admins can set passwords, send or copy links and block; never on staff accounts | [x] Implemented (P327) |
 | D062 | Cache switch. Owner request 2026-12-22: admins turn caching on and off on the Settings page. It stays one switch and starts off: the saved choice (`cache_enabled`) counts, `APP_FEATURE_CACHE` is the value without one | [x] Implemented (P336) |
 | D063 | Delivery rules (D048 values) can be changed by admins on the Settings page. Owner request 2026-12-23 | [x] Implemented (P338) |
+| D070 | Notifications: only admins manage website notifications, notification types and announcements; order status changes start switched off, refunds start with admins only | [?] Built this way as a starting point; owner to confirm |
+| D071 | The request names "admin, staff and shop manager", but only the roles admin and shop_manager exist. "Staff" is taken as both of them; what a separate staff role may do is not decided | [?] Owner to decide |
 
 # Implementation Notes
 
@@ -592,6 +598,7 @@ Add a new entry whenever a meaningful development task is completed.
 | 2026-12-22 | P335, P336 | Settings page: options editor, cache switch, cache time, flush | All 530 tests on SQLite (one query-count test updated for the switch's own query, then passed); all 530 on MySQL 8.0; `pint --test` passed; Chromium 390/900/1440 |
 | 2026-12-22 | P337 | Hours & delivery page | All 531 tests on SQLite; `pint --test` passed; Chromium 390/1440 |
 | 2026-12-23 | P338 | Delivery rules card; shop, checkout and Edit order follow it | All 550 tests on SQLite and on MySQL 8.0; `pint --test` passed; Chromium 390/1440 |
+| 2026-12-23 | P350, P351, P352 | Notifications: public page, staff notifications about orders, announcements | All 584 tests on SQLite; the 34 new ones on MySQL 8.0, migrations down and up again; `pint --test` passed; Chromium 390/1440 |
 
 # Instructions for Maintaining This Tracker
 
