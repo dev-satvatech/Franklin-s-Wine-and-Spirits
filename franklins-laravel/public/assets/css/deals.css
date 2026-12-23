@@ -7,6 +7,7 @@
 }
 
 .deals-empty { padding: 8px 0 24px; color: var(--text); }
+.section:last-child .deals-empty { padding-bottom: 0; }
 
 .coupons__intro { margin: -8px 0 20px; color: var(--text); }
 .coupons__intro a { font-weight: 600; color: var(--brand); text-underline-offset: 3px; }

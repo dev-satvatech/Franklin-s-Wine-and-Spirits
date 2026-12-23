@@ -3,9 +3,6 @@
    account home. Loaded only on those pages; builds on styles.css (.step, .field,
    .btn, .error-summary, .notice, .check).
    ========================================================================== */
-/* The same 20px above and below on every account form page and screen size; 20px is what the cart and checkout have on top. */
-.auth-page { padding-block: 20px; }
-
 .auth-card {
   max-width: 480px;
   margin-inline: auto;

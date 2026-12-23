@@ -318,7 +318,7 @@
     </div>
   </section>
 
-  <section class="section section--last" aria-labelledby="faq-title">
+  <section class="section" aria-labelledby="faq-title">
     <div class="container faq">
       <h2 class="section-title" id="faq-title">Questions</h2>
       <details class="faq__item">

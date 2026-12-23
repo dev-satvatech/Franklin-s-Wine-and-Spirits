@@ -38,7 +38,7 @@
     <h1 class="page-title">Notifications</h1>
   </div>
 
-  <section class="section section--last" aria-label="Notifications">
+  <section class="section" aria-label="Notifications">
     <div class="container">
       @if ($notifications->isEmpty())
         <p class="news-empty">There are no notifications right now. Check back soon.</p>

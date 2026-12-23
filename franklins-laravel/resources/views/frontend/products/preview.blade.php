@@ -231,7 +231,7 @@
     </div>
   </section>
 
-  <section class="section section--last" aria-labelledby="also-like">
+  <section class="section" aria-labelledby="also-like">
     <div class="container">
       <div class="section-head">
         <h2 class="section-title" id="also-like">You might also like</h2>

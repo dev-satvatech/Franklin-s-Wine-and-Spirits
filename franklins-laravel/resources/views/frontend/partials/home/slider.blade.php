@@ -9,7 +9,6 @@
 @push('styles')
 <style>
 /* ---------- Hero banner carousel ---------- */
-.hero { padding-top: 16px; }
 
 .hero__frame {
   position: relative;
@@ -105,7 +104,6 @@
 .hero[data-single] .hero__dots { display: none; }
 
 @media (min-width: 640px) {
-  .hero { padding-top: 28px; }
   .hero__frame { border-radius: 18px; }
   .hero__dots { bottom: 12px; }
 

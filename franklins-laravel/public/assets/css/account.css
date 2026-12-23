@@ -7,8 +7,6 @@
   grid-template-columns: minmax(0, 1fr);
   gap: 24px;
   align-items: start;
-  padding-top: 20px;
-  padding-bottom: var(--section-space);
 }
 
 .account__content,
@@ -65,7 +63,7 @@
 }
 
 @media (min-width: 1024px) {
-  .account { grid-template-columns: 250px minmax(0, 1fr); gap: 32px; padding-top: 32px; }
+  .account { grid-template-columns: 250px minmax(0, 1fr); gap: 32px; }
 
   .account-nav { position: sticky; top: 24px; padding: 10px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-lg); box-shadow: var(--shadow-card); }
   .account-nav__list { grid-template-columns: minmax(0, 1fr); gap: 4px; }

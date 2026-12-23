@@ -254,7 +254,7 @@
   </div>
 
   @if ($aboutText)
-    <section class="section section--last" aria-labelledby="about-cat-title">
+    <section class="section" aria-labelledby="about-cat-title">
       <div class="container">
         <div class="cat-about">
           <h2 class="section-title" id="about-cat-title">{{ $aboutTitle }}</h2>
