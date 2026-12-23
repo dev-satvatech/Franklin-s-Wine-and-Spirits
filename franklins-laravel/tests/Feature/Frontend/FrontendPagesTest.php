@@ -93,14 +93,18 @@ class FrontendPagesTest extends TestCase
             ->assertSee('<li><a href="'.route('login').'">Login/Register</a></li>', false)
             ->getContent();
 
-        $this->assertStringContainsString('<a class="header-action" href="'.route('login').'">', $html);
+        $this->assertStringContainsString('<a class="account-menu__link" href="'.route('login').'">', $html);
+        $this->assertStringContainsString('<a class="account-menu__link" href="'.route('register').'">', $html);
+        $this->assertStringNotContainsString('action="'.route('logout').'"', $html);
         $this->assertStringNotContainsString('href="'.route('account').'"', $html);
     }
 
     public function test_signed_in_customers_see_account_in_the_header_and_menu(): void
     {
         $this->actingAs(User::factory()->create())->get(route('cart'))->assertOk()
-            ->assertSee('<a class="header-action" href="'.route('account').'">', false)
+            ->assertSee('<a class="account-menu__link" href="'.route('account').'">', false)
+            ->assertSee('<form method="post" action="'.route('logout').'">', false)
+            ->assertDontSee('<a class="account-menu__link" href="'.route('register').'">', false)
             ->assertSee('<span class="header-action__label">Account</span>', false)
             ->assertSee('<li><a href="'.route('account').'">Account</a></li>', false)
             ->assertDontSee('Login/Register');

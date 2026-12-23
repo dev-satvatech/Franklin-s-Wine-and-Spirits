@@ -68,11 +68,29 @@
     </form>
 
     <div class="site-header__actions">
-      {{-- The sign-in page also links to registration. --}}
-      <a class="header-action" href="{{ auth()->check() ? route('account') : route('login') }}">
-        <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-user"></use></svg>
-        <span class="header-action__label">{{ auth()->check() ? 'Account' : 'Login/Register' }}</span>
-      </a>
+      {{-- Login and Register, or Account and Logout. Opens on hover, tap and keyboard (main.js, section 7); CSS alone without JavaScript. --}}
+      <div class="account-menu" data-account-menu>
+        <button class="header-action" type="button" aria-expanded="false" aria-controls="account-menu-panel" data-account-menu-toggle>
+          <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-user"></use></svg>
+          <span class="header-action__label">{{ auth()->check() ? 'Account' : 'Login/Register' }}</span>
+        </button>
+        <div class="account-menu__panel" id="account-menu-panel">
+          <ul class="account-menu__list" role="list">
+            @auth
+              <li><a class="account-menu__link" href="{{ route('account') }}"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-user"></use></svg>Account</a></li>
+              <li>
+                <form method="post" action="{{ route('logout') }}">
+                  @csrf
+                  <button class="account-menu__link" type="submit"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-logout"></use></svg>Logout</button>
+                </form>
+              </li>
+            @else
+              <li><a class="account-menu__link" href="{{ route('login') }}"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-login"></use></svg>Login</a></li>
+              <li><a class="account-menu__link" href="{{ route('register') }}"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-user-plus"></use></svg>Register</a></li>
+            @endauth
+          </ul>
+        </div>
+      </div>
       <a class="header-action" href="{{ route('cart') }}">
         <span class="header-action__icon">
           <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-bag"></use></svg>

@@ -7,6 +7,7 @@
  *   4. Add to cart (server cart, header count and confirmation toast)
  *   5. "Open" badge, shown only during store hours
  *   6. Wishlist hearts on product cards
+ *   7. Account menu in the header (Login and Register, or Account and Logout)
  */
 (function () {
   'use strict';
@@ -453,7 +454,71 @@
     });
   }
 
+  /* ---------- 7. Account menu ----------
+     Opens on mouse hover, on tap and with Enter or Space. Escape, a tap outside and tabbing out close it.
+     The listeners are on the document because order.js replaces the header actions after a checkout sign-in. */
+  function initAccountMenu() {
+    var closeTimer = null;
+    var pointer = ''; // what was pressed last; not every browser says so on the click itself
+
+    function menuOf(node) {
+      return node instanceof Element ? node.closest('[data-account-menu]') : null;
+    }
+
+    function setOpen(menu, on) {
+      clearTimeout(closeTimer);
+      if (!menu) return;
+      menu.classList.toggle('is-open', on);
+      menu.querySelector('[data-account-menu-toggle]').setAttribute('aria-expanded', on ? 'true' : 'false');
+    }
+
+    function openMenu() {
+      return document.querySelector('[data-account-menu].is-open');
+    }
+
+    document.addEventListener('pointerover', function (event) {
+      var menu = menuOf(event.target);
+      if (event.pointerType === 'mouse' && menu) setOpen(menu, true);
+    });
+
+    // A short wait, so a pointer that slips off the edge doesn't lose the menu.
+    document.addEventListener('pointerout', function (event) {
+      var menu = menuOf(event.target);
+      if (event.pointerType !== 'mouse' || !menu || menuOf(event.relatedTarget) === menu) return;
+      clearTimeout(closeTimer);
+      closeTimer = setTimeout(function () { setOpen(menu, false); }, 200);
+    });
+
+    document.addEventListener('click', function (event) {
+      var toggle = event.target.closest('[data-account-menu-toggle]');
+      if (!toggle) return;
+      var menu = menuOf(toggle);
+      // A mouse has already opened it by hovering, so its click must not close it again.
+      var mouse = event.detail > 0 && pointer === 'mouse';
+      setOpen(menu, mouse || !menu.classList.contains('is-open'));
+    });
+
+    document.addEventListener('pointerdown', function (event) {
+      pointer = event.pointerType;
+      var menu = openMenu();
+      if (menu && menuOf(event.target) !== menu) setOpen(menu, false);
+    });
+
+    document.addEventListener('focusout', function (event) {
+      var menu = menuOf(event.target);
+      if (menu && event.relatedTarget && menuOf(event.relatedTarget) !== menu) setOpen(menu, false);
+    });
+
+    document.addEventListener('keydown', function (event) {
+      var menu = openMenu();
+      if (event.key !== 'Escape' || !menu) return;
+      if (menu.contains(document.activeElement)) menu.querySelector('[data-account-menu-toggle]').focus();
+      setOpen(menu, false);
+    });
+  }
+
   function init() {
+    initAccountMenu();
     document.querySelectorAll('[data-store-status]').forEach(initStoreStatus);
     initMenu();
     document.querySelectorAll('[data-search]').forEach(initSearch);
