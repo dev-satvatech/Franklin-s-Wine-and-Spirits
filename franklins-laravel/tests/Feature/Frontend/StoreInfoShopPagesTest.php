@@ -102,7 +102,7 @@ class StoreInfoShopPagesTest extends TestCase
     public function test_seeder_adds_the_new_settings_once_and_keeps_changed_values(): void
     {
         $this->seed(OptionSeeder::class);
-        foreach (['store_holiday_dates', 'store_delivery_hours', 'store_map_embed_url', 'store_directions_url', 'topbar_promo_text', 'topbar_promo_cta'] as $key) {
+        foreach (['store_holiday_dates', 'store_delivery_hours', 'store_map_embed_url', 'store_directions_url'] as $key) {
             $this->assertTrue($this->settings()->has($key), $key);
         }
         $this->assertSame([], $this->settings()->get('store_holiday_dates'));
@@ -223,7 +223,6 @@ class StoreInfoShopPagesTest extends TestCase
         $this->seed(OptionSeeder::class);
         $this->settings()->set('store_phone', '615-555-0199');
         $this->settings()->set('store_address_line_1', '12 Test Avenue');
-        $this->settings()->set('topbar_promo_text', 'Text deals every week.');
         $this->settings()->set('store_holiday_dates', ['2026-12-25']);
         $this->settings()->set('store_opening_hours', ['monday' => ['open' => '08:00', 'close' => '20:00']]);
 
@@ -233,7 +232,6 @@ class StoreInfoShopPagesTest extends TestCase
         $this->assertStringContainsString('href="tel:+16155550199"', $topbar);
         $this->assertStringContainsString('(615) 555-0199', $topbar);
         $this->assertStringContainsString('12 Test Avenue, Lebanon, TN', $topbar);
-        $this->assertStringContainsString('Text deals every week. <span class="topbar__promo-cta">Sign up</span>', $topbar);
         $this->assertStringContainsString('data-hours="{&quot;mon&quot;:[&quot;08:00&quot;,&quot;20:00&quot;]}"', $topbar);
         $this->assertStringContainsString('data-holidays="[&quot;2026-12-25&quot;]"', $topbar);
         $this->assertStringNotContainsString('3961 Lebanon Road', $topbar);
@@ -242,11 +240,29 @@ class StoreInfoShopPagesTest extends TestCase
         $this->assertStringContainsString('12 Test Avenue, Lebanon, TN', Str::after($html, 'id="mobile-menu"'));
     }
 
-    public function test_an_empty_promo_line_hides_it(): void
+    public function test_the_promo_line_is_fixed_text_that_links_to_the_sms_sign_up(): void
     {
-        $this->settings()->set('topbar_promo_text', '');
+        foreach (['/', '/shop'] as $url) {
+            $this->get($url)->assertOk()
+                ->assertSee('<a class="topbar__promo" href="'.route('home').'#sms">', false)
+                ->assertSee('Get discounts by text. <span class="topbar__promo-cta">Sign up</span>', false);
+        }
+    }
 
-        $this->assertStringNotContainsString('topbar__promo', $this->get('/')->getContent());
+    public function test_the_migration_removes_only_the_promo_options_and_can_be_undone(): void
+    {
+        $this->seed(OptionSeeder::class);
+        $before = Option::pluck('option_key')->all();
+        $this->settings()->set('topbar_promo_text', 'Text deals every week.');
+        $this->settings()->set('topbar_promo_cta', 'Join');
+        $migration = require database_path('migrations/2026_12_24_140000_remove_topbar_promo_options.php');
+
+        $migration->up();
+        $this->assertSame($before, Option::pluck('option_key')->all());
+
+        $migration->down();
+        $this->assertSame('Get discounts by text.', $this->settings()->get('topbar_promo_text'));
+        $this->assertSame('Sign up', $this->settings()->get('topbar_promo_cta'));
     }
 
     // Checkout times -------------------------------------------------------------------------------------------

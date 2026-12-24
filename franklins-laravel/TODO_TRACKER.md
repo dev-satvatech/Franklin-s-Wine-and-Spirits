@@ -448,6 +448,8 @@ Do not mark a task completed until it has been implemented and tested.
 - [x] P442 — Settings page, Store details card: store image (upload, preview, replace, delete) and store description (owner request 2026-12-24). Note: the image is a slot of the central media system, the description is the option `store_description`; no new tables. Verified 2026-12-24: `SettingsTest`, `MediaTest`; migration up, down and up on SQLite; Chromium 390/768/1440.
 - [x] P443 — Home page, About Franklin's: shows the store image and description from the Settings page, each with its placeholder while empty (owner request 2026-12-24). Note: `docs/home-page.md`. Verified 2026-12-24: `HomeSectionsTest`; Chromium 390/768/1440.
 - [x] P444 — Home page, About section: the title is "About" and the store name from the Settings page (owner request 2026-12-24). Verified 2026-12-24: `HomeSectionsTest`; Chromium 390/768/1440.
+- [x] P445 — Top bar promo line is fixed text in the header; the "Top bar" card on the Settings page and the options `topbar_promo_text` and `topbar_promo_cta` are removed by a migration (owner request 2026-12-24). Note: replaces the promo part of P258 and P264; design and link unchanged. Verified 2026-12-24: `StoreInfoShopPagesTest`, `SettingsTest`, `SeederTest`; migration up, down and up on SQLite with a changed text; Chromium 390/768/1440.
+- [x] P446 — Tag menu on listing pages: the default option is always "All Tags" (owner request 2026-12-24). Note: replaces the "Tag" label of P439; filtering unchanged. Verified 2026-12-24: `ShopTest`; Chromium 390/768/1440.
 - [ ] P310 — Rest of the order page: resend confirmation email, choosing a driver by name, booking couriers (D034), partial refunds.
 - [ ] P308 — New-order check with sound, Export CSV.
 - [ ] P309 — Admin pages not designed yet: reports, products, categories, POS sync, promotions, staff and roles.
@@ -719,6 +721,7 @@ Add a new entry whenever a meaningful development task is completed.
 | 2026-12-24 | P441, P442 | Slider shadow removed; store image and description on the Settings page | All 843 tests on SQLite; `pint --test` passed; Chromium 390/768/1440 |
 | 2026-12-24 | P443 | Store image and description in the home page's About section | All 844 tests on SQLite; `pint --test` passed; Chromium 390/768/1440 |
 | 2026-12-24 | P444 | Store name in the About section's title | `HomeSectionsTest`, `HomePageTest`, `SettingsTest`, `MediaTest` on SQLite; `pint --test` passed; Chromium 390/768/1440 |
+| 2026-12-24 | P445, P446 | Fixed top bar promo line, its Settings card and options removed; "All Tags" | All 845 tests on SQLite: 844 passed, `SeederTest` needed the new option count and passed after that; `pint --test` passed; Chromium 390/768/1440 |
 
 # Instructions for Maintaining This Tracker
 

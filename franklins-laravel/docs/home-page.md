@@ -87,9 +87,9 @@ keep the top bar's "Open" badge hidden. `App\Services\Settings\StoreHours` does 
 
 ## Top bar (P264)
 
-Phone, address, the promo line (`topbar_promo_text`, `topbar_promo_cta`; empty text hides it) and the "Open"
-badge's hours and holidays come from the same options through a View composer on `partials/header`. The phone
-menu's contact links use them too. The links themselves (Our Deals, Tasting & Events, Store Info) are routes.
+The promo line ("Get discounts by text. Sign up") is fixed text in `partials/header`. Phone, address and the
+"Open" badge's hours and holidays come from the same options through a View composer on it. The phone menu's contact links use them too.
+The links themselves (Our Deals, Tasting & Events, Store Info) are routes.
 
 ## Tests
 
