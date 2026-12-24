@@ -2,8 +2,12 @@
 
 namespace App\Models;
 
+use App\Contracts\OwnsImages;
 use App\Enums\CouponDiscountType;
 use App\Enums\CouponStatus;
+use App\Enums\MediaUsage;
+use App\Models\Concerns\HasImages;
+use App\Services\Media\ImageSlot;
 use App\Services\Settings\StoreSettings;
 use Carbon\CarbonInterface;
 use Database\Factories\CouponFactory;
@@ -41,16 +45,21 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
     'coupon_used',
     'coupon_status',
 ])]
-class Coupon extends Model
+class Coupon extends Model implements OwnsImages
 {
     /** @use HasFactory<CouponFactory> */
-    use HasFactory;
+    use HasFactory, HasImages;
 
     protected $primaryKey = 'coupon_id';
 
     const CREATED_AT = 'coupon_created_at';
 
     const UPDATED_AT = 'coupon_updated_at';
+
+    public static function imageSlots(): array
+    {
+        return [new ImageSlot('image', 'Image', MediaUsage::Coupon, ['card', 'large'], minWidth: 200, minHeight: 200)];
+    }
 
     /**
      * @return array<string, mixed>

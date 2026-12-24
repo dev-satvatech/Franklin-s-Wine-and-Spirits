@@ -3,6 +3,7 @@
 namespace App\Services\Storefront;
 
 use App\Models\HomeBanner;
+use App\Services\Media\MediaManager;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
@@ -11,6 +12,8 @@ use Illuminate\Validation\ValidationException;
 /** The banners of the home page's slider. */
 class HomeBanners
 {
+    public function __construct(private readonly MediaManager $media) {}
+
     /**
      * What the home page shows: enabled banners in the saved order. Read on every visit, so a change shows at once.
      *
@@ -56,10 +59,10 @@ class HomeBanners
             $banner->save();
 
             foreach ($images as $collection => $image) {
-                $banner->addMedia($image)->toMediaCollection($collection);
+                $this->media->add($banner, $collection, $image, $banner->home_banner_alt);
             }
             if ($removePhoneImage) {
-                $banner->clearMediaCollection(HomeBanner::PHONE_IMAGE);
+                $this->media->clear($banner, HomeBanner::PHONE_IMAGE);
             }
         });
     }

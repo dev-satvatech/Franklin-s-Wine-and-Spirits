@@ -138,7 +138,7 @@ class ProductSeeder extends Seeder
             return;
         }
 
-        $departments = Department::pluck('department_id', 'department_slug');
+        $departments = Department::pluck('department_id', 'department_key');
         $brands = Brand::pluck('brand_id', 'brand_slug');
 
         DB::transaction(function () use ($gtin, $departments, $brands) {
@@ -172,7 +172,7 @@ class ProductSeeder extends Seeder
         foreach (CategorySeeder::CATEGORIES as $departmentSlug => $categories) {
             foreach (array_keys($categories) as $name) {
                 $slug = CategorySeeder::slug($name);
-                $category = Category::where('category_slug', $slug)->whereNull('parent_category_id')->firstOrFail();
+                $category = Category::where('category_key', $slug)->whereNull('parent_category_id')->firstOrFail();
 
                 $groups[] = [
                     'slug' => $slug,

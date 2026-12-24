@@ -17,6 +17,7 @@
 
 use App\Http\Controllers\Backend\AnnouncementController;
 use App\Http\Controllers\Backend\AuthController;
+use App\Http\Controllers\Backend\BrandSearchController;
 use App\Http\Controllers\Backend\CategoryController;
 use App\Http\Controllers\Backend\CustomerAccountController;
 use App\Http\Controllers\Backend\CustomerController;
@@ -26,6 +27,7 @@ use App\Http\Controllers\Backend\DepartmentController;
 use App\Http\Controllers\Backend\EventInquiryController;
 use App\Http\Controllers\Backend\HomeBannerController;
 use App\Http\Controllers\Backend\LoginLogController;
+use App\Http\Controllers\Backend\MediaController;
 use App\Http\Controllers\Backend\NotificationController;
 use App\Http\Controllers\Backend\NotificationTypeController;
 use App\Http\Controllers\Backend\OrderBulkController;
@@ -42,6 +44,7 @@ use App\Http\Controllers\Backend\SettingsController;
 use App\Http\Controllers\Backend\SiteNotificationController;
 use App\Http\Controllers\Backend\SmsController;
 use App\Http\Controllers\Backend\TagController;
+use App\Services\Media\ImageOwners;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware('guest:admin')->group(function () {
@@ -113,12 +116,25 @@ Route::middleware(['auth:admin', 'staff', 'cache.headers:no_store;private'])->gr
             Route::put('/{family}', 'update')->whereNumber('family')->name('update');
             Route::put('/{family}/sizes/{item}', 'updateItem')->whereNumber(['family', 'item'])->scopeBindings()->name('items.update');
         });
-        Route::resource('departments', DepartmentController::class)->only(['index', 'show', 'update'])->whereNumber('department');
-        Route::resource('categories', CategoryController::class)->only(['index', 'show', 'update'])->whereNumber('category');
-        Route::resource('tags', TagController::class)->only(['index', 'show', 'update'])->whereNumber('tag');
+        Route::resource('departments', DepartmentController::class)->except('edit')->middlewareFor('destroy', 'can:delete-catalog')->whereNumber('department');
+        Route::resource('categories', CategoryController::class)->except('edit')->middlewareFor('destroy', 'can:delete-catalog')->whereNumber('category');
+        Route::resource('tags', TagController::class)->except('edit')->middlewareFor('destroy', 'can:delete-catalog')->whereNumber('tag');
+        Route::get('/brands/search', BrandSearchController::class)->name('brands.search');
         Route::get('/reviews', [ReviewController::class, 'index'])->name('reviews.index');
         Route::post('/reviews/{review}/status', [ReviewController::class, 'status'])->whereNumber('review')->middleware('can:moderate-reviews')->name('reviews.status');
     });
+
+    // Images of the catalog and the website, uploaded from the image cards. Who may change them depends on what they belong
+    // to: MediaController asks. See docs/media-management.md.
+    Route::controller(MediaController::class)->prefix('/images/{owner}/{id}/{slot}')->name('images.')
+        ->where(['owner' => ImageOwners::pattern(), 'slot' => '[a-z_]+'])->whereNumber(['id', 'media'])->group(function () {
+            Route::post('/', 'store')->middleware('throttle:120,1,image-upload')->name('store');
+            Route::put('/order', 'reorder')->name('reorder');
+            Route::delete('/', 'clear')->name('clear');
+            Route::post('/{media}', 'replace')->middleware('throttle:120,1,image-replace')->name('replace');
+            Route::patch('/{media}', 'describe')->name('describe');
+            Route::delete('/{media}', 'destroy')->name('destroy');
+        });
 
     // Only admins. The buttons are sent in the background by admin-settings.js. Both pages save to settings.options.update.
     Route::get('/hours', [SettingsController::class, 'hours'])->middleware('can:manage-settings')->name('hours.index');
@@ -127,6 +143,7 @@ Route::middleware(['auth:admin', 'staff', 'cache.headers:no_store;private'])->gr
         Route::put('/options', [SettingsController::class, 'updateOptions'])->name('options.update');
         Route::put('/cache', [SettingsController::class, 'updateCache'])->name('cache.update');
         Route::post('/cache/flush', [SettingsController::class, 'flushCache'])->name('cache.flush');
+        Route::post('/media', [SettingsController::class, 'updateMedia'])->name('media.update');
         Route::put('/logs', [SettingsController::class, 'updateLogs'])->name('logs.update');
         Route::delete('/logs', [SettingsController::class, 'flushLogs'])->middleware('can:manage-login-logs')->name('logs.flush');
     });

@@ -87,7 +87,7 @@ h1, h2, p { margin: 0; }
   width: 32px; height: 32px; border-radius: var(--radius-sm); background: var(--ink); color: #fff;
   display: flex; align-items: center; justify-content: center;
 }
-.brand__logo { display: block; height: 40px; width: auto; }
+.brand__logo { display: block; height: 40px; width: auto; max-width: 100%; object-fit: contain; }
 .brand__name { font-weight: 700; font-size: 15px; }
 
 .nav-group { display: flex; flex-direction: column; gap: 2px; }

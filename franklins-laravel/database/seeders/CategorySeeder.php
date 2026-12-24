@@ -71,33 +71,38 @@ class CategorySeeder extends Seeder
     {
         DB::transaction(function () {
             foreach (self::CATEGORIES as $departmentSlug => $categories) {
-                $department = Department::where('department_slug', $departmentSlug)->firstOrFail();
+                $department = Department::where('department_key', $departmentSlug)->firstOrFail();
                 $sort = 0;
 
                 foreach ($categories as $name => $short) {
                     $slug = self::slug($name);
                     $banner = self::BANNERS[$slug] ?? self::DEPARTMENT_BANNERS[$departmentSlug];
 
-                    Category::updateOrCreate(
+                    // By the key: staff can change the slug, and images they uploaded stay.
+                    $category = Category::firstOrNew(
                         [
                             'department_id' => $department->department_id,
                             'parent_category_id' => null,
-                            'category_slug' => $slug,
+                            'category_key' => $slug,
                         ],
+                        // Top-level category paths are the slug alone (the same rule as CategoryFactory).
+                        ['category_slug' => $slug, 'category_path' => $slug],
+                    );
+                    $category->fill(
                         [
                             'category_name' => $name,
-                            // Top-level category paths are the slug alone (the same rule as CategoryFactory).
-                            'category_path' => $slug,
                             'category_sort_order' => $sort += 10,
-                            'category_thumbnail' => "assets/img/tiles/{$departmentSlug}-{$slug}.svg",
-                            'category_banner_img' => $banner,
                             'category_short_description' => $short,
                             'category_description' => $short.' Browse '.$name.' in our '.$department->department_name.' department.',
                             'category_meta_title' => $name.' | '.$department->department_name.' | Franklin\'s Wine and Spirits',
                             'category_meta_description' => $short,
                             'category_og_image' => $banner,
-                        ],
+                        ] + array_filter([
+                            'category_thumbnail' => "assets/img/tiles/{$departmentSlug}-{$slug}.svg",
+                            'category_banner_img' => $banner,
+                        ], fn (string $column) => ! str_starts_with((string) $category->{$column}, 'storage/'), ARRAY_FILTER_USE_KEY)
                     );
+                    $category->save();
                 }
             }
         });

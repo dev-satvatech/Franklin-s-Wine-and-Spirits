@@ -2,8 +2,12 @@
 
 namespace App\Models;
 
+use App\Contracts\OwnsImages;
+use App\Enums\MediaUsage;
 use App\Enums\ProductStatus;
 use App\Models\Concerns\HasProductImages;
+use App\Services\Media\ImageSlot;
+use App\Services\Products\ProductImageResolver;
 use Database\Factories\ProductFamilyFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Builder;
@@ -11,7 +15,6 @@ use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
-use Spatie\MediaLibrary\HasMedia;
 
 /**
  * One product page with all its sizes. Website content only (PIM-owned).
@@ -30,7 +33,7 @@ use Spatie\MediaLibrary\HasMedia;
     'product_family_og_image',
     'product_family_canonical_url',
 ])]
-class ProductFamily extends Model implements HasMedia
+class ProductFamily extends Model implements OwnsImages
 {
     /** @use HasFactory<ProductFamilyFactory> */
     use HasFactory, HasProductImages;
@@ -53,11 +56,26 @@ class ProductFamily extends Model implements HasMedia
         ];
     }
 
+    public static function imageSlots(): array
+    {
+        return [new ImageSlot(self::IMAGE_COLLECTION, 'Product images', MediaUsage::ProductFamily, self::IMAGE_VERSIONS, multiple: true, column: 'product_family_og_image',
+            minWidth: 200, minHeight: 200, hint: 'The first image is the main one. Best at least 800 px high, the bottle on a plain or see-through background.')];
+    }
+
+    public function imageFallback(string $slot): ?array
+    {
+        $images = app(ProductImageResolver::class);
+        $own = $images->own($this);
+
+        return ['url' => $own ?? $images->placeholder($this->department), 'note' => $own === null ? 'No image yet: the website shows this placeholder' : 'The website shows the image of a size'];
+    }
+
     /** No approved image on the product or any of its sizes, and no image path either (see ProductImageResolver). @param  Builder<ProductFamily>  $query */
     public function scopeWithoutImages(Builder $query): void
     {
         $query->whereDoesntHave('media')
-            ->whereDoesntHave('items', fn ($q) => $q->whereHas('media')->orWhereHas('meta', fn ($m) => $m->where('product_item_meta_key', 'image')));
+            ->where(fn ($q) => $q->whereNull('product_family_og_image')->orWhere('product_family_og_image', ''))
+            ->whereDoesntHave('items', fn ($q) => $q->whereHas('media')->orWhereHas('meta', fn ($m) => $m->where('product_item_meta_key', 'image')->where('product_item_meta_value', 'not like', '%/placeholders/%')));
     }
 
     /** @return BelongsTo<Department, $this> */

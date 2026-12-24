@@ -2,6 +2,10 @@
 
 namespace App\Models;
 
+use App\Contracts\OwnsImages;
+use App\Enums\MediaUsage;
+use App\Models\Concerns\HasImages;
+use App\Services\Media\ImageSlot;
 use Database\Factories\BrandFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -26,16 +30,25 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
     'brand_og_image',
     'brand_canonical_url',
 ])]
-class Brand extends Model
+class Brand extends Model implements OwnsImages
 {
     /** @use HasFactory<BrandFactory> */
-    use HasFactory;
+    use HasFactory, HasImages;
 
     protected $primaryKey = 'brand_id';
 
     const CREATED_AT = 'brand_created_at';
 
     const UPDATED_AT = 'brand_updated_at';
+
+    public static function imageSlots(): array
+    {
+        return [
+            new ImageSlot('logo', 'Logo', MediaUsage::Brand, ['thumb', 'card'], column: 'brand_logo_img'),
+            new ImageSlot('banner', 'Banner', MediaUsage::Brand, ['banner', 'large'], column: 'brand_banner_img', minWidth: 800, minHeight: 200),
+            new ImageSlot('og_image', 'Sharing image', MediaUsage::Brand, ['share', 'thumb'], column: 'brand_og_image', minWidth: 600, minHeight: 315),
+        ];
+    }
 
     /**
      * @return array<string, mixed>

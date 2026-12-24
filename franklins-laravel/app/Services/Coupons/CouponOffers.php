@@ -29,7 +29,7 @@ class CouponOffers
             ->get();
 
         $limited = $coupons->contains(fn (Coupon $c) => $c->productTypeList() !== [] || $c->excludedProductTypeList() !== []);
-        $departments = $limited ? Department::pluck('department_name', 'department_slug')->all() : [];
+        $departments = $limited ? Department::pluck('department_name', 'department_key')->all() : [];
 
         return $coupons->map(fn (Coupon $coupon) => [
             'code' => $coupon->coupon_code,

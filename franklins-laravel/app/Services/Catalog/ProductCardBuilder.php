@@ -48,7 +48,7 @@ class ProductCardBuilder
     {
         return $query->with([
             'media',
-            'department',
+            'department.media',
             'brand',
             'items' => fn ($q) => $q->where('product_item_status', ProductStatus::Published->value)
                 ->orderBy('product_item_sort_order')->orderBy('product_item_id'),
@@ -95,6 +95,7 @@ class ProductCardBuilder
             'name' => $family->product_family_name,
             'size' => $offers->count() === 1 ? ProductLabels::size($offers[0]['item']) : $offers->count().' sizes',
             'image' => $this->images->url($family, 'card'),
+            'srcset' => $this->images->srcset($family),
             'alt' => '',
             'state' => $state,
             'from' => $prices->count() > 1,
@@ -105,7 +106,6 @@ class ProductCardBuilder
             'wish_item_id' => (int) $cheapest['item']->product_item_id,
             'item_id' => $offers->count() === 1 ? $offers[0]['item']->product_item_id : null,
             'rating' => Rating::from($family->reviews_count, $family->reviews_avg_product_review_rating),
-            'placeholder' => $family->department?->department_slug ?? 'spirits',
         ];
     }
 }

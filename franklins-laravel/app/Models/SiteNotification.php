@@ -2,24 +2,23 @@
 
 namespace App\Models;
 
-use App\Support\MediaUrl;
+use App\Contracts\OwnsImages;
+use App\Enums\MediaUsage;
+use App\Models\Concerns\HasImages;
+use App\Services\Media\ImageSlot;
 use App\Support\SiteLink;
 use Database\Factories\SiteNotificationFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
-use Spatie\Image\Enums\Fit;
-use Spatie\MediaLibrary\HasMedia;
-use Spatie\MediaLibrary\InteractsWithMedia;
-use Spatie\MediaLibrary\MediaCollections\Models\Media;
 
 /** One notification on the website's /notifications page. Published while it has a publish date. */
 #[Fillable(['site_notification_title', 'site_notification_body', 'site_notification_url'])]
-class SiteNotification extends Model implements HasMedia
+class SiteNotification extends Model implements OwnsImages
 {
     /** @use HasFactory<SiteNotificationFactory> */
-    use HasFactory, InteractsWithMedia;
+    use HasFactory, HasImages;
 
     public const IMAGE_COLLECTION = 'image';
 
@@ -35,22 +34,14 @@ class SiteNotification extends Model implements HasMedia
         return ['site_notification_published_at' => 'datetime'];
     }
 
-    public function registerMediaCollections(): void
+    public static function imageSlots(): array
     {
-        $this->addMediaCollection(self::IMAGE_COLLECTION)
-            ->acceptsMimeTypes(['image/jpeg', 'image/png', 'image/webp'])
-            ->useDisk(config('media-library.disk_name'))
-            ->singleFile();
+        return [new ImageSlot(self::IMAGE_COLLECTION, 'Image', MediaUsage::WebsiteNotification, ['large', 'card'])];
     }
 
-    public function registerMediaConversions(?Media $media = null): void
+    protected function olderVersions(string $collection): array
     {
-        $this->addMediaConversion('card')
-            ->fit(Fit::Max, 800, 800)
-            ->format('webp')
-            ->quality(80)
-            ->performOnCollections(self::IMAGE_COLLECTION)
-            ->nonQueued();
+        return ['card' => ['w' => 800, 'h' => 800, 'format' => 'webp', 'quality' => 80]];
     }
 
     /** @param  Builder<SiteNotification>  $query */
@@ -66,7 +57,7 @@ class SiteNotification extends Model implements HasMedia
 
     public function imageUrl(): ?string
     {
-        return MediaUrl::of($this->getFirstMedia(self::IMAGE_COLLECTION), 'card');
+        return $this->imageUrlFor(self::IMAGE_COLLECTION, ['large', 'card']);
     }
 
     /** The link as a full address, whether it was saved as one or as a page of this site. */

@@ -2,7 +2,7 @@
 
 namespace App\Http\Controllers\Backend;
 
-use App\Http\Requests\Backend\Catalog\UpdateTagRequest;
+use App\Http\Requests\Backend\Catalog\SaveTagRequest;
 use App\Models\ProductTag;
 use App\Services\Admin\Catalog\TagListing;
 use App\Services\Catalog\CatalogEditor;
@@ -16,8 +16,20 @@ class TagController extends CatalogController
     public function index(Request $request, TagListing $listing): View|JsonResponse
     {
         return $this->list($request, $listing, 'backend.catalog.tags-list', [
-            'title' => 'Tags', 'intro' => 'Labels such as Featured and New Arrival. They fill the tabs and collections of the website.',
+            'title' => 'Tags', 'add' => ['url' => route('admin.tags.create'), 'label' => 'Add tag'], 'intro' => 'Labels such as Featured and New Arrival. They fill the tabs and collections of the website.',
         ]);
+    }
+
+    public function create(): View
+    {
+        return view('backend.catalog.tag', ['tag' => new ProductTag(['product_tag_is_active' => true, 'product_tag_bg_color' => '#5a192c', 'product_tag_text_color' => '#ffffff']), 'products' => 0]);
+    }
+
+    public function store(SaveTagRequest $request, CatalogEditor $editor): RedirectResponse
+    {
+        $editor->saveTag($tag = new ProductTag, $request->validated(), $request->user());
+
+        return redirect()->route('admin.tags.show', $tag)->with('status', 'Tag added. You can add its images now.');
     }
 
     public function show(ProductTag $tag): View
@@ -28,12 +40,19 @@ class TagController extends CatalogController
         ]);
     }
 
-    public function update(UpdateTagRequest $request, ProductTag $tag, CatalogEditor $editor): JsonResponse|RedirectResponse
+    public function update(SaveTagRequest $request, ProductTag $tag, CatalogEditor $editor): JsonResponse|RedirectResponse
     {
-        $editor->updateTag($tag, $request->validated(), $request->user());
+        $editor->saveTag($tag, $request->validated(), $request->user());
 
         return $this->saved($request, 'Tag saved', [
             'head' => view('backend.catalog.partials.tag-head', ['tag' => $tag])->render(),
         ], route('admin.tags.show', $tag));
+    }
+
+    public function destroy(Request $request, ProductTag $tag, CatalogEditor $editor): RedirectResponse
+    {
+        $editor->deleteTag($tag, $request->user());
+
+        return redirect()->route('admin.tags.index')->with('status', 'Tag deleted.');
     }
 }

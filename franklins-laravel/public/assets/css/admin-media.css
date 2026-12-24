@@ -1,0 +1,43 @@
+/* Admin Panel: the image cards of departments, categories, tags, products and the Settings page (<x-backend.image-slot>). */
+.image-slot { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.image-slot + .image-slot { margin-top: 20px; padding-top: 20px; border-top: 1px solid var(--border); }
+.image-slot__head { display: flex; align-items: center; gap: 8px; }
+.image-slot__title { margin: 0; font-size: 14px; font-weight: 600; }
+.image-slot__title:focus { outline: none; }
+.image-slot__list { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 12px; margin: 0; padding: 0; list-style: none; }
+.image-slot__upload { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 12px; border: 1px dashed var(--border-strong); border-radius: var(--radius-sm); background: var(--surface-2); }
+.image-slot__upload[hidden] { display: none; }
+.image-slot__upload.is-over { border-color: var(--accent); background: var(--accent-soft, var(--surface-3)); }
+.image-slot__drop { font-size: 13px; color: var(--subtle); }
+.image-slot .edit-field__error { margin: 0; }
+.image-slot .edit-field__error:empty { display: none; }
+.image-slot[aria-busy="true"] { opacity: .6; pointer-events: none; }
+.image-slot input[type="file"]:focus-visible + label { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.image-tile { position: relative; display: flex; flex-direction: column; gap: 8px; padding: 10px; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface); }
+/* A checkerboard shows what is see-through. */
+.image-tile__picture { display: grid; place-items: center; height: 150px; border-radius: 6px; overflow: hidden; background: repeating-conic-gradient(#EEF0F3 0% 25%, #fff 0% 50%) 0 0 / 16px 16px; }
+.image-tile__picture img { max-width: 100%; max-height: 150px; object-fit: contain; }
+.image-tile--fallback { border-style: dashed; }
+.image-tile--fallback img { opacity: .7; }
+.image-tile__main { position: absolute; top: 16px; left: 16px; padding: 2px 8px; border-radius: 99px; background: var(--text); color: #fff; font-size: 12px; font-weight: 600; }
+.image-tile__info { font-size: 13px; color: var(--subtle); }
+.image-tile__alt { display: flex; flex-direction: column; gap: 4px; font-size: 13px; }
+.image-tile__alt label { font-weight: 600; color: var(--text-2); }
+.image-tile__alt input { height: 36px; padding: 0 10px; border: 1px solid var(--border-strong); border-radius: var(--radius-sm); font: inherit; background: var(--surface); }
+.image-tile__actions { display: flex; flex-wrap: wrap; gap: 6px; margin-top: auto; }
+.image-tile__move { width: 36px; padding: 0; }
+
+/* Website images on the Settings page: three next to each other. */
+.image-slots { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 24px; }
+.image-slots .image-slot + .image-slot { margin: 0; padding: 0; border: 0; }
+
+/* The table of the Media Management card. */
+.media-usage { width: 100%; border-collapse: collapse; font-size: 14px; }
+.media-usage th, .media-usage td { padding: 8px 0; border-bottom: 1px solid var(--border); text-align: left; font-weight: 400; }
+.media-usage thead th { font-size: 13px; color: var(--subtle); }
+.media-usage :is(th, td):not(:first-child) { text-align: right; white-space: nowrap; padding-left: 12px; }
+.media-usage code { font-size: 12px; color: var(--subtle); overflow-wrap: anywhere; }
+.media-progress { width: 100%; height: 8px; accent-color: var(--accent); }
+.media-progress[hidden] { display: none; }
+@media (pointer: coarse) { .image-slot .btn--sm { height: 44px; } .image-tile__move { width: 44px; } }

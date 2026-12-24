@@ -2,7 +2,9 @@
 
 namespace App\Http\Requests\Backend\Catalog;
 
+use App\Services\Products\ProductContentRules;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Support\Str;
 
 /** What the edit forms of the catalog share. Fields have the names of their columns. */
 abstract class CatalogRequest extends FormRequest
@@ -28,13 +30,25 @@ abstract class CatalogRequest extends FormRequest
     /** @return array<string, string> */
     public function messages(): array
     {
-        return ['*.regex' => 'The :attribute is not in the right format.'];
+        return [
+            '*_slug.regex' => 'Use lowercase letters, numbers and single hyphens, such as craft-beer.',
+            '*.regex' => 'The :attribute is not in the right format.',
+        ];
+    }
+
+    /** Without a slug, a new department or category gets one from its name. */
+    protected function slugFromName(string $prefix): void
+    {
+        if ($this->isMethod('POST') && blank($this->input($prefix.'_slug')) && is_string($this->input($prefix.'_name'))) {
+            $this->merge([$prefix.'_slug' => Str::limit(Str::slug($this->input($prefix.'_name')), 100, '')]);
+        }
     }
 
     /** The website text departments and categories both have. @return array<string, list<mixed>> */
     protected function pageRules(string $prefix): array
     {
         return [
+            $prefix.'_slug' => [...($this->isMethod('POST') ? [] : ['sometimes']), 'required', 'string', 'max:100', 'regex:'.ProductContentRules::SLUG_PATTERN],
             $prefix.'_name' => ['required', 'string', 'max:255'],
             $prefix.'_sort_order' => ['required', 'integer', 'min:0', 'max:65535'],
             $prefix.'_is_active' => ['required', 'boolean'],

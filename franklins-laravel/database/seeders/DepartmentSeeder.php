@@ -51,21 +51,25 @@ class DepartmentSeeder extends Seeder
 
         DB::transaction(function () use ($departments) {
             foreach ($departments as $index => $d) {
-                Department::updateOrCreate(
-                    ['department_slug' => $d['slug']],
+                // By the key: staff can change the slug, and images they uploaded stay.
+                $department = Department::firstOrNew(['department_key' => $d['slug']], ['department_slug' => $d['slug']]);
+                $department->fill(
                     [
                         'department_name' => $d['name'],
-                        'department_thumbnail' => $d['thumbnail'],
-                        'department_banner_img' => $d['banner'],
                         'department_short_description' => $d['short'],
                         'department_description' => $d['short'].' Shop '.$d['name'].' at Franklin\'s Wine and Spirits in Lebanon, Tennessee.',
                         'department_meta_title' => $d['name'].' | Franklin\'s Wine and Spirits',
                         'department_meta_description' => $d['short'],
-                        'department_og_image' => $d['banner'],
                         'department_sort_order' => ($index + 1) * 10,
                         'department_is_active' => true,
-                    ],
+                    ] + array_filter([
+                        'department_thumbnail' => $d['thumbnail'],
+                        'department_banner_img' => $d['banner'],
+                        'department_placeholder_img' => "assets/img/placeholders/{$d['slug']}.svg",
+                        'department_og_image' => $d['banner'],
+                    ], fn (string $column) => ! str_starts_with((string) $department->{$column}, 'storage/'), ARRAY_FILTER_USE_KEY)
                 );
+                $department->save();
             }
         });
     }

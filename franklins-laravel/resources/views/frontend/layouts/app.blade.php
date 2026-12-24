@@ -9,8 +9,8 @@
   <title>@yield('title')</title>
   @stack('meta')
   <meta name="theme-color" content="#5A192C">
-  <link rel="icon" href="{{ asset('assets/img/favicon-32.png') }}" sizes="32x32" type="image/png">
-  <link rel="apple-touch-icon" href="{{ asset('assets/img/apple-touch-icon.png') }}">
+  <link rel="icon" href="{{ $siteImages->favicon() }}" sizes="32x32" type="image/png">
+  <link rel="apple-touch-icon" href="{{ $siteImages->touchIcon() }}">
   <link rel="preload" href="{{ asset('assets/fonts/inter-latin-var.woff2') }}" as="font" type="font/woff2" crossorigin>
   @stack('preload')
   <link rel="stylesheet" href="{{ asset('assets/css/styles.css') }}?v={{ filemtime(public_path('assets/css/styles.css')) }}">

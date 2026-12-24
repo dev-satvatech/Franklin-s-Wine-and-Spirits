@@ -5,7 +5,7 @@
       product (slug), name, size, image (URL), state (null | 'sale' | 'sold-out'),
       family_id and wish_item_id (the heart; $savedProducts comes from AppServiceProvider),
       rating (App\Support\Rating, null without reviews),
-      price and was (formatted), from (true when sizes have different prices), placeholder.
+      srcset (null for images without copies), price and was (formatted), from (true when sizes have different prices).
     Preview cards (config/catalog_preview.php) have no "price": they show the design's
     "[PRICE]" placeholders and take "image" as a sample image name, with $placeholder.
 --}}
@@ -13,7 +13,7 @@
 @php
   $url = route('product.show', $card['product']);
   $preview = ! array_key_exists('price', $card);
-  $placeholder = $card['placeholder'] ?? $placeholder ?? 'spirits';
+  $placeholder = $placeholder ?? 'spirits';
 @endphp
 <article class="product-card{{ $card['state'] === 'sold-out' ? ' is-sold-out' : '' }}">
   @if ($card['state'] === 'sale')
@@ -23,7 +23,7 @@
   @endif
   <a class="product-card__media" href="{{ $url }}" tabindex="-1" aria-hidden="true">
     @if (! $preview)
-      <img src="{{ $card['image'] }}" alt="" width="800" height="800" loading="lazy" decoding="async">
+      <img src="{{ $card['image'] }}"@if ($card['srcset'] ?? null) srcset="{{ $card['srcset'] }}" sizes="(min-width: 640px) 180px, 170px"@endif alt="" width="800" height="800" loading="lazy" decoding="async">
     @elseif ($card['image'])
       <img src="{{ asset('assets/img/products/'.$card['image'].'-400.webp') }}" srcset="{{ asset('assets/img/products/'.$card['image'].'-200.webp') }} 200w, {{ asset('assets/img/products/'.$card['image'].'-400.webp') }} 400w, {{ asset('assets/img/products/'.$card['image'].'-800.webp') }} 800w" sizes="(min-width: 640px) 180px, 170px" alt="" width="800" height="800" loading="lazy" decoding="async">
     @else

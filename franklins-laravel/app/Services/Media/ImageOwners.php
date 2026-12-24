@@ -1,0 +1,57 @@
+<?php
+
+namespace App\Services\Media;
+
+use App\Contracts\OwnsImages;
+use App\Models\Category;
+use App\Models\Department;
+use App\Models\Option;
+use App\Models\ProductFamily;
+use App\Models\ProductItem;
+use App\Models\ProductTag;
+use Illuminate\Database\Eloquent\Model;
+use InvalidArgumentException;
+
+/** The things whose images are managed with the image cards of the Admin Panel, by the names in their addresses. */
+class ImageOwners
+{
+    /** Name (the model's morph alias) => [model, who may change its images]. */
+    private const OWNERS = [
+        'department' => [Department::class, 'manage-catalog'],
+        'category' => [Category::class, 'manage-catalog'],
+        'product_tag' => [ProductTag::class, 'manage-catalog'],
+        'product_family' => [ProductFamily::class, 'manage-catalog'],
+        'product_item' => [ProductItem::class, 'manage-catalog'],
+        'option' => [Option::class, 'manage-settings'],
+    ];
+
+    /** For the route. */
+    public static function pattern(): string
+    {
+        return implode('|', array_keys(self::OWNERS));
+    }
+
+    public static function gate(string $owner): string
+    {
+        return self::OWNERS[$owner][1];
+    }
+
+    public static function find(string $owner, int $id): OwnsImages&Model
+    {
+        abort_unless(isset(self::OWNERS[$owner]), 404);
+        $model = self::OWNERS[$owner][0]::query()->findOrFail($id);
+        abort_if($model instanceof Option && $model->option_key !== Option::SITE_IMAGES, 404);
+
+        return $model;
+    }
+
+    public static function slot(string $owner, string $slot): ImageSlot
+    {
+        abort_unless(isset(self::OWNERS[$owner]), 404);
+        try {
+            return self::OWNERS[$owner][0]::imageSlot($slot);
+        } catch (InvalidArgumentException) {
+            abort(404);
+        }
+    }
+}

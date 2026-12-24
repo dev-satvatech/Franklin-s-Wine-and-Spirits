@@ -157,7 +157,7 @@ class ProductListing extends CatalogListing
 
     protected function load(Builder $query): void
     {
-        $query->with(['brand', 'category', 'items.posItems', 'items.tags', ...ProductImageResolver::RELATIONS]);
+        $query->with(['brand', 'category', 'items.posItems', 'items.tags.media', ...ProductImageResolver::RELATIONS]);
     }
 
     /** @param  ProductFamily  $model */
@@ -186,7 +186,7 @@ class ProductListing extends CatalogListing
                 default => ['text' => number_format($stock).' in stock', 'css' => 'paid'],
             },
             'sizesOut' => $stock > 0 ? $offers->reject(fn (ItemOffer $offer) => $offer->inStock())->count() : 0,
-            'tags' => $model->items->flatMap->tags->unique('product_tag_id')->pluck('product_tag_name')->sort()->implode(', '),
+            'tags' => $model->items->flatMap->tags->unique('product_tag_id')->sortBy('product_tag_name')->values(),
             'added' => $this->date($model->product_family_created_at),
         ];
     }

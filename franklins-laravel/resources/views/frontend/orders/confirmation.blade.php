@@ -13,7 +13,7 @@
 
 @section('content')
 <main id="main" class="container confirm-page" data-confirm>
-  <a class="link-icon checkout-back" href="{{ route('shop.department', 'wine') }}"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-chevron-left"></use></svg><span>Continue shopping</span></a>
+  <a class="link-icon checkout-back" href="{{ $shopLinks->url('wine') }}"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-chevron-left"></use></svg><span>Continue shopping</span></a>
   <div class="confirm-hero">
     <span class="confirm-hero__icon" aria-hidden="true"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-check"></use></svg></span>
     <div>
@@ -60,7 +60,7 @@
       </section>
 
       <div class="confirm-actions">
-        <a class="btn btn--primary btn--lg" href="{{ route('shop.department', 'wine') }}"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-arrow-right"></use></svg><span>Continue shopping</span></a>
+        <a class="btn btn--primary btn--lg" href="{{ $shopLinks->url('wine') }}"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-arrow-right"></use></svg><span>Continue shopping</span></a>
         <a class="btn btn--outline btn--lg" href="tel:{{ config('store.phone_href') }}"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-phone"></use></svg><span>Questions or need to cancel? {{ config('store.phone') }}</span></a>
       </div>
 

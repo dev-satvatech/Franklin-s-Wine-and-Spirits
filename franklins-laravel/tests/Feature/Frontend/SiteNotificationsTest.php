@@ -108,7 +108,7 @@ class SiteNotificationsTest extends TestCase
         $this->post('/portal/site-notifications', $this->form(['image' => UploadedFile::fake()->image('Our shop.jpg', 900, 600)]))->assertSessionHasNoErrors();
         $media = SiteNotification::sole()->getFirstMedia(SiteNotification::IMAGE_COLLECTION);
         // APP_URL is something else.
-        $expected = "src=\"http://shop.test:8080/storage/{$media->id}/conversions/Our-shop-card.webp\"";
+        $expected = "src=\"http://shop.test:8080/storage/{$media->directory}/versions/Our-shop-large.webp\"";
 
         $this->get('http://shop.test:8080/notifications')->assertOk()->assertSee($expected, false);
         $this->get('http://shop.test:8080/portal/site-notifications')->assertOk()->assertSee($expected, false);

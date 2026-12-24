@@ -1,6 +1,6 @@
-{{-- A product's page. $family, $p: ProductDetails::for(), $tags, $departments, $categories, $brands --}}
+{{-- A product's page. $family, $p: ProductDetails::for(), $tags, $departments, $categories --}}
 @use('App\Enums\ProductStatus')
-@extends('backend.layouts.app', ['css' => ['admin-order', 'admin-settings', 'admin-catalog'], 'js' => ['admin-catalog']])
+@extends('backend.layouts.app', ['css' => ['admin-order', 'admin-settings', 'select2/select2.min.css', 'admin-catalog', 'admin-media'], 'js' => ['jquery/jquery.min.js', 'select2/select2.min.js', 'admin-brand-select', 'admin-media', 'admin-catalog']])
 
 @section('title', $family->product_family_name)
 @section('page_class', 'page--detail')
@@ -24,7 +24,8 @@
           <x-backend.field name="product_family_status" label="Status" :options="ProductStatus::choices()" :value="$family->product_family_status->value" hint="Only published products show on the website." />
           <x-backend.field name="department_id" label="Department" :options="$departments" :value="$family->department_id" />
           <x-backend.field name="category_id" label="Category" :options="['' => 'No category']" :groups="$categories" :value="$family->category_id" data-by-department="department_id" />
-          <x-backend.field name="brand_id" label="Brand" wide :options="['' => 'No brand'] + $brands" :value="$family->brand_id" />
+          {{-- Only the brand it has; admin-brand-select.js asks for the others while you type. --}}
+          <x-backend.field name="brand_id" label="Brand" wide :options="['' => 'No brand'] + ($family->brand ? [$family->brand_id => $family->brand->brand_name] : [])" :value="$family->brand_id" :data-brand-select="route('admin.brands.search')" />
           <x-backend.field name="product_family_description" label="Description" optional type="textarea" rows="6" maxlength="20000" :value="$family->product_family_description" />
           <x-backend.field name="product_family_tasting_notes" label="Tasting notes" optional type="textarea" rows="3" maxlength="5000" :value="$family->product_family_tasting_notes" />
           <x-backend.field name="product_family_meta_title" label="SEO title" optional wide maxlength="255" :value="$family->product_family_meta_title" />
@@ -48,10 +49,8 @@
   </div>
 
   <div class="stack">
-    <section class="card" aria-labelledby="image-title">
-      <h2 class="card__title" id="image-title">Image</h2>
-      <img class="product-image" src="{{ $p['image'] }}" alt="{{ $p['hasImage'] ? $family->product_family_name : '' }}">
-      @unless ($p['hasImage'])<p class="info__muted">No image yet. The website shows this drawing instead.</p>@endunless
+    <section class="card">
+      <x-backend.image-slot :owner="$family" :name="$family::IMAGE_COLLECTION" heading="h2" />
     </section>
     <section class="card" aria-labelledby="about-title">
       <h2 class="card__title" id="about-title">About this product</h2>
@@ -63,4 +62,5 @@
     </section>
   </div>
 </div>
+@include('backend.partials.confirm-dialog')
 @endsection

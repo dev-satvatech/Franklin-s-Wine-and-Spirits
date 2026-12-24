@@ -6,7 +6,7 @@
   <div class="auth">
     <main class="auth__main">
       <a href="{{ route('admin.login') }}" class="brand" aria-label="Franklin's Wine and Spirits admin home" style="color: inherit; text-decoration: none;">
-        <img class="brand__logo" src="{{ asset('assets/img/admin/franklins-logo.png') }}" alt="Franklin's Wine and Spirits" width="220" height="72">
+        <img class="brand__logo" src="{{ $siteImages->adminLogo() }}" alt="Franklin's Wine and Spirits" width="220" height="72">
       </a>
 
       @yield('content')

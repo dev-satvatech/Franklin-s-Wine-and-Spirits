@@ -4,6 +4,7 @@
  *   1. Size choice updates the size, price, stock and quantity limit shown, and ?size= in the address
  *      (one page per product family; each size radio carries its own data-price, data-was, data-save,
  *      data-stock, data-max-qty, data-item-id and data-details from the server)
+ *      It also shows the size's own image (data-image: its place in the row of small images)
  *   2. Quantity − / + within the allowed range
  *   3. Add to cart: posts the chosen size to the server cart and shows the answer
  *   4. Phones and tablets: a bottom bar with Add to cart once the main button scrolls away
@@ -106,6 +107,28 @@
     setQty(qtyInput.value);
   }
 
+  // The row of small images: plain links to the large ones, shown in place here.
+  var images = product.querySelectorAll('[data-gallery-image]');
+  function showImage(link) {
+    var photo = product.querySelector('[data-photo]');
+    if (!link || !photo) return;
+    photo.srcset = link.getAttribute('data-srcset');
+    if (!link.getAttribute('data-srcset')) photo.removeAttribute('srcset');
+    photo.src = link.href;
+    photo.alt = link.getAttribute('data-alt');
+    images.forEach(function (other) {
+      if (other === link) other.setAttribute('aria-current', 'true');
+      else other.removeAttribute('aria-current');
+    });
+  }
+  images.forEach(function (link) {
+    link.addEventListener('click', function (event) {
+      if (event.metaKey || event.ctrlKey || event.shiftKey) return;
+      event.preventDefault();
+      showImage(link);
+    });
+  });
+
   var askedSize = new URLSearchParams(window.location.search).get('size');
   sizeRadios.forEach(function (radio) {
     if (askedSize && radio.value === askedSize && !radio.checked) { radio.checked = true; showSize(radio.value); }
@@ -113,6 +136,7 @@
       showSize(radio.value);
       showOffer(radio);
       showDetails(radio);
+      showImage(images[radio.getAttribute('data-image')]);
       resetAdded();
       var url = new URL(window.location.href);
       url.searchParams.set('size', radio.value);
