@@ -93,11 +93,11 @@ class AppServiceProvider extends ServiceProvider
         });
 
         // Store details from the options table for the top bar, the mobile menu, the footer, the home page's
-        // Visit section and the header and footer of every email. StoreDetails reads every store option once
+        // About and Visit sections and the header and footer of every email. StoreDetails reads every store option once
         // per request (one query, or none when the cache switch is on), however many of these views a page uses.
         View::composer([
             'frontend.partials.header', 'frontend.partials.menu', 'frontend.partials.footer',
-            'frontend.partials.home.visit', 'frontend.orders.confirmation',
+            'frontend.pages.home', 'frontend.partials.home.visit', 'frontend.orders.confirmation',
             'components.emails.header', 'components.emails.footer',
         ], function ($view) {
             $view->with('store', app(StoreDetails::class)->all());

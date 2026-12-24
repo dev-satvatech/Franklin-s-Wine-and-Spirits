@@ -380,13 +380,23 @@
     </div>
   </section>
 
-  {{-- About --}}
+  {{-- About: the store image and description from the Settings page (Store details), or the text below while they are empty --}}
   <section class="section" aria-labelledby="about-title">
     <div class="container split split--media">
-      <div class="ph ph--photo">[STORE PHOTO: a new photo of the storefront or the team]</div>
+      @if ($photo = $siteImages->storeImage())
+        <div class="ph ph--photo ph--filled">
+          <img src="{{ $photo['url'] }}" @if ($photo['srcset']) srcset="{{ $photo['srcset'] }}" sizes="(min-width: 900px) 50vw, 100vw" @endif alt="{{ $store['name'] }}" loading="lazy" decoding="async">
+        </div>
+      @else
+        <div class="ph ph--photo">[STORE PHOTO: a new photo of the storefront or the team]</div>
+      @endif
       <div class="split__intro">
         <h2 class="section-title" id="about-title">About Franklin's</h2>
-        <p class="lead">[YOUR STORY in two or three sentences: when the store opened, who runs it, and what regulars know you for.]</p>
+        @if ($store['description'] !== '')
+          <p class="lead">{!! nl2br(e($store['description'])) !!}</p>
+        @else
+          <p class="lead">[YOUR STORY in two or three sentences: when the store opened, who runs it, and what regulars know you for.]</p>
+        @endif
         <a class="link-arrow" href="#visit">
           <span>Store info and hours</span>
           <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-arrow-right"></use></svg>

@@ -1304,6 +1304,10 @@ html:not(.js) .account-menu:focus-within .account-menu__panel { display: block; 
   .ph--photo { min-height: 320px; }
 }
 
+/* With the uploaded store image: same size as the placeholder, without its dashed line */
+.ph--filled { position: relative; overflow: hidden; border: 0; }
+.ph--filled img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+
 /* ---------- Reviews ---------- */
 .review-grid {
   display: grid;

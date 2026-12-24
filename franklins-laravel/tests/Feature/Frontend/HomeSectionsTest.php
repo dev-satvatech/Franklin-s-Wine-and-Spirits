@@ -6,14 +6,19 @@ use App\Enums\ProductStatus;
 use App\Models\Brand;
 use App\Models\Category;
 use App\Models\Department;
+use App\Models\Option;
 use App\Models\Order;
 use App\Models\PosItem;
 use App\Models\ProductFamily;
 use App\Models\ProductItem;
 use App\Models\ProductTag;
 use App\Models\User;
+use App\Services\Media\MediaManager;
+use App\Services\Media\SiteImages;
+use App\Services\Settings\OptionService;
 use Database\Seeders\BrandSeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -38,6 +43,37 @@ class HomeSectionsTest extends TestCase
         foreach (['featured' => 'Featured', 'best-seller' => 'Best Seller', 'new-arrival' => 'New Arrival'] as $slug => $name) {
             ProductTag::create(['product_tag_name' => $name, 'product_tag_slug' => $slug, 'product_tag_is_active' => true]);
         }
+    }
+
+    public function test_the_about_section_shows_the_store_image_and_description_from_the_settings(): void
+    {
+        Storage::fake('public');
+        $about = function (): string {
+            app()->forgetScopedInstances();
+
+            return Str::betweenFirst($this->get('/')->assertOk()->getContent(), 'aria-labelledby="about-title"', '</section>');
+        };
+        $photo = '<div class="ph ph--photo">[STORE PHOTO';
+        $story = '<p class="lead">[YOUR STORY';
+
+        $this->assertStringContainsString($photo, $about());
+        $this->assertStringContainsString($story, $about());
+
+        // Each has its own default.
+        app(OptionService::class)->set('store_description', "  Family owned.\n<script>x</script>  ");
+        $this->assertStringContainsString("<p class=\"lead\">Family owned.<br />\n&lt;script&gt;x&lt;/script&gt;</p>", $about());
+        $this->assertStringContainsString($photo, $about());
+
+        $media = app(MediaManager::class)->add(SiteImages::owner(), Option::STORE_IMAGE, UploadedFile::fake()->image('front.jpg', 1500, 1000));
+        app(OptionService::class)->set('store_description', '  ');
+        $html = $about();
+        $this->assertStringContainsString('front-large.webp"', $html);
+        $this->assertStringContainsString('front-banner.webp 1500w', $html);
+        $this->assertStringNotContainsString('[STORE PHOTO', $html);
+        $this->assertStringContainsString($story, $html);
+
+        app(MediaManager::class)->remove(SiteImages::owner(), $media);
+        $this->assertStringContainsString($photo, $about());
     }
 
     /** A published product with one size and a BottlePOS record; $tags are tag slugs on that size. */

@@ -44,11 +44,12 @@ class ProductImageResolver
         return $image instanceof Media ? self::srcsetOf($image) : null;
     }
 
-    public static function srcsetOf(Media $media): ?string
+    /** @param  list<string>|null  $sizes  the copies to choose from; without them, those of a product image */
+    public static function srcsetOf(Media $media, ?array $sizes = null): ?string
     {
         [$width, $height] = [(int) $media->getCustomProperty('width'), (int) $media->getCustomProperty('height')];
         $candidates = [];
-        foreach (array_keys(ProductFamily::IMAGE_SIZES) as $size) {
+        foreach ($sizes ?? array_keys(ProductFamily::IMAGE_SIZES) as $size) {
             $recipe = $media->versions()[$size] ?? null;
             if ($recipe !== null && $width > 0 && $height > 0 && $media->hasGeneratedConversion($size)) {
                 // A copy is as wide as its box allows, so a tall bottle is narrower than the box.
