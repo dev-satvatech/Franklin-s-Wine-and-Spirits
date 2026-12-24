@@ -52,7 +52,7 @@
 .edit-field .select2-container--default .select2-selection--single .select2-selection__rendered { padding-left: 12px; line-height: 42px; color: var(--text); }
 .edit-field .select2-container--default .select2-selection--single .select2-selection__placeholder { color: var(--muted); }
 .edit-field .select2-container--default .select2-selection--single .select2-selection__arrow { height: 42px; }
-.edit-field .select2-container--default .select2-selection--single .select2-selection__clear { height: 42px; margin-right: 26px; font-size: 18px; }
+.edit-field .select2-container--default .select2-selection--single .select2-selection__clear { min-width: 28px; height: 42px; margin-right: 26px; font-size: 18px; }
 .edit-field .select2-container--default.select2-container--focus .select2-selection--single { outline: 2px solid var(--accent); outline-offset: 1px; }
 .select2-container--default .select2-dropdown { border-color: var(--border-strong); font-size: 14px; }
 .select2-container--default .select2-search--dropdown .select2-search__field { height: 40px; padding: 0 10px; border-color: var(--border-strong); border-radius: 6px; font: inherit; }

@@ -348,7 +348,7 @@ Do not mark a task completed until it has been implemented and tested.
 - [ ] P176 — Decide product item management features.
 - [ ] P177 — Decide inventory visibility requirements.
 - [ ] P178 — Decide category and brand management.
-- [ ] P179 — Decide image management requirements.
+- [x] P179 — Decide image management requirements. Decided with the request of 2026-12-24 (D080); `docs/media-management.md`.
 - [x] P180 — Decide customer management requirements. Note: decided by the owner 2026-12-22 (D061). Verified: owner's request and approval in the project thread.
 - [ ] P181 — Decide order management requirements.
 - [ ] P182 — Decide admin roles and permissions.
@@ -426,8 +426,15 @@ Do not mark a task completed until it has been implemented and tested.
 - [x] P420 — Categories in the Admin Panel: list as a tree, department and parent, active or inactive (owner request 2026-12-23, D079). Note: new column `category_is_active`; links on the website to inactive pages are left out (`ShopLinks`). Verified 2026-12-23: `CatalogTest` on SQLite and MySQL 8.0; Chromium 390/768/1440.
 - [x] P421 — Tags in the Admin Panel: list and edit page (owner request 2026-12-23). Verified 2026-12-23: `CatalogTest` on SQLite and MySQL 8.0; Chromium 390/768/1440.
 - [x] P422 — Reviews in the Admin Panel: compact list with Read more, filters, approve and disable; reviews below 3 stars wait for approval (owner request 2026-12-23, D079). Closes P300. Verified 2026-12-23: `ReviewModerationTest`, `ProductReviewTest` on SQLite and MySQL 8.0; Chromium 390/768/1440.
-- [ ] P423 — Adding and deleting products, departments, categories and tags, and uploading product images (P179). Not part of the request of 2026-12-23.
+- [/] P423 — Adding and deleting departments, categories and tags, and uploading images (owner request 2026-12-24, D080). Verified 2026-12-24: `MediaTest`, `CatalogEditingTest`, `CatalogTest`, on SQLite and MySQL 8.0; Chromium 390/768/1440. Still open: adding and deleting products.
 - [ ] P424 — The home page chips Red, White, Rosé, Sparkling, Domestic, Imported, Craft and Malt open a 404: those categories don't exist. Found 2026-12-23. Owner to choose: add the categories or change the links.
+- [x] P425 — Central media system: folders per kind, WebP copies, shared files, safe deleting; banners and notifications moved to it. Note: `docs/media-management.md`. Verified 2026-12-24: `MediaTest`, `CatalogEditingTest`, `CatalogTest`, on SQLite and MySQL 8.0; Chromium 390/768/1440.
+- [x] P426 — Settings page: Media Management, default product placeholder, logo and favicon, updating existing images. Verified 2026-12-24: `MediaTest`, `CatalogEditingTest`, `CatalogTest`, on SQLite and MySQL 8.0; Chromium 390/768/1440.
+- [x] P427 — Editable addresses and a visual editor for departments and categories; the first address redirects. Verified 2026-12-24: `MediaTest`, `CatalogEditingTest`, `CatalogTest`, on SQLite and MySQL 8.0; Chromium 390/768/1440.
+- [x] P428 — Product page: brand search (Select2), several images per product and per size, and a gallery on the website. Verified 2026-12-24: `MediaTest`, `CatalogEditingTest`, `CatalogTest`, on SQLite and MySQL 8.0; Chromium 390/768/1440.
+- [x] P429 — Tag badges in the tag's own colours, and new tags. Verified 2026-12-24: `MediaTest`, `CatalogEditingTest`, `CatalogTest`, on SQLite and MySQL 8.0; Chromium 390/768/1440.
+- [ ] P430 — Pages for brands and coupons in the Admin Panel. Their images are ready in the media system but have nowhere to be uploaded. Found 2026-12-24.
+- [ ] P431 — Three tests fail in the hours when the date in UTC and in Lebanon, TN differ (`PromoCodeTest`, `DealsPageTest`, `RegistrationTest`); they failed before this work too. Found 2026-12-24.
 - [ ] P310 — Rest of the order page: resend confirmation email, choosing a driver by name, booking couriers (D034), partial refunds.
 - [ ] P308 — New-order check with sound, Export CSV.
 - [ ] P309 — Admin pages not designed yet: reports, products, categories, POS sync, promotions, staff and roles.
@@ -582,6 +589,7 @@ Keep this section updated as decisions are made.
 | D077 | Inquiries: shop managers can work on them, only admins delete; every note on a claim is visible to the customer, without staff names; notes on event inquiries are staff-only unless emailed; a status change alone sends no email, except resolving or rejecting a claim (P417); Spam reads "Closed" for the customer; Notify admin lists admins only and is not emailed; customers only read their claims, which replaces the customer notes first asked for | [?] Built this way (P410–P412); owner to confirm |
 | D078 | Bulk actions on inquiries: a new search or filter empties the selection; resolving or rejecting several claims takes one reason for all of them, and claims that already have that status keep their own; customers are emailed only then (P417), so at most 25 claims at a time | [?] Built this way (P416); owner to confirm |
 | D079 | Catalog management: price, stock and barcodes stay read-only (confirmed by the owner 2026-12-23). Built as a starting point: all staff edit the catalog, only admins approve and disable reviews; slugs of departments, categories and tags are fixed; two category levels; reviews below 3 stars that were already published stay so; a changed low review waits again | [?] Owner to confirm the starting points |
+| D080 | Media: the same file is stored once within one kind of folder; the department placeholder comes before the default one; only admins delete catalog records and change the logo, favicon and media settings; a department or category must be empty to be deleted; built-in tags can't be deleted; only the first address of a department or category redirects; price, stock and barcodes stay read-only | [?] Built this way (P423, P425–P429); owner to confirm |
 
 # Implementation Notes
 
@@ -685,6 +693,7 @@ Add a new entry whenever a meaningful development task is completed.
 | 2026-12-23 | P415, P416 | Inquiry lists: event date filter and sorting, search suggestions, bulk status and delete | All 773 tests on SQLite; `InquiriesTest` on MySQL 8.0; `pint --test` passed; Chromium 390/768/1024/1440 |
 | 2026-12-23 | P417 | Automatic email when a claim is resolved or rejected | All 776 tests on SQLite; `InquiriesTest` on MySQL 8.0; `pint --test` passed; Chromium 1440 |
 | 2026-12-23 | P418–P422 | Products, departments, categories, tags and reviews in the Admin Panel; approval of low reviews | All 799 tests on SQLite; all Admin Panel tests and `ProductReviewTest` on MySQL 8.0, migration down and up; `pint --test` passed; Chromium 390/768/1440 |
+| 2026-12-24 | P423, P425–P429 | Central media management; adding, deleting, images, addresses and visual editor for the catalog; media settings, placeholder, logo and favicon | 827 tests on SQLite: 824 passed, 3 date tests failed as before this work (P431); new tests on MySQL 8.0, migrations from the previous version, down and up; `pint --test` passed; Chromium 390/768/1440 |
 
 # Instructions for Maintaining This Tracker
 

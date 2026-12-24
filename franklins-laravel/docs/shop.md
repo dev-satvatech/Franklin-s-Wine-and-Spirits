@@ -110,3 +110,5 @@ query per filter group, and the eager loads for the cards (`ShopTest` checks thi
   on how the PIM stores countries.
 - Product tags (Featured, Best Seller...) only affect the Featured sort; they are not shown as badges yet.
 - No search (D047).
+
+Departments and categories can have an uploaded banner above the title and a changed address (`docs/media-management.md`, `docs/catalog-admin.md`).

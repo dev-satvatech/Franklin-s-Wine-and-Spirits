@@ -968,6 +968,7 @@ html:not(.js) .account-menu:focus-within .account-menu__panel { display: block; 
 
 .product-card__media img {
   width: auto;
+  max-width: 100%;
   height: 100%;
   object-fit: contain;
   mix-blend-mode: multiply; /* PIM images are on white: multiply blends the white into the panel */
@@ -2364,6 +2365,7 @@ html:not(.js) .account-menu:focus-within .account-menu__panel { display: block; 
 .pdp__media {
   position: relative;
   display: grid;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr); /* a tall photo stays inside the panel */
   place-items: center;
   aspect-ratio: 1;
   overflow: hidden;
