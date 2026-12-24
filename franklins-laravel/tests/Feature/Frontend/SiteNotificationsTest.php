@@ -49,7 +49,6 @@ class SiteNotificationsTest extends TestCase
             ->assertSee('&lt;script&gt;x&lt;/script&gt;', false)
             ->assertSee('href="'.url('/deals').'">Learn more', false)
             ->assertDontSee('data-news-more', false);
-        $this->get('/')->assertSee('href="'.route('notifications').'"', false);
     }
 
     public function test_load_more_brings_every_notification_once(): void

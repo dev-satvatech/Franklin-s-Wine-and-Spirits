@@ -488,11 +488,12 @@ main { padding-block: var(--page-space); }
 
 .account-menu .header-action { background: none; border: 0; }
 
-/* The padding joins the panel to the button, so the pointer can cross the gap. */
+/* Centered under the button. The padding joins the panel to the button, so the pointer can cross the gap. */
 .account-menu__panel {
   position: absolute;
   top: 100%;
-  right: 0;
+  left: 50%;
+  transform: translateX(-50%);
   z-index: 60;
   display: none;
   padding-top: 6px;
@@ -503,8 +504,8 @@ html:not(.js) .account-menu:hover .account-menu__panel,
 html:not(.js) .account-menu:focus-within .account-menu__panel { display: block; }
 
 .account-menu__list {
-  min-width: 176px;
-  padding: 6px;
+  min-width: 144px;
+  padding: 4px;
   background: var(--surface);
   border: 1px solid var(--line);
   border-radius: var(--radius);
@@ -514,11 +515,11 @@ html:not(.js) .account-menu:focus-within .account-menu__panel { display: block; 
 .account-menu__link {
   display: flex;
   align-items: center;
-  gap: 12px;
+  gap: 10px;
   width: 100%;
-  min-height: 48px;
-  padding: 0 12px;
-  font-size: 1rem;
+  min-height: 44px;
+  padding: 0 10px;
+  font-size: 0.875rem;
   font-weight: 600;
   text-align: start;
   text-decoration: none;
@@ -528,7 +529,7 @@ html:not(.js) .account-menu:focus-within .account-menu__panel { display: block; 
   border-radius: var(--radius-sm);
 }
 
-.account-menu__link .icon { flex: none; width: 22px; height: 22px; color: var(--brand); }
+.account-menu__link .icon { flex: none; width: 20px; height: 20px; color: var(--brand); }
 
 .account-menu.is-open .header-action { background: var(--brand-tint); }
 
@@ -1434,10 +1435,6 @@ html:not(.js) .account-menu:focus-within .account-menu__panel { display: block; 
 
 .sms__consent input { flex: none; width: 24px; height: 24px; margin: 0; accent-color: var(--ink); }
 
-.sms__links { font-size: 0.875rem; color: #f0e6ea; }
-
-.sms__links a { color: #fff; text-decoration: underline; }
-
 .sms__error { font-weight: 600; color: #ffd6d6; }
 
 .sms__done { padding: 20px 24px; font-size: 1.125rem; font-weight: 600; background: rgba(255, 255, 255, 0.12); border-radius: 10px; }
@@ -1479,6 +1476,13 @@ html:not(.js) .account-menu:focus-within .account-menu__panel { display: block; 
   .site-footer__store { grid-column: auto; }
 }
 
+/* An icon before the address, phone and email; it stays level with the first line of text. */
+.site-footer__contact { display: flex; gap: 10px; }
+
+.site-footer__contact .icon { flex: none; width: 20px; height: 20px; color: #c9bcc2; }
+
+div.site-footer__contact .icon { margin-top: 3px; }
+
 .site-footer__email { overflow-wrap: anywhere; }
 
 .site-footer__social { display: flex; flex-wrap: wrap; gap: 4px; margin-inline-start: -12px; }
@@ -1502,23 +1506,28 @@ html:not(.js) .account-menu:focus-within .account-menu__panel { display: block; 
   color: #c9bcc2;
 }
 
-.site-footer nav a { display: inline-flex; align-items: center; min-height: 44px; }
+.site-footer nav a { display: inline-flex; align-items: center; min-height: 44px; padding-block: 6px; line-height: 1.35; }
 
 .site-footer__bottom {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
-  gap: 8px 32px;
+  gap: 16px 32px;
   padding-block: 20px 28px;
   font-size: 0.9375rem;
   color: #c9bcc2;
   border-top: 1px solid #43373c;
 }
 
-.site-footer__legal { display: flex; flex-wrap: wrap; gap: 0 24px; }
+.site-footer__payments { display: flex; flex: none; gap: 8px; }
 
-.site-footer__legal a { display: inline-flex; align-items: center; min-height: 44px; color: #f0e6ea; }
+/* From tablets up the cards stay on the right, next to the copyright. */
+@media (min-width: 640px) {
+  .site-footer__bottom { flex-wrap: nowrap; }
+}
+
+.site-footer__payments svg { width: 46px; height: 29px; }
 
 /* ---------- Mobile menu drawer ---------- */
 .drawer {

@@ -35,7 +35,9 @@ class FooterCartAuthTest extends TestCase
         $this->get(route('home'))->assertOk()
             ->assertSee('<p class="site-footer__name">Franklin&#039;s Wine and Spirits</p>', false)
             ->assertSee('<address>3961 Lebanon Road<br>Lebanon, TN 37087</address>', false)
-            ->assertSee('<a class="nowrap" href="tel:+16157844023">(615) 784-4023</a>', false)
+            ->assertSee('<a class="site-footer__contact" href="tel:+16157844023">', false)
+            ->assertSee('<span class="nowrap">(615) 784-4023</span>', false)
+            ->assertSeeInOrder(['site-footer__contact', '#i-pin', '<address>', '#i-phone', '(615) 784-4023', '#i-mail', 'franklinswineandspirits<wbr>@gmail.com'], false)
             ->assertSee('href="mailto:franklinswineandspirits@gmail.com"', false);
 
         $options = app(OptionService::class);
@@ -48,7 +50,8 @@ class FooterCartAuthTest extends TestCase
         $this->get(route('cart'))->assertOk()
             ->assertSee('Franklin Test Store')
             ->assertSee('1 Main Street<br>Suite 2', false)
-            ->assertSee('href="tel:+16155550199">(615) 555-0199</a>', false)
+            ->assertSee('href="tel:+16155550199"', false)
+            ->assertSee('(615) 555-0199')
             ->assertSee('href="mailto:hello@example.com"', false);
     }
 
@@ -58,6 +61,54 @@ class FooterCartAuthTest extends TestCase
             ->assertSee(config('store.address'))
             ->assertSee('href="tel:+16157844023"', false)
             ->assertDontSee('mailto:', false);
+    }
+
+    public function test_footer_lists_the_open_departments_by_name_and_order(): void
+    {
+        $make = fn (string $slug, string $name, int $order, bool $active = true) => Department::factory()->create([
+            'department_slug' => $slug, 'department_name' => $name, 'department_sort_order' => $order, 'department_is_active' => $active,
+        ]);
+        $make('wine', 'Fine Wine', 2);
+        $make('cigars', 'Cigars & More', 1);
+        $make('beer', 'Hidden Beer', 3, false);
+
+        $footer = Str::after($this->get(route('cart'))->assertOk()->getContent(), '<footer class="site-footer">');
+        $list = Str::betweenFirst($footer, 'id="footer-departments"', '</nav>');
+
+        $this->assertStringContainsString('>Departments</h2>', $list);
+        $this->assertSame(2, substr_count($list, '<li>'));
+        $this->assertMatchesRegularExpression('#/shop/cigars">Cigars &amp; More</a>.*/shop/wine">Fine Wine</a>#s', $list);
+    }
+
+    public function test_footer_has_the_important_and_additional_links_copyright_and_card_icons(): void
+    {
+        $this->travelTo('2027-06-15 12:00:00');
+        $footer = Str::after($this->get(route('cart'))->assertOk()->getContent(), '<footer class="site-footer">');
+        $links = function (string $id) use ($footer) {
+            preg_match_all('#<a href="([^"]*)">([^<]*)</a>#', Str::betweenFirst($footer, 'id="'.$id.'"', '</nav>'), $m);
+
+            return array_combine(array_map(html_entity_decode(...), $m[2]), $m[1]);
+        };
+
+        $this->assertSame([
+            'Privacy Policy' => url('/privacy-policy'),
+            'Fulfillment Policy' => url('/fulfillment-policy'),
+            'Return and Refund Policy' => url('/return-and-refund-policy'),
+            'Delivery & Shipping Claims' => url('/delivery-shipping-claims'),
+            'Terms and Conditions' => url('/terms-and-conditions'),
+        ], $links('footer-important'));
+        $this->assertSame([
+            'Location & Hours' => route('home').'#visit',
+            'Tastings & Events' => route('home').'#events',
+            'Accessibility' => url('/accessibility'),
+            'Content Claim' => url('/content-claim'),
+            'Weddings and Parties' => url('/weddings-and-parties'),
+        ], $links('footer-additional'));
+
+        $this->assertStringContainsString('&copy; 2027 Franklin&#039;s Wine and Spirits. All rights reserved.', $footer);
+        foreach (['Visa', 'Mastercard', 'American Express', 'Discover'] as $card) {
+            $this->assertStringContainsString('role="img" aria-label="'.$card.'"', $footer);
+        }
     }
 
     public function test_store_details_are_read_with_one_query_per_request(): void

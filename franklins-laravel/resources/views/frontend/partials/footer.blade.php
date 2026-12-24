@@ -5,10 +5,19 @@
       <div class="site-footer__store">
         {{-- Widget 1: store details from the options table (App\Services\Settings\StoreDetails). --}}
         <p class="site-footer__name">{{ $store['name'] }}</p>
-        <address>{!! collect([$store['line_1'], $store['line_2'], $store['city_line']])->filter()->map(fn ($line) => e($line))->implode('<br>') !!}</address>
-        <a class="nowrap" href="tel:{{ $store['phone_href'] }}">{{ $store['phone'] }}</a>
+        <div class="site-footer__contact">
+          <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-pin"></use></svg>
+          <address>{!! collect([$store['line_1'], $store['line_2'], $store['city_line']])->filter()->map(fn ($line) => e($line))->implode('<br>') !!}</address>
+        </div>
+        <a class="site-footer__contact" href="tel:{{ $store['phone_href'] }}">
+          <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-phone"></use></svg>
+          <span class="nowrap">{{ $store['phone'] }}</span>
+        </a>
         @if ($store['email'])
-          <a class="site-footer__email" href="mailto:{{ $store['email'] }}">{{ $store['email'] }}</a>
+          <a class="site-footer__contact site-footer__email" href="mailto:{{ $store['email'] }}">
+            <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-mail"></use></svg>
+            <span>{!! str_replace('@', '<wbr>@', e($store['email'])) !!}</span>
+          </a>
         @endif
         {{-- Only the platforms with a link (Settings page, Social links). --}}
         @if ($store['social'])
@@ -19,48 +28,48 @@
           </ul>
         @endif
       </div>
-      <nav aria-labelledby="footer-shop">
-        <h2 class="site-footer__title" id="footer-shop">Shop</h2>
+      {{-- Widget 2: every department that is switched on, with its name and order from the Admin Panel. --}}
+      @if ($shopLinks->departments()->isNotEmpty())
+        <nav aria-labelledby="footer-departments">
+          <h2 class="site-footer__title" id="footer-departments">Departments</h2>
+          <ul role="list">
+            @foreach ($shopLinks->departments() as $key => $department)
+              <li><a href="{{ $shopLinks->url($key) }}">{{ $department->department_name }}</a></li>
+            @endforeach
+          </ul>
+        </nav>
+      @endif
+      <nav aria-labelledby="footer-important">
+        <h2 class="site-footer__title" id="footer-important">Important Links</h2>
         <ul role="list">
-          @if ($shopLinks->open('wine'))<li><a href="{{ $shopLinks->url('wine') }}">Wine</a></li>@endif
-          @if ($shopLinks->open('spirits'))<li><a href="{{ $shopLinks->url('spirits') }}">Spirits</a></li>@endif
-          @if ($shopLinks->open('beer'))<li><a href="{{ $shopLinks->url('beer') }}">Beer</a></li>@endif
-          @if ($shopLinks->open('thc'))<li><a href="{{ $shopLinks->url('thc') }}">THC &amp; Hemp</a></li>@endif
-          @if ($shopLinks->open('extras'))<li><a href="{{ $shopLinks->url('extras') }}">Extras</a></li>@endif
-          @foreach ($shopLinks->added() as $key => $department)
-            <li><a href="{{ $shopLinks->url($key) }}">{{ $department->department_name }}</a></li>
-          @endforeach
-          <li><a href="{{ route('new-arrivals') }}">New Arrivals</a></li>
-          <li><a href="{{ url('/deals') }}">Deals</a></li>
-        </ul>
-      </nav>
-      <nav aria-labelledby="footer-account">
-        <h2 class="site-footer__title" id="footer-account">Your account</h2>
-        <ul role="list">
-          <li><a href="{{ route('login') }}">Sign in</a></li>
-          <li><a href="{{ url('/account/orders') }}">Order history</a></li>
-          <li><a href="{{ route('notifications') }}">Notifications</a></li>
-        </ul>
-      </nav>
-      <nav aria-labelledby="footer-info">
-        <h2 class="site-footer__title" id="footer-info">Store info</h2>
-        <ul role="list">
-          <li><a href="{{ route('home') }}#visit">Location &amp; hours</a></li>
-          <li><a href="{{ route('home') }}#events">Tastings &amp; events</a></li>
-          <li><a href="{{ route('party') }}">Weddings and parties</a></li>
+          <li><a href="{{ route('policy', 'privacy-policy') }}">Privacy Policy</a></li>
           <li><a href="{{ route('policy', 'fulfillment-policy') }}">Fulfillment Policy</a></li>
           <li><a href="{{ route('policy', 'return-and-refund-policy') }}">Return and Refund Policy</a></li>
           <li><a href="{{ route('policy', 'delivery-shipping-claims') }}">Delivery &amp; Shipping Claims</a></li>
+          <li><a href="{{ route('policy', 'terms-and-conditions') }}">Terms and Conditions</a></li>
+        </ul>
+      </nav>
+      <nav aria-labelledby="footer-additional">
+        <h2 class="site-footer__title" id="footer-additional">Additional Links</h2>
+        <ul role="list">
+          <li><a href="{{ route('home') }}#visit">Location &amp; Hours</a></li>
+          <li><a href="{{ route('home') }}#events">Tastings &amp; Events</a></li>
+          <li><a href="{{ route('policy', 'accessibility') }}">Accessibility</a></li>
+          <li><a href="{{ route('policy', 'content-claim') }}">Content Claim</a></li>
+          <li><a href="{{ route('party') }}">Weddings and Parties</a></li>
         </ul>
       </nav>
     </div>
     <div class="site-footer__bottom">
-      <p>You must be 21 or older to order. Valid ID is checked at pickup and delivery.</p>
-      <ul class="site-footer__legal" role="list">
-        <li><a href="{{ route('policy', 'terms-and-conditions') }}">Terms and Conditions</a></li>
-        <li><a href="{{ route('policy', 'privacy-policy') }}">Privacy Policy</a></li>
-        <li><a href="{{ route('policy', 'accessibility') }}">Accessibility</a></li>
-        <li><a href="{{ route('policy', 'content-claim') }}">Content Claim</a></li>
+      <div>
+        {{-- The same copyright line as in the emails. --}}
+        <p>&copy; {{ now(\App\Services\Settings\StoreSettings::timezone())->year }} {{ $store['name'] }}. All rights reserved.</p>
+        <p>You must be 21 or older to order. Valid ID is checked at pickup and delivery.</p>
+      </div>
+      <ul class="site-footer__payments" role="list" aria-label="Payment cards">
+        @foreach (['visa', 'mastercard', 'american-express', 'discover'] as $card)
+          <li><x-frontend.payment-icon :name="$card" /></li>
+        @endforeach
       </ul>
     </div>
   </div>
