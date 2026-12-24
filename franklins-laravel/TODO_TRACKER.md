@@ -453,6 +453,7 @@ Do not mark a task completed until it has been implemented and tested.
 - [x] P447 — Brands in the Admin Panel: list with search, filters and sorting, add, edit, images, related products, delete, all in the background (owner request 2026-12-24). Note: new column `brand_is_active`; an inactive brand has no page and is not in Shop by brand; a brand with products can't be deleted. See `docs/catalog-admin.md`. Verified 2026-12-24: `BrandsTest`, `CouponsTest`, `MediaTest`, on SQLite; the first two on MySQL 8.0; Chromium 390/768/1440.
 - [x] P448 — Coupons in the Admin Panel: list with filters, add, edit, products and departments they apply to, usage, delete, all in the background (owner request 2026-12-24). Note: only the columns the table had; no change to the cart or checkout. Verified 2026-12-24: `BrandsTest`, `CouponsTest`, `MediaTest`, on SQLite; the first two on MySQL 8.0; Chromium 390/768/1440.
 - [?] P449 — Coupon fields the request names but the table doesn't have: title, start date (and the Upcoming filter), maximum discount amount, categories and brands. Adding them changes the cart and checkout discount rules. Owner to decide.
+- [x] P450 — Delivery & Shipping Claims: notes split into Admin Notes (staff only) and Customer Notes (owner request 2026-12-24, D084). Note: new column `inquiry_note_type`; Admin Notes are never in My Account or any customer email. See `docs/inquiries.md`. Verified 2026-12-24: `InquiriesTest`, `AccountClaimsTest`; Chromium 390/768/1440.
 - [ ] P310 — Rest of the order page: resend confirmation email, choosing a driver by name, booking couriers (D034), partial refunds.
 - [ ] P308 — New-order check with sound, Export CSV.
 - [ ] P309 — Admin pages not designed yet: reports, products, categories, POS sync, promotions, staff and roles.
@@ -611,6 +612,7 @@ Keep this section updated as decisions are made.
 | D081 | Tags: all staff can switch a tag off, as with every other tag change; tabs and collections find their tag by a fixed key, so a slug can change freely | [?] Built this way (P432); owner to confirm |
 | D082 | Product status switch: Active is published, Inactive is hidden, and a draft stays a draft. The form can no longer turn a published product back into a draft | [?] Built this way (P433); owner to confirm |
 | D083 | Brands and coupons: all staff add and edit them, only admins delete; a brand must have no products to be deleted, a coupon can always be deleted because orders keep a copy; an inactive brand hides its page but not its products | [?] Built this way (P447, P448); owner to confirm |
+| D084 | Claim notes: staff write and read both kinds, a customer reads only the Customer Notes on their own claim; claim notes from before the split are Customer Notes, because customers could already read them | [?] Built this way (P450); owner to confirm |
 
 # Implementation Notes
 
@@ -727,6 +729,7 @@ Add a new entry whenever a meaningful development task is completed.
 | 2026-12-24 | P444 | Store name in the About section's title | `HomeSectionsTest`, `HomePageTest`, `SettingsTest`, `MediaTest` on SQLite; `pint --test` passed; Chromium 390/768/1440 |
 | 2026-12-24 | P445, P446 | Fixed top bar promo line, its Settings card and options removed; "All Tags" | All 845 tests on SQLite: 844 passed, `SeederTest` needed the new option count and passed after that; `pint --test` passed; Chromium 390/768/1440 |
 | 2026-12-24 | P430, P447, P448 | Brands and Coupons pages in the Admin Panel | All 860 tests on SQLite, run in groups side by side: 858 passed, 2 in `MediaTest` failed because the groups shared a test folder, and passed on their own; `BrandsTest`, `CouponsTest`, `HomeSectionsTest` on MySQL 8.0; migration down and up on both; `pint --test` passed; Chromium 390/768/1440 |
+| 2026-12-24 | P450 | Admin Notes and Customer Notes on claims | All 861 tests on SQLite passed; `InquiriesTest` on MySQL 8.0; migration up, down and up on MySQL; `pint --test` passed; Chromium 390/768/1440 |
 
 # Instructions for Maintaining This Tracker
 

@@ -87,13 +87,14 @@ class AccountClaimsTest extends TestCase
         $claim = DeliveryClaim::factory()->create(['user_id' => $this->dana->id, 'delivery_claim_reason' => '<b>Broken</b>']);
         $admin = User::factory()->admin()->create(['user_first_name' => 'Morgan', 'email' => 'morgan@example.com']);
         $portal = '/portal/delivery-claims/'.$claim->getKey();
-        $this->actingAs($admin, 'admin')->postJson("{$portal}/notes", ['note' => 'We are checking.'])->assertOk();
+        $this->actingAs($admin, 'admin')->postJson("{$portal}/notes", ['type' => 'customer', 'note' => 'We are checking.'])->assertOk();
+        $this->postJson("{$portal}/notes", ['type' => 'admin', 'note' => 'Ask the driver first'])->assertOk();
         $this->actingAs($this->dana, 'web');
         $page = '/account/claims/'.$claim->getKey();
 
         $this->get($page)->assertOk()
             ->assertSeeText(['Pending', '12 Main Street, Lebanon, TN 37087', '<b>Broken</b>', 'We are checking.', config('store.name')])
-            ->assertDontSeeText('Morgan')->assertDontSee('morgan@example.com')->assertDontSeeText('How we resolved');
+            ->assertDontSeeText('Morgan')->assertDontSeeText('Ask the driver first')->assertDontSee('morgan@example.com')->assertDontSeeText('How we resolved');
 
         $this->actingAs($admin, 'admin')->postJson("{$portal}/status", ['status' => 'resolved', 'reason' => 'New bottle sent.'])->assertOk();
         $this->actingAs($this->dana, 'web')->get($page)->assertSeeText(['Resolved', 'How we resolved your claim', 'New bottle sent.']);

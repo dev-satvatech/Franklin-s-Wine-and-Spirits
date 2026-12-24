@@ -12,7 +12,7 @@ use Illuminate\Mail\Mailables\Envelope;
 
 /**
  * A note on an event enquiry or a delivery claim, with its status and details, sent to the customer. Without a note it says that
- * a claim was resolved or rejected, and holds all notes. Never names the staff member.
+ * a claim was resolved or rejected, and holds all customer notes. Never holds an admin note of a claim, and never names the staff member.
  */
 class InquiryNoteMail extends Mailable
 {
@@ -34,7 +34,7 @@ class InquiryNoteMail extends Mailable
         return new Content(view: 'emails.inquiries.note', with: [
             'heading' => $this->heading(),
             'status' => $this->inquiry->status(),
-            'notes' => $this->note ? [] : $this->inquiry->notes()->orderBy('inquiry_note_id')->get(),
+            'notes' => $this->note || ! $claim ? [] : $claim->customerNotes()->orderBy('inquiry_note_id')->get(),
             'outcome' => $claim?->delivery_claim_outcome,
             'rows' => $this->inquiry->details(),
             'messageLabel' => $messageLabel,

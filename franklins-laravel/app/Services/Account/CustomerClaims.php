@@ -56,7 +56,7 @@ class CustomerClaims
     /** @return list<array<string, mixed>> oldest first. Staff write as the store: their names and emails stay in the Admin Panel. */
     private function notes(DeliveryClaim $claim): array
     {
-        return $claim->notes()->orderBy('inquiry_note_id')->get()->map(fn (InquiryNote $note) => [
+        return $claim->customerNotes()->orderBy('inquiry_note_id')->get()->map(fn (InquiryNote $note) => [
             'mine' => $note->isFromCustomer(),
             'author' => $note->isFromCustomer() ? 'You' : config('store.name'),
             'text' => $note->inquiry_note_body,

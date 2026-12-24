@@ -247,6 +247,7 @@ deleted with that inquiry.
 |---|---|---|
 | inquiry_note_id | bigint unsigned, auto increment | primary key |
 | user_id | FK to users, nullable | who wrote it; empty when the account was deleted |
+| inquiry_note_type | varchar(20), default `admin` | enum `InquiryNoteType`: who may read it |
 | inquiry_note_author | varchar(20) | enum `InquiryNoteAuthor` |
 | inquiry_note_author_name, inquiry_note_author_email | varchar(255) | as they were then |
 | inquiry_note_body | text | |

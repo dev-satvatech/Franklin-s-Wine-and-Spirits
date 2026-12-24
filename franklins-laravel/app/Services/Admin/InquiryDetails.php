@@ -3,6 +3,7 @@
 namespace App\Services\Admin;
 
 use App\Enums\InquiryActivityType;
+use App\Enums\InquiryNoteType;
 use App\Models\Contracts\Inquiry;
 use App\Models\DeliveryClaim;
 use App\Models\EventEnquiry;
@@ -58,13 +59,14 @@ class InquiryDetails
         ];
     }
 
-    /** @return list<array<string, mixed>> newest first */
+    /** @return array{admin: list<array<string, mixed>>, customer: list<array<string, mixed>>} by InquiryNoteType, newest first */
     private function notes(Inquiry $inquiry, $activities): array
     {
         $route = $inquiry instanceof EventEnquiry ? 'admin.event-inquiries.notes.email' : 'admin.delivery-claims.notes.email';
         $emailed = $activities->where('inquiry_activity_type', InquiryActivityType::Emailed)->groupBy('inquiry_note_id');
 
-        return $inquiry->notes()->orderByDesc('inquiry_note_id')->get()->map(fn (InquiryNote $note) => [
+        $rows = $inquiry->notes()->orderByDesc('inquiry_note_id')->get()->map(fn (InquiryNote $note) => [
+            'type' => $note->inquiry_note_type,
             'id' => $note->getKey(),
             'body' => $note->inquiry_note_body,
             'author' => $note->inquiry_note_author,
@@ -75,8 +77,13 @@ class InquiryDetails
             // The newest email comes first.
             'emailed' => ($last = $emailed->get($note->getKey())?->first())
                 ? 'Emailed to '.$last->inquiry_activity_recipient.' on '.$this->time($last->inquiry_activity_created_at) : null,
-            'emailUrl' => route($route, [$inquiry->getKey(), $note->getKey()]),
-        ])->all();
+            'emailUrl' => $inquiry instanceof DeliveryClaim && $note->inquiry_note_type === InquiryNoteType::Admin ? null : route($route, [$inquiry->getKey(), $note->getKey()]),
+        ]);
+
+        return [
+            'admin' => $rows->where('type', InquiryNoteType::Admin)->values()->all(),
+            'customer' => $rows->where('type', InquiryNoteType::Customer)->values()->all(),
+        ];
     }
 
     /** @return array{text: string, detail: string|null, time: string, failed: bool} */

@@ -2,7 +2,7 @@
 @use('App\Enums\InquiryStatus')
 <div>
   <h2 class="card__title" id="outcome-title">Resolution or rejection reason</h2>
-  <p class="card__sub">Resolving or rejecting emails it to the customer with the claim details and notes. Changing only the reason later sends no email.</p>
+  <p class="card__sub">Resolving or rejecting emails it to the customer with the claim details and the customer notes. Changing only the reason later sends no email.</p>
 </div>
 <form method="post" action="{{ $i['routes']['status'] }}" class="note-form note-form--last" data-ajax="outcome" novalidate>
   @csrf
