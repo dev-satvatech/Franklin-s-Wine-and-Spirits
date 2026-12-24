@@ -439,8 +439,9 @@ Do not mark a task completed until it has been implemented and tested.
 - [x] P433 — Status as a switch on the department, category, product and size forms, and as a read-only badge in the tag list (owner request 2026-12-24, D082). Note: `docs/catalog-admin.md`. Verified 2026-12-24: `CatalogEditingTest`; Chromium 390/768/1440.
 - [x] P434 — Product page: Ratings and Reviews as one two-column card, the 5 latest reviews with Load More / Load Less in the background, Write a Review below the reviews (owner request 2026-12-24). Note: replaces the page numbers of P298; rating calculations, the form and its rules are unchanged; signing in or a form error without JavaScript now leads straight to the form. See `docs/reviews.md`. Verified 2026-12-24: `ProductReviewTest`; `pint --test` passed; Chromium 360/390/768/1440, also without JavaScript.
 - [x] P435 — Account dropdown centered under its button and smaller; "See our Privacy Policy and Terms." removed from the text message sign-up; footer with contact icons, Departments (names and order from the database), Important Links, Additional Links, copyright and card icons (owner request 2026-12-24). Note: the card logos are `<x-frontend.payment-icon>`; the footer's Sign in, Order history, New Arrivals, Deals and Notifications links are gone as requested. Verified 2026-12-24: `FooterCartAuthTest`; Chromium 320/390/768/1024/1440.
-- [?] P436 — `/notifications` has no link on the website since the new footer (P435). Owner to decide where it goes, if anywhere. Found 2026-12-24.
+- [x] P436 — `/notifications` had no link on the website since the new footer (P435). Note: the owner chose the footer's Quick links (P438). Verified 2026-12-24: `FooterCartAuthTest`.
 - [x] P437 — Footer: "Additional Links" is now "Store info", and the 21+ and ID line is removed, so only the copyright is on the left (owner request 2026-12-24). Verified 2026-12-24: `FooterCartAuthTest`; Chromium 390/768/1440.
+- [x] P438 — "Our Deals" removed from the top bar; footer widgets are now Shop (departments), Important Links and Quick links, with the links in the owner's order (owner request 2026-12-24). Note: the mobile menu still has Our Deals. Verified 2026-12-24: `FooterCartAuthTest`; Chromium 390/768/1024/1440.
 - [ ] P310 — Rest of the order page: resend confirmation email, choosing a driver by name, booking couriers (D034), partial refunds.
 - [ ] P308 — New-order check with sound, Export CSV.
 - [ ] P309 — Admin pages not designed yet: reports, products, categories, POS sync, promotions, staff and roles.
@@ -707,6 +708,7 @@ Add a new entry whenever a meaningful development task is completed.
 | 2026-12-24 | P434 | Ratings and Reviews card with Load More / Load Less | 834 tests on SQLite, 3 date tests failed as before this work (P431); `pint --test` passed; Chromium 360/390/768/1440 |
 | 2026-12-24 | P435 | Account dropdown, text message sign-up and footer | All 836 tests on SQLite: 3 date tests failed as before this work (P431), 3 needed the new footer in their expectations and passed after that; `tests/Feature/Frontend` again after the last changes, only 2 of those date tests failed; `pint --test` passed; Chromium 320/390/768/1024/1440 |
 | 2026-12-24 | P437 | Footer title "Store info", 21+ line removed | `FooterCartAuthTest` and `PolicyPagesTest` on SQLite; `pint --test` passed; Chromium 390/768/1440 |
+| 2026-12-24 | P436, P438 | Top bar without Our Deals; footer widgets Shop, Important Links, Quick links | `tests/Feature/Frontend` 341/341 on SQLite; `pint --test` passed; Chromium 390/768/1024/1440 |
 
 # Instructions for Maintaining This Tracker
 

@@ -30,8 +30,8 @@
       </div>
       {{-- Widget 2: every department that is switched on, with its name and order from the Admin Panel. --}}
       @if ($shopLinks->departments()->isNotEmpty())
-        <nav aria-labelledby="footer-departments">
-          <h2 class="site-footer__title" id="footer-departments">Departments</h2>
+        <nav aria-labelledby="footer-shop">
+          <h2 class="site-footer__title" id="footer-shop">Shop</h2>
           <ul role="list">
             @foreach ($shopLinks->departments() as $key => $department)
               <li><a href="{{ $shopLinks->url($key) }}">{{ $department->department_name }}</a></li>
@@ -42,21 +42,23 @@
       <nav aria-labelledby="footer-important">
         <h2 class="site-footer__title" id="footer-important">Important Links</h2>
         <ul role="list">
+          <li><a href="{{ route('policy', 'accessibility') }}">Accessibility</a></li>
+          <li><a href="{{ route('policy', 'content-claim') }}">Content Claim</a></li>
           <li><a href="{{ route('policy', 'privacy-policy') }}">Privacy Policy</a></li>
           <li><a href="{{ route('policy', 'fulfillment-policy') }}">Fulfillment Policy</a></li>
           <li><a href="{{ route('policy', 'return-and-refund-policy') }}">Return and Refund Policy</a></li>
-          <li><a href="{{ route('policy', 'delivery-shipping-claims') }}">Delivery &amp; Shipping Claims</a></li>
           <li><a href="{{ route('policy', 'terms-and-conditions') }}">Terms and Conditions</a></li>
         </ul>
       </nav>
-      <nav aria-labelledby="footer-info">
-        <h2 class="site-footer__title" id="footer-info">Store info</h2>
+      <nav aria-labelledby="footer-quick">
+        <h2 class="site-footer__title" id="footer-quick">Quick links</h2>
         <ul role="list">
           <li><a href="{{ route('home') }}#visit">Location &amp; Hours</a></li>
           <li><a href="{{ route('home') }}#events">Tastings &amp; Events</a></li>
-          <li><a href="{{ route('policy', 'accessibility') }}">Accessibility</a></li>
-          <li><a href="{{ route('policy', 'content-claim') }}">Content Claim</a></li>
+          <li><a href="{{ route('notifications') }}">Notifications</a></li>
+          <li><a href="{{ route('deals') }}">Our Deals</a></li>
           <li><a href="{{ route('party') }}">Weddings and Parties</a></li>
+          <li><a href="{{ route('policy', 'delivery-shipping-claims') }}">Delivery &amp; Shipping Claims</a></li>
         </ul>
       </nav>
     </div>

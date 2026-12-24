@@ -20,7 +20,6 @@
     </div>
     <div class="topbar__right">
       <nav class="topbar__links" aria-label="Store">
-        <a href="{{ url('/deals') }}">Our Deals</a>
         <a href="{{ route('home') }}#events">Tasting &amp; Events</a>
         <a href="{{ route('home') }}#visit">Store Info</a>
       </nav>
