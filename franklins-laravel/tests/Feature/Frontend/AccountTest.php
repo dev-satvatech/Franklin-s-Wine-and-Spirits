@@ -302,30 +302,9 @@ class AccountTest extends TestCase
         $this->putJson('/account/password', $form('old-Secret-77', 'old-Secret-77'))->assertStatus(422)->assertJsonValidationErrors('new_password');
         $this->assertTrue(Hash::check('old-Secret-77', $this->user->fresh()->password));
 
-        $this->putJson('/account/password', $form('old-Secret-77', 'new-Secret-88'))->assertOk();
-        $this->assertTrue(Hash::check('new-Secret-88', $this->user->fresh()->password));
-        $this->assertAuthenticatedAs($this->user);
-
+        $this->putJson('/account/password', $form('wrong', 'new-Secret-88'))->assertStatus(422);
         $this->putJson('/account/password', $form('wrong', 'new-Secret-99'))->assertStatus(422);
         $this->putJson('/account/password', $form('wrong', 'new-Secret-99'))->assertStatus(429);
-    }
-
-    public function test_changing_the_password_signs_out_other_devices_only(): void
-    {
-        config(['session.driver' => 'database']);
-        $session = fn (string $id, User $user) => DB::table('sessions')->insert(['id' => $id, 'user_id' => $user->id, 'payload' => '', 'last_activity' => time()]);
-        $session('my-phone', $this->user);
-        $session('someone-else', $this->other);
-        $token = $this->user->remember_token;
-
-        $this->post('/login', ['email' => 'emily@example.com', 'password' => 'old-Secret-77', 'remember' => '1'])->assertRedirect(route('account'));
-        $this->put('/account/password', ['current_password' => 'old-Secret-77', 'new_password' => 'new-Secret-88', 'new_password_confirmation' => 'new-Secret-88'])
-            ->assertRedirect(route('account').'#account-details');
-
-        $this->assertDatabaseMissing('sessions', ['id' => 'my-phone']);
-        $this->assertDatabaseHas('sessions', ['id' => 'someone-else']);
-        $this->assertNotSame($token, $this->user->fresh()->remember_token);
-        $this->get('/account')->assertOk();
     }
 
     /* ---------- Addresses ---------- */

@@ -41,7 +41,8 @@ Routes are in `routes/backend.php`. The number in the order address is `orders.o
   opens the Admin Panel, and signing out of one leaves the other signed in.
 - The role is checked again on every page (`EnsureUserIsStaff`). Five wrong passwords pause sign-in for a minute.
   Every try is in the login logs.
-- "Forgot password?" uses the customer site's reset page, which works for every account.
+- "Forgot password?" uses the customer site's reset page, which works for every account. A new password signs the account out
+  of the shop and the Admin Panel on every device (`docs/authentication.md`).
 
 There is no sign-up. On your own machine the seeders create `admin@example.com` (password: `SEED_DUMMY_PASSWORD`, default
 `password`). On a server, make an existing account an admin with `php artisan tinker`:

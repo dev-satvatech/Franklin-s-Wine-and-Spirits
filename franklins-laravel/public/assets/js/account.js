@@ -261,7 +261,10 @@
   }
 
   function saved(form, data) {
-    if (form.hasAttribute('data-reset')) form.reset();
+    if (data.redirect) { // signed out by a password change: the sign-in page shows the message
+      window.location.assign(data.redirect);
+      return;
+    }
     var inBox = form.closest('[data-form-dialog]');
     var panel = form.closest('[data-panel]');
     applyPanels(data.panels);

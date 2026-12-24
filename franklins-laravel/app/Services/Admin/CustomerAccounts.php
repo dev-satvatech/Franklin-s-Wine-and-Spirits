@@ -4,6 +4,7 @@ namespace App\Services\Admin;
 
 use App\Models\User;
 use App\Services\Authentication\CustomerSessions;
+use App\Services\Authentication\PasswordUpdater;
 use App\Services\Authentication\StaffResetLinks;
 use Closure;
 use Illuminate\Support\Facades\Log;
@@ -19,15 +20,14 @@ class CustomerAccounts
 {
     public function __construct(
         private readonly CustomerSessions $sessions,
+        private readonly PasswordUpdater $passwords,
         private readonly StaffResetLinks $links,
     ) {}
 
     /** Signs the customer out everywhere and cancels an open reset link. The email address is not confirmed by this. */
     public function setPassword(User $customer, string $password, User $staff): void
     {
-        $customer->password = $password; // hashed by the model cast
-        $this->saveAndSignOut($customer);
-        Password::broker()->deleteToken($customer);
+        $this->passwords->update($customer, $password);
 
         $this->log('Customer password set', $customer, $staff);
     }
@@ -68,7 +68,9 @@ class CustomerAccounts
     public function block(User $customer, User $staff): void
     {
         $customer->user_blocked_at ??= now();
-        $this->saveAndSignOut($customer);
+        $customer->setRememberToken(Str::random(60)); // "Keep me signed in" stops working on every device
+        $customer->save();
+        $this->sessions->end($customer);
         $this->log('Customer blocked', $customer, $staff);
     }
 
@@ -77,13 +79,6 @@ class CustomerAccounts
         $customer->user_blocked_at = null;
         $customer->save();
         $this->log('Customer unblocked', $customer, $staff);
-    }
-
-    private function saveAndSignOut(User $customer): void
-    {
-        $customer->setRememberToken(Str::random(60)); // "Keep me signed in" stops working on every device
-        $customer->save();
-        $this->sessions->end($customer);
     }
 
     /** @throws CustomerAccountException when the mail server refuses the email or can't be reached */

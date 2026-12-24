@@ -31,6 +31,10 @@ return Application::configure(basePath: dirname(__DIR__))
         // The cache switch from the Admin Panel's Settings page, before anything on the page reads settings.
         $middleware->web(prepend: [ApplyCacheSettings::class]);
 
+        // Every session holds a fingerprint of the password it was signed in with. Once the password has changed, the
+        // session is refused on its next request, on the shop and in the Admin Panel (docs/authentication.md).
+        $middleware->authenticateSessions();
+
         // Signed-out visitors go to the sign-in page of the area they asked for: Admin Panel or customer site.
         $middleware->redirectGuestsTo(fn (Request $request) => $request->is('portal', 'portal/*') ? route('admin.login') : route('login'));
 

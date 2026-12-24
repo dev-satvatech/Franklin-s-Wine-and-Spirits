@@ -92,6 +92,22 @@ Every sign-in and failed sign-in is logged, without the password: `docs/admin-pa
 | Confirm email | `verification.notice`, `verification.verify`, `verification.send` | `EmailVerificationController` | Signed link that expires after 60 minutes and only works for the signed-in account it was sent to. |
 | Account | `account` | `Frontend\AccountController` | Needs sign-in **and** a confirmed email. See `docs/account.md`. |
 
+### After a password change
+
+Changing the password in My Account, using a reset link and an admin setting a customer's password all go through
+`Services\Authentication\PasswordUpdater`. Nothing the account signed in with before works afterwards, on the shop or in the
+Admin Panel:
+
+- Its rows in the `sessions` table are deleted, the current device's too.
+- Every session also holds a fingerprint of the password it was signed in with. Laravel's `AuthenticateSession`
+  (`authenticateSessions()` in `bootstrap/app.php`) compares it on each request, so a session that is left over is signed out on
+  its next request. This matters for a browser signed in to the shop and the Admin Panel with two accounts: it has one
+  row in `sessions`, listed under only one of them.
+- The remember token is new, so "Keep me signed in" cookies stop working.
+- An open password reset link stops working.
+
+There are no API or refresh tokens in this project. If Sanctum is added, `PasswordUpdater` is where its tokens must be revoked.
+
 Rules shared by sign-up and reset (`AppServiceProvider`): at least 8 characters, at most 255, and not in
 `resources/data/common-passwords.txt` (`App\Rules\NotCommonPassword`, 10,000 common passwords, checked on this
 server only). Age: 21 or older on the day of sign-up (`RegisterRequest::MINIMUM_AGE`).
@@ -104,7 +120,7 @@ Seeded test accounts (`UserSeeder`) are already confirmed, so they can sign in s
 
 A guest's order creates an account too (`CustomerRegistrar::registerGuest`); see `docs/checkout.md`.
 
-Tests: `tests/Feature/Auth/*` (registration, login, password reset, email verification) and
+Tests: `tests/Feature/Auth/*` (registration, login, password reset, sessions after a password change, email verification) and
 `tests/Unit/NotCommonPasswordTest`.
 
 Not built yet: phone verification (optional, waits for an SMS provider) and admin sign-in rules (D012, D013).

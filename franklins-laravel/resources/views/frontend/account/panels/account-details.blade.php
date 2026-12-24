@@ -44,7 +44,7 @@
 
 <section class="panel account-card" aria-labelledby="password-title">
   <h2 class="account-card__title" id="password-title">Change password</h2>
-  <form method="post" action="{{ route('account.password.update') }}" novalidate data-account-form data-reset>
+  <form method="post" action="{{ route('account.password.update') }}" novalidate data-account-form>
     @csrf
     @method('PUT')
     @include('frontend.account.partials.form-errors', ['bag' => 'password'])
@@ -58,7 +58,7 @@
       </div>
       <x-frontend.field bag="password" name="new_password_confirmation" label="Confirm new password" type="password" autocomplete="new-password" hint="Type it again." :reveal="true" required />
     </div>
-    <p class="account-panel__note">Changing your password signs you out on your other devices.</p>
+    <p class="account-panel__note">Changing your password signs you out on every device, including this one. You then sign in with the new password.</p>
     <button class="btn btn--primary" type="submit">Change password</button>
   </form>
 </section>

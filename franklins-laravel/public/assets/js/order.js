@@ -103,7 +103,7 @@
           if (typeof data.html === 'string') {
             region.innerHTML = data.html;
             restoreFocus(key);
-          } else if (response.status === 419) {
+          } else if (response.status === 401 || response.status === 419) {
             data.message = 'Your session expired. The page will reload.';
             window.setTimeout(function () { window.location.reload(); }, 1200);
           } else {
