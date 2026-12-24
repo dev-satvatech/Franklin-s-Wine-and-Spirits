@@ -20,18 +20,7 @@
       <div class="settings-fields">
         <x-backend.field name="product_tag_name" label="Name" required maxlength="191" :value="$tag->product_tag_name" />
         <x-backend.field name="product_tag_slug" label="Slug" :optional="$new" :required="! $new" maxlength="100" :value="$tag->product_tag_slug" :hint="$new ? 'Made from the name. You can change it.' : 'Lowercase letters, numbers and hyphens. Changing the name doesn’t change it.'" />
-        <div class="edit-field edit-field--wide">
-          <span class="edit-field__caption" id="status-label">Status</span>
-          <input type="hidden" name="product_tag_is_active" value="0">
-          <label class="switch switch--status" for="product_tag_is_active">
-            <span class="switch__on" aria-hidden="true">Active</span><span class="switch__off" aria-hidden="true">Inactive</span>
-            <input id="product_tag_is_active" name="product_tag_is_active" type="checkbox" role="switch" value="1" class="sr-only" aria-labelledby="status-label tag-active" aria-describedby="status-hint" @checked(old('product_tag_is_active', $tag->product_tag_is_active))>
-            <span class="switch__track" aria-hidden="true"></span>
-            <span class="sr-only" id="tag-active">active</span>
-          </label>
-          <span class="settings-hint" id="status-hint">An inactive tag stays on its products but can’t be put on more of them, and leaves the website. Tabs and collections that use it are then empty.</span>
-          <span class="edit-field__error" data-error="product_tag_is_active">{{ $errors->first('product_tag_is_active') }}</span>
-        </div>
+        <x-backend.status-switch name="product_tag_is_active" wide :value="(int) $tag->product_tag_is_active" hint="An inactive tag stays on its products but can’t be put on more of them, and leaves the website. Tabs and collections that use it are then empty." />
         <x-backend.colour-field name="product_tag_bg_color" label="Background colour" :value="$tag->product_tag_bg_color" />
         <x-backend.colour-field name="product_tag_text_color" label="Text colour" :value="$tag->product_tag_text_color" />
         <div class="edit-field edit-field--wide">

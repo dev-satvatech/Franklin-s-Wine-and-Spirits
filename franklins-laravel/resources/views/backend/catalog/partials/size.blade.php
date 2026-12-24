@@ -35,7 +35,7 @@
       @csrf
       @method('PUT')
       <div class="size__fields">
-        <x-backend.field name="product_item_status" :id="$bag.'-status'" :bag="$bag" label="Status" required :options="ProductStatus::choices()" :value="$item->product_item_status->value" />
+        <x-backend.status-switch name="product_item_status" :id="$bag.'-status'" :bag="$bag" :on="ProductStatus::Published->value" :off="$item->product_item_status->whenOff()->value" :value="$item->product_item_status->value" />
         <x-backend.field name="product_item_sort_order" :id="$bag.'-sort'" :bag="$bag" label="Sort order" type="number" min="0" max="65535" required :value="$item->product_item_sort_order" />
         <x-backend.field name="product_item_web_title" :id="$bag.'-title'" :bag="$bag" label="Website title" optional maxlength="255" :value="$item->product_item_web_title" />
         <x-backend.field name="product_item_container" :id="$bag.'-container'" :bag="$bag" label="Container" optional maxlength="30" :value="$item->product_item_container" />

@@ -27,7 +27,7 @@
         <x-backend.field name="department_id" label="Department" :options="$departments" :value="$category->department_id" :disabled="$fixed" :hint="$fixed ? 'Can’t change while it has products or subcategories.' : null" />
         <x-backend.field name="parent_category_id" label="Parent category" :options="['' => 'None (top level)']" :groups="$parents" :value="$category->parent_category_id" :disabled="$hasChildren" data-by-department="department_id"
           :hint="$hasChildren ? 'It has subcategories, so it stays at the top level.' : 'Subcategories have no shop page of their own. Their products show under the parent.'" />
-        <x-backend.field name="category_is_active" label="Status" wide :options="['1' => 'Active', '0' => 'Inactive']" :value="(int) $category->category_is_active" hint="An inactive category has no shop page and leaves the menus. Its products stay in the department." />
+        <x-backend.status-switch name="category_is_active" wide :value="(int) $category->category_is_active" hint="An inactive category has no shop page and leaves the menus. Its products stay in the department." />
       </div>
       @include('backend.catalog.partials.page-fields', ['model' => $category, 'prefix' => 'category'])
       <div class="settings-form__actions"><button type="submit" class="btn btn--primary">{{ $new ? 'Add category' : 'Save changes' }}</button></div>

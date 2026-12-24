@@ -45,15 +45,14 @@
       filters.requestSubmit();
     });
 
-    /* The buttons and switches in a row that change its status. The list's own filters go along, so the answer is the same list after the change. */
+    /* Approve, enable and disable. The list's own filters go along, so the answer is the same list after the change. */
     var changing = false;
     rows.addEventListener('submit', function (e) {
-      if (!e.target.matches('[data-row-status]')) return;
+      if (!e.target.matches('[data-review-status]')) return;
       e.preventDefault();
       if (changing || list.busy()) return;
       changing = true;
-      var form = e.target;
-      var data = new FormData(form);
+      var data = new FormData(e.target);
       data.set('status', e.submitter.value);
       var from = window.location.search;
       rows.setAttribute('aria-busy', 'true');
@@ -63,17 +62,13 @@
         rows.removeAttribute('aria-busy');
         rows.classList.remove('is-loading');
       };
-      AdminAjax.request(form.action + from, { method: 'POST', body: data }).then(function (r) {
+      AdminAjax.request(e.target.action + from, { method: 'POST', body: data }).then(function (r) {
         var moved = window.location.search !== from || list.busy(); // the list shows something else by now
         if (!moved) free();
         changing = false;
-        if (!r.response.ok) { AdminAjax.toast(form.dataset.failed, [AdminAjax.problem(r.response, r.body)], true); return; }
+        if (!r.response.ok) { AdminAjax.toast('The review was not changed', [AdminAjax.problem(r.response, r.body)], true); return; }
         if (moved) list.reload();
-        else {
-          draw(r.body);
-          // A switch keeps the focus, unless a filter took its row off the list.
-          (rows.querySelector('form[action="' + form.action + '"] [role="switch"]') || rows).focus({ preventScroll: true });
-        }
+        else { draw(r.body); rows.focus({ preventScroll: true }); }
         AdminAjax.toast(r.body.message);
       }).catch(function () {
         free();

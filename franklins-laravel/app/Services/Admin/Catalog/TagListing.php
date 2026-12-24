@@ -77,8 +77,6 @@ class TagListing extends CatalogListing
     protected function row(Model $model): array
     {
         return $this->suggestion($model) + [
-            'id' => $model->getKey(),
-            'active' => $model->product_tag_is_active,
             'slug' => $model->product_tag_slug,
             'tag' => $model,
             'products' => (int) $model->products_count,

@@ -196,30 +196,77 @@ class CatalogEditingTest extends TestCase
         $this->visit('/collections/featured')->assertSee('Blue Bottle');
     }
 
-    public function test_the_switch_in_the_list_turns_a_tag_off_and_on(): void
+    public function test_the_tag_list_shows_the_status_and_the_tag_page_changes_it(): void
     {
         $tag = ProductTag::factory()->create(['product_tag_slug' => 'featured', 'product_tag_name' => 'Featured']);
         $family = $this->product(['product_family_name' => 'Blue Bottle']);
         $family->items->first()->tags()->attach($tag);
-        $url = "/portal/tags/{$tag->getKey()}/status";
-        $this->get('/portal/tags')->assertOk()->assertSee('aria-checked="true" aria-label="Active: Featured"', false);
+        $url = "/portal/tags/{$tag->getKey()}";
+        $this->get('/portal/tags')->assertOk()->assertSee('<span class="status status--ready">Active</span>', false)->assertDontSee('role="switch"', false);
 
-        $list = $this->postJson($url, ['status' => 0])->assertOk()->assertJson(['message' => 'Featured is inactive'])->json('list');
-        $this->assertStringContainsString('aria-checked="false" aria-label="Active: Featured"', $list);
-        $this->assertFalse($tag->fresh()->product_tag_is_active);
+        $this->putJson($url, ['product_tag_name' => 'Featured', 'product_tag_is_active' => 0])->assertOk();
+        $this->get('/portal/tags')->assertSee('<span class="status status--completed">Inactive</span>', false);
+        $this->assertSwitch($url, 'product_tag_is_active', false);
         $this->assertSame(1, $tag->productItems()->count());
         $this->visit('/collections/featured')->assertDontSee('Blue Bottle');
-        // With the list on active tags only, it leaves the list.
-        $this->postJson($url, ['status' => 1]);
-        $this->assertStringNotContainsString('Active: Featured', $this->postJson($url.'?status=active', ['status' => 0])->assertOk()->json('list'));
 
-        $this->from('/portal/tags')->post($url, ['status' => 1])->assertRedirect('/portal/tags')->assertSessionHas('status', 'Featured is active.');
-        $this->assertTrue($tag->fresh()->product_tag_is_active);
+        $this->putJson($url, ['product_tag_name' => 'Featured', 'product_tag_is_active' => 1])->assertOk();
         $this->visit('/collections/featured')->assertSee('Blue Bottle');
-        $this->postJson($url, ['status' => 'maybe'])->assertJsonValidationErrors('status');
-        $this->postJson('/portal/tags/999/status', ['status' => 1])->assertNotFound();
-        auth('admin')->logout();
-        $this->postJson($url, ['status' => 0])->assertUnauthorized();
+    }
+
+    /** The page has the status as a switch in this position, and no list to choose from. @return string what it sends when it is off */
+    private function assertSwitch(string $url, string $name, bool $on): string
+    {
+        $page = $this->get($url)->assertOk()->getContent();
+        $this->assertStringNotContainsString('<select id="'.$name, $page);
+        $this->assertSame(1, preg_match('/<input type="hidden" name="'.$name.'" value="(\w+)">.*?(<input [^>]*name="'.$name.'" type="checkbox" role="switch"[^>]*>)/s', $page, $found));
+        $this->assertSame($on, str_contains($found[2], ' checked'));
+
+        return $found[1];
+    }
+
+    public function test_departments_and_categories_have_a_status_switch(): void
+    {
+        $this->assertSwitch('/portal/departments/create', 'department_is_active', true);
+        $this->assertSwitch('/portal/categories/create', 'category_is_active', true);
+        $this->post('/portal/departments', $this->department(['department_is_active' => 0]))->assertSessionHasNoErrors();
+        $this->post('/portal/categories', $this->category(['category_is_active' => 0]))->assertSessionHasNoErrors();
+        $cider = Department::where('department_slug', 'craft-cider')->sole();
+        $red = Category::where('category_slug', 'red')->sole();
+
+        foreach ([false, true] as $on) {
+            $this->assertSame([$on, $on], [$cider->fresh()->department_is_active, $red->fresh()->category_is_active]);
+            $this->assertSwitch("/portal/departments/{$cider->getKey()}", 'department_is_active', $on);
+            $this->assertSwitch("/portal/categories/{$red->getKey()}", 'category_is_active', $on);
+            $this->putJson("/portal/departments/{$cider->getKey()}", $this->department(['department_slug' => 'craft-cider', 'department_is_active' => 1]))->assertOk();
+            $this->putJson("/portal/categories/{$red->getKey()}", $this->category(['category_is_active' => 1]))->assertOk();
+        }
+        $this->putJson("/portal/departments/{$cider->getKey()}", $this->department(['department_slug' => 'craft-cider', 'department_is_active' => 'maybe']))->assertJsonValidationErrors('department_is_active');
+        // After a mistake elsewhere the form keeps the position of the switch.
+        $this->from('/portal/departments/create')->post('/portal/departments', $this->department(['department_name' => '', 'department_is_active' => 0]));
+        $this->assertSwitch('/portal/departments/create', 'department_is_active', false);
+    }
+
+    public function test_a_product_and_its_sizes_have_a_status_switch_that_keeps_drafts(): void
+    {
+        $family = $this->product();
+        $item = $family->items->first();
+        $url = "/portal/products/{$family->getKey()}";
+
+        $this->assertSame('hidden', $this->assertSwitch($url, 'product_family_status', true));
+        $this->assertSame('hidden', $this->assertSwitch($url, 'product_item_status', true));
+        $form = ['product_family_name' => 'Blue Bottle', 'product_family_slug' => 'blue-bottle', 'department_id' => $this->wine->getKey()];
+        $this->putJson($url, $form + ['product_family_status' => 'hidden'])->assertOk();
+        $this->visit('/product/blue-bottle')->assertNotFound();
+        $this->assertSame('hidden', $this->assertSwitch($url, 'product_family_status', false));
+
+        $family->update(['product_family_status' => 'draft']);
+        $item->update(['product_item_status' => 'draft']);
+        $this->assertSame('draft', $this->assertSwitch($url, 'product_family_status', false));
+        $this->assertSame('draft', $this->assertSwitch($url, 'product_item_status', false));
+        $this->putJson($url, $form + ['product_family_status' => 'published'])->assertOk();
+        $this->assertSwitch($url, 'product_family_status', true);
+        $this->putJson($url, $form + ['product_family_status' => '1'])->assertJsonValidationErrors('product_family_status');
     }
 
     public function test_an_inactive_tag_cannot_be_put_on_products_but_stays_where_it_is(): void

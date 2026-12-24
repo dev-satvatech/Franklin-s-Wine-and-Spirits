@@ -18,7 +18,6 @@
 .tag-label--off { opacity: .55; text-decoration: line-through; }
 .tag-row { display: flex; flex-wrap: wrap; gap: 4px; max-width: 160px; }
 .tag-row .tag-label { white-space: normal; overflow-wrap: anywhere; } /* a long name stays inside the row */
-.switch--row { width: 140px; }
 .switch--status { max-width: 180px; }
 .switch--status:has(input:checked) .switch__off, .switch--status:not(:has(input:checked)) .switch__on { display: none; }
 

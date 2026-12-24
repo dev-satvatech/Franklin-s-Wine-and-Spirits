@@ -20,7 +20,7 @@
       <div class="settings-fields">
         <x-backend.field name="department_name" label="Name" required maxlength="255" :value="$department->department_name" />
         <x-backend.field name="department_sort_order" label="Sort order" type="number" min="0" max="65535" required :value="$department->department_sort_order" hint="Lower numbers come first." />
-        <x-backend.field name="department_is_active" label="Status" wide :options="['1' => 'Active', '0' => 'Inactive']" :value="(int) $department->department_is_active" hint="An inactive department has no shop page and leaves the menus." />
+        <x-backend.status-switch name="department_is_active" wide :value="(int) $department->department_is_active" hint="An inactive department has no shop page and leaves the menus." />
       </div>
       @include('backend.catalog.partials.page-fields', ['model' => $department, 'prefix' => 'department'])
       <div class="settings-form__actions"><button type="submit" class="btn btn--primary">{{ $new ? 'Add department' : 'Save changes' }}</button></div>

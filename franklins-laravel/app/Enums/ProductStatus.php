@@ -14,6 +14,12 @@ enum ProductStatus: string
         return ucfirst($this->value);
     }
 
+    /** What the switch in the Admin Panel saves when it is off: hidden, but a draft stays a draft. */
+    public function whenOff(): self
+    {
+        return $this === self::Published ? self::Hidden : $this;
+    }
+
     /** The colour of its label in the Admin Panel (.status--... in admin.css). */
     public function css(): string
     {
