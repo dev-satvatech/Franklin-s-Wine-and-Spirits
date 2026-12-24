@@ -455,6 +455,7 @@ Do not mark a task completed until it has been implemented and tested.
 - [x] P448 — Coupons in the Admin Panel: list with filters, add, edit, products and departments they apply to, usage, delete, all in the background (owner request 2026-12-24). Note: only the columns the table had; no change to the cart or checkout. Verified 2026-12-24: `BrandsTest`, `CouponsTest`, `MediaTest`, on SQLite; the first two on MySQL 8.0; Chromium 390/768/1440.
 - [?] P449 — Coupon fields the request names but the table doesn't have: title, start date (and the Upcoming filter), maximum discount amount, categories and brands. Adding them changes the cart and checkout discount rules. Owner to decide.
 - [x] P450 — Delivery & Shipping Claims: notes split into Admin Notes (staff only) and Customer Notes (owner request 2026-12-24, D084). Note: new column `inquiry_note_type`; Admin Notes are never in My Account or any customer email. See `docs/inquiries.md`. Verified 2026-12-24: `InquiriesTest`, `AccountClaimsTest`; Chromium 390/768/1440.
+- [x] P452 — Dashboard, Order queue card: lists all seven order statuses with their number of orders, each linking to its tab of the orders list (owner request 2026-12-24). Note: names and order from `OrderStatusView`, counts of all orders from `OrderQueue`; rows are more compact and the sales chart grows to the card's height. Verified 2026-12-24: `AdminDashboardTest`; Chromium 390/768/1440.
 - [ ] P310 — Rest of the order page: resend confirmation email, choosing a driver by name, booking couriers (D034), partial refunds.
 - [ ] P308 — New-order check with sound, Export CSV.
 - [ ] P309 — Admin pages not designed yet: reports, products, categories, POS sync, promotions, staff and roles.
@@ -732,6 +733,7 @@ Add a new entry whenever a meaningful development task is completed.
 | 2026-12-24 | P430, P447, P448 | Brands and Coupons pages in the Admin Panel | All 860 tests on SQLite, run in groups side by side: 858 passed, 2 in `MediaTest` failed because the groups shared a test folder, and passed on their own; `BrandsTest`, `CouponsTest`, `HomeSectionsTest` on MySQL 8.0; migration down and up on both; `pint --test` passed; Chromium 390/768/1440 |
 | 2026-12-24 | P450 | Admin Notes and Customer Notes on claims | All 861 tests on SQLite passed; `InquiriesTest` on MySQL 8.0; migration up, down and up on MySQL; `pint --test` passed; Chromium 390/768/1440 |
 | 2026-12-24 | P451 | Password change or reset signs out every device | All 867 tests on SQLite passed, run in groups; not run on MySQL (no database change); `pint --test` passed; Chromium 390/1440 |
+| 2026-12-24 | P452 | Every order status with its count in the dashboard's Order queue card | All 868 tests on SQLite passed; not run on MySQL (no database change); `pint --test` passed; Chromium 390/768/1440 |
 
 # Instructions for Maintaining This Tracker
 
