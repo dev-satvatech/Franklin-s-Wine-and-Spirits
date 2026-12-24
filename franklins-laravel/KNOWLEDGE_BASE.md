@@ -416,9 +416,9 @@ Use secure password hashing and validation.
 
 Use time-limited verification codes or links.
 
-The SMS provider has not been selected.
+Text messages go through the provider chosen on the Settings page; Twilio is the first (docs/sms.md). Phone verification is not built.
 
-Do not assume a specific SMS provider or email delivery service.
+Do not assume a specific email delivery service.
 
 Confirm the provider and credentials before implementation.
 

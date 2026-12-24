@@ -6,6 +6,7 @@ use App\Enums\SmsRecipientStatus;
 use App\Models\SmsMessage;
 use App\Models\SmsMessageRecipient;
 use App\Services\Sms\SmsCustomers;
+use App\Services\Sms\SmsSettings;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 
 /** Text messages that were sent, and what happened to each number, as rows ready to show. */
@@ -16,6 +17,7 @@ class SmsHistory
     public function __construct(
         private readonly OrderText $text,
         private readonly SmsCustomers $customers,
+        private readonly SmsSettings $settings,
     ) {}
 
     /** @return LengthAwarePaginator<int, array<string, mixed>> */
@@ -25,7 +27,7 @@ class SmsHistory
 
         return SmsMessage::query()->with('user')->withCount([
             'recipients',
-            'recipients as sent_count' => $count(SmsRecipientStatus::Sent),
+            'recipients as sent_count' => $count(SmsRecipientStatus::Sent, SmsRecipientStatus::Delivered),
             'recipients as failed_count' => $count(SmsRecipientStatus::Failed),
             'recipients as skipped_count' => $count(SmsRecipientStatus::Skipped),
             'recipients as open_count' => $count(SmsRecipientStatus::Waiting, SmsRecipientStatus::Sending),
@@ -50,7 +52,7 @@ class SmsHistory
             'by' => $message->user?->fullName() ?? 'Deleted account',
             'subject' => $message->sms_message_subject,
             'body' => $message->sms_message_body,
-            'provider' => $message->sms_message_provider,
+            'provider' => $this->settings->label($message->sms_message_provider),
         ];
     }
 

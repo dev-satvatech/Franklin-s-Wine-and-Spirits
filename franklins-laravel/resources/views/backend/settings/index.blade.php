@@ -35,6 +35,9 @@
         @endforeach
       </div>
     </section>
+    <section class="card" id="sms-provider-card" aria-labelledby="sms-title" data-panel>
+      @include('backend.settings.partials.sms')
+    </section>
     @include('backend.settings.partials.groups')
   </div>
 </div>

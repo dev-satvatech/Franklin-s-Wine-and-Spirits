@@ -6,18 +6,23 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Backend\Settings\UpdateCacheRequest;
 use App\Http\Requests\Backend\Settings\UpdateLogCleanupRequest;
 use App\Http\Requests\Backend\Settings\UpdateOptionsRequest;
+use App\Http\Requests\Backend\Settings\UpdateSmsProviderRequest;
 use App\Services\Media\MediaLibrary;
 use App\Services\Media\SiteImages;
 use App\Services\Settings\CacheSettings;
 use App\Services\Settings\CacheSettingsException;
 use App\Services\Settings\LogCleanup;
 use App\Services\Settings\OptionForm;
+use App\Services\Sms\SmsException;
+use App\Services\Sms\SmsGateway;
+use App\Services\Sms\SmsSettings;
 use Closure;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 /**
@@ -31,13 +36,14 @@ class SettingsController extends Controller
         private readonly CacheSettings $cache,
         private readonly LogCleanup $logs,
         private readonly MediaLibrary $media,
+        private readonly SmsSettings $sms,
     ) {}
 
     public function index(): View
     {
         return view('backend.settings.index', [
             'groups' => $this->form->groups()->except(OptionForm::HOURS),
-            'cache' => $this->cache, 'logs' => $this->logs, 'media' => $this->media,
+            'cache' => $this->cache, 'logs' => $this->logs, 'media' => $this->media, 'sms' => $this->sms,
             'site' => SiteImages::owner(),
         ]);
     }
@@ -80,6 +86,25 @@ class SettingsController extends Controller
         return $this->done($request, 'Log cleanup saved.', 'logs');
     }
 
+    /** Asks the provider first whether the details work. When it can't be reached they are saved all the same. */
+    public function updateSms(UpdateSmsProviderRequest $request, SmsGateway $gateway): RedirectResponse|JsonResponse
+    {
+        $name = $request->provider();
+        $message = $name === '' ? 'SMS sending is off.' : $this->sms->label($name).' is set up.';
+        if ($name !== '') {
+            try {
+                if ($problem = $gateway->make($name)->check($request->values())) {
+                    throw ValidationException::withMessages(['provider' => $problem]);
+                }
+            } catch (SmsException $e) {
+                $message = "Saved, but not checked: {$e->getMessage()}.";
+            }
+        }
+        $this->sms->save($name, $request->values());
+
+        return $this->done($request, $message, 'sms');
+    }
+
     /** Every login log. The line in the Laravel log stays, so it is known who did it. */
     public function flushLogs(Request $request): RedirectResponse|JsonResponse
     {
@@ -114,7 +139,7 @@ class SettingsController extends Controller
         return $this->done($request, $message, 'cache');
     }
 
-    /** $card: "cache" or "logs", drawn again for the page's script. */
+    /** $card: "cache", "logs" or "sms", drawn again for the page's script. */
     private function done(Request $request, string $message, string $card): RedirectResponse|JsonResponse
     {
         Log::info("Settings, {$card}: {$message}", ['staff' => $request->user()->getKey()]);

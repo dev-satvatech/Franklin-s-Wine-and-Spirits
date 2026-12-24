@@ -10,6 +10,8 @@ enum SmsRecipientStatus: string
     case Sending = 'sending';
     /** The provider accepted it. That is not yet proof that it reached the phone. */
     case Sent = 'sent';
+    /** The provider reported that it reached the phone. */
+    case Delivered = 'delivered';
     case Failed = 'failed';
     /** Unsubscribed before its turn came. */
     case Skipped = 'skipped';
@@ -23,7 +25,7 @@ enum SmsRecipientStatus: string
     public function pill(): string
     {
         return match ($this) {
-            self::Sent => 'success',
+            self::Sent, self::Delivered => 'success',
             self::Failed => 'danger',
             default => 'neutral',
         };

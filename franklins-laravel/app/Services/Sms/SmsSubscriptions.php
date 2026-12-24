@@ -83,7 +83,7 @@ class SmsSubscriptions
     }
 
     /**
-     * The customer replied STOP. For the provider's incoming messages, once one is connected (docs/sms.md). Also counts for
+     * The customer replied STOP. The provider reports it (SmsReports), or refuses a text because of it. Also counts for
      * a number that an admin had unsubscribed before, which staff then can't put back any more.
      *
      * @param  string  $phone  "+16155550100"

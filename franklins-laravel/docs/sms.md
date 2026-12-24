@@ -21,7 +21,7 @@ The home page's "Get discounts by text" form posts to `/sms/subscribe` (`sms.js`
 - "Reply STOP to opt out." is added unless the message says STOP itself.
 - The message and its numbers are saved first. The page then asks the server to send a few at a time (20 numbers or 8 seconds), so no queue
   worker is needed. A page that was closed halfway: Sending history, open the message, **Continue sending**. No number is sent to twice.
-- Results per number: Waiting, Sending, Sent, Failed, Skipped. **Sent means the provider accepted it**, not that it arrived.
+- Results per number: Waiting, Sending, Sent, Delivered, Failed, Skipped. **Sent means the provider accepted it**; Delivered, that it arrived.
 
 ## Templates
 
@@ -44,10 +44,10 @@ number is unsubscribed.
 | By | How | Who can undo it |
 |---|---|---|
 | Admin | "Mark as unsubscribed", for customers who ask in the store or by phone | an admin (Resubscribe), or the customer with the home page form |
-| Customer (STOP) | `SmsSubscriptions::stop($phone)` | only the customer, with the home page form |
+| Customer (STOP) | a reply to a text, reported by the provider | only the customer, with the home page form |
 
-A STOP also counts for a number an admin had unsubscribed before; staff then can't resubscribe it any more. **Nothing calls `stop()` yet**:
-replies can only come in once a provider is connected (P383).
+A STOP also counts for a number an admin had unsubscribed before; staff then can't resubscribe it any more. The provider
+reports it, see below.
 
 ## Customer or guest
 
@@ -55,13 +55,41 @@ A number is a Customer when a customer account has the same mobile number, howev
 time the list is opened, so it follows accounts made later. "Submitted by customer" is also Yes for someone who was signed in while signing up
 with another number; the list then says who. The public form never tells whether a number has an account.
 
-## Connecting a provider
+## The provider
 
-1. Write a class in `app/Services/Sms/Providers` that implements `App\Services\Sms\SmsProvider`. Use Laravel's HTTP client with a timeout of
-   about 10 seconds, and read the credentials with `config('sms.key')`, `config('sms.secret')` and `config('sms.from')`.
-2. Add it to `providers` in `config/sms.php`: `'name' => TheClass::class`.
-3. In `.env`: `SMS_PROVIDER=name`, `SMS_API_KEY`, `SMS_API_SECRET`, `SMS_FROM`. Then `php artisan config:clear`.
-4. Send one text to your own phone first.
+An admin chooses it on the Settings page, card **SMS provider**, and fills in its details. They are saved in the `options` table
+(`sms_provider`, and `sms_provider_<name>` with the details), encrypted with `APP_KEY`: after changing that key they must be filled in again.
+The secret ones are never put in a page again. Saving asks the provider first whether the details work. Each provider keeps its own details, so
+changing back needs no typing.
 
-Still to build with the provider (P383): a checked address where the provider reports STOP replies, which calls `SmsSubscriptions::stop()`, and delivery reports (matched by
-`sms_message_recipient_provider_id`). US providers normally also ask you to register the business and its messages before marketing texts go out.
+### Twilio
+
+Details: Account SID, Auth Token, and a Twilio number or Messaging Service SID to send from.
+
+Then, once, in the Twilio Console:
+
+1. Paste the card's **Address for replies** at "A message comes in" of the number (Webhook, HTTP POST), or as the incoming webhook of the
+   Messaging Service. It uses `APP_URL`, which must be the website's public https address. After changing `APP_URL`, paste the new address.
+2. Register the business and its messages (A2P 10DLC for a normal US number, or toll-free verification). US carriers block texts without it.
+   For alcohol sellers Twilio wants a 21+ age gate on the website, before any alcohol content and before signing up for texts. It must ask for the
+   full date of birth or use an age checking service; yes or no is not enough (Twilio errors 30875, 30456 and 30956). **The website has none yet (D087).**
+3. Send one text to your own phone, reply STOP, and see that the number is unsubscribed on the SMS notifications page.
+
+What it does:
+
+- `POST /webhooks/sms/twilio` takes replies and delivery reports. It has no session or CSRF check; every call must have Twilio's signature, made with
+  the Auth Token. A wrong one gets 403.
+- STOP and Twilio's other standard words call `SmsSubscriptions::stop()`. Twilio itself answers the customer and blocks the number, so we send no
+  reply. A text refused because of an earlier STOP (error 21610) also unsubscribes the number here.
+- **After a STOP, signing up again on the website is not enough**: Twilio keeps blocking until the customer texts START to the number. START alone
+  doesn't subscribe anyone here, because consent is given with the website's form.
+- Other replies are ignored. They can be read in the Twilio Console.
+- Delivery reports turn Sent into Delivered or Failed. A website on a developer's computer gets no reports.
+- When Twilio refuses the account or asks to wait, sending stops; **Continue sending** goes on with the numbers that were left.
+
+### Another provider
+
+1. Write a class in `app/Services/Sms/Providers` that implements `SmsProvider`: its name, its fields for the Settings page, a check of the details, and
+   sending. Use Laravel's HTTP client with a timeout of about 10 seconds. `TwilioProvider` is the example.
+2. If it can report replies and deliveries, also implement `SmsReporter`. Its address is then `/webhooks/sms/<name>`. Always check the signature.
+3. Add it to `config/sms.php`. The Settings page shows it by itself.

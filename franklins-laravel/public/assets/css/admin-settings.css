@@ -36,6 +36,14 @@
 
 .edit-field .switch > span:first-child { font-weight: 600; color: var(--text-2); }
 
+/* SMS provider */
+.sms-provider__head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; }
+.sms-provider__choice { max-width: 340px; }
+.sms-provider__fields { margin: 0; padding: 0; border: 0; min-width: 0; }
+.sms-provider__fields[hidden] { display: none; }
+#sms-provider-card { scroll-margin-top: 96px; }
+#sms-title:focus { outline: none; }
+
 /* Opening hours */
 .hours { margin: 0; padding: 0; border: 0; min-width: 0; }
 .hours legend { padding: 0 0 4px; font-size: 13px; font-weight: 600; color: var(--text-2); }

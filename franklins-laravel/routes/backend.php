@@ -151,6 +151,7 @@ Route::middleware(['auth:admin', 'staff', 'cache.headers:no_store;private'])->gr
         Route::put('/cache', [SettingsController::class, 'updateCache'])->name('cache.update');
         Route::post('/cache/flush', [SettingsController::class, 'flushCache'])->name('cache.flush');
         Route::post('/media', [SettingsController::class, 'updateMedia'])->name('media.update');
+        Route::put('/sms', [SettingsController::class, 'updateSms'])->middleware('throttle:20,1,settings-sms')->name('sms.update');
         Route::put('/logs', [SettingsController::class, 'updateLogs'])->name('logs.update');
         Route::delete('/logs', [SettingsController::class, 'flushLogs'])->middleware('can:manage-login-logs')->name('logs.flush');
     });

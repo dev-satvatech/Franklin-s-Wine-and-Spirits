@@ -38,7 +38,10 @@ class SmsSender
     /** After this long without an answer, a number that was being sent to counts as failed. */
     private const LOST_AFTER_MINUTES = 5;
 
-    public function __construct(private readonly SmsGateway $gateway) {}
+    public function __construct(
+        private readonly SmsGateway $gateway,
+        private readonly SmsSubscriptions $subscriptions,
+    ) {}
 
     /**
      * @param  list<int>|null  $subscribers  subscriber IDs, or null for everyone who can get messages
@@ -94,7 +97,7 @@ class SmsSender
         }
     }
 
-    /** @return array{total: int, waiting: int, sending: int, sent: int, failed: int, skipped: int} */
+    /** @return array{total: int, waiting: int, sending: int, sent: int, delivered: int, failed: int, skipped: int} "sent" includes the delivered ones */
     public function progress(SmsMessage $message): array
     {
         $counts = $message->recipients()->toBase()
@@ -106,6 +109,8 @@ class SmsSender
         foreach (SmsRecipientStatus::cases() as $status) {
             $progress[$status->value] = (int) ($counts[$status->value] ?? 0);
         }
+
+        $progress['sent'] += $progress['delivered'];
 
         return $progress;
     }
@@ -141,6 +146,11 @@ class SmsSender
 
         try {
             $result = $provider->send($recipient->sms_message_recipient_phone, $message->sms_message_body, $message->sms_message_subject);
+        } catch (SmsException $e) {
+            // Not sent, and the next ones would not be either: this number waits for "Continue sending".
+            $recipient->update(['sms_message_recipient_status' => SmsRecipientStatus::Waiting]);
+
+            throw $e;
         } catch (Throwable $e) {
             report($e);
             $result = SmsResult::refused('No clear answer from the SMS provider. The details are in the server\'s log.');
@@ -151,6 +161,9 @@ class SmsSender
             'sms_message_recipient_provider_id' => $result->id,
             'sms_message_recipient_error' => $result->error === null ? null : Str::limit($result->error, 490),
         ]);
+        if ($result->optedOut) {
+            $this->subscriptions->stop($recipient->sms_message_recipient_phone);
+        }
     }
 
     /** The server stopped between sending and saving the answer. Not sent again, because it may have arrived. */

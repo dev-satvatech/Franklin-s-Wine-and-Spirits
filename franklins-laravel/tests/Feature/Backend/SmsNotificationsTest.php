@@ -10,6 +10,7 @@ use App\Models\SmsMessageRecipient;
 use App\Models\SmsSubscriber;
 use App\Models\User;
 use App\Services\Sms\SmsResult;
+use App\Services\Sms\SmsSettings;
 use App\Services\Sms\SmsSubscriptions;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use RuntimeException;
@@ -193,9 +194,10 @@ class SmsNotificationsTest extends TestCase
 
         // Chosen, but without its credentials or not in the list of providers.
         FakeSmsProvider::install();
-        config(['sms.key' => '']);
+        app(SmsSettings::class)->save('fake', ['key' => '']);
         $this->create(['recipients' => 'all'])->assertUnprocessable();
-        config(['sms.key' => 'k', 'sms.provider' => 'unknown']);
+        app(SmsSettings::class)->save('fake', ['key' => 'k']);
+        config(['sms.providers' => []]);
         $this->create(['recipients' => 'all'])->assertUnprocessable();
 
         $this->assertDatabaseEmpty('sms_messages');
@@ -241,7 +243,7 @@ class SmsNotificationsTest extends TestCase
         $this->postJson($answer->json('send'))->assertJsonPath('progress.waiting', 5)->assertJsonPath('progress.failed', 2);
         // Someone opts out while it is being sent.
         app(SmsSubscriptions::class)->unsubscribe([SmsSubscriber::where('sms_subscriber_phone', '+16155550134')->sole()->getKey()]);
-        $this->postJson($answer->json('send'))->assertJsonPath('progress', ['total' => 25, 'waiting' => 0, 'sending' => 0, 'sent' => 22, 'failed' => 2, 'skipped' => 1]);
+        $this->postJson($answer->json('send'))->assertJsonPath('progress', ['total' => 25, 'waiting' => 0, 'sending' => 0, 'sent' => 22, 'delivered' => 0, 'failed' => 2, 'skipped' => 1]);
 
         $this->assertSame(['phone' => '+16155550110', 'body' => 'Sale. Text STOP to end.', 'subject' => 'Sale'], $sms->sent[0]);
         $this->assertCount(23, array_unique(array_column($sms->sent, 'phone')));

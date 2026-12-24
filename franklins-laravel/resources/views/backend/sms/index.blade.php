@@ -73,7 +73,7 @@
   @unless ($provider)
     <div class="callout">
       <x-backend.icon name="message" class="icon" />
-      <span><strong>No SMS provider is set up yet, so messages can’t be sent.</strong> Sign-ups are saved in the meantime. A developer connects the provider: see docs/sms.md.</span>
+      <span><strong>No SMS provider is set up yet, so messages can’t be sent.</strong> Sign-ups are saved in the meantime. Choose a provider and enter its details on the <a href="{{ route('admin.settings.index') }}#sms-provider-card">Settings page</a>.</span>
     </div>
   @endunless
 
