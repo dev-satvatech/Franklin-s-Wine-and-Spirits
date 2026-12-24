@@ -3,6 +3,7 @@
 namespace App\Http\Requests\Backend\Sms;
 
 use App\Services\Sms\SmsSender;
+use Closure;
 use Illuminate\Foundation\Http\FormRequest;
 
 /** A new text message. Which numbers can get it is decided by SmsSender. */
@@ -13,7 +14,11 @@ class SendSmsRequest extends FormRequest
     {
         return [
             'subject' => ['nullable', 'string', 'max:100'],
-            'body' => ['required', 'string', 'max:'.SmsSender::MAX_LENGTH],
+            'body' => ['bail', 'required', 'string', 'max:'.SmsSender::MAX_LENGTH, function (string $attribute, string $value, Closure $fail) {
+                if ($blanks = SmsSender::blanks($value)) {
+                    $fail('Fill in '.implode(', ', $blanks).' first.');
+                }
+            }],
             'recipients' => ['required', 'in:selected,all'],
             'subscribers' => ['bail', 'exclude_unless:recipients,selected', 'required', 'array', 'max:1000'],
             'subscribers.*' => ['integer', 'min:1'],

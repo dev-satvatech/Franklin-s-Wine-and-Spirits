@@ -1,11 +1,11 @@
 /*
- * Admin Panel SMS notifications: the SMS templates card. Its search, filters and pages don't change the page's address,
+ * Admin Panel SMS notifications: the Send SMS and SMS Templates tabs, and the SMS templates card. The card's search, filters and pages don't change the page's address,
  * which belongs to the subscribers list. After a change, the Send SMS card's list of templates is filled in again.
  */
 (function () {
   'use strict';
 
-  var card = document.getElementById('templates');
+  var card = document.getElementById('templates-card');
   var filters = card.querySelector('[data-template-filters]');
   var list = card.querySelector('[data-template-list]');
   var status = card.querySelector('[data-template-status]');
@@ -14,6 +14,20 @@
   var remove = document.getElementById('template-delete-dialog');
   var shown = ''; // the list's query string: "?q=sale&page=2"
   var running = null;
+
+  /* ---------- Tabs ---------- */
+
+  /** The address says which tab is open (#templates), so Back, refresh and a copied link work. */
+  function showTab() {
+    var open = window.location.hash === '#templates' ? 'templates' : 'send-sms';
+    document.querySelectorAll('[data-sms-pane]').forEach(function (pane) { pane.hidden = pane.dataset.smsPane !== open; });
+    document.querySelectorAll('[data-sms-tab]').forEach(function (tab) {
+      if (tab.dataset.smsTab === open) tab.setAttribute('aria-current', 'page'); else tab.removeAttribute('aria-current');
+    });
+  }
+  window.addEventListener('hashchange', showTab);
+  window.addEventListener('popstate', showTab);
+  showTab();
 
   /* ---------- Search, filters and pages ---------- */
 
