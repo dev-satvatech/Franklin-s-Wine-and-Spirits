@@ -2081,6 +2081,8 @@ div.site-footer__contact .icon { margin-top: 3px; }
   appearance: none;
 }
 
+.sort .select select { max-width: 260px; text-overflow: ellipsis; }
+
 .select .icon {
   position: absolute;
   top: 50%;
@@ -2096,14 +2098,18 @@ div.site-footer__contact .icon { margin-top: 3px; }
   .select select:hover { border-color: var(--brand); }
 }
 
-/* Phones: the Filters button and the sort menu share one row under the title */
+/* Phones: the Filters button has its own row under the title; the tag and sort menus share the next one */
 @media (max-width: 639px) {
   .results__tools { width: 100%; }
-  .results__tools .sort { flex: 1; min-width: 0; }
+  .results__tools .filters-toggle { flex: 1 0 100%; }
+  .results__tools .sort { flex: 1 1 0; min-width: 0; }
   .sort__label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
   .select,
   .select select { width: 100%; }
+
+  .sort .select select { max-width: none; padding: 0 36px 0 12px; }
+  .sort .select .icon { right: 10px; }
 }
 
 /* ---------- Active filter chips ---------- */

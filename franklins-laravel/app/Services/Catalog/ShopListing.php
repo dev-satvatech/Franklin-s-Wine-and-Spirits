@@ -6,6 +6,7 @@ use App\Models\Brand;
 use App\Models\Category;
 use App\Models\Department;
 use App\Models\Media;
+use App\Models\ProductTag;
 use App\Support\Countries;
 use App\Support\MediaUrl;
 use App\Support\RichText;
@@ -60,12 +61,13 @@ class ShopListing
     /** @return array<string, mixed> view data for frontend.shop.listing */
     public function build(Department $department, ?Category $category, ShopFilters $filters): array
     {
+        $filters = $this->withKnownTag($filters);
         $settings = config('shop.departments.'.$department->department_key, config('shop.default_department'));
         $filterNames = $category
             ? ($settings['category_filters'][$category->category_key] ?? $settings['filters'])
             : $settings['filters'];
 
-        $result = $this->query->listing($department, $category, $filters, $filterNames);
+        $result = $this->query->listing($department, $category, $filters, [...$filterNames, 'tag']);
 
         $title = $category?->category_name ?? $department->department_name;
         $path = '/shop/'.$department->department_slug.($category ? '/'.$category->category_slug : '');
@@ -110,9 +112,10 @@ class ShopListing
      */
     public function buildCollection(array $collection, ShopFilters $filters): array
     {
+        $filters = $this->withKnownTag($filters);
         $names = config('shop.mixed_filters');
         $scope = new ShopScope(tag: $collection['tag'] ?? null, onSale: (bool) ($collection['on_sale'] ?? false));
-        $result = $this->query->listingIn($scope, $filters, $names);
+        $result = $this->query->listingIn($scope, $filters, [...$names, 'tag']);
 
         return $this->page($result, $filters, $names, [
             'title' => $collection['title'],
@@ -131,8 +134,9 @@ class ShopListing
     /** /shop: every published product of every active department, with the departments as pills. */
     public function buildAll(ShopFilters $filters): array
     {
+        $filters = $this->withKnownTag($filters);
         $names = config('shop.mixed_filters');
-        $result = $this->query->listingIn(new ShopScope, $filters, $names);
+        $result = $this->query->listingIn(new ShopScope, $filters, [...$names, 'tag']);
         $page = config('shop.all');
 
         return $this->page($result, $filters, $names, [
@@ -162,8 +166,9 @@ class ShopListing
     /** /brands/{slug}: every product of the brand. */
     public function buildBrand(Brand $brand, ShopFilters $filters): array
     {
+        $filters = $this->withKnownTag($filters);
         $names = array_values(array_diff(config('shop.mixed_filters'), ['brands']));
-        $result = $this->query->listingIn(new ShopScope(brandId: $brand->brand_id), $filters, $names);
+        $result = $this->query->listingIn(new ShopScope(brandId: $brand->brand_id), $filters, [...$names, 'tag']);
 
         return $this->page($result, $filters, $names, [
             'title' => $brand->brand_name,
@@ -182,9 +187,10 @@ class ShopListing
     /** /search?q=: products matching the words (name, brand, category) or a barcode. */
     public function buildSearch(ShopFilters $filters): array
     {
+        $filters = $this->withKnownTag($filters);
         $names = config('shop.mixed_filters');
         $term = $filters->search;
-        $result = $this->query->listingIn(new ShopScope(search: $term ?? ''), $filters, $names);
+        $result = $this->query->listingIn(new ShopScope(search: $term ?? ''), $filters, [...$names, 'tag']);
         $title = $term !== null ? 'Results for “'.$term.'”' : 'Search';
 
         return $this->page($result, $filters, $names, [
@@ -200,6 +206,14 @@ class ShopListing
                 ? 'No products match “'.$term.'”. Check the spelling, try fewer words, or browse the departments.'
                 : 'Type at least '.SearchTerms::MIN_LENGTH.' letters to search.',
         ]);
+    }
+
+    /** A tag that is unknown or switched off is ignored, like an unknown sort: the page then shows all tags. */
+    private function withKnownTag(ShopFilters $filters): ShopFilters
+    {
+        return $filters->tag === null || ProductTag::active()->where('product_tag_key', $filters->tag)->exists()
+            ? $filters
+            : $filters->withoutTag();
     }
 
     /** Shared view data for every listing page. */
@@ -218,6 +232,7 @@ class ShopListing
             'pills' => [],
             'sidebar' => $this->sidebar(),
             'filters' => $this->filters($filterNames, $result->facets),
+            'tags' => $result->facets['tag'],
             'shopFilters' => $filters,
             'products' => $result->products,
             'total' => $result->total,

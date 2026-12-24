@@ -235,6 +235,98 @@ class ShopTest extends TestCase
         $this->assertStringNotContainsString('name="subtype" value="White" form="filters" checked', $html);
     }
 
+    /** Tags sizes of a product (all of them, or the one at $index). */
+    private function tag(string $key, ProductFamily $family, ?int $index = null): ProductTag
+    {
+        $tag = ProductTag::where('product_tag_key', $key)->first()
+            ?? ProductTag::factory()->create(['product_tag_slug' => $key, 'product_tag_name' => Str::headline($key), 'product_tag_is_active' => true]);
+        $items = $family->items()->orderBy('product_item_sort_order')->get();
+        foreach ($index === null ? $items : [$items[$index]] as $item) {
+            $item->tags()->attach($tag);
+        }
+
+        return $tag;
+    }
+
+    /** The tag menu of a page: option value => label. */
+    private function tagMenu(string $url): array
+    {
+        $html = $this->get($url)->assertOk()->getContent();
+        $this->assertSame(1, preg_match('/<select id="tag-filter".*?<\/select>/s', $html, $menu), $url);
+        preg_match_all('/<option value="([^"]*)"[^>]*>([^<]*)</', $menu[0], $options);
+
+        return array_combine($options[1], $options[2]);
+    }
+
+    public function test_the_tag_filter_works_with_the_other_filters_and_the_sort(): void
+    {
+        $this->tag('best-seller', $this->product('Red best', [['subtype' => 'Red', 'price' => 30]]));
+        $this->tag('best-seller', $this->product('White best', [['subtype' => 'White', 'price' => 10]]));
+        $this->tag('award-winning', $this->product('Red award', [['subtype' => 'Red']]));
+        $this->product('Red plain', [['subtype' => 'Red']]);
+
+        $this->assertSame(['Red best', 'White best'], $this->names('tag=best-seller'));
+        $this->assertSame(['White best', 'Red best'], $this->names('tag=best-seller&sort=price-asc'));
+        $this->assertSame(['Red best'], $this->names('tag=best-seller&subtype=Red'));
+        $this->assertCount(4, $this->names('tag='));
+        // The counts of the other filters follow the tag.
+        $this->assertSame(['Red' => 1, 'White' => 1], $this->facet('subtype', 'tag=best-seller'));
+    }
+
+    public function test_the_tag_filter_matches_the_tagged_size(): void
+    {
+        $this->tag('best-seller', $this->product('Two sizes', [[], ['volume' => 1500]]), 0);
+
+        $this->assertSame(['Two sizes'], $this->names('tag=best-seller&size=750ml'));
+        $this->assertSame([], $this->names('tag=best-seller&size=1.5L'));
+    }
+
+    public function test_the_tag_menu_lists_active_tags_from_the_database_on_every_listing(): void
+    {
+        $brand = Brand::factory()->create(['brand_name' => 'Acme', 'brand_slug' => 'acme']);
+        $red = Category::factory()->create(['department_id' => $this->wine->department_id, 'category_slug' => 'red', 'category_name' => 'Red', 'category_path' => 'red']);
+        $family = $this->product('Acme red', [['price' => 20, 'sale' => 15]], ['brand_id' => $brand->brand_id, 'category_id' => $red->category_id]);
+        $this->tag('staff-pick', $family);
+        $this->tag('new-arrival', $family);
+        $this->tag('best-seller', $family);
+        $this->tag('switched-off', $family)->update(['product_tag_is_active' => false]);
+        ProductTag::factory()->create(['product_tag_slug' => 'unused', 'product_tag_name' => 'Unused']);
+
+        $menu = ['' => 'All Tags', 'best-seller' => 'Best Seller', 'new-arrival' => 'New Arrival', 'staff-pick' => 'Staff Pick'];
+        foreach (['/shop', '/shop/wine', '/shop/wine/red', '/brands/acme', '/search?q=acme', '/on-sale', '/new-arrivals', '/collections/best-sellers'] as $url) {
+            $this->assertSame($menu, $this->tagMenu($url), $url);
+            $this->get($url.(str_contains($url, '?') ? '&' : '?').'tag=staff-pick')->assertOk()->assertSee('Acme red')
+                ->assertSee('<option value="staff-pick" selected>Staff Pick</option>', false);
+        }
+    }
+
+    public function test_an_unknown_or_inactive_tag_is_ignored_and_a_selected_tag_stays_in_the_menu(): void
+    {
+        $this->tag('best-seller', $this->product('Red best', [['subtype' => 'Red']]));
+        $this->tag('old', $this->product('White old', [['subtype' => 'White']]))->update(['product_tag_is_active' => false]);
+
+        foreach (['nope', 'old'] as $key) {
+            $this->get('/shop/wine?tag='.$key)->assertSee('2 wines')->assertDontSee('noindex', false);
+        }
+
+        $this->get('/shop/wine?tag=best-seller&subtype=White')->assertSee('0 wines')->assertSee('No products match these filters.')
+            ->assertSee('<option value="best-seller" selected>Best Seller</option>', false);
+    }
+
+    public function test_pagination_and_search_keep_the_tag(): void
+    {
+        config(['shop.per_page' => 1]);
+        foreach (['Merlot A', 'Merlot B', 'Malbec'] as $name) {
+            $this->tag('best-seller', $this->product($name, [[]]));
+        }
+        $this->product('Merlot plain', [[]]);
+
+        $this->get('/search?q=merlot&tag=best-seller&sort=name-desc')->assertOk()
+            ->assertSee('2 products')->assertSee('Merlot B')->assertDontSee('Merlot plain')
+            ->assertSee('/search?q=merlot&amp;tag=best-seller&amp;sort=name-desc&amp;page=2"', false)
+            ->assertSee('<meta name="robots" content="noindex, follow">', false);
+    }
+
     public function test_listing_page_shows_real_prices_and_states(): void
     {
         $this->product('Plain', [['price' => 12.5]]);
