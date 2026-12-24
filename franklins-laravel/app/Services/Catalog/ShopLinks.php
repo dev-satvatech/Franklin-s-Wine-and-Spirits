@@ -52,6 +52,12 @@ class ShopLinks
         return $page === null || ! self::hasUpload($page) ? null : MediaUrl::of($page->getFirstMedia('thumbnail'), 'thumb');
     }
 
+    /** Every department that is switched on, in the order staff set, for the footer. @return Collection<string, Department> */
+    public function departments(): Collection
+    {
+        return $this->all()->filter->isOpen();
+    }
+
     /** Departments staff added, for the menus. @return Collection<string, Department> */
     public function added(): Collection
     {

@@ -425,7 +425,6 @@
           <span>{{ SmsSubscriptions::CONSENT }}</span>
         </label>
         <p class="sms__error" id="sms-consent-error" @unless ($errors->sms->has('consent')) hidden @endunless>{{ $errors->sms->first('consent') }}</p>
-        <p class="sms__links">See our <a href="{{ route('policy', 'privacy-policy') }}">Privacy Policy</a> and <a href="{{ route('policy', 'terms-and-conditions') }}">Terms</a>.</p>
         <p class="sms__error" role="alert" data-sms-alert hidden></p>
       </form>
       <p class="sms__done" role="status" tabindex="-1" data-sms-done @unless (session('sms_signed_up')) hidden @endunless>{{ session('sms_signed_up') }}</p>

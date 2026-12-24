@@ -9,7 +9,7 @@ Built 2026-12-22 (P282–P286). It uses `users`, `orders` and its related tables
 |---|---|
 | `/account#dashboard`, `#orders`, `#claims`, `#account-details`, `#addresses`, `#wishlist` | The tabs. `/account/#orders` works too |
 | `/account?page=2#orders` | A page of the order history (20 per page) |
-| `/account/orders` | Opens the Orders tab (used by the menu, footer and home page) |
+| `/account/orders` | Opens the Orders tab (used by the menu and home page) |
 | `/account/orders/{number}` | Order Details |
 | `/account/claims/{claim}` | A delivery or shipping claim with its notes, see `docs/inquiries.md`. `/account/claims` opens the tab |
 
