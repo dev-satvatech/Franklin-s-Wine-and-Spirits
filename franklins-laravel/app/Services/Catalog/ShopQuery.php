@@ -5,6 +5,7 @@ namespace App\Services\Catalog;
 use App\Enums\ProductStatus;
 use App\Models\Category;
 use App\Models\Department;
+use App\Models\ProductTag;
 use App\Support\ProductLabels;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Pagination\LengthAwarePaginator;
@@ -127,12 +128,9 @@ class ShopQuery
 
         if ($scope->tag !== null) {
             // A collection: families with at least one item carrying the (active) tag.
-            $query->whereExists(fn (Builder $q) => $q->from('product_tag_map as tm2')
+            $query->whereExists(fn (Builder $q) => $this->tagged($q, $scope->tag)
                 ->join('product_items as i2', 'i2.product_item_id', '=', 'tm2.product_item_id')
-                ->join('product_tags as t2', 't2.product_tag_id', '=', 'tm2.product_tag_id')
-                ->whereColumn('i2.product_family_id', 'f.product_family_id')
-                ->where('t2.product_tag_key', $scope->tag)
-                ->where('t2.product_tag_is_active', true));
+                ->whereColumn('i2.product_family_id', 'f.product_family_id'));
         }
 
         if ($scope->search !== null) {
@@ -153,6 +151,15 @@ class ShopQuery
         }
 
         return $query;
+    }
+
+    /** The tag links of one active tag, for an "exists" check. */
+    private function tagged(Builder $query, string $key): Builder
+    {
+        return $query->from('product_tag_map as tm2')
+            ->join('product_tags as t2', 't2.product_tag_id', '=', 'tm2.product_tag_id')
+            ->where('t2.product_tag_key', $key)
+            ->where('t2.product_tag_is_active', true);
     }
 
     /**
@@ -230,6 +237,12 @@ class ShopQuery
             });
         }
 
+        if ($except !== 'tag' && $filters->tag !== null) {
+            // The size itself must carry the tag, as with every other filter.
+            $query->whereExists(fn (Builder $q) => $this->tagged($q, $filters->tag)
+                ->whereColumn('tm2.product_item_id', 'i.product_item_id'));
+        }
+
         // The Min and Max fields stay applied everywhere, including the price range counts.
         if ($filters->minPrice !== null) {
             $query->whereRaw('('.self::PRICE.') >= '.self::NUMBER, [$filters->minPrice]);
@@ -275,10 +288,14 @@ class ShopQuery
      * The options for one filter: [label, count, selected], in a sensible order. Options with no
      * products are hidden unless the shopper has selected them (so they can still be cleared).
      *
-     * @return list<array{0: string, 1: int, 2: bool}>
+     * @return list<array{0: string, 1: int, 2: bool, 3?: string}>
      */
     private function facet(string $name, Builder $query, ShopFilters $filters): array
     {
+        if ($name === 'tag') {
+            return $this->tagOptions($query, $filters->tag);
+        }
+
         $counts = match (true) {
             isset(self::TEXT_COLUMNS[$name]) => $this->textCounts($query, self::TEXT_COLUMNS[$name]),
             $name === 'size' => $this->sizeCounts($query),
@@ -300,6 +317,33 @@ class ShopQuery
         }
 
         return $options;
+    }
+
+    /**
+     * The active tags on these products, by name: [key, count, selected, name].
+     *
+     * @return list<array{0: string, 1: int, 2: bool, 3: string}>
+     */
+    private function tagOptions(Builder $query, ?string $selected): array
+    {
+        $options = $query->join('product_tag_map as tm', 'tm.product_item_id', '=', 'i.product_item_id')
+            ->join('product_tags as t', 't.product_tag_id', '=', 'tm.product_tag_id')
+            ->where('t.product_tag_is_active', true)
+            ->select('t.product_tag_key', 't.product_tag_name')
+            ->selectRaw('COUNT(DISTINCT f.product_family_id) AS n')
+            ->groupBy('t.product_tag_key', 't.product_tag_name')
+            ->get()
+            ->map(fn ($row) => [(string) $row->product_tag_key, (int) $row->n, $row->product_tag_key === $selected, (string) $row->product_tag_name]);
+
+        // Keep the selected tag in the list when the other filters leave nothing with it.
+        if ($selected !== null && ! $options->contains(fn (array $option) => $option[2])) {
+            $name = ProductTag::active()->where('product_tag_key', $selected)->value('product_tag_name');
+            if ($name !== null) {
+                $options->push([$selected, 0, true, (string) $name]);
+            }
+        }
+
+        return $options->sortBy(fn (array $option) => mb_strtolower($option[3]))->values()->all();
     }
 
     /** @return array<string, int> */

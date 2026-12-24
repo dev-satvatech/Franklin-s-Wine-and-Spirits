@@ -51,7 +51,7 @@ To add a filter, add it to `defineFilters()` and `narrow()` of the list's class.
   new one; an address in between doesn't. Product slugs can be changed, but old links then stop working.
 - **Tag slugs** can be changed too (P432). A new tag's slug follows its name until someone types one; later changes of the name leave it alone. The
   website finds the tags of its tabs and collections by `product_tag_key` (the first slug), so `config/shop.php` holds keys. No website address
-  has a tag slug in it: `/collections/{name}` comes from `config/shop.php`.
+  has a tag slug in it: `/collections/{name}` comes from `config/shop.php`, and the shop's tag menu (`?tag=`) uses the key.
 - **Status** is a switch on every edit page (`<x-backend.status-switch>`). For products and sizes Active is `published` and Inactive is `hidden`;
   a `draft` stays a draft until it is switched on (`ProductStatus::whenOff()`). The products list still shows and filters all three.
 - **Descriptions** of departments and categories come from a visual editor (Quill). `App\Support\RichText` keeps simple formatting and drops

@@ -18,8 +18,12 @@ final class ShopFilters
 
     private const MAX_LENGTH = 100;
 
+    /** The length of product_tags.product_tag_key. */
+    private const MAX_TAG_LENGTH = 191;
+
     /**
      * @param  array<string, list<string>>  $values  selected values per filter name
+     * @param  string|null  $tag  product tag key from the tag menu, e.g. "best-seller"; null for all tags
      */
     public function __construct(
         public readonly array $values = [],
@@ -29,6 +33,7 @@ final class ShopFilters
         public readonly int $page = 1,
         public readonly ?string $search = null,
         public readonly string $defaultSort = 'featured',
+        public readonly ?string $tag = null,
     ) {}
 
     /** $defaultSort: the page's own order when no sort is chosen (New Arrivals: newest first). */
@@ -43,7 +48,7 @@ final class ShopFilters
             }
             [$name, $value] = array_pad(explode('=', $pair, 2), 2, '');
             $name = preg_replace('/\[\]$/', '', urldecode($name));
-            $value = mb_substr(trim(urldecode($value)), 0, self::MAX_LENGTH);
+            $value = mb_substr(trim(urldecode($value)), 0, $name === 'tag' ? self::MAX_TAG_LENGTH : self::MAX_LENGTH);
 
             if ($value === '') {
                 continue;
@@ -53,7 +58,7 @@ final class ShopFilters
                 if (count($values[$name] ?? []) < self::MAX_VALUES && ! in_array($value, $values[$name] ?? [], true)) {
                     $values[$name][] = $value;
                 }
-            } elseif (in_array($name, ['min_price', 'max_price', 'sort', 'page', 'q'], true)) {
+            } elseif (in_array($name, ['min_price', 'max_price', 'sort', 'page', 'q', 'tag'], true)) {
                 $single[$name] = $value;
             }
         }
@@ -68,7 +73,14 @@ final class ShopFilters
             max(1, min(10000, (int) ($single['page'] ?? 1))),
             SearchTerms::clean($single['q'] ?? null),
             $defaultSort,
+            $single['tag'] ?? null,
         );
+    }
+
+    /** The same filters for all tags. */
+    public function withoutTag(): self
+    {
+        return new self($this->values, $this->minPrice, $this->maxPrice, $this->sort, $this->page, $this->search, $this->defaultSort);
     }
 
     /** @return list<string> */
@@ -89,7 +101,7 @@ final class ShopFilters
 
     public function activeCount(): int
     {
-        return array_sum(array_map('count', $this->values)) + ($this->minPrice !== null ? 1 : 0) + ($this->maxPrice !== null ? 1 : 0);
+        return array_sum(array_map('count', $this->values)) + ($this->minPrice !== null ? 1 : 0) + ($this->maxPrice !== null ? 1 : 0) + ($this->tag !== null ? 1 : 0);
     }
 
     /**
@@ -109,6 +121,7 @@ final class ShopFilters
             'q' => $this->search,
             'min_price' => $this->minPrice,
             'max_price' => $this->maxPrice,
+            'tag' => $this->tag,
             'sort' => $this->sort === $this->defaultSort ? null : $this->sort,
             'page' => $this->page > 1 ? $this->page : null,
         ], $overrides);

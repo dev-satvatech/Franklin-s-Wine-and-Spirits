@@ -45,6 +45,7 @@ A product is listed only when the family **and** at least one of its items are `
 | `age` | `product_item_age_years` | `?age=12%20years` |
 | `price_range` | effective price in a `config/shop.php` range | `?price_range=Under%20%2415` |
 | `min_price`, `max_price` | effective price | `?min_price=10&max_price=30` |
+| `tag` | an active product tag's key (`product_tag_key`), one at a time, from the tag menu to the right of Sort by | `?tag=best-seller` |
 | `sort` | `featured` (default), `price-asc`, `price-desc`, `name-asc`, `name-desc` (Z to A), `newest` | New Arrivals defaults to `newest` |
 | `page` | page number, 24 per page | |
 
@@ -54,6 +55,10 @@ A product is listed only when the family **and** at least one of its items are `
 - Filter counts are product families and apply every *other* selected filter, so ticking "Red" still shows "White"
   with its count. Options with no products are hidden unless ticked. Empty and "N/A" values are never offered.
 - A filter group with nothing to offer is left out of the page.
+- **Tag menu:** the active tags on the products of the page, by name, after a default option that
+  shows every product: "Tag", the menu's only visible label, or "All Tags" once a tag is chosen. Like the other filters it
+  follows the rest of the selection. An unknown or inactive tag in the address is ignored. The key never changes, so links
+  survive a changed name or slug.
 - Sold-out products are listed, marked "Sold out" and always come last (D047).
 - On desktop, ticking a box or changing the sort reloads the page with the new filters (`category.js`,
   `data-update="reload"`). In the phone drawer the page reloads when the drawer is closed with "Show results".
@@ -108,7 +113,7 @@ query per filter group, and the eager loads for the cards (`ShopTest` checks thi
 
 - Country values are shown as stored (the test data uses codes such as "US"). Showing full names needs a decision
   on how the PIM stores countries.
-- Product tags (Featured, Best Seller...) only affect the Featured sort; they are not shown as badges yet.
+- Product tags drive the tag menu, the collections and the Featured sort; they are not shown as badges on cards yet.
 - No search (D047).
 
 Departments and categories can have an uploaded banner above the title and a changed address (`docs/media-management.md`, `docs/catalog-admin.md`).

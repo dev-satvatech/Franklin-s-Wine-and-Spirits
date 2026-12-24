@@ -442,6 +442,8 @@ Do not mark a task completed until it has been implemented and tested.
 - [x] P436 — `/notifications` had no link on the website since the new footer (P435). Note: the owner chose the footer's Quick links (P438). Verified 2026-12-24: `FooterCartAuthTest`.
 - [x] P437 — Footer: "Additional Links" is now "Store info", and the 21+ and ID line is removed, so only the copyright is on the left (owner request 2026-12-24). Verified 2026-12-24: `FooterCartAuthTest`; Chromium 390/768/1440.
 - [x] P438 — "Our Deals" removed from the top bar; footer widgets are now Shop (departments), Important Links and Quick links, with the links in the owner's order (owner request 2026-12-24). Note: the mobile menu still has Our Deals. Verified 2026-12-24: `FooterCartAuthTest`; Chromium 390/768/1024/1440.
+- [x] P439 — Tag menu to the right of Sort by on every listing page, with "Tag" as its default option instead of a label: active tags from `product_tags`, combined with the filters, search, sort and page numbers (owner request 2026-12-24). Note: the menu offers the tags of the products on the page; a size must carry the tag itself; an unknown or inactive tag in the address is ignored. No new tables. See `docs/shop.md`. Verified 2026-12-24: `ShopTest` on SQLite and MySQL 8.0; Chromium 320/390/768/1024/1440, also without JavaScript.
+- [ ] P440 — New Arrivals: choosing "Featured" in Sort by does nothing, because `category.js` drops `sort=featured` from the address and that page defaults to newest. It was so before P439. Found 2026-12-24.
 - [ ] P310 — Rest of the order page: resend confirmation email, choosing a driver by name, booking couriers (D034), partial refunds.
 - [ ] P308 — New-order check with sound, Export CSV.
 - [ ] P309 — Admin pages not designed yet: reports, products, categories, POS sync, promotions, staff and roles.
@@ -709,6 +711,7 @@ Add a new entry whenever a meaningful development task is completed.
 | 2026-12-24 | P435 | Account dropdown, text message sign-up and footer | All 836 tests on SQLite: 3 date tests failed as before this work (P431), 3 needed the new footer in their expectations and passed after that; `tests/Feature/Frontend` again after the last changes, only 2 of those date tests failed; `pint --test` passed; Chromium 320/390/768/1024/1440 |
 | 2026-12-24 | P437 | Footer title "Store info", 21+ line removed | `FooterCartAuthTest` and `PolicyPagesTest` on SQLite; `pint --test` passed; Chromium 390/768/1440 |
 | 2026-12-24 | P436, P438 | Top bar without Our Deals; footer widgets Shop, Important Links, Quick links | `tests/Feature/Frontend` 341/341 on SQLite; `pint --test` passed; Chromium 390/768/1024/1440 |
+| 2026-12-24 | P439 | Tag menu beside Sort by on every listing page | All 841 tests on SQLite; `ShopTest` 23/23 on MySQL 8.0; `pint --test` passed; Chromium 320/390/768/1024/1440 |
 
 # Instructions for Maintaining This Tracker
 

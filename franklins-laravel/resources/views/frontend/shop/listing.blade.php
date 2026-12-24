@@ -8,6 +8,7 @@
     $banner:      the uploaded banner of the department or category, or null
     $department, $category: the models ($category is null on department pages)
     $isCategory:  true on category pages (breadcrumb parent, no pills)
+    $tags:        the tag menu's options: [key, count, selected, name]
     $shopFilters: the shopper's filters, sort and page (App\Services\Catalog\ShopFilters)
     $products:    paginator of product card data
 --}}
@@ -34,7 +35,7 @@
 @endpush
 
 @push('scripts')
-  <script src="{{ asset('assets/js/category.js') }}" defer></script>
+  <script src="{{ asset('assets/js/category.js') }}?v={{ filemtime(public_path('assets/js/category.js')) }}" defer></script>
 @endpush
 
 @push('structured-data')
@@ -84,7 +85,7 @@
         <h1 class="page-title">{{ $title }}</h1>
         <p class="page-head__count">{{ $count }}</p>
       </div>
-      {{-- Sort and the phone Filters button sit beside the title, so the products start higher. --}}
+      {{-- Sort, tag and the phone Filters button sit beside the title, so the products start higher. --}}
       <div class="results__tools">
         <button class="btn btn--outline btn--compact filters-toggle" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="filters-dialog" data-filters-open>
           <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-filter"></use></svg>
@@ -101,7 +102,20 @@
             </select>
             <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-chevron-down"></use></svg>
           </span>
-          <button class="btn btn--outline btn--compact js-hide" type="submit" form="filters">Sort</button>
+        </div>
+        <div class="sort">
+          <label class="visually-hidden" for="tag-filter">Filter by tag</label>
+          <span class="select">
+            <select id="tag-filter" name="tag" form="filters">
+              {{-- "Tag" stands in for a label; once a tag is chosen, this option is the way back to every product. --}}
+              <option value="">{{ $shopFilters->tag === null ? 'Tag' : 'All Tags' }}</option>
+              @foreach ($tags as [$key, , $selected, $label])
+                <option value="{{ $key }}" @selected($selected)>{{ $label }}</option>
+              @endforeach
+            </select>
+            <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-chevron-down"></use></svg>
+          </span>
+          <button class="btn btn--outline btn--compact js-hide" type="submit" form="filters">Apply</button>
         </div>
       </div>
     </div>

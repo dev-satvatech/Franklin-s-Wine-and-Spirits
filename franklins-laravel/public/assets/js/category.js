@@ -25,6 +25,7 @@
   var minPrice = document.getElementById('min-price');
   var maxPrice = document.getElementById('max-price');
   var sort = document.getElementById('sort-by');
+  var tag = document.getElementById('tag-filter');
 
   /* ---------- 1. Show more ---------- */
   function initMore(group) {
@@ -141,11 +142,18 @@
       }
     });
 
+    // The tag menu is on the page, not in the drawer, so it is not in the Filters button's count.
+    var inDrawer = total;
+    if (tag && tag.value) {
+      total += 1;
+      chipList.appendChild(makeChip('Tag', tag.options[tag.selectedIndex].text, function () { tag.value = ''; }));
+    }
+
     chipBox.hidden = total === 0;
     document.querySelectorAll('[data-clear-all]').forEach(function (button) { button.hidden = total === 0; });
     document.querySelectorAll('[data-filters-count]').forEach(function (badge) {
-      badge.hidden = total === 0;
-      badge.textContent = String(total);
+      badge.hidden = inDrawer === 0;
+      badge.textContent = String(inDrawer);
     });
     return total;
   }
@@ -220,6 +228,7 @@
     if (minPrice) minPrice.value = '';
     if (maxPrice) maxPrice.value = '';
     appliedPrice = { min: '', max: '' };
+    if (tag) tag.value = '';
     update();
     // The button that was clicked is now hidden: put keyboard focus somewhere sensible.
     var button = event && event.currentTarget;
@@ -240,6 +249,11 @@
     if (maxPrice && params.get('max_price')) maxPrice.value = appliedPrice.max = params.get('max_price');
     if (sort && params.get('sort') && sort.querySelector('option[value="' + CSS.escape(params.get('sort')) + '"]')) {
       sort.value = params.get('sort');
+    }
+    // Browsers can put back an older choice on Back; the address decides.
+    if (tag) {
+      var key = params.get('tag') || '';
+      tag.value = tag.querySelector('option[value="' + CSS.escape(key) + '"]') ? key : '';
     }
   }
 
@@ -315,6 +329,7 @@
   });
 
   if (sort) sort.addEventListener('change', update);
+  if (tag) tag.addEventListener('change', update);
 
   // The price "Go" button and Enter in a price box submit the form: apply the price instead.
   form.addEventListener('submit', function (event) {
