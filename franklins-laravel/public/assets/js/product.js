@@ -9,7 +9,7 @@
  *   3. Add to cart: posts the chosen size to the server cart and shows the answer
  *   4. Phones and tablets: a bottom bar with Add to cart once the main button scrolls away
  *   5. Save to wishlist: follows the chosen size, posted in the background for signed-in customers
- *   6. Reviews: posting, editing and paging replace the reviews section without a page reload
+ *   6. Reviews: posting, editing, Load More and Load Less without a page reload
  *   7. PREVIEW ONLY (sample-* pages, marked data-preview): ?stock=low|out, ?sale=1, ?photo=0, ?source=own
  */
 (function () {
@@ -328,19 +328,63 @@
       if (event.target.name === 'rating') region.querySelector('[data-review-error]').hidden = true;
     });
 
+    /* Load More adds the next five; once every review is shown, Load Less goes back to the latest five. */
+    var FIRST = 5; // ProductReviews::PER_PAGE
+
+    function showMore(link) {
+      busy = true;
+      link.setAttribute('aria-busy', 'true');
+      fetch(section.getAttribute('data-reviews-url') + '?page=' + link.getAttribute('data-reviews-more'), options).then(function (response) {
+        if (!response.ok) throw new Error('reviews');
+        return response.json();
+      }).then(function (data) {
+        var list = region.querySelector('[data-reviews-list]');
+        var added = document.createElement('ul');
+        var firstNew = null;
+        added.innerHTML = data.html;
+        Array.prototype.slice.call(added.children).forEach(function (item) {
+          // A review posted in the meantime moves the others down, so one may be on the page already.
+          if (list.querySelector('[data-review="' + item.getAttribute('data-review') + '"]')) return;
+          list.appendChild(item);
+          firstNew = firstNew || item;
+        });
+        setPage(data.page + 1, data.more);
+        if (firstNew) { // keyboard and screen reader users go on from the first new review
+          firstNew.tabIndex = -1;
+          firstNew.focus({ preventScroll: true });
+        }
+      }).catch(function () {
+        window.location.href = link.href;
+      }).then(function () {
+        busy = false;
+        link.removeAttribute('aria-busy');
+      });
+    }
+
+    function showLess() {
+      Array.prototype.slice.call(region.querySelector('[data-reviews-list]').children, FIRST).forEach(function (item) { item.remove(); });
+      setPage(2, true);
+      title.focus({ preventScroll: true });
+      section.scrollIntoView({ block: 'start' });
+    }
+
+    function setPage(next, more) {
+      var moreLink = region.querySelector('[data-reviews-more]');
+      var url = new URL(moreLink.href);
+      url.searchParams.set('reviews', next);
+      moreLink.href = url.href;
+      moreLink.setAttribute('data-reviews-more', next);
+      moreLink.hidden = !more;
+      region.querySelector('[data-reviews-less]').hidden = more;
+    }
+
     region.addEventListener('click', function (event) {
-      var link = event.target.closest('.pagination a');
+      var link = event.target.closest('[data-reviews-more], [data-reviews-less]');
       if (!link || event.metaKey || event.ctrlKey || event.shiftKey) return;
       event.preventDefault();
       if (busy) return;
-      busy = true;
-      var page = new URL(link.href).searchParams.get('reviews') || '1';
-      fetch(section.getAttribute('data-reviews-url') + '?page=' + page, options).then(function (response) {
-        if (!response.ok) throw new Error('reviews');
-        return response.json();
-      }).then(replace).catch(function () {
-        window.location.href = link.href;
-      }).then(function () { busy = false; });
+      if (link.hasAttribute('data-reviews-more')) showMore(link);
+      else showLess();
     });
   })();
 

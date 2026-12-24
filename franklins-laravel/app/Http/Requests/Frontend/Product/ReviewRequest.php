@@ -40,6 +40,6 @@ class ReviewRequest extends FormRequest
     /** Without JavaScript: back to the open form. */
     protected function getRedirectUrl(): string
     {
-        return route('product.show', ['slug' => $this->route('slug'), 'review' => 1]).'#reviews';
+        return route('product.show', ['slug' => $this->route('slug'), 'review' => 1]).'#write-review';
     }
 }

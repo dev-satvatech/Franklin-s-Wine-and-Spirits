@@ -91,7 +91,7 @@ class ProductReviewTest extends TestCase
         $this->send('POST')->assertUnauthorized();
         $this->get('/product/four-roses/review')->assertRedirect(route('login'));
         $this->post(route('login'), ['email' => $this->user->email, 'password' => 'password'])->assertRedirect('/product/four-roses/review');
-        $this->get('/product/four-roses/review')->assertRedirect(route('product.show', ['slug' => 'four-roses', 'review' => 1]).'#reviews');
+        $this->get('/product/four-roses/review')->assertRedirect(route('product.show', ['slug' => 'four-roses', 'review' => 1]).'#write-review');
 
         $unverified = User::factory()->unverified()->create();
         $this->buy($unverified, $this->family);
@@ -176,25 +176,50 @@ class ProductReviewTest extends TestCase
             $this->send('POST', $data)->assertStatus(422);
         }
 
-        $back = route('product.show', ['slug' => 'four-roses', 'review' => 1]).'#reviews';
+        $back = route('product.show', ['slug' => 'four-roses', 'review' => 1]).'#write-review';
         $this->post('/product/four-roses/review', ['comment' => 'Typed words'])->assertRedirect($back);
         $this->get('/product/four-roses?review=1')->assertSee('Choose a rating from 1 to 5 stars.')->assertSee('Typed words');
         $this->post('/product/four-roses/review', ['rating' => '5'])->assertRedirect(route('product.show', 'four-roses').'#reviews')->assertSessionHas('status');
         $this->assertSame(1, ProductReview::count());
     }
 
-    public function test_reviews_are_paged_newest_first(): void
+    public function test_the_five_latest_reviews_show_and_load_more_adds_the_next(): void
     {
         foreach (range(1, 7) as $i) {
             $this->review($this->family, 5, ['product_review_comment' => "Comment {$i}.", 'product_review_created_at' => now()->subDays(10 - $i)]);
         }
 
-        $this->get('/product/four-roses')->assertSeeInOrder(['Comment 7.', 'Comment 3.'])->assertDontSee('Comment 2.');
-        $this->get('/product/four-roses?reviews=2')->assertSeeInOrder(['Comment 2.', 'Comment 1.'])->assertDontSee('Comment 3.');
-        $this->assertStringContainsString('Comment 1.', $this->getJson('/product/four-roses/reviews?page=99')->assertOk()->json('html'));
+        $hidden = fn (string $link) => '/data-reviews-'.$link.'[^>]* hidden/';
+        $page = $this->get('/product/four-roses')->assertSeeInOrder(['Comment 7.', 'Comment 3.', 'Load More', 'Write a Review'])->assertDontSee('Comment 2.')->getContent();
+        $this->assertDoesNotMatchRegularExpression($hidden('more'), $page);
+        $this->assertMatchesRegularExpression($hidden('less'), $page);
+
+        // Without JavaScript the link opens the page with every review up to there.
+        $page = $this->get('/product/four-roses?reviews=2')->assertSeeInOrder(['Comment 7.', 'Comment 1.', 'Load Less'])->getContent();
+        $this->assertMatchesRegularExpression($hidden('more'), $page);
+        $this->assertDoesNotMatchRegularExpression($hidden('less'), $page);
+
+        // product.js gets only the next five.
+        $first = $this->getJson('/product/four-roses/reviews?page=1')->assertOk()->assertJson(['page' => 1, 'more' => true])->json('html');
+        $this->assertSame(5, substr_count($first, '<li'));
+        foreach ([2, 99] as $number) {
+            $last = $this->getJson("/product/four-roses/reviews?page={$number}")->assertOk()->assertJson(['page' => 2, 'more' => false])->json('html');
+            $this->assertSame(2, substr_count($last, '<li'));
+            $this->assertStringContainsString('Comment 1.', $last);
+        }
+        $this->get('/product/four-roses/reviews?page=2')->assertRedirect(route('product.show', ['slug' => 'four-roses', 'reviews' => 2]).'#reviews');
+
         $this->getJson('/product/nope/reviews')->assertNotFound();
         $this->family->update(['product_family_status' => ProductStatus::Draft]);
         $this->getJson('/product/four-roses/reviews')->assertNotFound();
+    }
+
+    public function test_five_reviews_or_fewer_have_no_load_more_link(): void
+    {
+        foreach (range(1, 5) as $i) {
+            $this->review($this->family, 5);
+        }
+        $this->get('/product/four-roses')->assertOk()->assertSee('Based on 5 reviews')->assertDontSee('Load More')->assertDontSee('Load Less');
     }
 
     public function test_cards_show_the_average_and_count_in_a_fixed_number_of_queries(): void

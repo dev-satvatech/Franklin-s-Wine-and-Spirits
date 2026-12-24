@@ -2708,13 +2708,14 @@ html:not(.js) .account-menu:focus-within .account-menu__panel { display: block; 
 
 .rating-link { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 6px; min-height: 44px; color: var(--text); }
 
-.reviews { display: grid; gap: 28px; margin-top: 20px; }
+/* One card: the rating on the left, the reviews on the right, and a line between them (above the reviews when stacked). */
+.reviews { display: grid; gap: 24px; padding: 20px; }
 
-@media (min-width: 1024px) {
-  .reviews { grid-template-columns: 300px minmax(0, 1fr); gap: 56px; align-items: start; }
+@media (min-width: 768px) {
+  .reviews { padding: 28px 32px; }
 }
 
-.reviews__summary { display: grid; gap: 12px; justify-items: start; }
+.reviews__summary { display: grid; gap: 12px; align-content: start; justify-items: start; }
 
 .reviews__average { display: flex; align-items: center; gap: 10px; }
 
@@ -2733,11 +2734,27 @@ html:not(.js) .account-menu:focus-within .account-menu__panel { display: block; 
 
 .reviews__bar > span { display: block; height: 100%; background: #b45309; }
 
-.reviews__main { display: grid; gap: 24px; min-width: 0; }
+.reviews__main { display: grid; gap: 20px; align-content: start; min-width: 0; padding-top: 24px; border-top: 1px solid var(--line); }
+
+@media (min-width: 1024px) {
+  .reviews { grid-template-columns: 300px minmax(0, 1fr); gap: 32px; }
+
+  .reviews__main { padding-top: 0; padding-left: 32px; border-top: 0; border-left: 1px solid var(--line); }
+}
+
+.reviews__toggle a[aria-busy="true"] { opacity: 0.6; }
+
+.reviews__write { display: grid; gap: 8px; }
+
+.reviews__write > .btn { justify-self: start; }
 
 .reviews__list { display: grid; }
 
 .customer-review { display: grid; gap: 8px; padding-block: 18px; border-top: 1px solid var(--line); }
+
+.customer-review:first-child { padding-top: 0; border-top: 0; }
+
+.customer-review:last-child { padding-bottom: 0; }
 
 .customer-review__head,
 .customer-review__meta { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; }
