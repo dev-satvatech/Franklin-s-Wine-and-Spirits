@@ -4,7 +4,10 @@
 @if ($account instanceof \App\Services\Sms\ReadsSmsBalance)
   <p class="sms-balance" data-sms-balance="{{ route('admin.sms.balance') }}">
     <span>{{ $account::label() }} balance</span>
-    <strong role="status" data-sms-balance-text>Loading…</strong>
+    <span class="sms-balance__status" role="status">
+      <strong data-sms-balance-text>Loading…</strong>
+      <span class="pill pill--warning" data-sms-balance-low hidden><x-backend.icon name="alert" class="icon" />Low balance. Add funds in {{ $account::label() }}</span>
+    </span>
     <button type="button" class="btn btn--sm btn--link" data-sms-balance-refresh>Refresh<span class="sr-only"> balance</span></button>
   </p>
 @endif

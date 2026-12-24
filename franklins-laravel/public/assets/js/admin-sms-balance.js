@@ -10,16 +10,20 @@ window.AdminSmsBalance = (function () {
     if (!box) return;
     var text = box.querySelector('[data-sms-balance-text]');
     var button = box.querySelector('[data-sms-balance-refresh]');
-    function show(message, failed) {
+    var low = box.querySelector('[data-sms-balance-low]');
+    function show(message, failed, isLow) {
       text.textContent = message;
+      text.classList.toggle('is-low', !!isLow);
+      low.hidden = !isLow;
       text.classList.toggle('is-problem', failed);
       button.disabled = false;
     }
     button.disabled = true;
     text.textContent = 'Loading…';
-    text.classList.remove('is-problem');
+    text.classList.remove('is-problem', 'is-low');
+    low.hidden = true;
     AdminAjax.request(box.dataset.smsBalance, {}).then(function (r) {
-      if (r.response.ok) show(r.body.balance, false); else show(AdminAjax.problem(r.response, r.body), true);
+      if (r.response.ok) show(r.body.balance, false, r.body.low); else show(AdminAjax.problem(r.response, r.body), true);
     }).catch(function () { show('Could not be loaded. Check your connection.', true); });
   }
 

@@ -164,13 +164,16 @@ class TwilioTest extends TestCase
 
         Http::fake(['api.twilio.com/*' => Http::sequence()
             ->push(['balance' => '1234.5678', 'currency' => 'USD'])
+            ->push(['balance' => '5.00', 'currency' => 'USD'])
+            ->push(['balance' => '4.9999', 'currency' => 'USD'])
             ->push(['balance' => '-0.501', 'currency' => 'usd'])
             ->push(['balance' => '0.29', 'currency' => 'EUR'])
             ->push(['code' => 20003], 401)
             ->push(['code' => 20404], 404)
             ->pushFailedConnection()]);
-        foreach (['$1,234.56', '-$0.51', '0.29 EUR'] as $text) {
-            $this->getJson(route('admin.sms.balance'))->assertOk()->assertExactJson(['balance' => $text]);
+        // Below 5 is low; 5 is not.
+        foreach (['$1,234.56' => false, '$5.00' => false, '$4.99' => true, '-$0.51' => true, '0.29 EUR' => true] as $text => $low) {
+            $this->getJson(route('admin.sms.balance'))->assertOk()->assertExactJson(['balance' => $text, 'low' => $low]);
         }
         Http::assertSent(fn (Request $r) => $r->method() === 'GET' && $r->url() === 'https://api.twilio.com/2010-04-01/Accounts/'.self::SID.'/Balance.json');
         foreach (['Twilio no longer accepts the Account SID and Auth Token.', 'Twilio gives no balance for this account.', 'Twilio could not be reached.'] as $message) {

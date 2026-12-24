@@ -48,6 +48,11 @@
 .sms-balance { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; margin: 0; font-size: 14px; color: var(--muted); }
 .sms-balance strong { color: var(--text); font-variant-numeric: tabular-nums; }
 .sms-balance strong.is-problem { font-weight: 500; color: var(--danger); }
+.sms-balance strong.is-low { color: var(--warning); }
+.sms-balance__status { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; }
+.sms-balance .pill { gap: 5px; }
+.sms-balance .pill[hidden] { display: none; }
+.sms-balance .pill .icon { width: 14px; height: 14px; }
 .sms-balance .btn { padding: 0; min-height: 24px; height: auto; }
 .sms-send__head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 16px; }
 
