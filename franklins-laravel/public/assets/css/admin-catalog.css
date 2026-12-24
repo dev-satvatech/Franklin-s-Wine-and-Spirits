@@ -16,7 +16,10 @@
 .tag-label { display: inline-flex; align-items: center; gap: 5px; padding: 3px 10px; border-radius: 99px; background: var(--surface-3); color: var(--text-2); font-size: 12px; font-weight: 600; line-height: 1.4; white-space: nowrap; }
 .tag-label img { width: 14px; height: 14px; object-fit: contain; }
 .tag-label--off { opacity: .55; text-decoration: line-through; }
-.tag-row { display: flex; flex-wrap: wrap; gap: 4px; }
+.tag-row { display: flex; flex-wrap: wrap; gap: 4px; max-width: 160px; }
+.tag-row .tag-label { white-space: normal; overflow-wrap: anywhere; } /* a long name stays inside the row */
+.switch--status { max-width: 180px; }
+.switch--status:has(input:checked) .switch__off, .switch--status:not(:has(input:checked)) .switch__on { display: none; }
 
 /* Reviews */
 .table--reviews td { vertical-align: top; }
@@ -77,6 +80,7 @@
 .pos { margin: 0; padding: 14px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface-2); grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); }
 .pos .info__text { margin: 0; overflow-wrap: anywhere; }
 .tag-choices { margin: 0; padding: 0; border: 0; display: flex; flex-wrap: wrap; gap: 0 18px; }
+.tag-choices__off { flex-basis: 100%; margin: 6px 0 0; font-size: 13px; }
 .tag-choices legend { padding: 0; font-size: 13px; font-weight: 600; color: var(--text-2); }
 
 @media (max-width: 760px) {

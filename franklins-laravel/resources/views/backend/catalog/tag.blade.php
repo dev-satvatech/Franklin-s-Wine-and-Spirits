@@ -19,7 +19,8 @@
       @unless ($new) @method('PUT') @endunless
       <div class="settings-fields">
         <x-backend.field name="product_tag_name" label="Name" required maxlength="191" :value="$tag->product_tag_name" />
-        <x-backend.field name="product_tag_is_active" label="Status" :options="['1' => 'Active', '0' => 'Inactive']" :value="(int) $tag->product_tag_is_active" hint="An inactive tag stays on its products but leaves the website. Tabs and collections that use it are then empty." />
+        <x-backend.field name="product_tag_slug" label="Slug" :optional="$new" :required="! $new" maxlength="100" :value="$tag->product_tag_slug" :hint="$new ? 'Made from the name. You can change it.' : 'Lowercase letters, numbers and hyphens. Changing the name doesn’t change it.'" />
+        <x-backend.status-switch name="product_tag_is_active" wide :value="(int) $tag->product_tag_is_active" hint="An inactive tag stays on its products but can’t be put on more of them, and leaves the website. Tabs and collections that use it are then empty." />
         <x-backend.colour-field name="product_tag_bg_color" label="Background colour" :value="$tag->product_tag_bg_color" />
         <x-backend.colour-field name="product_tag_text_color" label="Text colour" :value="$tag->product_tag_text_color" />
         <div class="edit-field edit-field--wide">
@@ -40,9 +41,9 @@
     <h2 class="card__title" id="about-title">With this tag</h2>
     <dl class="kv kv--rows">
       <div><dt>Products</dt><dd><a href="{{ route('admin.products.index', ['tag' => $tag->product_tag_id]) }}">{{ $products }}</a></dd></div>
-      <div><dt>Slug</dt><dd>{{ $tag->product_tag_slug }}</dd></div>
+      <div><dt>Fixed key</dt><dd>{{ $tag->product_tag_key }}</dd></div>
     </dl>
-    <p class="settings-hint">Tags are put on the sizes of a product, on the product’s page. The slug can’t be changed: the home page and collections use it.</p>
+    <p class="settings-hint">Tags are put on the sizes of a product, on the product’s page. The home page and collections find it by its key, so they keep working when you change the slug.</p>
   </section>
   @include('backend.catalog.partials.delete-card', [
     'url' => route('admin.tags.destroy', $tag), 'noun' => 'tag', 'name' => $tag->product_tag_name,

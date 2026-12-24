@@ -131,7 +131,15 @@
       var a = back && text ? [light(back), light(text)].sort() : null;
       note.textContent = a && (Math.max(a[0], a[1]) + 0.05) / (Math.min(a[0], a[1]) + 0.05) < 4.5 ? 'These two colours are close, so the tag is hard to read for some people.' : '';
     }
+    /* A new tag's slug follows its name until someone types a slug. */
+    var follows = !tagForm.matches('[data-catalog-form]') && fields.product_tag_slug.value === '';
+    function slug(text) {
+      return text.normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/@/g, '-at-').replace(/[^a-z0-9\s_-]/g, '')
+        .replace(/[\s_-]+/g, '-').slice(0, 100).replace(/^-|-$/g, '');
+    }
     tagForm.addEventListener('input', function (e) {
+      if (e.target === fields.product_tag_slug) follows = !tagForm.matches('[data-catalog-form]') && e.target.value === '';
+      if (e.target === fields.product_tag_name && follows) fields.product_tag_slug.value = slug(e.target.value);
       if (e.target.dataset.colourFor) fields[e.target.dataset.colourFor].value = e.target.value;
       show();
     });

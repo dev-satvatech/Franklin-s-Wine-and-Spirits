@@ -210,7 +210,7 @@ cache switch on the Admin Panel's Settings page is on, and it is off by default 
 
 | Table (prefix) | Columns | Keys and indexes |
 |---|---|---|
-| `product_tags` (`product_tag_`) | id, name (191), slug (191), icon, bg_color (50), text_color (50), is_active (default 1), timestamps | slug unique; is_active index |
+| `product_tags` (`product_tag_`) | id, name (191), slug (191), key (191, added 2026-12-24: the first slug, never changes), icon, bg_color (50), text_color (50), is_active (default 1), timestamps | slug and key unique; is_active index |
 | `product_tag_map` (`product_tag_map_`) | id, product_item_id (FK, cascade), product_tag_id (FK, cascade), timestamps | unique(product_item_id, product_tag_id), which also serves lookups by item; index on product_tag_id |
 
 The requested names were mapped to the prefix convention: `tag_id` became `product_tag_id`, `name` became

@@ -143,7 +143,7 @@ class CatalogEditingTest extends TestCase
         $tag = ['product_tag_name' => 'Staff Pick', 'product_tag_is_active' => 1, 'product_tag_bg_color' => '#123456', 'product_tag_text_color' => '#fefefe'];
         $this->post('/portal/tags', ['product_tag_bg_color' => 'red;}'] + $tag)->assertSessionHasErrors('product_tag_bg_color');
         $this->post('/portal/tags', $tag)->assertSessionHasNoErrors();
-        $this->post('/portal/tags', $tag)->assertSessionHasErrors('product_tag_name');
+        $this->post('/portal/tags', $tag)->assertSessionHasErrors(['product_tag_slug' => 'Another tag already has this slug.']);
         $staff = ProductTag::where('product_tag_slug', 'staff-pick')->sole();
 
         $family = $this->product();
@@ -160,6 +160,135 @@ class CatalogEditingTest extends TestCase
         $this->assertTrue($builtIn->isBuiltIn());
         $this->delete("/portal/tags/{$builtIn->getKey()}")->assertSessionHasErrors();
         $this->assertModelExists($builtIn);
+    }
+
+    public function test_a_tag_slug_is_made_from_the_name_or_typed_and_changes_only_on_request(): void
+    {
+        $tag = ['product_tag_name' => 'Örtlich & Gut', 'product_tag_slug' => '', 'product_tag_is_active' => 1];
+        $this->post('/portal/tags', ['product_tag_name' => '!!!'] + $tag)->assertSessionHasErrors('product_tag_slug');
+        $this->post('/portal/tags', $tag)->assertSessionHasNoErrors();
+        $this->post('/portal/tags', ['product_tag_name' => 'Örtlich & Gut', 'product_tag_slug' => 'my-own'] + $tag)->assertSessionHasNoErrors();
+        $this->assertSame(['ortlich-gut', 'my-own'], ProductTag::orderBy('product_tag_id')->pluck('product_tag_slug')->all());
+
+        $mine = ProductTag::where('product_tag_slug', 'my-own')->sole();
+        $url = "/portal/tags/{$mine->getKey()}";
+        foreach (['', 'Not A Slug', 'ortlich-gut'] as $slug) {
+            $this->putJson($url, ['product_tag_slug' => $slug] + $tag)->assertJsonValidationErrors('product_tag_slug');
+        }
+        $this->putJson($url, ['product_tag_name' => 'New name', 'product_tag_slug' => 'my-own'] + $tag)->assertOk();
+        $this->assertSame(['New name', 'my-own'], array_values($mine->fresh()->only(['product_tag_name', 'product_tag_slug'])));
+        $this->putJson($url, ['product_tag_slug' => 'other'] + $tag)->assertOk();
+        $this->assertSame(['other', 'my-own'], array_values($mine->fresh()->only(['product_tag_slug', 'product_tag_key'])));
+    }
+
+    public function test_the_collections_keep_their_tag_when_its_slug_changes(): void
+    {
+        $featured = ProductTag::factory()->create(['product_tag_slug' => 'featured', 'product_tag_name' => 'Featured']);
+        $family = $this->product(['product_family_name' => 'Blue Bottle']);
+        $family->items->first()->tags()->attach($featured);
+        $this->putJson("/portal/tags/{$featured->getKey()}", ['product_tag_name' => 'Featured', 'product_tag_slug' => 'our-picks', 'product_tag_is_active' => 1])->assertOk();
+
+        $this->visit('/collections/featured')->assertOk()->assertSee('Blue Bottle');
+        $this->delete("/portal/tags/{$featured->getKey()}")->assertSessionHasErrors();
+        // Another tag may take the free slug, but not its place on the website.
+        $this->post('/portal/tags', ['product_tag_name' => 'Featured', 'product_tag_is_active' => 1])->assertSessionHasNoErrors();
+        $this->assertSame('featured-2', ProductTag::where('product_tag_slug', 'featured')->value('product_tag_key'));
+        $this->visit('/collections/featured')->assertSee('Blue Bottle');
+    }
+
+    public function test_the_tag_list_shows_the_status_and_the_tag_page_changes_it(): void
+    {
+        $tag = ProductTag::factory()->create(['product_tag_slug' => 'featured', 'product_tag_name' => 'Featured']);
+        $family = $this->product(['product_family_name' => 'Blue Bottle']);
+        $family->items->first()->tags()->attach($tag);
+        $url = "/portal/tags/{$tag->getKey()}";
+        $this->get('/portal/tags')->assertOk()->assertSee('<span class="status status--ready">Active</span>', false)->assertDontSee('role="switch"', false);
+
+        $this->putJson($url, ['product_tag_name' => 'Featured', 'product_tag_is_active' => 0])->assertOk();
+        $this->get('/portal/tags')->assertSee('<span class="status status--completed">Inactive</span>', false);
+        $this->assertSwitch($url, 'product_tag_is_active', false);
+        $this->assertSame(1, $tag->productItems()->count());
+        $this->visit('/collections/featured')->assertDontSee('Blue Bottle');
+
+        $this->putJson($url, ['product_tag_name' => 'Featured', 'product_tag_is_active' => 1])->assertOk();
+        $this->visit('/collections/featured')->assertSee('Blue Bottle');
+    }
+
+    /** The page has the status as a switch in this position, and no list to choose from. @return string what it sends when it is off */
+    private function assertSwitch(string $url, string $name, bool $on): string
+    {
+        $page = $this->get($url)->assertOk()->getContent();
+        $this->assertStringNotContainsString('<select id="'.$name, $page);
+        $this->assertSame(1, preg_match('/<input type="hidden" name="'.$name.'" value="(\w+)">.*?(<input [^>]*name="'.$name.'" type="checkbox" role="switch"[^>]*>)/s', $page, $found));
+        $this->assertSame($on, str_contains($found[2], ' checked'));
+
+        return $found[1];
+    }
+
+    public function test_departments_and_categories_have_a_status_switch(): void
+    {
+        $this->assertSwitch('/portal/departments/create', 'department_is_active', true);
+        $this->assertSwitch('/portal/categories/create', 'category_is_active', true);
+        $this->post('/portal/departments', $this->department(['department_is_active' => 0]))->assertSessionHasNoErrors();
+        $this->post('/portal/categories', $this->category(['category_is_active' => 0]))->assertSessionHasNoErrors();
+        $cider = Department::where('department_slug', 'craft-cider')->sole();
+        $red = Category::where('category_slug', 'red')->sole();
+
+        foreach ([false, true] as $on) {
+            $this->assertSame([$on, $on], [$cider->fresh()->department_is_active, $red->fresh()->category_is_active]);
+            $this->assertSwitch("/portal/departments/{$cider->getKey()}", 'department_is_active', $on);
+            $this->assertSwitch("/portal/categories/{$red->getKey()}", 'category_is_active', $on);
+            $this->putJson("/portal/departments/{$cider->getKey()}", $this->department(['department_slug' => 'craft-cider', 'department_is_active' => 1]))->assertOk();
+            $this->putJson("/portal/categories/{$red->getKey()}", $this->category(['category_is_active' => 1]))->assertOk();
+        }
+        $this->putJson("/portal/departments/{$cider->getKey()}", $this->department(['department_slug' => 'craft-cider', 'department_is_active' => 'maybe']))->assertJsonValidationErrors('department_is_active');
+        // After a mistake elsewhere the form keeps the position of the switch.
+        $this->from('/portal/departments/create')->post('/portal/departments', $this->department(['department_name' => '', 'department_is_active' => 0]));
+        $this->assertSwitch('/portal/departments/create', 'department_is_active', false);
+    }
+
+    public function test_a_product_and_its_sizes_have_a_status_switch_that_keeps_drafts(): void
+    {
+        $family = $this->product();
+        $item = $family->items->first();
+        $url = "/portal/products/{$family->getKey()}";
+
+        $this->assertSame('hidden', $this->assertSwitch($url, 'product_family_status', true));
+        $this->assertSame('hidden', $this->assertSwitch($url, 'product_item_status', true));
+        $form = ['product_family_name' => 'Blue Bottle', 'product_family_slug' => 'blue-bottle', 'department_id' => $this->wine->getKey()];
+        $this->putJson($url, $form + ['product_family_status' => 'hidden'])->assertOk();
+        $this->visit('/product/blue-bottle')->assertNotFound();
+        $this->assertSame('hidden', $this->assertSwitch($url, 'product_family_status', false));
+
+        $family->update(['product_family_status' => 'draft']);
+        $item->update(['product_item_status' => 'draft']);
+        $this->assertSame('draft', $this->assertSwitch($url, 'product_family_status', false));
+        $this->assertSame('draft', $this->assertSwitch($url, 'product_item_status', false));
+        $this->putJson($url, $form + ['product_family_status' => 'published'])->assertOk();
+        $this->assertSwitch($url, 'product_family_status', true);
+        $this->putJson($url, $form + ['product_family_status' => '1'])->assertJsonValidationErrors('product_family_status');
+    }
+
+    public function test_an_inactive_tag_cannot_be_put_on_products_but_stays_where_it_is(): void
+    {
+        [$on, $off, $never] = ProductTag::factory()->count(3)->sequence(
+            ['product_tag_name' => 'Tag on'], ['product_tag_name' => 'Tag off', 'product_tag_is_active' => false], ['product_tag_name' => 'Tag never', 'product_tag_is_active' => false],
+        )->create()->all();
+        $family = $this->product();
+        $item = $family->items->first();
+        $item->tags()->attach([$on->getKey(), $off->getKey()]);
+
+        $page = $this->get("/portal/products/{$family->getKey()}")->assertOk()->assertSee('Tag off')->assertDontSee('Tag never')->getContent();
+        $this->assertSame(1, substr_count($page, 'name="tags[]"'));
+
+        $url = "/portal/products/{$family->getKey()}/sizes/{$item->getKey()}";
+        $form = ['product_item_status' => 'published', 'product_item_sort_order' => 1, 'product_item_pack_count' => 1];
+        $this->putJson($url, $form + ['tags' => [$never->getKey()]])->assertJsonValidationErrors(['tags.0' => 'inactive']);
+        $this->putJson($url, $form)->assertOk(); // the active one is unticked
+        $this->assertSame([$off->getKey()], $item->tags()->pluck('product_tags.product_tag_id')->all());
+        // Switched off while the page was open, with the tag still ticked.
+        $this->putJson($url, $form + ['tags' => [$on->getKey(), $off->getKey()]])->assertOk();
+        $this->assertSame(2, $item->tags()->count());
     }
 
     public function test_brands_are_searched_twenty_at_a_time(): void

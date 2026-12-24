@@ -30,7 +30,7 @@ class ProductTagMapSeeder extends Seeder
             return;
         }
 
-        $tags = ProductTag::pluck('product_tag_id', 'product_tag_slug');
+        $tags = ProductTag::pluck('product_tag_id', 'product_tag_key');
         $items = ProductItem::whereIn('product_item_gtin', ProductSeeder::testGtins())
             ->orderBy('product_item_gtin')
             ->get();

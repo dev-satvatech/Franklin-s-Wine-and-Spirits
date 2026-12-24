@@ -131,7 +131,7 @@ class ShopQuery
                 ->join('product_items as i2', 'i2.product_item_id', '=', 'tm2.product_item_id')
                 ->join('product_tags as t2', 't2.product_tag_id', '=', 'tm2.product_tag_id')
                 ->whereColumn('i2.product_family_id', 'f.product_family_id')
-                ->where('t2.product_tag_slug', $scope->tag)
+                ->where('t2.product_tag_key', $scope->tag)
                 ->where('t2.product_tag_is_active', true));
         }
 
@@ -245,7 +245,7 @@ class ShopQuery
     private function pageIds(Builder $query, string $sort, int $page, int $perPage): array
     {
         $featured = 'CASE WHEN EXISTS (SELECT 1 FROM product_tag_map tm JOIN product_tags t ON t.product_tag_id = tm.product_tag_id'
-            ." WHERE tm.product_item_id = i.product_item_id AND t.product_tag_slug = 'featured' AND t.product_tag_is_active = ?) THEN 1 ELSE 0 END";
+            ." WHERE tm.product_item_id = i.product_item_id AND t.product_tag_key = 'featured' AND t.product_tag_is_active = ?) THEN 1 ELSE 0 END";
 
         $query->select('f.product_family_id')
             ->selectRaw('MIN('.self::PRICE.') AS min_price')

@@ -17,7 +17,7 @@ class TagListing extends CatalogListing
 
     public function placeholder(): string
     {
-        return 'Tag name';
+        return 'Tag name or slug';
     }
 
     public function route(): string
@@ -65,7 +65,7 @@ class TagListing extends CatalogListing
 
     protected function search(Builder $query, string $search): void
     {
-        $this->words($query, $search, ['product_tag_name']);
+        $this->words($query, $search, ['product_tag_name', 'product_tag_slug']);
     }
 
     protected function load(Builder $query): void

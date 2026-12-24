@@ -63,7 +63,8 @@ class ProductListing extends CatalogListing
             'status' => CatalogFilter::select('Status', 'All statuses', ProductStatus::choices()),
             'department' => CatalogFilter::select('Department', 'All departments', $departments),
             'category' => CatalogFilter::select('Category', 'All categories', [self::NO_CATEGORY => 'No category'], $this->categoryGroups($departments)),
-            'tag' => CatalogFilter::select('Tag', 'All tags', ProductTag::query()->orderBy('product_tag_name')->pluck('product_tag_name', 'product_tag_id')->all()),
+            'tag' => CatalogFilter::select('Tag', 'All tags', ProductTag::query()->orderBy('product_tag_name')->get()
+                ->mapWithKeys(fn (ProductTag $tag) => [$tag->getKey() => $tag->product_tag_name.($tag->product_tag_is_active ? '' : ' (inactive)')])->all()),
             'stock' => CatalogFilter::select('Stock', 'Any stock', [
                 'in' => 'In stock', 'some_out' => 'A size is out of stock', 'out' => 'All sizes out of stock', 'none' => 'Not in BottlePOS',
             ]),

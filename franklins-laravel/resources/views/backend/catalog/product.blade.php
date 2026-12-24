@@ -21,7 +21,7 @@
         <div class="settings-fields">
           <x-backend.field name="product_family_name" label="Name" wide required maxlength="255" :value="$family->product_family_name" />
           <x-backend.field name="product_family_slug" label="Slug" required maxlength="255" :value="$family->product_family_slug" hint="The product’s address. Old links stop working when it changes." />
-          <x-backend.field name="product_family_status" label="Status" :options="ProductStatus::choices()" :value="$family->product_family_status->value" hint="Only published products show on the website." />
+          <x-backend.status-switch name="product_family_status" :on="ProductStatus::Published->value" :off="$family->product_family_status->whenOff()->value" :value="$family->product_family_status->value" hint="Active products are published. Inactive ones are hidden from the website; a draft stays a draft." />
           <x-backend.field name="department_id" label="Department" :options="$departments" :value="$family->department_id" />
           <x-backend.field name="category_id" label="Category" :options="['' => 'No category']" :groups="$categories" :value="$family->category_id" data-by-department="department_id" />
           {{-- Only the brand it has; admin-brand-select.js asks for the others while you type. --}}

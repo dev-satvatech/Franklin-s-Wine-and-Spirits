@@ -13,7 +13,7 @@ final class ShopScope
 {
     /**
      * @param  list<int>|null  $categoryIds  a category and the categories below it
-     * @param  string|null  $tag  product tag slug, e.g. "featured" (collections)
+     * @param  string|null  $tag  product tag key, e.g. "featured" (collections)
      * @param  string|null  $search  the shopper's search words
      * @param  bool  $onSale  only sizes whose BottlePOS sale price is below the regular price
      * @param  bool  $inStock  only sizes with stock on hand (the deals page); other listings keep sold-out products last

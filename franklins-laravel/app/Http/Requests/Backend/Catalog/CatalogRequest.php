@@ -36,7 +36,7 @@ abstract class CatalogRequest extends FormRequest
         ];
     }
 
-    /** Without a slug, a new department or category gets one from its name. */
+    /** Without a slug, a new department, category or tag gets one from its name. */
     protected function slugFromName(string $prefix): void
     {
         if ($this->isMethod('POST') && blank($this->input($prefix.'_slug')) && is_string($this->input($prefix.'_name'))) {
