@@ -49,8 +49,8 @@
           <li><a href="{{ route('policy', 'terms-and-conditions') }}">Terms and Conditions</a></li>
         </ul>
       </nav>
-      <nav aria-labelledby="footer-additional">
-        <h2 class="site-footer__title" id="footer-additional">Additional Links</h2>
+      <nav aria-labelledby="footer-info">
+        <h2 class="site-footer__title" id="footer-info">Store info</h2>
         <ul role="list">
           <li><a href="{{ route('home') }}#visit">Location &amp; Hours</a></li>
           <li><a href="{{ route('home') }}#events">Tastings &amp; Events</a></li>
@@ -61,11 +61,8 @@
       </nav>
     </div>
     <div class="site-footer__bottom">
-      <div>
-        {{-- The same copyright line as in the emails. --}}
-        <p>&copy; {{ now(\App\Services\Settings\StoreSettings::timezone())->year }} {{ $store['name'] }}. All rights reserved.</p>
-        <p>You must be 21 or older to order. Valid ID is checked at pickup and delivery.</p>
-      </div>
+      {{-- The same copyright line as in the emails. --}}
+      <p>&copy; {{ now(\App\Services\Settings\StoreSettings::timezone())->year }} {{ $store['name'] }}. All rights reserved.</p>
       <ul class="site-footer__payments" role="list" aria-label="Payment cards">
         @foreach (['visa', 'mastercard', 'american-express', 'discover'] as $card)
           <li><x-frontend.payment-icon :name="$card" /></li>
