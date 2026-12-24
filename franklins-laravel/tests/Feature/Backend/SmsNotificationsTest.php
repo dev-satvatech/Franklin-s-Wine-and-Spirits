@@ -282,7 +282,7 @@ class SmsNotificationsTest extends TestCase
     public function test_sending_to_a_typed_number_of_any_country(): void
     {
         $sms = FakeSmsProvider::install();
-        $this->get('/portal/sms-notifications')->assertSeeText('Phone number with country code');
+        $this->get('/portal/sms-notifications')->assertSeeText('Phone number with country code')->assertSee('placeholder="+1 (615) 555-0100"', false);
 
         $answer = $this->create(['recipients' => 'number', 'phone' => '+91 98765-43210', 'subscribers' => [1]])->assertCreated()->assertJsonPath('progress.total', 1);
         $this->postJson($answer->json('send'))->assertOk()->assertJsonPath('progress.sent', 1);

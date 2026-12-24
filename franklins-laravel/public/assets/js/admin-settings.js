@@ -68,6 +68,7 @@
       var boxed = !!form.closest('dialog');
       send(form, form.dataset.failed, function (body) {
         panel.innerHTML = body.html;
+        if (panel.querySelector('[data-sms-balance]')) AdminSmsBalance();
         (boxed ? panel.querySelector('.card__title') : panel.querySelectorAll('form')[index].querySelector('[type="submit"]')).focus();
       });
     }

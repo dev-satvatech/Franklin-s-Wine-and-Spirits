@@ -194,6 +194,7 @@ Route::middleware(['auth:admin', 'staff', 'cache.headers:no_store;private'])->gr
             Route::post('/unsubscribe', [SmsController::class, 'unsubscribe'])->name('unsubscribe');
             // Refused when the customer replied STOP.
             Route::post('/subscribers/{subscriber}/resubscribe', [SmsController::class, 'resubscribe'])->whereNumber('subscriber')->name('resubscribe');
+            Route::get('/balance', [SmsController::class, 'balance'])->middleware('throttle:30,1,sms-balance')->name('balance');
             Route::get('/history', [SmsController::class, 'history'])->name('history');
             Route::apiResource('templates', SmsTemplateController::class)->except('show')->whereNumber('template');
             Route::post('/messages', [SmsController::class, 'store'])->middleware('throttle:10,1,sms-message')->name('messages.store');

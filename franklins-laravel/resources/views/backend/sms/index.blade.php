@@ -3,7 +3,7 @@
 @use('App\Services\Admin\SmsTemplateListing')
 @use('App\Services\Sms\SmsSender')
 {{-- admin-order.css has the look of the fields and the dialogs. --}}
-@extends('backend.layouts.app', ['css' => ['admin-order', 'admin-settings', 'admin-notifications', 'admin-sms'], 'js' => ['admin-list', 'admin-sms', 'admin-sms-templates']])
+@extends('backend.layouts.app', ['css' => ['admin-order', 'admin-settings', 'admin-notifications', 'admin-sms'], 'js' => ['admin-list', 'admin-sms-balance', 'admin-sms', 'admin-sms-templates']])
 
 @section('title', 'SMS notifications')
 
@@ -69,7 +69,10 @@
 </section>
 
 <section class="card news-form" id="send" aria-labelledby="send-title">
-  <h2 class="card__title" id="send-title">Send SMS</h2>
+  <div class="sms-send__head">
+    <h2 class="card__title" id="send-title">Send SMS</h2>
+    @include('backend.sms.partials.balance')
+  </div>
   @unless ($provider)
     <div class="callout">
       <x-backend.icon name="message" class="icon" />
@@ -95,7 +98,7 @@
       </label>
       <div class="edit-field sms-phone" data-phone hidden>
         <label for="sms-phone">Phone number with country code</label>
-        <input id="sms-phone" name="phone" type="tel" inputmode="tel" autocomplete="off" maxlength="30" placeholder="+91 98765 43210" aria-describedby="sms-phone-hint sms-phone-error">
+        <input id="sms-phone" name="phone" type="tel" inputmode="tel" autocomplete="off" maxlength="30" placeholder="+1 (615) 555-0100" aria-describedby="sms-phone-hint sms-phone-error">
         <span class="settings-hint" id="sms-phone-hint">Start with + and the country code: +1 for the US, +91 for India. Only text people who agreed to it.</span>
         <span class="edit-field__error" id="sms-phone-error" data-error="phone"></span>
       </div>

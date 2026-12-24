@@ -13,6 +13,7 @@
   @endif
 </div>
 <p class="settings-text">Sends the texts you write on the <a href="{{ route('admin.sms.index') }}">SMS notifications</a> page.</p>
+@include('backend.sms.partials.balance')
 
 <form method="post" action="{{ route('admin.settings.sms.update') }}" class="settings-form" novalidate autocomplete="off" data-panel-form data-sms-provider-form data-failed="The SMS provider was not saved">
   @csrf

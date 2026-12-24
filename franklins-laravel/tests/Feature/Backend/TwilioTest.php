@@ -148,6 +148,38 @@ class TwilioTest extends TestCase
         $this->get('/portal/sms-notifications')->assertOk()->assertSeeText('No SMS provider is set up yet');
     }
 
+    // Balance -----------------------------------------------------------------------------------------
+
+    public function test_the_balance_is_asked_from_twilio_after_the_page_is_there(): void
+    {
+        foreach (['/portal/settings', '/portal/sms-notifications'] as $page) {
+            $this->get($page)->assertOk()->assertDontSee('data-sms-balance=', false);
+        }
+        $this->getJson(route('admin.sms.balance'))->assertUnprocessable();
+
+        $this->setUpTwilio();
+        foreach (['/portal/settings', '/portal/sms-notifications'] as $page) {
+            $this->get($page)->assertOk()->assertSee('data-sms-balance="'.route('admin.sms.balance').'"', false)->assertSeeText('Twilio balance');
+        }
+
+        Http::fake(['api.twilio.com/*' => Http::sequence()
+            ->push(['balance' => '1234.5678', 'currency' => 'USD'])
+            ->push(['balance' => '-0.501', 'currency' => 'usd'])
+            ->push(['balance' => '0.29', 'currency' => 'EUR'])
+            ->push(['code' => 20003], 401)
+            ->push(['code' => 20404], 404)
+            ->pushFailedConnection()]);
+        foreach (['$1,234.56', '-$0.51', '0.29 EUR'] as $text) {
+            $this->getJson(route('admin.sms.balance'))->assertOk()->assertExactJson(['balance' => $text]);
+        }
+        Http::assertSent(fn (Request $r) => $r->method() === 'GET' && $r->url() === 'https://api.twilio.com/2010-04-01/Accounts/'.self::SID.'/Balance.json');
+        foreach (['Twilio no longer accepts the Account SID and Auth Token.', 'Twilio gives no balance for this account.', 'Twilio could not be reached.'] as $message) {
+            $this->getJson(route('admin.sms.balance'))->assertUnprocessable()->assertJsonPath('message', $message);
+        }
+
+        $this->actingAs(User::factory()->shopManager()->create(), 'admin')->getJson(route('admin.sms.balance'))->assertForbidden();
+    }
+
     // Sending -----------------------------------------------------------------------------------------
 
     public function test_sending_through_twilio(): void

@@ -298,6 +298,7 @@
       result.hidden = false;
       return sendAll(r.body.send, form.elements._token.value, r.body.progress).then(function (end) {
         report(end);
+        AdminSmsBalance();
         body.value = '';
         template.value = '';
         loaded = { id: '', body: '' };
