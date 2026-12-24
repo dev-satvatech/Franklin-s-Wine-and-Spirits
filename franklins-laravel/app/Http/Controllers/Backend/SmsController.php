@@ -57,7 +57,9 @@ class SmsController extends Controller
             $provider = $this->gateway->providerOrFail();
             abort_unless($provider instanceof ReadsSmsBalance, 404);
 
-            return response()->json(['balance' => $provider->balance()->text()]);
+            $balance = $provider->balance();
+
+            return response()->json(['balance' => $balance->text(), 'low' => $balance->isLow()]);
         } catch (SmsException $e) {
             return response()->json(['message' => $e->getMessage()], 422);
         }
