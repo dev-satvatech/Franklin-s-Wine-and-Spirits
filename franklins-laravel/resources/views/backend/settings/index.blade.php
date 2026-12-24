@@ -30,7 +30,7 @@
     <section class="card" aria-labelledby="site-images-title">
       <h2 class="card__title" id="site-images-title">Logo and placeholder</h2>
       <div class="image-slots">
-        @foreach ($site::imageSlots() as $slot)
+        @foreach (array_filter($site::imageSlots(), fn ($slot) => $slot->name !== $site::STORE_IMAGE) as $slot)
           <x-backend.image-slot :owner="$site" :name="$slot->name" />
         @endforeach
       </div>

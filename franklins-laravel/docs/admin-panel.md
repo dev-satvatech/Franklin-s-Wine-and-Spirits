@@ -163,6 +163,10 @@ days to choose from (options `delivery_*`). The cart, checkout, Edit order and e
 - The state (TN) and the pickup times stay in `config/store.php`. The delivery banner on the home page is a picture with the first
   prices and towns in it.
 
+**Store details** is a card on Settings with the store image, name, email, phone and description. The image goes through the media system
+(`docs/media-management.md`) and is saved as soon as it is chosen. The description is the option `store_description`, plain text of at
+most 2,000 characters. No page of the website shows the image or description yet (P443).
+
 **Store Settings** is a card on Settings (`app/Services/Settings/StoreSettings.php`); `config/store.php` has the defaults. These were in
 `.env` before; the migration `2026_12_23_140000_add_store_settings` takes over what is still there.
 

@@ -18,6 +18,9 @@ class OptionForm
     /** The group with a page of its own, Hours & delivery. */
     public const HOURS = 'Hours and holidays';
 
+    /** The group whose card also has the store image. */
+    public const DETAILS = 'Store details';
+
     private const GROUPS = [
         'Social links' => '/^social_/',
         'Top bar' => '/^topbar_/',
@@ -26,12 +29,12 @@ class OptionForm
         'Links and map' => '/^store_.*_url$/',
         'Address' => '/^store_(address|city|state|postal|country)/',
         'Store Settings' => '/^store_(order_email|events_email|tax_rate|timezone)$/',
-        'Store details' => '/^store_/',
+        self::DETAILS => '/^store_/',
         'Media Management' => '/^media_/',
     ];
 
     /** The order of the cards; groups named after a first word come after these. */
-    private const ORDER = ['Media Management', 'Store details', 'Store Settings', 'Address', 'Delivery rules', 'Links and map', 'Top bar', 'Social links'];
+    private const ORDER = ['Media Management', self::DETAILS, 'Store Settings', 'Address', 'Delivery rules', 'Links and map', 'Top bar', 'Social links'];
 
     private const OTHER = 'Other settings';
 

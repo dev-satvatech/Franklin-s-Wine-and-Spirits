@@ -133,6 +133,22 @@ class SettingsTest extends TestCase
         $this->assertSame(99.5, $this->stored('free_over'));
     }
 
+    public function test_the_store_description_is_a_text_area_that_can_be_changed_and_emptied(): void
+    {
+        $id = $this->id('store_description');
+        $this->get('/portal/settings')->assertOk()->assertSee('<textarea id="option-'.$id.'"', false)->assertSee('Store description');
+
+        $this->save(['store_description' => "Family owned.\r\n<b>Since 1990</b>"])->assertOk();
+        $this->assertSame("Family owned.\n<b>Since 1990</b>", $this->stored('store_description'));
+        $this->get('/portal/settings')->assertSee('Family owned.')->assertDontSee('<b>Since 1990</b>', false);
+
+        $this->save(['store_description' => str_repeat('é', 2001)])->assertJsonValidationErrors("options.{$id}");
+        $this->save(['store_description' => str_repeat('é', 2000)])->assertOk();
+        $this->save(['store_description' => ''])->assertOk();
+        $this->assertSame('', $this->stored('store_description'));
+        $this->get('/portal/settings')->assertSee('<textarea id="option-'.$id.'"', false);
+    }
+
     public function test_opening_hours_are_saved_per_day(): void
     {
         $hours = array_fill_keys(['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday'], ['open' => '10:00', 'close' => '20:00']);

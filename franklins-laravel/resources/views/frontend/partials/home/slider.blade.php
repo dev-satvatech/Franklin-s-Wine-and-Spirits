@@ -19,7 +19,6 @@
   overflow: hidden;
   background: #3a0e1c;
   border-radius: 14px;
-  box-shadow: 0 24px 40px -30px #3a0e1c;
 }
 
 .hero__track {
