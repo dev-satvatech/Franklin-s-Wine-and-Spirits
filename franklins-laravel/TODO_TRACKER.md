@@ -122,6 +122,7 @@ Do not mark a task completed until it has been implemented and tested.
 - [x] P079 — Add verification expiry and rate limiting. Note: sign-in 5 failures per email+IP then 60 s pause; sign-up 10/min; reset and verification 6/min; links expire after 60 minutes. Verified: `tests/Feature/Auth` and `NotCommonPasswordTest` pass (full suite 151/151 on SQLite; Feature 133/133 on MySQL 8.0); `pint --test` passed; Chromium check at 360 and 1280 px.
 - [x] P080 — Implement authentication validation. Note: Form Requests in `app/Http/Requests/Frontend/Auth`; password min 8 and not in the local common-password list (no outside API, owner decision 2026-12-21). Verified: `tests/Feature/Auth` and `NotCommonPasswordTest` pass (full suite 151/151 on SQLite; Feature 133/133 on MySQL 8.0); `pint --test` passed; Chromium check at 360 and 1280 px.
 - [x] P081 — Test customer authentication workflows. Note: 37 new tests covering success, wrong input, rate limits, expired/tampered links, under-21, role injection, common passwords with outgoing HTTP blocked. Verified: `tests/Feature/Auth` and `NotCommonPasswordTest` pass (full suite 151/151 on SQLite; Feature 133/133 on MySQL 8.0); `pint --test` passed; Chromium check at 360 and 1280 px.
+- [x] P451 — A changed or reset password signs the account out on every device, this one too (owner request 2026-12-24). Note: one service, `PasswordUpdater`, for My Account, reset links and an admin setting a password; it deletes the sessions, renews the remember token and cancels open reset links, and Laravel's `AuthenticateSession` refuses any session left over, on the shop and in the Admin Panel. The sign-in page shows the message. No API or refresh tokens exist. See `docs/authentication.md`. Verified 2026-12-24: `PasswordChangeSessionsTest` 7/7; Chromium with two browsers at 1440 and 390.
 
 # Phase 6 — Product and PIM Foundation
 
@@ -730,6 +731,7 @@ Add a new entry whenever a meaningful development task is completed.
 | 2026-12-24 | P445, P446 | Fixed top bar promo line, its Settings card and options removed; "All Tags" | All 845 tests on SQLite: 844 passed, `SeederTest` needed the new option count and passed after that; `pint --test` passed; Chromium 390/768/1440 |
 | 2026-12-24 | P430, P447, P448 | Brands and Coupons pages in the Admin Panel | All 860 tests on SQLite, run in groups side by side: 858 passed, 2 in `MediaTest` failed because the groups shared a test folder, and passed on their own; `BrandsTest`, `CouponsTest`, `HomeSectionsTest` on MySQL 8.0; migration down and up on both; `pint --test` passed; Chromium 390/768/1440 |
 | 2026-12-24 | P450 | Admin Notes and Customer Notes on claims | All 861 tests on SQLite passed; `InquiriesTest` on MySQL 8.0; migration up, down and up on MySQL; `pint --test` passed; Chromium 390/768/1440 |
+| 2026-12-24 | P451 | Password change or reset signs out every device | All 867 tests on SQLite passed, run in groups; not run on MySQL (no database change); `pint --test` passed; Chromium 390/1440 |
 
 # Instructions for Maintaining This Tracker
 

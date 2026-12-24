@@ -28,8 +28,8 @@ other; Logout then has no Yes/No question.
 - Orders placed while signed in are listed, and guest orders placed with the account's confirmed email. A guest order from
   before the email was confirmed joins when it is. See "Who is checking out" in `docs/checkout.md`.
 - Email can't be changed. Date of birth keeps the sign-up rule (a real date, 21 or older).
-- A password change needs the current password (6 tries a minute). It deletes the customer's other sessions and ends
-  "Keep me signed in" elsewhere. Deleting sessions relies on `SESSION_DRIVER=database`, the project's setting.
+- A password change needs the current password (6 tries a minute). It signs the customer out on every device,
+  this one too, and leads to the sign-in page with a message. See "After a password change" in `docs/authentication.md`.
 - One billing address, which can be edited but not deleted. Any number of shipping addresses; one is always the
   default (the first one saved, until another is chosen). US addresses only (`config/us_states.php`).
 - The wishlist holds product sizes. Price and stock are today's BottlePOS values. A product no longer sold stays

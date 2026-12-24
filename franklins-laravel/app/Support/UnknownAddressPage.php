@@ -6,6 +6,7 @@ use App\Http\Middleware\ApplyCacheSettings;
 use Illuminate\Cookie\Middleware\EncryptCookies;
 use Illuminate\Http\Request;
 use Illuminate\Pipeline\Pipeline;
+use Illuminate\Session\Middleware\AuthenticateSession;
 use Illuminate\Session\Middleware\StartSession;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -24,10 +25,11 @@ class UnknownAddressPage
             return null;
         }
 
-        // If the session can't be read, the error is logged and Laravel answers with a 404 itself.
+        // If the session can't be read, the error is logged and Laravel answers with a 404 itself. The same without a
+        // log line for a session from before a password change: the page then shows the visitor as signed out.
         return rescue(fn () => app(Pipeline::class)
             ->send($request)
-            ->through([ApplyCacheSettings::class, EncryptCookies::class, StartSession::class])
+            ->through([ApplyCacheSettings::class, EncryptCookies::class, StartSession::class, AuthenticateSession::class])
             ->then(fn () => response()->view('errors.404', [], 404)));
     }
 }

@@ -5,14 +5,13 @@ namespace App\Http\Controllers\Frontend\Auth;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Frontend\Auth\ResetPasswordRequest;
 use App\Models\User;
-use App\Services\Authentication\CustomerSessions;
+use App\Services\Authentication\PasswordUpdater;
 use App\Services\Authentication\StaffResetLinks;
 use Illuminate\Auth\Events\PasswordReset;
 use Illuminate\Auth\Events\Verified;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Password;
-use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
@@ -32,7 +31,7 @@ class NewPasswordController extends Controller
      * copied in the Admin Panel, which can reach the customer another way). Every device is signed out:
      * someone who signed up with another person's address must not stay in once its owner takes the account over.
      */
-    public function store(ResetPasswordRequest $request, CustomerSessions $sessions, StaffResetLinks $staffLinks): RedirectResponse
+    public function store(ResetPasswordRequest $request, PasswordUpdater $passwords, StaffResetLinks $staffLinks): RedirectResponse
     {
         $status = Password::reset(
             [
@@ -41,17 +40,13 @@ class NewPasswordController extends Controller
                 'password_confirmation' => $request->input('password_confirmation'),
                 'token' => $request->validated('token'),
             ],
-            function (User $user, string $password) use ($sessions, $staffLinks) {
-                $user->forceFill([
-                    'password' => $password, // hashed by the model cast
-                    'remember_token' => Str::random(60), // signs out "remember me" on other devices
-                ])->save();
-
-                $sessions->end($user);
+            function (User $user, string $password) use ($passwords, $staffLinks) {
+                $fromStaff = $staffLinks->isCurrent($user); // asked first: the update deletes the link
+                $passwords->update($user, $password);
 
                 event(new PasswordReset($user));
 
-                if (! $staffLinks->isCurrent($user) && ! $user->hasVerifiedEmail() && $user->markEmailAsVerified()) {
+                if (! $fromStaff && ! $user->hasVerifiedEmail() && $user->markEmailAsVerified()) {
                     event(new Verified($user));
                 }
             },
@@ -63,6 +58,9 @@ class NewPasswordController extends Controller
             ]);
         }
 
-        return redirect()->route('login')->with('status', 'Your password is saved. Sign in with the new password.');
+        // A new session ID, in case this browser's own session was one of those just deleted: the message must arrive.
+        $request->session()->migrate(true);
+
+        return redirect()->route('login')->with('status', 'Your password is saved, and you have been signed out on every device. Sign in with your new password.');
     }
 }
