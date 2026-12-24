@@ -2098,7 +2098,7 @@ div.site-footer__contact .icon { margin-top: 3px; }
   .select select:hover { border-color: var(--brand); }
 }
 
-/* Phones: the Filters button has its own row under the title; the tag and sort menus share the next one */
+/* Phones: the Filters button has its own row under the title; the sort and tag menus share the next one */
 @media (max-width: 639px) {
   .results__tools { width: 100%; }
   .results__tools .filters-toggle { flex: 1 0 100%; }

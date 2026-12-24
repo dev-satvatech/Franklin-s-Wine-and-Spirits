@@ -85,7 +85,7 @@
         <h1 class="page-title">{{ $title }}</h1>
         <p class="page-head__count">{{ $count }}</p>
       </div>
-      {{-- Tag, sort and the phone Filters button sit beside the title, so the products start higher. --}}
+      {{-- Sort, tag and the phone Filters button sit beside the title, so the products start higher. --}}
       <div class="results__tools">
         <button class="btn btn--outline btn--compact filters-toggle" type="button" aria-haspopup="dialog" aria-expanded="false" aria-controls="filters-dialog" data-filters-open>
           <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-filter"></use></svg>
@@ -93,23 +93,24 @@
           <span class="filters-toggle__count" data-filters-count hidden></span>
         </button>
         <div class="sort">
-          <label class="sort__label" for="tag-filter">Tag</label>
+          <label class="sort__label" for="sort-by">Sort by</label>
           <span class="select">
-            <select id="tag-filter" name="tag" form="filters">
-              <option value="">All Tags</option>
-              @foreach ($tags as [$key, , $selected, $label])
-                <option value="{{ $key }}" @selected($selected)>{{ $label }}</option>
+            <select id="sort-by" name="sort" form="filters">
+              @foreach (config('shop.sort_options') as [$value, $label])
+                <option value="{{ $value }}" @selected($shopFilters->sort === $value)>{{ $label }}</option>
               @endforeach
             </select>
             <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-chevron-down"></use></svg>
           </span>
         </div>
         <div class="sort">
-          <label class="sort__label" for="sort-by">Sort by</label>
+          <label class="visually-hidden" for="tag-filter">Filter by tag</label>
           <span class="select">
-            <select id="sort-by" name="sort" form="filters">
-              @foreach (config('shop.sort_options') as [$value, $label])
-                <option value="{{ $value }}" @selected($shopFilters->sort === $value)>{{ $label }}</option>
+            <select id="tag-filter" name="tag" form="filters">
+              {{-- "Tag" stands in for a label; once a tag is chosen, this option is the way back to every product. --}}
+              <option value="">{{ $shopFilters->tag === null ? 'Tag' : 'All Tags' }}</option>
+              @foreach ($tags as [$key, , $selected, $label])
+                <option value="{{ $key }}" @selected($selected)>{{ $label }}</option>
               @endforeach
             </select>
             <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-chevron-down"></use></svg>

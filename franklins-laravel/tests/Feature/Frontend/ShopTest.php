@@ -292,10 +292,13 @@ class ShopTest extends TestCase
         $this->tag('switched-off', $family)->update(['product_tag_is_active' => false]);
         ProductTag::factory()->create(['product_tag_slug' => 'unused', 'product_tag_name' => 'Unused']);
 
-        $menu = ['' => 'All Tags', 'best-seller' => 'Best Seller', 'new-arrival' => 'New Arrival', 'staff-pick' => 'Staff Pick'];
+        $menu = ['' => 'Tag', 'best-seller' => 'Best Seller', 'new-arrival' => 'New Arrival', 'staff-pick' => 'Staff Pick'];
         foreach (['/shop', '/shop/wine', '/shop/wine/red', '/brands/acme', '/search?q=acme', '/on-sale', '/new-arrivals', '/collections/best-sellers'] as $url) {
             $this->assertSame($menu, $this->tagMenu($url), $url);
-            $this->get($url.(str_contains($url, '?') ? '&' : '?').'tag=staff-pick')->assertOk()->assertSee('Acme red')
+            $tagged = $url.(str_contains($url, '?') ? '&' : '?').'tag=staff-pick';
+            // With a tag chosen, the first option leads back to every product.
+            $this->assertSame('All Tags', $this->tagMenu($tagged)['']);
+            $this->get($tagged)->assertOk()->assertSee('Acme red')
                 ->assertSee('<option value="staff-pick" selected>Staff Pick</option>', false);
         }
     }

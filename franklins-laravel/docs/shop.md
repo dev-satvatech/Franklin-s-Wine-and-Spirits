@@ -45,7 +45,7 @@ A product is listed only when the family **and** at least one of its items are `
 | `age` | `product_item_age_years` | `?age=12%20years` |
 | `price_range` | effective price in a `config/shop.php` range | `?price_range=Under%20%2415` |
 | `min_price`, `max_price` | effective price | `?min_price=10&max_price=30` |
-| `tag` | an active product tag's key (`product_tag_key`), one at a time, from the tag menu beside Sort by | `?tag=best-seller` |
+| `tag` | an active product tag's key (`product_tag_key`), one at a time, from the tag menu to the right of Sort by | `?tag=best-seller` |
 | `sort` | `featured` (default), `price-asc`, `price-desc`, `name-asc`, `name-desc` (Z to A), `newest` | New Arrivals defaults to `newest` |
 | `page` | page number, 24 per page | |
 
@@ -55,7 +55,8 @@ A product is listed only when the family **and** at least one of its items are `
 - Filter counts are product families and apply every *other* selected filter, so ticking "Red" still shows "White"
   with its count. Options with no products are hidden unless ticked. Empty and "N/A" values are never offered.
 - A filter group with nothing to offer is left out of the page.
-- **Tag menu:** the active tags on the products of the page, by name, plus the default "All Tags". Like the other filters it
+- **Tag menu:** the active tags on the products of the page, by name, after a default option that
+  shows every product: "Tag", the menu's only visible label, or "All Tags" once a tag is chosen. Like the other filters it
   follows the rest of the selection. An unknown or inactive tag in the address is ignored. The key never changes, so links
   survive a changed name or slug.
 - Sold-out products are listed, marked "Sold out" and always come last (D047).
