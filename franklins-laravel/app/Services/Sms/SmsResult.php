@@ -9,6 +9,7 @@ final class SmsResult
         public readonly bool $accepted,
         public readonly ?string $id,
         public readonly ?string $error,
+        public readonly bool $optedOut = false,
     ) {}
 
     /** $id: the provider's ID of the message, to match its delivery reports later. */
@@ -17,9 +18,9 @@ final class SmsResult
         return new self(true, $id, null);
     }
 
-    /** $error: shown to admins, so without credentials. */
-    public static function refused(string $error): self
+    /** $error: shown to admins, so without credentials. $optedOut: the customer opted out with the provider, so also here. */
+    public static function refused(string $error, bool $optedOut = false): self
     {
-        return new self(false, null, $error);
+        return new self(false, null, $error, $optedOut);
     }
 }

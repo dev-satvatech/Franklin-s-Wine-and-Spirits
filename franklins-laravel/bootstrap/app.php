@@ -23,6 +23,8 @@ return Application::configure(basePath: dirname(__DIR__))
                 ->prefix('portal')
                 ->name('admin.')
                 ->group(base_path('routes/backend.php'));
+            // Calls from other companies' servers, without a session.
+            Route::group([], base_path('routes/webhooks.php'));
         },
     )
     ->withMiddleware(function (Middleware $middleware): void {
@@ -43,6 +45,9 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->redirectUsersTo(fn (Request $request) => $request->is('portal', 'portal/*') ? route('admin.dashboard') : route('account'));
     })
     ->withExceptions(function (Exceptions $exceptions): void {
+        // The SMS provider's details, which can hold a secret, never go in the session when the form is shown again.
+        $exceptions->dontFlash('sms_details');
+
         $exceptions->shouldRenderJsonWhen(
             fn (Request $request) => $request->is('api/*') || $request->expectsJson(),
         );

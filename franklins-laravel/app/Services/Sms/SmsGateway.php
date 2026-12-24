@@ -2,20 +2,28 @@
 
 namespace App\Services\Sms;
 
-/** The provider chosen in .env (SMS_PROVIDER), when there is one and its credentials are filled in. */
+/** The provider chosen on the Settings page, when there is one and its details are filled in. */
 class SmsGateway
 {
+    public function __construct(private readonly SmsSettings $settings) {}
+
     public function name(): string
     {
-        return (string) config('sms.provider');
+        return $this->settings->chosen();
     }
 
     public function provider(): ?SmsProvider
     {
-        $class = config('sms.providers')[$this->name()] ?? null;
-        $provider = $class ? app($class) : null;
+        $name = $this->name();
+        $provider = $name === '' ? null : $this->make($name);
 
         return $provider?->isReady() ? $provider : null;
+    }
+
+    /** A provider by name, chosen or not. */
+    public function make(string $name): SmsProvider
+    {
+        return app($this->settings->providers()[$name]);
     }
 
     /** @throws SmsException */

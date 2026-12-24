@@ -121,6 +121,14 @@
     if (close) close.closest('dialog').close();
   });
 
+  // Only the chosen SMS provider's fields.
+  document.addEventListener('change', function (e) {
+    if (e.target.id !== 'sms-provider') return;
+    e.target.form.querySelectorAll('[data-sms-provider]').forEach(function (fields) {
+      fields.hidden = fields.disabled = fields.dataset.smsProvider !== e.target.value;
+    });
+  });
+
   // A closed day keeps its times on screen, in grey, in case it is opened again.
   document.addEventListener('change', function (e) {
     if (!e.target.matches('[data-hours-closed]')) return;

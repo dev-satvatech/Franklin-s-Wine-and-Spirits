@@ -21,7 +21,7 @@ The staff area at `/portal`, converted from `html templates/Admin-panel/`. The d
 | Customer profile | `GET /portal/customers/{user id}`, `/portal/customers/guest/{order_number}` | `admin.customers.show`, `.guest` | `Backend\CustomerController` |
 | Products, departments, categories, tags, reviews | `/portal/products`, `/departments`, `/categories`, `/tags`, `/reviews` | `admin.products.*`, `.departments.*`, `.categories.*`, `.tags.*`, `.reviews.*` | `Backend\ProductController` and others, see `docs/catalog-admin.md` |
 | Inquiries | `/portal/event-inquiries`, `/portal/delivery-claims` | `admin.event-inquiries.*`, `admin.delivery-claims.*` | `Backend\EventInquiryController`, `DeliveryClaimController`, see `docs/inquiries.md` |
-| Settings | `GET /portal/settings`; `PUT .../options`, `PUT .../cache`, `POST .../cache/flush`, `PUT` and `DELETE .../logs` | `admin.settings.*` | `Backend\SettingsController` |
+| Settings | `GET /portal/settings`; `PUT .../options`, `PUT .../sms`, `PUT .../cache`, `POST .../cache/flush`, `PUT` and `DELETE .../logs` | `admin.settings.*` | `Backend\SettingsController` |
 | Login logs | `GET` and `DELETE /portal/login-logs` | `admin.login-logs.index`, `.destroy` | `Backend\LoginLogController` |
 | Hours & delivery | `GET /portal/hours` (saves to `.../settings/options`) | `admin.hours.index` | `Backend\SettingsController@hours` |
 | Pages & Banners | `GET /portal/pages` (`?tab=pages`), `/portal/pages/banners/...` | `admin.pages.index`, `admin.pages.banners.*` | `Backend\PagesController`, `HomeBannerController`, see `docs/home-page.md` |

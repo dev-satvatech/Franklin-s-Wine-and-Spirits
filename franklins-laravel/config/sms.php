@@ -1,25 +1,20 @@
 <?php
 
+use App\Services\Sms\Providers\TwilioProvider;
+
 /*
 |--------------------------------------------------------------------------
 | Text messages (SMS)
 |--------------------------------------------------------------------------
 |
-| No provider is chosen yet (D006), so nothing can be sent: the Admin Panel says so and refuses.
-| To connect one, write a class that implements App\Services\Sms\SmsProvider, add it to "providers"
-| below and fill in the SMS_ values in .env. The steps are in docs/sms.md. Never put a key in this file.
+| The companies that can send the store's texts. An admin picks one and fills in its details on the Admin Panel's
+| Settings page; they are saved encrypted in the database, never here. How to add one: docs/sms.md.
 |
 */
 
 return [
-    // The name of one of the providers below. Empty = no sending.
-    'provider' => env('SMS_PROVIDER'),
-
-    // The account's credentials and the number (or sender ID) messages come from.
-    'key' => env('SMS_API_KEY'),
-    'secret' => env('SMS_API_SECRET'),
-    'from' => env('SMS_FROM'),
-
-    // 'name' => App\Services\Sms\Providers\SomeProvider::class,
-    'providers' => [],
+    // 'name' => class that implements App\Services\Sms\SmsProvider. A name in use can't change: details are saved under it.
+    'providers' => [
+        'twilio' => TwilioProvider::class,
+    ],
 ];

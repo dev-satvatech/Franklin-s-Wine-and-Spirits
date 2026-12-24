@@ -409,8 +409,8 @@ Do not mark a task completed until it has been implemented and tested.
 - [x] P384 — SMS Consent column removed from the subscribers table (owner request 2026-12-23). Note: only the display; consent, its time and wording, IP address and browser are still saved in `sms_subscribers`. Verified 2026-12-23: `SmsNotificationsTest`; Chromium 390/1440.
 - [x] P385 — SMS sign-up form: phone number formatted while typing, success message for 5 seconds, then the empty form again (owner request 2026-12-23). Verified 2026-12-23: `SmsSubscribeTest`; Chromium 390/1440.
 - [x] P386 — SMS subscribers: unsubscribed by an admin (can be resubscribed) or by the customer's STOP (can't), Customer or Guest by phone number, and four new columns (owner request 2026-12-23). Note: column `sms_subscriber_unsubscribed_by`, `SmsCustomers`, `SmsSubscriptions::stop()` for P383 to call; see `docs/sms.md`. Verified 2026-12-23: `SmsNotificationsTest` on SQLite and MySQL 8; Chromium 390/1440.
-- [!] P382 — Connect the SMS provider: one class for `config/sms.php` and the `SMS_` values in `.env`. Blocked by D006. Until then sending is refused and the page says so.
-- [!] P383 — With the provider (P382): replies of STOP unsubscribe the number here by themselves (`SmsSubscriptions::stop()` is ready), and delivery reports show whether a text arrived. Both need an address the provider can call. Until then admins mark numbers as unsubscribed by hand.
+- [/] P382 — SMS providers and Twilio (owner request 2026-12-24, D006). Note: the Settings page has an SMS provider card with the choice of provider and its details, saved encrypted and checked with Twilio; more providers are one class each. See `docs/sms.md`. Verified 2026-12-24 with stand-in answers only: `TwilioTest` 14/14, Chromium 390/1440. Still to do: the owner's Twilio details, and one real text.
+- [/] P383 — STOP replies unsubscribe the number, and delivery reports show Delivered or Failed: `POST /webhooks/sms/{provider}`, signature checked (owner request 2026-12-24). Verified 2026-12-24: signatures made with Twilio's own Python library are accepted. Still to do on the live website: paste the address in the Twilio Console and try one STOP.
 - [x] P402 — Pages & Banners at `/portal/pages`: first link under Storefront, with a Banners tab and an empty Pages tab (owner request 2026-12-23, D076). Note: gate `manage-storefront`, admins only. Verified 2026-12-23: `HomeBannersTest`, `BackendLayoutTest`; Chromium 390/900/1440.
 - [x] P403 — Homepage slider from the database: add, edit, delete, enable or disable, link, order by dragging or arrows, optimized WebP or original image (owner request 2026-12-23, D076). Note: table `home_banners`, images in the media library; migration `2026_12_23_160000_create_home_banners_table` takes over the two slides there were. See `docs/home-page.md`. Verified 2026-12-23: `HomeBannersTest` on SQLite and MySQL 8.0; Chromium 390/768/1440, dragging by mouse and by touch.
 - [ ] P404 — Page management on the Pages tab. Waits for the owner's requirements.
@@ -542,7 +542,7 @@ Keep this section updated as decisions are made.
 | D003 | UPC/GTIN normalization rules. Implemented as proposed in `GtinNormalizer` (GTIN-14, UPC-E expansion for 8-digit codes starting 0/1, check digit required); confirm with a real BottlePOS export (D023) | [/] |
 | D004 | Synchronization frequency | [?] |
 | D005 | Email delivery provider | [?] |
-| D006 | SMS provider: also blocks sending from the Admin Panel (P382, P383) | [?] |
+| D006 | SMS provider: Twilio first, with room for more (owner, 2026-12-24) | [x] Approved (P382, P383) |
 | D007 | Guest checkout policy | [x] D048: guest checkout allowed, account optional. Changed 2026-12-22: a guest's order now creates an account (P297) |
 | D008 | Order status workflow | [x] D048: received, being packed, ready for pickup / out for delivery, completed, cancelled |
 | D009 | Stock reservation rules | [x] D048: no reservation; stock checked at add-to-cart and again when the order is placed |
@@ -618,6 +618,8 @@ Keep this section updated as decisions are made.
 | D083 | Brands and coupons: all staff add and edit them, only admins delete; a brand must have no products to be deleted, a coupon can always be deleted because orders keep a copy; an inactive brand hides its page but not its products | [?] Built this way (P447, P448); owner to confirm |
 | D084 | Claim notes: staff write and read both kinds, a customer reads only the Customer Notes on their own claim; claim notes from before the split are Customer Notes, because customers could already read them | [?] Built this way (P450); owner to confirm |
 | D085 | Default SMS templates: the wording is a starting point without real offers, codes or dates; each names the store and says "21+ only."; a message with an unfilled [BLANK] can't be sent | [?] Built this way (P454); owner to confirm |
+| D086 | After a STOP the customer must text START to the Twilio number as well as sign up again on the website; START alone doesn't subscribe them here, because consent is given with the form | [?] Built this way (P383); owner to confirm |
+| D087 | Twilio rejects alcohol sellers without a 21+ age gate that asks for the full date of birth (or uses an age checking service) before alcohol content and the text sign-up. The website has none, so texts are likely to stay blocked until there is one | [?] Owner to decide |
 
 # Implementation Notes
 
@@ -739,6 +741,7 @@ Add a new entry whenever a meaningful development task is completed.
 | 2026-12-24 | P452 | Every order status with its count in the dashboard's Order queue card | All 868 tests on SQLite passed; not run on MySQL (no database change); `pint --test` passed; Chromium 390/768/1440 |
 | 2026-12-24 | P453 | SMS templates: manage them and use them in the Send SMS card | All 874 tests on SQLite passed, run in groups (five `MediaTest` tests failed while groups ran side by side and passed when `MediaTest` ran alone); SMS tests 35/35 on MySQL 8.0; `pint --test` passed; Chromium 390/1440 |
 | 2026-12-24 | P454 | SMS tabs and default templates | All 876 tests on SQLite passed, run in groups; SMS tests 38/38 on MySQL 8.0; migration up, down and up on MySQL; `pint --test` passed; Chromium 390/1440 |
+| 2026-12-24 | P382, P383 | Choice of SMS provider on the Settings page, Twilio sending, STOP replies and delivery reports | All 890 tests on SQLite passed, run in groups (one `CouponsTest` test failed while groups ran side by side and passed alone); SMS, Twilio and settings tests 98/98 on MySQL 8.0; `pint --test` passed; Chromium 390/1440. Not tried with a real Twilio account |
 
 # Instructions for Maintaining This Tracker
 
