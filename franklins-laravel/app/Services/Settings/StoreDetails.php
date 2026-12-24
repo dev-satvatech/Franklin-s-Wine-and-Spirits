@@ -18,7 +18,7 @@ class StoreDetails
 {
     public const KEYS = [
         'store_name', 'store_address_line_1', 'store_address_line_2', 'store_city', 'store_state',
-        'store_postal_code', 'store_phone', 'store_email', self::DESCRIPTION,
+        'store_postal_code', 'store_country', 'store_phone', 'store_email', self::DESCRIPTION,
         'store_opening_hours', 'store_delivery_hours', 'store_holiday_dates', 'store_map_embed_url', 'store_directions_url',
         'store_google_review_url',
         'social_facebook', 'social_instagram', 'social_tiktok', 'social_youtube', 'social_x',
@@ -60,7 +60,7 @@ class StoreDetails
     }
 
     /**
-     * @return array{name: string, line_1: string, line_2: string, city_line: string, short_address: string, phone: string, phone_href: string, email: string, description: string, map_embed_url: string, directions_url: string, google_review_url: string, social: list<array{name: string, label: string, url: string}>}
+     * @return array{name: string, address: string, address_lines: list<string>, address_parts: array<string, string>, short_address: string, phone: string, phone_href: string, email: string, description: string, map_embed_url: string, directions_url: string, google_review_url: string, social: list<array{name: string, label: string, url: string}>}
      */
     public function all(): array
     {
@@ -71,19 +71,13 @@ class StoreDetails
 
         $o = array_map(fn ($v) => is_scalar($v) ? trim((string) $v) : '', $this->raw());
 
-        $cityLine = trim(implode(', ', array_filter([$o['store_city'], trim($o['store_state'].' '.$o['store_postal_code'])])));
         $phone = $o['store_phone'] !== '' ? $o['store_phone'] : (string) config('store.phone');
 
         $details = [
             'name' => $o['store_name'] !== '' ? $o['store_name'] : (string) config('store.name'),
-            'line_1' => $o['store_address_line_1'] !== '' ? $o['store_address_line_1'] : (string) config('store.address'),
-            'line_2' => $o['store_address_line_2'],
-            'city_line' => $o['store_address_line_1'] !== '' ? $cityLine : '',
+            ...self::address($o),
             'phone' => self::displayPhone($phone),
             'phone_href' => self::phoneHref($phone),
-            'short_address' => $o['store_address_line_1'] !== ''
-                ? implode(', ', array_filter([$o['store_address_line_1'], $o['store_city'], $o['store_state']]))
-                : (string) config('store.address'),
             'email' => filter_var($o['store_email'], FILTER_VALIDATE_EMAIL) ? $o['store_email'] : '',
             'description' => $o[self::DESCRIPTION],
             'map_embed_url' => self::mapEmbedUrl($o['store_map_embed_url']),
@@ -95,6 +89,42 @@ class StoreDetails
         $request->attributes->set(self::REQUEST_KEY, $details);
 
         return $details;
+    }
+
+    /**
+     * The store's address, put together from its separate options; empty ones are skipped. With none of them set, the
+     * address in config/store.php counts.
+     *
+     * address:       "3961 Lebanon Road, Lebanon, TN 37087, US"
+     * address_lines: ["3961 Lebanon Road", "Lebanon, TN 37087, US"], for an address block
+     * address_parts: what is filled in, by schema.org name, for search engines
+     * short_address: "3961 Lebanon Road, Lebanon, TN", for the top bar and in a sentence
+     *
+     * @param  array<string, string>  $options
+     * @return array{address: string, address_lines: list<string>, address_parts: array<string, string>, short_address: string}
+     */
+    private static function address(array $options): array
+    {
+        [$line1, $line2, $city, $state, $zip, $country] = array_map(fn ($key) => $options[$key], [
+            'store_address_line_1', 'store_address_line_2', 'store_city', 'store_state', 'store_postal_code', 'store_country',
+        ]);
+        $filled = fn (array $values) => array_filter($values, fn ($value) => $value !== '');
+        $join = fn (array $values) => implode(', ', $filled($values));
+
+        if ($filled([$line1, $line2, $city, $state, $zip, $country]) === []) {
+            $line1 = (string) config('store.address');
+        }
+        $lines = array_values($filled([$line1, $line2, $join([$city, trim("{$state} {$zip}"), $country])]));
+
+        return [
+            'address' => implode(', ', $lines),
+            'address_lines' => $lines,
+            'address_parts' => $filled([
+                'streetAddress' => $join([$line1, $line2]), 'addressLocality' => $city, 'addressRegion' => $state,
+                'postalCode' => $zip, 'addressCountry' => $country,
+            ]),
+            'short_address' => $join([$line1, $city, $state]),
+        ];
     }
 
     /**

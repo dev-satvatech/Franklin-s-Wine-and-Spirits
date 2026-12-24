@@ -7,7 +7,7 @@
         <p class="site-footer__name">{{ $store['name'] }}</p>
         <div class="site-footer__contact">
           <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-pin"></use></svg>
-          <address>{!! collect([$store['line_1'], $store['line_2'], $store['city_line']])->filter()->map(fn ($line) => e($line))->implode('<br>') !!}</address>
+          <address>{!! implode('<br>', array_map(e(...), $store['address_lines'])) !!}</address>
         </div>
         <a class="site-footer__contact" href="tel:{{ $store['phone_href'] }}">
           <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-phone"></use></svg>

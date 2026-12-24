@@ -5,7 +5,7 @@
 @section('title', 'Franklin\'s Wine and Spirits | Wine, Spirits and Beer in Lebanon, TN')
 
 @push('meta')
-  <meta name="description" content="Shop wine, spirits, beer and THC products at Franklin's Wine and Spirits, 3961 Lebanon Road, Lebanon, TN. Order online for store pickup or local delivery to {{ $deliveryRules->townList() }}.">
+  <meta name="description" content="Shop wine, spirits, beer and THC products at Franklin's Wine and Spirits, {{ $store['short_address'] }}. Order online for store pickup or local delivery to {{ $deliveryRules->townList() }}.">
   <link rel="canonical" href="{{ url('/') }}">
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="Franklin's Wine and Spirits">
@@ -38,14 +38,7 @@
     "logo": "{{ $siteImages->logoFile() }}",
     "telephone": "+1-615-784-4023",
     "email": "franklinswineandspirits@gmail.com",
-    "address": {
-      "@type": "PostalAddress",
-      "streetAddress": "3961 Lebanon Road",
-      "addressLocality": "Lebanon",
-      "addressRegion": "TN",
-      "postalCode": "37087",
-      "addressCountry": "US"
-    },
+    "address": {!! json_encode(['@type' => 'PostalAddress'] + $store['address_parts'], JSON_HEX_TAG | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) !!},
     "openingHoursSpecification": [
       { "@type": "OpeningHoursSpecification", "dayOfWeek": ["Monday", "Tuesday", "Wednesday", "Thursday"], "opens": "09:00", "closes": "21:00" },
       { "@type": "OpeningHoursSpecification", "dayOfWeek": ["Friday", "Saturday"], "opens": "09:00", "closes": "22:00" },
@@ -178,7 +171,7 @@
         <span class="perk__icon"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-bag"></use></svg></span>
         <span class="perk__text">
           <span class="perk__title">Store pickup</span>
-          <span>Order online and collect it at 3961 Lebanon Road, ready in about 15 minutes.</span>
+          <span>Order online and collect it at {{ $store['short_address'] }}, ready in about 15 minutes.</span>
         </span>
       </li>
       <li class="perk">

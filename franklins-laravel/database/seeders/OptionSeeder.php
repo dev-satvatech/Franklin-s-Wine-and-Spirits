@@ -27,7 +27,6 @@ class OptionSeeder extends Seeder
     {
         return [
             'store_name' => 'Franklin\'s Wine and Spirits',
-            'store_address' => '3961 Lebanon Road, Lebanon, TN 37087, US',
             'store_address_line_1' => '3961 Lebanon Road',
             'store_address_line_2' => '',
             'store_city' => 'Lebanon',

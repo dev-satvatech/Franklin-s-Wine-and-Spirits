@@ -34,7 +34,7 @@ class FooterCartAuthTest extends TestCase
 
         $this->get(route('home'))->assertOk()
             ->assertSee('<p class="site-footer__name">Franklin&#039;s Wine and Spirits</p>', false)
-            ->assertSee('<address>3961 Lebanon Road<br>Lebanon, TN 37087</address>', false)
+            ->assertSee('<address>3961 Lebanon Road<br>Lebanon, TN 37087, US</address>', false)
             ->assertSee('<a class="site-footer__contact" href="tel:+16157844023">', false)
             ->assertSee('<span class="nowrap">(615) 784-4023</span>', false)
             ->assertSeeInOrder(['site-footer__contact', '#i-pin', '<address>', '#i-phone', '(615) 784-4023', '#i-mail', 'franklinswineandspirits<wbr>@gmail.com'], false)

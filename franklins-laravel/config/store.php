@@ -15,6 +15,7 @@ return [
     'name' => "Franklin's Wine and Spirits",
     'phone' => '(615) 784-4023',
     'phone_href' => '+16157844023',
+    // Only without any address option; the address shown is built from store_address_line_1, store_city, ... (StoreDetails).
     'address' => '3961 Lebanon Road, Lebanon, TN',
     'directions_url' => 'https://www.google.com/maps/search/?api=1&query=3961+Lebanon+Road+Lebanon+TN',
 

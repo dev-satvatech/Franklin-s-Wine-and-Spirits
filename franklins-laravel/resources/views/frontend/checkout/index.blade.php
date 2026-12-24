@@ -118,7 +118,7 @@
         <div class="mode-panel" data-panel="pickup" @if ($mode !== 'pickup') hidden @endif>
           <div class="store-card">
             <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-pin"></use></svg>
-            <p><strong>{{ config('store.name') }}</strong><br>{{ config('store.address') }}</p>
+            <p><strong>{{ config('store.name') }}</strong><br>{{ $store['address'] }}</p>
           </div>
           <fieldset class="when">
             <legend class="when__legend">When will you pick it up?</legend>
