@@ -25,7 +25,13 @@
           <tr>
             <td class="col-check"><input type="checkbox" class="row-check" value="{{ $subscriber['id'] }}" aria-label="Select {{ $subscriber['phone'] }}" @unless ($subscriber['subscribed']) disabled title="Unsubscribed: can’t get messages" @endunless></td>
             <td data-label="Mobile number"><span class="cell-num">{{ $subscriber['phone'] }}</span></td>
-            <td data-label="Subscribed on"><span class="cell-stack"><span>{{ $subscriber['date'] }}</span><small>{{ $subscriber['time'] }}</small></span></td>
+            <td data-label="Subscribed on">
+              @if ($subscriber['date'])
+                <span class="cell-stack"><span>{{ $subscriber['date'] }}</span><small>{{ $subscriber['time'] }}</small></span>
+              @else
+                <span class="sms-none">Never</span>
+              @endif
+            </td>
             <td data-label="Customer">{{ $subscriber['type'] }}</td>
             <td data-label="Status"><span class="pill pill--dot pill--{{ $subscriber['subscribed'] ? 'success' : 'neutral' }}">{{ $subscriber['status'] }}</span></td>
             <td data-label="Unsubscribe by">

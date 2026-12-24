@@ -66,7 +66,8 @@ class SmsSubscriberListing
         $subscribed = $subscriber->sms_subscriber_status === SmsSubscriberStatus::Subscribed;
         // Signed in while signing up, maybe with a number that is not in the account.
         $signedIn = $subscriber->user && ! $subscriber->user->isStaff() ? $subscriber->user : null;
-        $subscribedAt = $this->text->local($subscriber->sms_subscriber_subscribed_at);
+        // Never signed up: a number an admin typed, which then replied STOP.
+        $subscribedAt = $subscriber->sms_subscriber_subscribed_at ? $this->text->local($subscriber->sms_subscriber_subscribed_at) : null;
         // The last time is kept after signing up again, but then says nothing about now.
         $unsubscribedAt = $subscribed ? null : $this->text->local($subscriber->sms_subscriber_unsubscribed_at);
         $by = $subscribed ? null : $subscriber->sms_subscriber_unsubscribed_by;
@@ -74,8 +75,8 @@ class SmsSubscriberListing
         return [
             'id' => $subscriber->getKey(),
             'phone' => $this->text->phone($subscriber->sms_subscriber_phone),
-            'date' => $subscribedAt->format('M j, Y'),
-            'time' => $subscribedAt->format('g:i A'),
+            'date' => $subscribedAt?->format('M j, Y'),
+            'time' => $subscribedAt?->format('g:i A'),
             'type' => $accounts->isEmpty() ? 'Guest' : 'Customer',
             'subscribed' => $subscribed,
             'status' => $subscriber->sms_subscriber_status->label(),

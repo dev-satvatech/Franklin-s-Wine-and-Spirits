@@ -278,4 +278,59 @@ class SmsNotificationsTest extends TestCase
         $this->create(['recipients' => 'everyone'])->assertOnlyJsonValidationErrors('recipients');
         $this->create(['recipients' => 'selected'])->assertOnlyJsonValidationErrors('subscribers');
     }
+
+    public function test_sending_to_a_typed_number_of_any_country(): void
+    {
+        $sms = FakeSmsProvider::install();
+        $this->get('/portal/sms-notifications')->assertSeeText('Phone number with country code');
+
+        $answer = $this->create(['recipients' => 'number', 'phone' => '+91 98765-43210', 'subscribers' => [1]])->assertCreated()->assertJsonPath('progress.total', 1);
+        $this->postJson($answer->json('send'))->assertOk()->assertJsonPath('progress.sent', 1);
+        $this->get($answer->json('url'))->assertSeeText(['+919876543210', 'Guest']);
+
+        $answer = $this->create(['recipients' => 'number', 'phone' => '+1 (615) 555.0100'])->assertCreated();
+        $this->postJson($answer->json('send'))->assertOk();
+
+        $this->assertSame(['+919876543210', '+16155550100'], array_column($sms->sent, 'phone'));
+        $this->assertDatabaseEmpty('sms_subscribers');
+
+        foreach (['', '9876543210', '91 98765 43210', '+91 98765 4321a', '+1 615 555', '+0 9876543210', ['+919876543210'], '+91987654321012345'] as $wrong) {
+            $this->create(['recipients' => 'number', 'phone' => $wrong])->assertOnlyJsonValidationErrors('phone');
+        }
+    }
+
+    public function test_a_typed_number_that_unsubscribed_gets_nothing(): void
+    {
+        $sms = FakeSmsProvider::install();
+        $this->subscriber('+16155550100', subscribed: false);
+        $this->create(['recipients' => 'number', 'phone' => '+16155550100'])->assertUnprocessable()->assertJsonPath('message', 'This number is unsubscribed, so nothing was sent.');
+
+        // It never signed up, but it still can reply STOP. Then it is on the list, and gets no more texts.
+        $first = $this->create(['recipients' => 'number', 'phone' => '+919876543210'])->assertCreated();
+        $waiting = $this->create(['recipients' => 'number', 'phone' => '+919876543210'])->assertCreated();
+        $this->postJson($first->json('send'))->assertJsonPath('progress.sent', 1);
+        app(SmsSubscriptions::class)->stop('+919876543210');
+        app(SmsSubscriptions::class)->stop('+917777777777'); // never texted
+
+        $this->postJson($waiting->json('send'))->assertJsonPath('progress.skipped', 1);
+        $this->create(['recipients' => 'number', 'phone' => '+919876543210'])->assertUnprocessable();
+        $this->assertCount(1, $sms->sent);
+        $this->assertDatabaseCount('sms_subscribers', 2);
+        $this->get('/portal/sms-notifications')->assertOk()->assertSeeText(['+919876543210', 'Never', 'Customer (STOP)']);
+    }
+
+    public function test_a_foreign_number_is_no_customer_because_of_its_last_digits(): void
+    {
+        // Spain's +34 612 345 678 ends in the same digits as (461) 234-5678.
+        User::factory()->create(['user_phone' => '(461) 234-5678']);
+        SmsMessage::create(['sms_message_provider' => 'fake', 'sms_message_body' => 'Hi'])->recipients()
+            ->create(['sms_message_recipient_phone' => '+34612345678', 'sms_message_recipient_status' => SmsRecipientStatus::Sent]);
+        app(SmsSubscriptions::class)->stop('+34612345678');
+        $id = SmsSubscriber::sole()->getKey();
+
+        $this->assertSame([], $this->found('customer=account'));
+        $this->assertSame([$id], $this->found('customer=guest'));
+        $this->get('/portal/sms-notifications')->assertSeeText('+34612345678');
+        $this->assertSame('Guest', $this->get('/portal/sms-notifications')->viewData('subscribers')[0]['type']);
+    }
 }

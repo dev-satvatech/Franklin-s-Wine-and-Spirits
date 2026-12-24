@@ -76,6 +76,6 @@ class OrderText
     /** "+16155550142" => "(615) 555-0142"; anything else as it is. */
     public function phone(string $phone): string
     {
-        return preg_replace('/^\+?1?(\d{3})(\d{3})(\d{4})$/', '($1) $2-$3', $phone);
+        return preg_replace('/^(?:\+?1)?(\d{3})(\d{3})(\d{4})$/', '($1) $2-$3', $phone);
     }
 }

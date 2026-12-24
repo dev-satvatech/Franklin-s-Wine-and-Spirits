@@ -8,6 +8,8 @@ use Illuminate\Database\Eloquent\Model;
 
 /** One number of a text message, and what the provider said about it. */
 #[Fillable([
+    'sms_subscriber_id',
+    'sms_message_recipient_phone',
     'sms_message_recipient_status',
     'sms_message_recipient_provider_id',
     'sms_message_recipient_error',

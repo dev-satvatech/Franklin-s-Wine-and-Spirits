@@ -53,12 +53,7 @@ class SmsSender
         $provider = $this->gateway->providerOrFail();
 
         return DB::transaction(function () use ($admin, $body, $subject, $subscribers, $provider) {
-            $message = SmsMessage::create([
-                'user_id' => $admin->getKey(),
-                'sms_message_provider' => $this->gateway->name(),
-                'sms_message_subject' => $provider->supportsSubject() ? $subject : null,
-                'sms_message_body' => self::withOptOut($body),
-            ]);
+            $message = $this->message($provider, $admin, $body, $subject);
 
             $added = SmsMessageRecipient::query()->insertUsing(
                 ['sms_message_id', 'sms_subscriber_id', 'sms_message_recipient_phone', 'sms_message_recipient_status', 'sms_message_recipient_created_at', 'sms_message_recipient_updated_at'],
@@ -72,6 +67,32 @@ class SmsSender
             if ($added === 0) {
                 throw new SmsException('None of these numbers is subscribed, so nothing was sent.');
             }
+
+            return $message;
+        });
+    }
+
+    /**
+     * To one number an admin typed, which doesn't have to be a subscriber's.
+     *
+     * @param  string  $phone  "+919876543210"
+     *
+     * @throws SmsException
+     */
+    public function createForPhone(User $admin, string $body, ?string $subject, string $phone): SmsMessage
+    {
+        $provider = $this->gateway->providerOrFail();
+        if ($this->isUnsubscribed($phone)) {
+            throw new SmsException('This number is unsubscribed, so nothing was sent.');
+        }
+
+        return DB::transaction(function () use ($admin, $body, $subject, $phone, $provider) {
+            $message = $this->message($provider, $admin, $body, $subject);
+            $message->recipients()->create([
+                'sms_subscriber_id' => SmsSubscriber::where('sms_subscriber_phone', $phone)->value('sms_subscriber_id'),
+                'sms_message_recipient_phone' => $phone,
+                'sms_message_recipient_status' => SmsRecipientStatus::Waiting,
+            ]);
 
             return $message;
         });
@@ -120,6 +141,24 @@ class SmsSender
         return preg_match('/\bSTOP\b/', $body) ? $body : $body."\n".self::OPT_OUT;
     }
 
+    private function message(SmsProvider $provider, User $admin, string $body, ?string $subject): SmsMessage
+    {
+        return SmsMessage::create([
+            'user_id' => $admin->getKey(),
+            'sms_message_provider' => $this->gateway->name(),
+            'sms_message_subject' => $provider->supportsSubject() ? $subject : null,
+            'sms_message_body' => self::withOptOut($body),
+        ]);
+    }
+
+    /** A number that never signed up is not unsubscribed. */
+    private function isUnsubscribed(string $phone): bool
+    {
+        $rows = SmsSubscriber::where('sms_subscriber_phone', $phone);
+
+        return (clone $rows)->exists() && ! $rows->eligible()->exists();
+    }
+
     /** The next waiting number, now marked as being sent to. The check on its status keeps two open pages from both taking it. */
     private function take(SmsMessage $message): ?SmsMessageRecipient
     {
@@ -138,7 +177,7 @@ class SmsSender
     private function send(SmsProvider $provider, SmsMessage $message, SmsMessageRecipient $recipient): void
     {
         // Asked again for every number: someone may have unsubscribed since the message was made.
-        if (! SmsSubscriber::whereKey($recipient->sms_subscriber_id)->eligible()->exists()) {
+        if ($this->isUnsubscribed($recipient->sms_message_recipient_phone)) {
             $recipient->update(['sms_message_recipient_status' => SmsRecipientStatus::Skipped, 'sms_message_recipient_error' => 'Unsubscribed before it was sent']);
 
             return;

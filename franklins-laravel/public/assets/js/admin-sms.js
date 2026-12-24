@@ -111,7 +111,7 @@
 
   function choose(ids, on) {
     ids.forEach(function (id) { if (on) selected.add(id); else selected.delete(id); });
-    if (on) form.elements.recipients.value = 'selected';
+    if (on) { form.elements.recipients.value = 'selected'; showPhone(); }
     showError('recipients', '');
     update();
   }
@@ -123,6 +123,7 @@
   bulk.querySelector('[data-clear-selection]').addEventListener('click', function () { selected.clear(); update(); });
   bulk.querySelector('[data-write]').addEventListener('click', function () {
     form.elements.recipients.value = 'selected';
+    showPhone();
     document.getElementById('send').scrollIntoView({ block: 'center' });
     form.elements.body.focus({ preventScroll: true });
   });
@@ -215,7 +216,16 @@
     if (body.value.trim()) showError('body', '');
   }
   body.addEventListener('input', count);
-  form.addEventListener('change', function () { showError('recipients', ''); });
+  var phone = form.elements.phone;
+  /** The field shows only with its own choice. */
+  function showPhone() { phone.closest('[data-phone]').hidden = form.elements.recipients.value !== 'number'; }
+  form.addEventListener('change', function (e) {
+    showError('recipients', '');
+    showPhone();
+    if (e.target.value === 'number' && e.target.name === 'recipients') phone.focus();
+  });
+  phone.addEventListener('input', function () { showError('phone', ''); });
+  showPhone(); // after Back the browser may have kept the choice
 
   /* A template's text goes in the message box. Asks first when that would wipe out something written by hand. */
   var template = form.querySelector('[data-template-choices]');
@@ -249,14 +259,19 @@
     e.preventDefault();
     if (submit.disabled) return;
     var text = body.value.trim();
-    var n = form.elements.recipients.value === 'all' ? Number(form.dataset.eligible) : selected.size;
+    var to = form.elements.recipients.value;
+    var number = phone.value.replace(/[\s().-]+/g, '');
+    var n = to === 'number' ? 1 : (to === 'all' ? Number(form.dataset.eligible) : selected.size);
+    // The same rule as SendSmsRequest.
+    var wrong = to === 'number' && !/^\+(1[2-9]\d{9}|[2-9]\d{7,14})$/.test(number);
     var blanks = text.match(/\[[A-Z][A-Z ]*\]/g); // the same rule as SmsSender::blanks()
     var problem = !text ? 'Write the message.' : (blanks ? 'Fill in ' + blanks.join(', ') + ' first.' : '');
     showError('body', problem);
-    showError('recipients', n ? '' : (form.elements.recipients.value === 'all' ? 'Nobody is subscribed yet.' : 'Select at least one subscriber.'));
-    if (problem) body.focus();
-    if (problem || !n) return;
-    send.querySelector('h2').textContent = 'Send this SMS to ' + plural(n, 'number') + '?';
+    showError('recipients', n ? '' : (to === 'all' ? 'Nobody is subscribed yet.' : 'Select at least one subscriber.'));
+    showError('phone', wrong ? 'Enter the number with its country code, like +1 615 555 0100 or +91 98765 43210.' : '');
+    if (wrong) phone.focus(); else if (problem) body.focus();
+    if (problem || wrong || !n) return;
+    send.querySelector('h2').textContent = 'Send this SMS to ' + (to === 'number' ? phone.value.trim() : plural(n, 'number')) + '?';
     // The same rule as SmsSender::withOptOut().
     send.querySelector('[data-preview]').textContent = /\bSTOP\b/.test(text) ? text : text + '\n' + form.dataset.optOut;
     send.showModal();
