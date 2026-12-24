@@ -6,6 +6,7 @@ use App\Services\Media\MediaSettings;
 use App\Services\Settings\DeliveryRules;
 use App\Services\Settings\LogCleanup;
 use App\Services\Settings\OptionService;
+use App\Services\Settings\StoreDetails;
 use App\Services\Settings\StoreSettings;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
@@ -35,6 +36,8 @@ class OptionSeeder extends Seeder
             'store_country' => 'US',
             'store_email' => 'franklinswineandspirits@gmail.com',
             'store_phone' => '+1-615-784-4023',
+            // Written by the owner on the Settings page.
+            StoreDetails::DESCRIPTION => '',
             'store_opening_hours' => [
                 'monday' => ['open' => '09:00', 'close' => '21:00'],
                 'tuesday' => ['open' => '09:00', 'close' => '21:00'],

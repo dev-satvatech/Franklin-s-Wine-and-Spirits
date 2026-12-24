@@ -28,6 +28,11 @@ class StoreDetails
         ...MediaSettings::KEYS,
     ];
 
+    /** A text about the store, on the "Store details" card of the Settings page. No page shows it yet, so it is not in KEYS. */
+    public const DESCRIPTION = 'store_description';
+
+    public const DESCRIPTION_MAX = 2000;
+
     /** The footer's icons, in this order: the option is social_ and the name, the logo is in <x-frontend.social-icon>. */
     public const SOCIAL = ['facebook' => 'Facebook', 'instagram' => 'Instagram', 'tiktok' => 'TikTok', 'youtube' => 'YouTube', 'x' => 'X'];
 

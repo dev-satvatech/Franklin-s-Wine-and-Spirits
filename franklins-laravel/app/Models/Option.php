@@ -29,6 +29,8 @@ class Option extends Model implements OwnsImages
 
     public const PLACEHOLDER = 'product_placeholder';
 
+    public const STORE_IMAGE = 'store_image';
+
     protected $primaryKey = 'option_id';
 
     const CREATED_AT = 'option_created_at';
@@ -42,12 +44,16 @@ class Option extends Model implements OwnsImages
             new ImageSlot(self::LOGO, 'Website logo', MediaUsage::Logo, ['logo', 'email_logo'], minWidth: 200, minHeight: 40, hint: 'In the header, in emails and in the Admin Panel. Best a wide PNG or WebP with a see-through background, at least 600 px wide.'),
             new ImageSlot(self::FAVICON, 'Favicon', MediaUsage::Logo, ['icon', 'touch_icon'], minWidth: 48, minHeight: 48, square: true, hint: 'The small icon in browser tabs and on phone home screens. Square, best 512 × 512 px.'),
             new ImageSlot(self::PLACEHOLDER, 'Default product placeholder', MediaUsage::Product, ['thumb', 'card', 'large', 'email'], minWidth: 200, minHeight: 200, hint: 'For products without an image, in departments without a placeholder of their own.'),
+            new ImageSlot(self::STORE_IMAGE, 'Store image', MediaUsage::Other, ['card', 'banner', 'share'], minWidth: 600, minHeight: 300, hint: 'A photo of the store.'),
         ];
     }
 
-    /** Logo, favicon and placeholder have a built-in file each. */
+    /** Logo, favicon and placeholder have a built-in file each; the store image has none. */
     public function imageFallback(string $slot): ?array
     {
+        if ($slot === self::STORE_IMAGE) {
+            return null;
+        }
         $site = app(SiteImages::class);
 
         return ['url' => match ($slot) {

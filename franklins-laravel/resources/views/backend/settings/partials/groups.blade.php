@@ -1,7 +1,11 @@
-{{-- One card per group of options, each saved on its own. $groups: title => OptionField list. --}}
+{{-- One card per group of options, each saved on its own. $groups: title => OptionField list. The store image is
+    saved by itself, as every image is, so it is outside the form; it needs $site: SiteImages::owner(). --}}
 @forelse ($groups as $title => $fields)
   <section class="card" aria-labelledby="group-{{ $loop->index }}">
     <h2 class="card__title" id="group-{{ $loop->index }}">{{ $title }}</h2>
+    @if ($title === \App\Services\Settings\OptionForm::DETAILS)
+      <x-backend.image-slot :owner="$site" :name="$site::STORE_IMAGE" />
+    @endif
     <form method="post" action="{{ route('admin.settings.options.update') }}" class="settings-form" novalidate data-settings-form>
       @csrf
       @method('PUT')

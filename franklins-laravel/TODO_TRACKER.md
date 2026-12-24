@@ -444,6 +444,9 @@ Do not mark a task completed until it has been implemented and tested.
 - [x] P438 — "Our Deals" removed from the top bar; footer widgets are now Shop (departments), Important Links and Quick links, with the links in the owner's order (owner request 2026-12-24). Note: the mobile menu still has Our Deals. Verified 2026-12-24: `FooterCartAuthTest`; Chromium 390/768/1024/1440.
 - [x] P439 — Tag menu to the right of Sort by on every listing page, with "Tag" as its default option instead of a label: active tags from `product_tags`, combined with the filters, search, sort and page numbers (owner request 2026-12-24). Note: the menu offers the tags of the products on the page; a size must carry the tag itself; an unknown or inactive tag in the address is ignored. No new tables. See `docs/shop.md`. Verified 2026-12-24: `ShopTest` on SQLite and MySQL 8.0; Chromium 320/390/768/1024/1440, also without JavaScript.
 - [ ] P440 — New Arrivals: choosing "Featured" in Sort by does nothing, because `category.js` drops `sort=featured` from the address and that page defaults to newest. It was so before P439. Found 2026-12-24.
+- [x] P441 — Home page slider: shadow removed from `.hero__frame`; nothing else changed (owner request 2026-12-24). Verified 2026-12-24: Chromium 1440.
+- [x] P442 — Settings page, Store details card: store image (upload, preview, replace, delete) and store description (owner request 2026-12-24). Note: the image is a slot of the central media system, the description is the option `store_description`; no new tables. Verified 2026-12-24: `SettingsTest`, `MediaTest`; migration up, down and up on SQLite; Chromium 390/768/1440.
+- [?] P443 — Where should the website show the store image and description? The request of 2026-12-24 only covers the Settings page. Owner to decide.
 - [ ] P310 — Rest of the order page: resend confirmation email, choosing a driver by name, booking couriers (D034), partial refunds.
 - [ ] P308 — New-order check with sound, Export CSV.
 - [ ] P309 — Admin pages not designed yet: reports, products, categories, POS sync, promotions, staff and roles.
@@ -712,6 +715,7 @@ Add a new entry whenever a meaningful development task is completed.
 | 2026-12-24 | P437 | Footer title "Store info", 21+ line removed | `FooterCartAuthTest` and `PolicyPagesTest` on SQLite; `pint --test` passed; Chromium 390/768/1440 |
 | 2026-12-24 | P436, P438 | Top bar without Our Deals; footer widgets Shop, Important Links, Quick links | `tests/Feature/Frontend` 341/341 on SQLite; `pint --test` passed; Chromium 390/768/1024/1440 |
 | 2026-12-24 | P439 | Tag menu beside Sort by on every listing page | All 841 tests on SQLite; `ShopTest` 23/23 on MySQL 8.0; `pint --test` passed; Chromium 320/390/768/1024/1440 |
+| 2026-12-24 | P441, P442 | Slider shadow removed; store image and description on the Settings page | All 843 tests on SQLite; `pint --test` passed; Chromium 390/768/1440 |
 
 # Instructions for Maintaining This Tracker
 

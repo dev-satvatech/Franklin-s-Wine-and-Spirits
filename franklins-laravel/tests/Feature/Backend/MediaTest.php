@@ -378,6 +378,35 @@ class MediaTest extends TestCase
         $this->get('/')->assertSee('assets/img/logo.webp', false);
     }
 
+    public function test_the_store_image_is_on_the_store_details_card_and_can_be_replaced_and_deleted(): void
+    {
+        $this->seed(OptionSeeder::class);
+        $site = SiteImages::owner();
+        $url = "/portal/images/option/{$site->getKey()}/store_image";
+        $page = $this->get('/portal/settings')->assertOk()->assertSeeInOrder(['id="site-images-title"', '>Store details</h2>', 'Upload store image', 'Store description'], false);
+        $this->assertSame(1, substr_count($page->getContent(), "id=\"option-{$site->getKey()}-store_image\""));
+
+        $this->postJson($url, ['images' => [$this->image(500, 200)]])->assertJsonValidationErrors(['images.0' => 'at least 600 × 300 px']);
+        $this->postJson($url, ['images' => [UploadedFile::fake()->create('store.pdf', 10, 'application/pdf')]])->assertJsonValidationErrors('images.0');
+        $this->assertDatabaseEmpty('media');
+
+        $this->upload('option', $site->getKey(), Option::STORE_IMAGE, $this->image(1200, 800, 'front.jpg'));
+        $first = $site->fresh()->getFirstMedia(Option::STORE_IMAGE);
+        $this->assertStringStartsWith('media/other/', $first->getPathRelativeToRoot());
+        $this->get('/portal/settings')->assertSee('front-card.webp', false);
+
+        $this->postJson("{$url}/{$first->id}", ['images' => [$this->image(900, 600, 'new.jpg')]])->assertOk();
+        $this->get('/portal/settings')->assertSee('new-card.webp', false)->assertDontSee('front-card.webp', false);
+
+        $this->deleteJson("{$url}/".$site->fresh()->getFirstMedia(Option::STORE_IMAGE)->id)->assertOk();
+        $this->assertDatabaseEmpty('media');
+        $this->assertSame([], $this->files());
+        $this->get('/portal/settings')->assertOk()->assertSee('Upload store image');
+
+        $this->actingAs(User::factory()->shopManager()->create(), 'admin');
+        $this->postJson($url, ['images' => [$this->image()]])->assertForbidden();
+    }
+
     public function test_it_works_without_javascript(): void
     {
         $url = "/portal/departments/{$this->wine->getKey()}";
