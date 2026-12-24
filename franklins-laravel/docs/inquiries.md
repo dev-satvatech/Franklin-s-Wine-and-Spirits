@@ -9,7 +9,7 @@ My Account, where they can only read.
 | Admin Panel | `/portal/event-inquiries` (`admin.event-inquiries.*`) | `/portal/delivery-claims` (`admin.delivery-claims.*`) |
 | Model | `EventEnquiry` | `DeliveryClaim` |
 | Statuses | Pending, On hold, Confirmed, Completed, Rejected, Spam | Pending, On hold, Resolved, Rejected, Spam |
-| Notes | staff only, unless one is emailed | written by staff; the customer reads all of them |
+| Notes | staff only, unless one is emailed | Customer Notes: staff and that customer. Admin Notes: staff only |
 | My Account | no | `/account#claims`, `/account/claims/{claim}` |
 
 ## Rules
@@ -20,12 +20,16 @@ My Account, where they can only read.
 - **Reason:** resolving or rejecting a claim needs one. The customer reads it on the claim page and in emails sent after it. Moving the claim
   to another status clears it, but the history keeps it. The suggested responses are in `InquiryStatus::suggestedReasons()`.
 - **Spam** reads "Closed" for the customer.
+- **Two kinds of claim notes** (`InquiryNoteType`, owner request 2026-12-24). Customer Notes show in My Account and in the email when the
+  claim is resolved or rejected, and can be emailed. Admin Notes are never shown or emailed to the customer: everything for customers reads
+  `DeliveryClaim::customerNotes()`, never `notes()`. The type can't be changed later. Claim notes from before this are Customer Notes,
+  because customers could already read them. Notes on event inquiries are all stored as admin notes, and there one can be emailed.
 - **Notes** can't be edited or deleted. Each keeps the name and email its writer had then. Customers see staff notes as from the store,
   without a name.
 - **Emails** (`Mail\InquiryNoteMail`) hold the note, the status, the reason and what was sent in with the form. Staff send one with the
   checkbox on a new note, or later with Send Email. Replying writes to the store. If sending fails the note is kept and the history says so.
 - **Resolved or rejected:** when a claim's status changes to one of these, the customer gets the same email without a new note: status, reason,
-  claim details and all notes (`InquiryNotes::emailDecisions`). Saving another reason for the same status sends nothing. If the email
+  claim details and the Customer Notes (`InquiryNotes::emailDecisions`). Saving another reason for the same status sends nothing. If the email
   fails the status stays, staff see it at once and in the history; a note with the email checkbox sends the reason again.
 - **Notify admin** (claims) lists the other admins. They get a notification under Orders and claims at `/portal/notifications`, not an email.
 - **Customers** can't add notes, send emails or change anything on their claim page (owner request 2026-12-23). To add something they

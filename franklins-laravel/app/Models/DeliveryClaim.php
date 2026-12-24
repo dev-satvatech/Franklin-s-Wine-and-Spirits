@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\InquiryNoteType;
 use App\Enums\InquiryStatus;
 use App\Models\Contracts\Inquiry;
 use Database\Factories\DeliveryClaimFactory;
@@ -118,6 +119,12 @@ class DeliveryClaim extends Model implements Inquiry
     public function notes(): HasMany
     {
         return $this->hasMany(InquiryNote::class, 'delivery_claim_id', 'delivery_claim_id');
+    }
+
+    /** The only notes that may be shown or emailed to the customer. @return HasMany<InquiryNote, $this> */
+    public function customerNotes(): HasMany
+    {
+        return $this->notes()->where('inquiry_note_type', InquiryNoteType::Customer);
     }
 
     public function activities(): HasMany

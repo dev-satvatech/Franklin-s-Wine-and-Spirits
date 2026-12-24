@@ -10,9 +10,11 @@ use App\Models\InquiryActivity;
 use App\Models\InquiryNote;
 use App\Models\Order;
 use App\Models\User;
+use App\Services\Inquiries\InquiryNotes;
 use Carbon\CarbonImmutable;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Mail;
+use LogicException;
 use PHPUnit\Framework\Attributes\DataProvider;
 use RuntimeException;
 use Tests\TestCase;
@@ -53,7 +55,7 @@ class InquiriesTest extends TestCase
         $this->actingAs(User::factory()->shopManager()->create(), 'admin');
         $this->get("/portal/{$path}")->assertOk();
         $this->get($page)->assertOk()->assertDontSee('id="delete-dialog"', false);
-        $this->postJson("{$page}/notes", ['note' => 'Called them'])->assertOk();
+        $this->postJson("{$page}/notes", ['type' => 'customer', 'note' => 'Called them'])->assertOk();
         $this->delete($page)->assertForbidden();
         $this->assertModelExists($inquiry);
 
@@ -175,18 +177,20 @@ class InquiriesTest extends TestCase
         $inquiry = $model::factory()->create();
         $url = "/portal/{$path}/{$inquiry->getKey()}/notes";
 
-        $this->postJson($url, ['note' => ''])->assertUnprocessable()->assertJsonPath('message', 'Write the note first.');
-        $html = $this->postJson($url, ['note' => "First\n<b>line</b>"])->assertOk()->json('parts.notes');
+        $this->postJson($url, ['type' => 'customer', 'note' => ''])->assertUnprocessable()->assertJsonPath('message', 'Write the note first.');
+        // Event inquiries have one kind, whatever is sent along.
+        $part = $model === DeliveryClaim::class ? 'notes-customer' : 'notes-admin';
+        $html = $this->postJson($url, ['type' => 'customer', 'note' => "First\n<b>line</b>"])->assertOk()->json('parts.'.$part);
         foreach (['Morgan Reed', 'Admin', 'morgan@example.com', '&lt;b&gt;line&lt;/b&gt;', 'Dec 23, 2026 10:00 AM'] as $text) {
             $this->assertStringContainsString($text, $html);
         }
         Mail::assertNothingSent();
 
-        $this->postJson($url, ['note' => 'Second', 'email_customer' => '1'])->assertOk()->assertJsonPath('failed', false);
+        $this->postJson($url, ['type' => 'customer', 'note' => 'Second', 'email_customer' => '1'])->assertOk()->assertJsonPath('failed', false);
         $first = InquiryNote::orderBy('inquiry_note_id')->first();
         $answer = $this->postJson("{$url}/{$first->getKey()}/email")->assertOk()->json();
 
-        $this->assertStringContainsString('Emailed to '.$inquiry->customerEmail(), $answer['parts']['notes']);
+        $this->assertStringContainsString('Emailed to '.$inquiry->customerEmail(), $answer['parts'][$part]);
         $this->assertStringContainsString('Note emailed to '.$inquiry->customerEmail(), $answer['parts']['history']);
         Mail::assertSentCount(2);
         Mail::assertSent(InquiryNoteMail::class, function (InquiryNoteMail $mail) use ($inquiry) {
@@ -206,10 +210,39 @@ class InquiriesTest extends TestCase
     {
         Mail::fake();
         [$mine, $other] = DeliveryClaim::factory()->count(2)->create();
-        $note = $other->notes()->create(['inquiry_note_author' => 'admin', 'inquiry_note_author_name' => 'X', 'inquiry_note_author_email' => 'x@example.com', 'inquiry_note_body' => 'Secret']);
+        $note = $other->notes()->create(['inquiry_note_type' => 'customer', 'inquiry_note_author' => 'admin', 'inquiry_note_author_name' => 'X', 'inquiry_note_author_email' => 'x@example.com', 'inquiry_note_body' => 'Secret']);
 
         $this->postJson("/portal/delivery-claims/{$mine->getKey()}/notes/{$note->getKey()}/email")->assertNotFound();
         Mail::assertNothingSent();
+    }
+
+    public function test_admin_notes_of_a_claim_are_kept_apart_and_never_emailed(): void
+    {
+        Mail::fake();
+        $claim = DeliveryClaim::factory()->create();
+        $url = '/portal/delivery-claims/'.$claim->getKey();
+
+        // A claim note always says which kind it is.
+        foreach ([[], ['type' => ''], ['type' => 'both']] as $type) {
+            $this->postJson("{$url}/notes", $type + ['note' => 'Hm'])->assertUnprocessable()->assertJsonValidationErrors('type');
+        }
+        $this->assertSame(0, InquiryNote::count());
+
+        $parts = $this->postJson("{$url}/notes", ['type' => 'admin', 'note' => 'Internal words', 'email_customer' => '1'])->assertOk()->json('parts');
+        $this->assertSame(['notes-admin', 'history'], array_keys($parts));
+        $this->assertStringContainsString('Internal words', $parts['notes-admin']);
+        $this->assertStringNotContainsString('Send Email', $parts['notes-admin']);
+        $note = InquiryNote::sole();
+        $this->postJson("{$url}/notes/{$note->getKey()}/email")->assertNotFound();
+        Mail::assertNothingSent();
+
+        $parts = $this->postJson("{$url}/notes", ['type' => 'customer', 'note' => 'Public words'])->assertOk()->json('parts');
+        $this->assertStringContainsString('Public words', $parts['notes-customer']);
+        $this->assertStringNotContainsString('Internal words', $parts['notes-customer']);
+        $this->get($url)->assertOk()->assertSeeTextInOrder(['Customer Notes', 'Public words', 'Admin Notes', 'Internal words']);
+
+        $this->expectException(LogicException::class);
+        app(InquiryNotes::class)->emailCustomer($note, $this->admin);
     }
 
     public function test_a_failed_email_keeps_the_note_and_shows_in_the_history(): void
@@ -217,11 +250,11 @@ class InquiriesTest extends TestCase
         Mail::shouldReceive('to->send')->andThrow(new RuntimeException('SMTP down'));
         $claim = DeliveryClaim::factory()->create();
 
-        $answer = $this->postJson("/portal/delivery-claims/{$claim->getKey()}/notes", ['note' => 'Hello', 'email_customer' => '1'])->assertOk()->assertJsonPath('failed', true)->json();
+        $answer = $this->postJson("/portal/delivery-claims/{$claim->getKey()}/notes", ['type' => 'customer', 'note' => 'Hello', 'email_customer' => '1'])->assertOk()->assertJsonPath('failed', true)->json();
 
         $this->assertSame(1, InquiryNote::count());
         $this->assertStringContainsString('could not be sent', $answer['parts']['history']);
-        $this->assertStringNotContainsString('Emailed to', $answer['parts']['notes']);
+        $this->assertStringNotContainsString('Emailed to', $answer['parts']['notes-customer']);
     }
 
     public function test_the_email_of_a_claim_has_the_outcome_and_a_link_only_for_an_account(): void
@@ -230,7 +263,7 @@ class InquiriesTest extends TestCase
         $claim = DeliveryClaim::factory()->create(['user_id' => User::factory()->create()->id]);
         $url = '/portal/delivery-claims/'.$claim->getKey();
         $this->postJson("{$url}/status", ['status' => 'rejected', 'reason' => 'No such order.'])->assertOk();
-        $this->postJson("{$url}/notes", ['note' => 'Sorry', 'email_customer' => '1'])->assertOk();
+        $this->postJson("{$url}/notes", ['type' => 'customer', 'note' => 'Sorry', 'email_customer' => '1'])->assertOk();
 
         Mail::assertSent(InquiryNoteMail::class, function (InquiryNoteMail $mail) use ($claim) {
             $mail->assertSeeInHtml('Why we rejected it');
@@ -286,7 +319,7 @@ class InquiriesTest extends TestCase
     {
         [$gone, $kept] = $model::factory()->count(2)->create();
         foreach ([$gone, $kept] as $inquiry) {
-            $this->postJson("/portal/{$path}/{$inquiry->getKey()}/notes", ['note' => 'Hi'])->assertOk();
+            $this->postJson("/portal/{$path}/{$inquiry->getKey()}/notes", ['type' => 'admin', 'note' => 'Hi'])->assertOk();
             $this->postJson("/portal/{$path}/{$inquiry->getKey()}/status", ['status' => 'spam'])->assertOk();
         }
 
@@ -305,7 +338,7 @@ class InquiriesTest extends TestCase
 
         $this->from($page)->followingRedirects()->post("{$page}/status", ['status' => 'on_hold'])->assertSeeText($claim->title().' is now on hold.');
         $this->from($page)->followingRedirects()->post("{$page}/status", ['status' => 'rejected'])->assertSeeText('Write the resolution or rejection reason first.');
-        $this->from($page)->followingRedirects()->post("{$page}/notes", ['note' => 'Plain form'])->assertSeeText('Plain form');
+        $this->from($page)->followingRedirects()->post("{$page}/notes", ['type' => 'admin', 'note' => 'Plain form'])->assertSeeText('Plain form');
     }
 
     public function test_event_date_filter_and_sorting(): void
@@ -395,7 +428,7 @@ class InquiriesTest extends TestCase
     public function test_only_admins_delete_several(string $model, string $path): void
     {
         [$a, $b, $kept] = $model::factory()->count(3)->create();
-        $this->postJson("/portal/{$path}/{$a->getKey()}/notes", ['note' => 'Hi'])->assertOk();
+        $this->postJson("/portal/{$path}/{$a->getKey()}/notes", ['type' => 'admin', 'note' => 'Hi'])->assertOk();
         $ids = "{$a->getKey()},{$b->getKey()}";
 
         $this->actingAs(User::factory()->shopManager()->create(), 'admin');
@@ -432,7 +465,8 @@ class InquiriesTest extends TestCase
         Mail::fake();
         $claim = DeliveryClaim::factory()->create(['delivery_claim_email' => 'dana@example.com']);
         $url = '/portal/delivery-claims/'.$claim->getKey();
-        $this->postJson("{$url}/notes", ['note' => 'We asked <the> driver.'])->assertOk();
+        $this->postJson("{$url}/notes", ['type' => 'customer', 'note' => 'We asked <the> driver.'])->assertOk();
+        $this->postJson("{$url}/notes", ['type' => 'admin', 'note' => 'Third claim this month'])->assertOk();
         $this->postJson("{$url}/status", ['status' => 'on_hold'])->assertOk();
         $this->postJson("{$url}/status", ['status' => 'resolved'])->assertUnprocessable();
         Mail::assertNothingSent();
@@ -445,6 +479,7 @@ class InquiriesTest extends TestCase
             $mail->assertHasSubject('Your delivery claim #'.$claim->getKey().' is resolved');
             $mail->assertSeeInOrderInHtml(['Resolved', 'How we resolved it', 'A new bottle is on its way.', '12 Main Street, Lebanon, TN 37087', 'We asked <the> driver.', 'Dec 23, 2026 10:00 AM']);
             $mail->assertDontSeeInHtml('Morgan');
+            $mail->assertDontSeeInHtml('Third claim this month');
 
             return true;
         });

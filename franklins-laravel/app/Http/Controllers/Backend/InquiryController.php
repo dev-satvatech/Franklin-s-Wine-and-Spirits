@@ -136,23 +136,25 @@ abstract class InquiryController extends Controller
 
     protected function addNote(StoreNoteRequest $request, Inquiry $inquiry): RedirectResponse|JsonResponse
     {
-        $note = $this->notes->addFromStaff($inquiry, $request->user(), $request->validated('note'));
+        $note = $this->notes->addFromStaff($inquiry, $request->user(), $request->validated('note'), $request->type());
+        $parts = ['notes-'.$request->type()->value, 'history'];
 
-        if (! $request->boolean('email_customer')) {
-            return $this->done($request, $inquiry, 'Note added', ['notes', 'history']);
+        if (! $request->emails()) {
+            return $this->done($request, $inquiry, 'Note added', $parts);
         }
 
         return $this->notes->emailCustomer($note, $request->user())
-            ? $this->done($request, $inquiry, 'Note added and emailed to '.$inquiry->customerEmail(), ['notes', 'history'])
-            : $this->done($request, $inquiry, 'Note added, but the email could not be sent', ['notes', 'history'], failed: true);
+            ? $this->done($request, $inquiry, 'Note added and emailed to '.$inquiry->customerEmail(), $parts)
+            : $this->done($request, $inquiry, 'Note added, but the email could not be sent', $parts, failed: true);
     }
 
     protected function emailNote(Request $request, Inquiry $inquiry, int $note): RedirectResponse|JsonResponse
     {
-        // Through the inquiry, so a note of another one is a 404.
-        $sent = $this->notes->emailCustomer($inquiry->notes()->findOrFail($note), $request->user());
+        // Through the inquiry, so a note of another one is a 404, and so is an admin note of a claim.
+        $found = ($inquiry instanceof DeliveryClaim ? $inquiry->customerNotes() : $inquiry->notes())->findOrFail($note);
+        $sent = $this->notes->emailCustomer($found, $request->user());
 
-        return $this->done($request, $inquiry, $sent ? 'Note emailed to '.$inquiry->customerEmail() : 'The email could not be sent', ['notes', 'history'], failed: ! $sent);
+        return $this->done($request, $inquiry, $sent ? 'Note emailed to '.$inquiry->customerEmail() : 'The email could not be sent', ['notes-'.$found->inquiry_note_type->value, 'history'], failed: ! $sent);
     }
 
     protected function delete(Request $request, Inquiry $inquiry, string $index): RedirectResponse

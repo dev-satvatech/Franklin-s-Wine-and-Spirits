@@ -4,6 +4,7 @@ namespace App\Services\Inquiries;
 
 use App\Enums\InquiryActivityType;
 use App\Enums\InquiryNoteAuthor;
+use App\Enums\InquiryNoteType;
 use App\Mail\InquiryNoteMail;
 use App\Models\Contracts\Inquiry;
 use App\Models\DeliveryClaim;
@@ -13,6 +14,7 @@ use App\Services\Orders\DeliveryClaimService;
 use App\Services\Settings\StoreSettings;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Mail;
+use LogicException;
 use Throwable;
 
 /** Notes on event enquiries and delivery claims, and the emails to the customer: a note, or that a claim was resolved or rejected. */
@@ -23,10 +25,11 @@ class InquiryNotes
         private readonly DeliveryClaimService $claims,
     ) {}
 
-    public function addFromStaff(Inquiry $inquiry, User $staff, string $body): InquiryNote
+    public function addFromStaff(Inquiry $inquiry, User $staff, string $body, InquiryNoteType $type = InquiryNoteType::Admin): InquiryNote
     {
         return $inquiry->notes()->create([
             'user_id' => $staff->getKey(),
+            'inquiry_note_type' => $type,
             'inquiry_note_author' => InquiryNoteAuthor::forStaff($staff),
             'inquiry_note_author_name' => $staff->fullName(),
             'inquiry_note_author_email' => $staff->email,
@@ -37,11 +40,15 @@ class InquiryNotes
     /** Emails a note with the inquiry's details to the address on the inquiry. */
     public function emailCustomer(InquiryNote $note, User $staff): bool
     {
+        if ($note->delivery_claim_id !== null && $note->inquiry_note_type !== InquiryNoteType::Customer) {
+            throw new LogicException('An admin note of a claim is never emailed to the customer.');
+        }
+
         return $this->email($note->inquiry(), $note, $staff);
     }
 
     /**
-     * Tells customers that their claims were resolved or rejected, with the reason, the details and all notes. After two
+     * Tells customers that their claims were resolved or rejected, with the reason, the details and the customer notes. After two
      * failures in a row the mail server is taken to be down, so staff don't wait for each remaining claim to time out.
      *
      * @param  iterable<DeliveryClaim>  $claims

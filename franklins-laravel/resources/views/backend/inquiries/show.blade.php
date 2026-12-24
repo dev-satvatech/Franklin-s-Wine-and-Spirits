@@ -2,6 +2,7 @@
   One event inquiry or delivery claim. $i: InquiryDetails::for(). admin-inquiry.js sends the forms marked data-ajax in the
   background and replaces the data-part areas that changed. admin-order.css has the look of the cards, notes and dialog.
 --}}
+@use('App\Enums\InquiryNoteType')
 @extends('backend.layouts.app', ['css' => ['admin-order', 'admin-inquiries'], 'js' => ['admin-inquiry']])
 
 @section('title', $i['title'])
@@ -32,24 +33,40 @@
         @endif
       </section>
 
-      <section class="card" id="notes" aria-labelledby="notes-title">
-        <div>
-          <h2 class="card__title" id="notes-title">Notes</h2>
-          <p class="card__sub">{{ $i['claim'] ? 'The customer sees every note on this claim in My Account and in the email when it is resolved or rejected, without the name of who wrote it.' : 'Only staff see these notes, unless you email one to the customer.' }}</p>
-        </div>
-        <form method="post" action="{{ $i['routes']['notes'] }}" class="note-form" data-ajax="note" novalidate>
-          @csrf
-          <label for="note" class="sr-only">Note</label>
-          <textarea id="note" name="note" rows="3" maxlength="2000" placeholder="Write a note" required>{{ old('note') }}</textarea>
-          <div class="inquiry-row">
-            <label class="email-check"><input type="checkbox" name="email_customer" value="1"> Email it to the customer with the {{ $i['claim'] ? 'claim' : 'inquiry' }} details</label>
-            <button type="submit" class="btn btn--primary">Add note</button>
+      @if ($i['claim'])
+        <section class="card" id="customer-notes" aria-labelledby="customer-notes-title">
+          <div>
+            <h2 class="card__title" id="customer-notes-title">Customer Notes <span class="pill pill--info">Customer sees these</span></h2>
+            <p class="card__sub">For this customer: in My Account, and in the email when the claim is resolved or rejected. They don’t see who wrote a note.</p>
           </div>
-        </form>
-        <div data-part="notes">
-          @include('backend.inquiries.partials.notes')
-        </div>
-      </section>
+          @include('backend.inquiries.partials.note-form', ['type' => InquiryNoteType::Customer, 'placeholder' => 'Write a note to the customer', 'button' => 'Add customer note', 'email' => 'Email it to the customer with the claim details'])
+          <div data-part="notes-customer">
+            @include('backend.inquiries.partials.notes-customer')
+          </div>
+        </section>
+
+        <section class="card" id="admin-notes" aria-labelledby="admin-notes-title">
+          <div>
+            <h2 class="card__title" id="admin-notes-title">Admin Notes <span class="pill pill--neutral">Internal</span></h2>
+            <p class="card__sub">Only admins and shop managers see these. They are never shown or emailed to the customer.</p>
+          </div>
+          @include('backend.inquiries.partials.note-form', ['type' => InquiryNoteType::Admin, 'placeholder' => 'Write an internal note', 'button' => 'Add admin note', 'email' => null])
+          <div data-part="notes-admin">
+            @include('backend.inquiries.partials.notes-admin')
+          </div>
+        </section>
+      @else
+        <section class="card" id="notes" aria-labelledby="notes-title">
+          <div>
+            <h2 class="card__title" id="notes-title">Notes</h2>
+            <p class="card__sub">Only staff see these notes, unless you email one to the customer.</p>
+          </div>
+          @include('backend.inquiries.partials.note-form', ['type' => null, 'placeholder' => 'Write a note', 'button' => 'Add note', 'email' => 'Email it to the customer with the inquiry details'])
+          <div data-part="notes-admin">
+            @include('backend.inquiries.partials.notes-admin')
+          </div>
+        </section>
+      @endif
 
       @if ($i['claim'])
         <section class="card" id="outcome" aria-labelledby="outcome-title" data-part="outcome">
