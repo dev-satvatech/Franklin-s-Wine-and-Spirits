@@ -92,6 +92,27 @@ class AdminDashboardTest extends TestCase
         $response->assertSee(route('admin.orders.index', ['status' => 'out_for_delivery']));
     }
 
+    public function test_the_order_queue_lists_every_status_with_its_count(): void
+    {
+        $counts = ['received' => 3, 'being_packed' => 2, 'out_for_delivery' => 1, 'completed' => 5, 'cancelled' => 4, 'refunded' => 1];
+        foreach ($counts as $status => $orders) {
+            Order::factory()->count($orders)->create(['order_status' => $status]);
+        }
+
+        $html = $this->get('/portal/dashboard')->assertOk()->assertSee('6 open orders')->getContent();
+        preg_match_all('~<a href="[^"]*status=(\w+)" class="queue__item.*?queue__label">(.*?)</span>\s*<span class="queue__count">(.*?)</span>~s', $html, $rows, PREG_SET_ORDER);
+
+        $this->assertSame([
+            ['new', 'New — needs accepting', '3'],
+            ['preparing', 'Preparing', '2'],
+            ['ready', 'Ready for pickup', '0'],
+            ['out_for_delivery', 'Out for delivery', '1'],
+            ['completed', 'Completed', '5'],
+            ['cancelled', 'Cancelled', '4'],
+            ['refunded', 'Refunded', '1'],
+        ], array_map(fn ($row) => [$row[1], trim($row[2]), $row[3]], $rows));
+    }
+
     public function test_sync_and_products_that_need_attention(): void
     {
         SyncRun::create(['sync_run_type' => 'full', 'sync_run_status' => 'failed', 'sync_run_started_at' => now()->subMinutes(4), 'sync_run_updated_count' => 14]);
