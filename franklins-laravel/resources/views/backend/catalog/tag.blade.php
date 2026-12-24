@@ -19,7 +19,7 @@
       @unless ($new) @method('PUT') @endunless
       <div class="settings-fields">
         <x-backend.field name="product_tag_name" label="Name" required maxlength="191" :value="$tag->product_tag_name" />
-        <x-backend.field name="product_tag_slug" label="Slug" :optional="$new" :required="! $new" maxlength="100" :value="$tag->product_tag_slug" :hint="$new ? 'Made from the name. You can change it.' : 'Lowercase letters, numbers and hyphens. Changing the name doesn’t change it.'" />
+        <x-backend.field name="product_tag_slug" label="Slug" :optional="$new" :required="! $new" maxlength="100" :value="$tag->product_tag_slug" :data-slug-from="$new ? 'product_tag_name' : null" :hint="$new ? 'Made from the name. You can change it.' : 'Lowercase letters, numbers and hyphens. Changing the name doesn’t change it.'" />
         <x-backend.status-switch name="product_tag_is_active" wide :value="(int) $tag->product_tag_is_active" hint="An inactive tag stays on its products but can’t be put on more of them, and leaves the website. Tabs and collections that use it are then empty." />
         <x-backend.colour-field name="product_tag_bg_color" label="Background colour" :value="$tag->product_tag_bg_color" />
         <x-backend.colour-field name="product_tag_text_color" label="Text colour" :value="$tag->product_tag_text_color" />

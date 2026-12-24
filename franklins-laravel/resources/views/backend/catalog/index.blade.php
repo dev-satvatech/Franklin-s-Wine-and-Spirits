@@ -1,4 +1,4 @@
-{{-- The list of products, departments, categories, tags or reviews. $listing: a CatalogListing, $filters, $rows, $table: the view with the rows. --}}
+{{-- The list of products, departments, categories, tags, brands, coupons or reviews. $listing: a CatalogListing, $filters, $rows, $table: the view with the rows, $deletes: rows can be deleted. --}}
 @extends('backend.layouts.app', ['css' => ['admin-order', 'admin-catalog'], 'js' => ['admin-list', 'admin-catalog']])
 
 @section('title', $title)
@@ -23,4 +23,9 @@
     @include($table)
   </div>
 </section>
+@if ($deletes ?? false)
+  @can('delete-catalog')
+    @include('backend.partials.confirm-dialog')
+  @endcan
+@endif
 @endsection

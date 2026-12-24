@@ -1,5 +1,5 @@
 /*
- * Admin Panel lists and edit pages of products, departments, categories, tags and reviews. The lists use admin-list.js; the forms
+ * Admin Panel lists and edit pages of products, departments, categories, tags, brands, coupons and reviews. The lists use admin-list.js; the forms
  * marked data-catalog-form are saved in the background, and the answer has the new HTML of the parts of the page that changed, by
  * the name in data-part.
  */
@@ -45,15 +45,11 @@
       filters.requestSubmit();
     });
 
-    /* Approve, enable and disable. The list's own filters go along, so the answer is the same list after the change. */
+    /* Buttons in the rows. The list's own filters go along, so the answer is the same list after the change. */
     var changing = false;
-    rows.addEventListener('submit', function (e) {
-      if (!e.target.matches('[data-review-status]')) return;
-      e.preventDefault();
+    var change = function (form, data, failed) {
       if (changing || list.busy()) return;
       changing = true;
-      var data = new FormData(e.target);
-      data.set('status', e.submitter.value);
       var from = window.location.search;
       rows.setAttribute('aria-busy', 'true');
       rows.classList.add('is-loading');
@@ -62,11 +58,11 @@
         rows.removeAttribute('aria-busy');
         rows.classList.remove('is-loading');
       };
-      AdminAjax.request(e.target.action + from, { method: 'POST', body: data }).then(function (r) {
+      AdminAjax.request(form.action + from, { method: 'POST', body: data }).then(function (r) {
         var moved = window.location.search !== from || list.busy(); // the list shows something else by now
         if (!moved) free();
         changing = false;
-        if (!r.response.ok) { AdminAjax.toast('The review was not changed', [AdminAjax.problem(r.response, r.body)], true); return; }
+        if (!r.response.ok) { AdminAjax.toast(failed, [AdminAjax.problem(r.response, r.body)], true); return; }
         if (moved) list.reload();
         else { draw(r.body); rows.focus({ preventScroll: true }); }
         AdminAjax.toast(r.body.message);
@@ -74,6 +70,18 @@
         free();
         AdminAjax.toast('No answer from the server', ['Check your connection, then refresh the page to see if it was changed.'], true);
       });
+    };
+    rows.addEventListener('submit', function (e) {
+      var form = e.target;
+      if (form.matches('[data-review-status]')) { // approve, enable and disable
+        e.preventDefault();
+        var data = new FormData(form);
+        data.set('status', e.submitter.value);
+        change(form, data, 'The review was not changed');
+      } else if (form.matches('[data-row-delete]')) {
+        e.preventDefault();
+        AdminConfirm(form.dataset.confirm, function () { change(form, new FormData(form), 'It was not deleted'); });
+      }
     });
   }
 
@@ -97,6 +105,17 @@
   document.querySelectorAll('[data-department-form]:not([data-catalog-form])').forEach(function (form) {
     matchDepartment(form);
     form.addEventListener('change', function () { matchDepartment(form); });
+  });
+
+  /* The slug of a new tag or brand follows its name until someone types a slug. */
+  function slug(text) {
+    return text.normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/@/g, '-at-').replace(/[^a-z0-9\s_-]/g, '')
+      .replace(/[\s_-]+/g, '-').slice(0, 100).replace(/^-|-$/g, '');
+  }
+  document.querySelectorAll('[data-slug-from]').forEach(function (field) {
+    var follows = field.value === '';
+    field.addEventListener('input', function () { follows = field.value === ''; });
+    field.form.elements[field.dataset.slugFrom].addEventListener('input', function () { if (follows) field.value = slug(this.value); });
   });
 
   /* Tag: the colour pickers follow the text fields and the other way round, and the preview follows both. */
@@ -131,15 +150,7 @@
       var a = back && text ? [light(back), light(text)].sort() : null;
       note.textContent = a && (Math.max(a[0], a[1]) + 0.05) / (Math.min(a[0], a[1]) + 0.05) < 4.5 ? 'These two colours are close, so the tag is hard to read for some people.' : '';
     }
-    /* A new tag's slug follows its name until someone types a slug. */
-    var follows = !tagForm.matches('[data-catalog-form]') && fields.product_tag_slug.value === '';
-    function slug(text) {
-      return text.normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/@/g, '-at-').replace(/[^a-z0-9\s_-]/g, '')
-        .replace(/[\s_-]+/g, '-').slice(0, 100).replace(/^-|-$/g, '');
-    }
     tagForm.addEventListener('input', function (e) {
-      if (e.target === fields.product_tag_slug) follows = !tagForm.matches('[data-catalog-form]') && e.target.value === '';
-      if (e.target === fields.product_tag_name && follows) fields.product_tag_slug.value = slug(e.target.value);
       if (e.target.dataset.colourFor) fields[e.target.dataset.colourFor].value = e.target.value;
       show();
     });
@@ -150,7 +161,7 @@
     form.querySelectorAll('[data-error]').forEach(function (line) {
       var name = line.dataset.error;
       var key = Object.keys(errors).find(function (k) { return k === name || k.indexOf(name + '.') === 0; });
-      var field = form.elements[name];
+      var field = form.elements[name] || form.elements[name + '[]'];
       line.textContent = key ? errors[key][0] : '';
       if (field && field.setAttribute) {
         if (key) field.setAttribute('aria-invalid', 'true');
@@ -187,6 +198,11 @@
           return;
         }
         showErrors(form, {});
+        if (r.body.redirect) { // something new: to its own page
+          button.disabled = saving = true;
+          window.location.assign(r.body.redirect);
+          return;
+        }
         Object.keys(r.body.parts).forEach(function (name) {
           document.querySelector('[data-part="' + name + '"]').innerHTML = r.body.parts[name];
         });

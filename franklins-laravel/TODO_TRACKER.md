@@ -433,7 +433,7 @@ Do not mark a task completed until it has been implemented and tested.
 - [x] P427 — Editable addresses and a visual editor for departments and categories; the first address redirects. Verified 2026-12-24: `MediaTest`, `CatalogEditingTest`, `CatalogTest`, on SQLite and MySQL 8.0; Chromium 390/768/1440.
 - [x] P428 — Product page: brand search (Select2), several images per product and per size, and a gallery on the website. Verified 2026-12-24: `MediaTest`, `CatalogEditingTest`, `CatalogTest`, on SQLite and MySQL 8.0; Chromium 390/768/1440.
 - [x] P429 — Tag badges in the tag's own colours, and new tags. Verified 2026-12-24: `MediaTest`, `CatalogEditingTest`, `CatalogTest`, on SQLite and MySQL 8.0; Chromium 390/768/1440.
-- [ ] P430 — Pages for brands and coupons in the Admin Panel. Their images are ready in the media system but have nowhere to be uploaded. Found 2026-12-24.
+- [x] P430 — Pages for brands and coupons in the Admin Panel, with their images (owner request 2026-12-24, D083). Note: P447 and P448.
 - [ ] P431 — Three tests fail in the hours when the date in UTC and in Lebanon, TN differ (`PromoCodeTest`, `DealsPageTest`, `RegistrationTest`); they failed before this work too. Found 2026-12-24.
 - [x] P432 — Tags: on/off switch on the tag's page, inactive tags can't be chosen for products but stay on them, editable slug, tag row at most 160 px wide (owner request 2026-12-24, D081). Note: `docs/catalog-admin.md`. Verified 2026-12-24: `CatalogEditingTest` on SQLite and MySQL 8.0; Chromium 390/768/1440.
 - [x] P433 — Status as a switch on the department, category, product and size forms, and as a read-only badge in the tag list (owner request 2026-12-24, D082). Note: `docs/catalog-admin.md`. Verified 2026-12-24: `CatalogEditingTest`; Chromium 390/768/1440.
@@ -450,6 +450,9 @@ Do not mark a task completed until it has been implemented and tested.
 - [x] P444 — Home page, About section: the title is "About" and the store name from the Settings page (owner request 2026-12-24). Verified 2026-12-24: `HomeSectionsTest`; Chromium 390/768/1440.
 - [x] P445 — Top bar promo line is fixed text in the header; the "Top bar" card on the Settings page and the options `topbar_promo_text` and `topbar_promo_cta` are removed by a migration (owner request 2026-12-24). Note: replaces the promo part of P258 and P264; design and link unchanged. Verified 2026-12-24: `StoreInfoShopPagesTest`, `SettingsTest`, `SeederTest`; migration up, down and up on SQLite with a changed text; Chromium 390/768/1440.
 - [x] P446 — Tag menu on listing pages: the default option is always "All Tags" (owner request 2026-12-24). Note: replaces the "Tag" label of P439; filtering unchanged. Verified 2026-12-24: `ShopTest`; Chromium 390/768/1440.
+- [x] P447 — Brands in the Admin Panel: list with search, filters and sorting, add, edit, images, related products, delete, all in the background (owner request 2026-12-24). Note: new column `brand_is_active`; an inactive brand has no page and is not in Shop by brand; a brand with products can't be deleted. See `docs/catalog-admin.md`. Verified 2026-12-24: `BrandsTest`, `CouponsTest`, `MediaTest`, on SQLite; the first two on MySQL 8.0; Chromium 390/768/1440.
+- [x] P448 — Coupons in the Admin Panel: list with filters, add, edit, products and departments they apply to, usage, delete, all in the background (owner request 2026-12-24). Note: only the columns the table had; no change to the cart or checkout. Verified 2026-12-24: `BrandsTest`, `CouponsTest`, `MediaTest`, on SQLite; the first two on MySQL 8.0; Chromium 390/768/1440.
+- [?] P449 — Coupon fields the request names but the table doesn't have: title, start date (and the Upcoming filter), maximum discount amount, categories and brands. Adding them changes the cart and checkout discount rules. Owner to decide.
 - [ ] P310 — Rest of the order page: resend confirmation email, choosing a driver by name, booking couriers (D034), partial refunds.
 - [ ] P308 — New-order check with sound, Export CSV.
 - [ ] P309 — Admin pages not designed yet: reports, products, categories, POS sync, promotions, staff and roles.
@@ -607,6 +610,7 @@ Keep this section updated as decisions are made.
 | D080 | Media: the same file is stored once within one kind of folder; the department placeholder comes before the default one; only admins delete catalog records and change the logo, favicon and media settings; a department or category must be empty to be deleted; built-in tags can't be deleted; only the first address of a department or category redirects; price, stock and barcodes stay read-only | [?] Built this way (P423, P425–P429); owner to confirm |
 | D081 | Tags: all staff can switch a tag off, as with every other tag change; tabs and collections find their tag by a fixed key, so a slug can change freely | [?] Built this way (P432); owner to confirm |
 | D082 | Product status switch: Active is published, Inactive is hidden, and a draft stays a draft. The form can no longer turn a published product back into a draft | [?] Built this way (P433); owner to confirm |
+| D083 | Brands and coupons: all staff add and edit them, only admins delete; a brand must have no products to be deleted, a coupon can always be deleted because orders keep a copy; an inactive brand hides its page but not its products | [?] Built this way (P447, P448); owner to confirm |
 
 # Implementation Notes
 
@@ -722,6 +726,7 @@ Add a new entry whenever a meaningful development task is completed.
 | 2026-12-24 | P443 | Store image and description in the home page's About section | All 844 tests on SQLite; `pint --test` passed; Chromium 390/768/1440 |
 | 2026-12-24 | P444 | Store name in the About section's title | `HomeSectionsTest`, `HomePageTest`, `SettingsTest`, `MediaTest` on SQLite; `pint --test` passed; Chromium 390/768/1440 |
 | 2026-12-24 | P445, P446 | Fixed top bar promo line, its Settings card and options removed; "All Tags" | All 845 tests on SQLite: 844 passed, `SeederTest` needed the new option count and passed after that; `pint --test` passed; Chromium 390/768/1440 |
+| 2026-12-24 | P430, P447, P448 | Brands and Coupons pages in the Admin Panel | All 860 tests on SQLite, run in groups side by side: 858 passed, 2 in `MediaTest` failed because the groups shared a test folder, and passed on their own; `BrandsTest`, `CouponsTest`, `HomeSectionsTest` on MySQL 8.0; migration down and up on both; `pint --test` passed; Chromium 390/768/1440 |
 
 # Instructions for Maintaining This Tracker
 

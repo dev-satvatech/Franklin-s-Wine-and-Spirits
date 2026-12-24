@@ -11,7 +11,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * What the pages of products, departments, categories, tags and reviews share. admin-catalog.js sends the filters and forms in the
+ * What the pages of products, departments, categories, tags, brands, coupons and reviews share. admin-catalog.js sends the filters and forms in the
  * background; without JavaScript they are normal forms.
  */
 abstract class CatalogController extends Controller
@@ -38,6 +38,22 @@ abstract class CatalogController extends Controller
             ])->render()]),
             default => response()->json(['list' => view($table, ['rows' => $listing->paginate($filters)])->render()]),
         };
+    }
+
+    /** The page of what was added, where its images can be uploaded. */
+    protected function added(Request $request, string $message, string $url): JsonResponse|RedirectResponse
+    {
+        $request->session()->flash('status', $message);
+
+        return $request->expectsJson() ? response()->json(['redirect' => $url], 201) : redirect()->to($url);
+    }
+
+    /** The list's own query string comes along in the address, so the answer holds the same list without the row. */
+    protected function deleted(Request $request, string $message, CatalogListing $listing, string $table): JsonResponse|RedirectResponse
+    {
+        return $request->expectsJson()
+            ? response()->json(['message' => $message, 'list' => view($table, ['rows' => $listing->paginate(CatalogFilters::fromQuery($request->query(), $listing))])->render()])
+            : redirect()->route($listing->route())->with('status', $message.'.');
     }
 
     /** @param  array<string, string>  $parts  the parts of the page to draw again: data-part => HTML */

@@ -157,10 +157,10 @@ class ShopListing
         ]);
     }
 
-    /** The brand with this slug, or null. */
+    /** The active brand with this slug, or null. */
     public function brand(string $slug): ?Brand
     {
-        return Brand::where('brand_slug', $slug)->first();
+        return Brand::active()->where('brand_slug', $slug)->first();
     }
 
     /** /brands/{slug}: every product of the brand. */

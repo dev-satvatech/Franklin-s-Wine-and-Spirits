@@ -8,16 +8,18 @@ use App\Models\Concerns\HasImages;
 use App\Services\Media\ImageSlot;
 use Database\Factories\BrandFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
- * A brand (PIM-owned).
+ * A brand (PIM-owned). An inactive one has no page on the website; its products stay for sale.
  */
 #[Fillable([
     'brand_name',
     'brand_slug',
+    'brand_is_active',
     'brand_since',
     'brand_website',
     'brand_short_description',
@@ -44,9 +46,9 @@ class Brand extends Model implements OwnsImages
     public static function imageSlots(): array
     {
         return [
-            new ImageSlot('logo', 'Logo', MediaUsage::Brand, ['thumb', 'card'], column: 'brand_logo_img'),
-            new ImageSlot('banner', 'Banner', MediaUsage::Brand, ['banner', 'large'], column: 'brand_banner_img', minWidth: 800, minHeight: 200),
-            new ImageSlot('og_image', 'Sharing image', MediaUsage::Brand, ['share', 'thumb'], column: 'brand_og_image', minWidth: 600, minHeight: 315),
+            new ImageSlot('logo', 'Logo', MediaUsage::Brand, ['thumb', 'card'], column: 'brand_logo_img', hint: 'Shown under “Shop by brand” on the home page. Without one, the name shows.'),
+            new ImageSlot('banner', 'Banner', MediaUsage::Brand, ['banner', 'large'], column: 'brand_banner_img', minWidth: 800, minHeight: 200, hint: 'Kept for later. The website doesn’t show it yet.'),
+            new ImageSlot('og_image', 'Sharing image', MediaUsage::Brand, ['share', 'thumb'], column: 'brand_og_image', minWidth: 600, minHeight: 315, hint: 'Kept for later. The website doesn’t use it yet.'),
         ];
     }
 
@@ -57,7 +59,14 @@ class Brand extends Model implements OwnsImages
     {
         return [
             'brand_since' => 'integer',
+            'brand_is_active' => 'boolean',
         ];
+    }
+
+    /** Only brands with a page on the website. @param  Builder<Brand>  $query */
+    public function scopeActive(Builder $query): void
+    {
+        $query->where('brand_is_active', true);
     }
 
     /** @return HasMany<ProductFamily, $this> */

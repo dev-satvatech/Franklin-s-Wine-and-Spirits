@@ -58,7 +58,7 @@ class Coupon extends Model implements OwnsImages
 
     public static function imageSlots(): array
     {
-        return [new ImageSlot('image', 'Image', MediaUsage::Coupon, ['card', 'large'], minWidth: 200, minHeight: 200)];
+        return [new ImageSlot('image', 'Image', MediaUsage::Coupon, ['card', 'large'], minWidth: 200, minHeight: 200, hint: 'Kept for later. The website doesn’t show it yet.')];
     }
 
     /**
