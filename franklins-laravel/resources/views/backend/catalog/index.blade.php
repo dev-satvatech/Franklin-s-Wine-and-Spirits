@@ -1,5 +1,5 @@
 {{-- The list of products, departments, categories, tags or reviews. $listing: a CatalogListing, $filters, $rows, $table: the view with the rows. --}}
-@extends('backend.layouts.app', ['css' => ['admin-order', 'admin-catalog'], 'js' => ['admin-list', 'admin-catalog']])
+@extends('backend.layouts.app', ['css' => ['admin-order', 'admin-settings', 'admin-catalog'], 'js' => ['admin-list', 'admin-catalog']])
 
 @section('title', $title)
 

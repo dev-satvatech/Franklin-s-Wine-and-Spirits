@@ -3,8 +3,8 @@
 namespace App\Http\Requests\Backend\Catalog;
 
 use App\Models\ProductTag;
-use Illuminate\Support\Str;
-use Illuminate\Validation\Validator;
+use App\Services\Products\ProductContentRules;
+use Illuminate\Validation\Rule;
 
 class SaveTagRequest extends CatalogRequest
 {
@@ -16,6 +16,7 @@ class SaveTagRequest extends CatalogRequest
     {
         return [
             'product_tag_name' => ['required', 'string', 'max:191'],
+            'product_tag_slug' => [...($this->isMethod('POST') ? [] : ['sometimes']), 'required', 'string', 'max:100', 'regex:'.ProductContentRules::SLUG_PATTERN, Rule::unique('product_tags', 'product_tag_slug')->ignore($this->route('tag'))],
             'product_tag_is_active' => ['required', 'boolean'],
             'product_tag_icon' => ['nullable', 'string', 'max:255', 'regex:'.self::ICON],
             'product_tag_bg_color' => ['nullable', 'string', 'max:50', 'regex:'.ProductTag::COLOUR_PATTERN],
@@ -23,26 +24,19 @@ class SaveTagRequest extends CatalogRequest
         ];
     }
 
-    /** The slug of a new tag comes from its name and never changes. @return list<callable> */
-    public function after(): array
+    protected function prepareForValidation(): void
     {
-        return [function (Validator $validator) {
-            if ($this->route('tag') !== null || $validator->errors()->has('product_tag_name')) {
-                return;
-            }
-            $slug = Str::slug($this->input('product_tag_name'));
-            if ($slug === '') {
-                $validator->errors()->add('product_tag_name', 'The name needs at least one letter or number.');
-            } elseif (ProductTag::query()->where('product_tag_slug', $slug)->exists()) {
-                $validator->errors()->add('product_tag_name', 'There is already a tag with this name.');
-            }
-        }];
+        parent::prepareForValidation();
+        $this->slugFromName('product_tag');
     }
 
     /** @return array<string, string> */
     public function messages(): array
     {
         return [
+            'product_tag_slug.regex' => parent::messages()['*_slug.regex'],
+            'product_tag_slug.required' => 'Enter a slug, such as staff-pick.',
+            'product_tag_slug.unique' => 'Another tag already has this slug.',
             'product_tag_icon.regex' => 'Enter an icon such as <i class="fas fa-star"></i>, or the path of an image.',
             '*.regex' => 'Enter a colour such as #6f42c1.',
         ];

@@ -58,6 +58,9 @@
         @foreach ($tags as $tag)
           <label class="email-check"><input type="checkbox" name="tags[]" value="{{ $tag->product_tag_id }}" @checked(in_array($tag->product_tag_id, $ticked, true))><x-backend.tag-pill :tag="$tag" /></label>
         @endforeach
+        @if (($inactive = $size['tags']->where('product_tag_is_active', false))->isNotEmpty())
+          <p class="tag-choices__off">Inactive: @foreach ($inactive as $tag)<x-backend.tag-pill :tag="$tag" /> @endforeach <span class="settings-hint">They stay on this size, and show again when the tag is active.</span></p>
+        @endif
         <span class="edit-field__error" data-error="tags">{{ $failed->first('tags.*') }}</span>
       </fieldset>
       <div class="settings-form__actions"><button type="submit" class="btn btn--primary">Save this size</button></div>

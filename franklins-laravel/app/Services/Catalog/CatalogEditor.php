@@ -31,7 +31,7 @@ class CatalogEditor
     }
 
     /**
-     * One size, with its tags.
+     * One size, with its tags. The inactive ones it has can't be chosen on the page, so they stay as they are.
      *
      * @param  array<string, mixed>  $fields
      * @param  list<int>  $tags
@@ -40,7 +40,8 @@ class CatalogEditor
     {
         $changed = DB::transaction(function () use ($item, $fields, $tags) {
             $updated = $this->content->updateItem($item, $fields, ContentSource::Staff)->updated;
-            $synced = $item->tags()->sync($tags);
+            $inactive = $item->tags()->where('product_tag_is_active', false)->pluck('product_tags.product_tag_id')->all();
+            $synced = $item->tags()->sync(array_unique([...$tags, ...$inactive]));
 
             return [...$updated, ...($synced['attached'] || $synced['detached'] ? ['tags'] : [])];
         });

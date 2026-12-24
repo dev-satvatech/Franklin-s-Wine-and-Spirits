@@ -118,6 +118,7 @@ Route::middleware(['auth:admin', 'staff', 'cache.headers:no_store;private'])->gr
         });
         Route::resource('departments', DepartmentController::class)->except('edit')->middlewareFor('destroy', 'can:delete-catalog')->whereNumber('department');
         Route::resource('categories', CategoryController::class)->except('edit')->middlewareFor('destroy', 'can:delete-catalog')->whereNumber('category');
+        Route::post('/tags/{tag}/status', [TagController::class, 'status'])->whereNumber('tag')->name('tags.status');
         Route::resource('tags', TagController::class)->except('edit')->middlewareFor('destroy', 'can:delete-catalog')->whereNumber('tag');
         Route::get('/brands/search', BrandSearchController::class)->name('brands.search');
         Route::get('/reviews', [ReviewController::class, 'index'])->name('reviews.index');

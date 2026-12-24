@@ -45,14 +45,15 @@
       filters.requestSubmit();
     });
 
-    /* Approve, enable and disable. The list's own filters go along, so the answer is the same list after the change. */
+    /* The buttons and switches in a row that change its status. The list's own filters go along, so the answer is the same list after the change. */
     var changing = false;
     rows.addEventListener('submit', function (e) {
-      if (!e.target.matches('[data-review-status]')) return;
+      if (!e.target.matches('[data-row-status]')) return;
       e.preventDefault();
       if (changing || list.busy()) return;
       changing = true;
-      var data = new FormData(e.target);
+      var form = e.target;
+      var data = new FormData(form);
       data.set('status', e.submitter.value);
       var from = window.location.search;
       rows.setAttribute('aria-busy', 'true');
@@ -62,13 +63,17 @@
         rows.removeAttribute('aria-busy');
         rows.classList.remove('is-loading');
       };
-      AdminAjax.request(e.target.action + from, { method: 'POST', body: data }).then(function (r) {
+      AdminAjax.request(form.action + from, { method: 'POST', body: data }).then(function (r) {
         var moved = window.location.search !== from || list.busy(); // the list shows something else by now
         if (!moved) free();
         changing = false;
-        if (!r.response.ok) { AdminAjax.toast('The review was not changed', [AdminAjax.problem(r.response, r.body)], true); return; }
+        if (!r.response.ok) { AdminAjax.toast(form.dataset.failed, [AdminAjax.problem(r.response, r.body)], true); return; }
         if (moved) list.reload();
-        else { draw(r.body); rows.focus({ preventScroll: true }); }
+        else {
+          draw(r.body);
+          // A switch keeps the focus, unless a filter took its row off the list.
+          (rows.querySelector('form[action="' + form.action + '"] [role="switch"]') || rows).focus({ preventScroll: true });
+        }
         AdminAjax.toast(r.body.message);
       }).catch(function () {
         free();
@@ -131,7 +136,15 @@
       var a = back && text ? [light(back), light(text)].sort() : null;
       note.textContent = a && (Math.max(a[0], a[1]) + 0.05) / (Math.min(a[0], a[1]) + 0.05) < 4.5 ? 'These two colours are close, so the tag is hard to read for some people.' : '';
     }
+    /* A new tag's slug follows its name until someone types a slug. */
+    var follows = !tagForm.matches('[data-catalog-form]') && fields.product_tag_slug.value === '';
+    function slug(text) {
+      return text.normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/@/g, '-at-').replace(/[^a-z0-9\s_-]/g, '')
+        .replace(/[\s_-]+/g, '-').slice(0, 100).replace(/^-|-$/g, '');
+    }
     tagForm.addEventListener('input', function (e) {
+      if (e.target === fields.product_tag_slug) follows = !tagForm.matches('[data-catalog-form]') && e.target.value === '';
+      if (e.target === fields.product_tag_name && follows) fields.product_tag_slug.value = slug(e.target.value);
       if (e.target.dataset.colourFor) fields[e.target.dataset.colourFor].value = e.target.value;
       show();
     });

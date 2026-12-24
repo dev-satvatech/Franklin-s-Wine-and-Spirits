@@ -9,7 +9,7 @@ Built 2026-12-23 (P418–P422, D079); adding, deleting and images 2026-12-24 (P4
 | Products | `/portal/products` | `/portal/products/{id}` | `PUT` the same address; `PUT .../sizes/{item id}` for one size and its tags |
 | Departments | `/portal/departments` | `/portal/departments/{id}` | `PUT` the same address |
 | Categories | `/portal/categories` | `/portal/categories/{id}` | `PUT` the same address |
-| Tags | `/portal/tags` | `/portal/tags/{id}` | `PUT` the same address |
+| Tags | `/portal/tags` | `/portal/tags/{id}` | `PUT` the same address; `POST /portal/tags/{id}/status` for the switch |
 | Reviews | `/portal/reviews` | (none) | `POST /portal/reviews/{id}/status` |
 
 Route names: `admin.products.*`, `admin.departments.*`, `admin.categories.*`, `admin.tags.*`, `admin.reviews.*`.
@@ -48,7 +48,10 @@ To add a filter, add it to `defineFilters()` and `narrow()` of the list's class.
 - **A changed field of a size is locked** against third-party enrichment (`docs/product-content.md`).
 - **Slugs** of departments and categories can be changed. Menus, coupons and `config/shop.php` use a fixed key
   (`department_key`, `category_key`: the first slug), and `ShopLinks` turns it into today's address. The first address leads to the
-  new one; an address in between doesn't. Tag slugs are fixed. Product slugs can be changed, but old links then stop working.
+  new one; an address in between doesn't. Product slugs can be changed, but old links then stop working.
+- **Tag slugs** can be changed too (P432). A new tag's slug follows its name until someone types one; later changes of the name leave it alone. The
+  website finds the tags of its tabs and collections by `product_tag_key` (the first slug), so `config/shop.php` holds keys. No website address
+  has a tag slug in it: `/collections/{name}` comes from `config/shop.php`.
 - **Descriptions** of departments and categories come from a visual editor (Quill). `App\Support\RichText` keeps simple formatting and drops
   the rest, both when saving and when showing.
 - **Brand** of a product: Select2 asks `/portal/brands/search` for 20 brands at a time. Without JavaScript the brand can't be changed.
@@ -58,8 +61,9 @@ To add a filter, add it to `defineFilters()` and `narrow()` of the list's class.
   parent, and one with products or subcategories can't move to another department. `category_path` follows the parent.
 - **Inactive category** (`category_is_active`): no shop page and no links to it in menus, home page, footer and shop
   (`App\Services\Catalog\ShopLinks`). Its products stay for sale in their department.
-- **Inactive department:** the same for the department page. **Inactive tag:** stays on its products, but leaves the website, so
-  home tabs and collections that use it are empty.
+- **Inactive department:** the same for the department page. **Inactive tag** (`product_tag_is_active`, a switch in the
+  list and on the tag's page): stays on its products, but leaves the website, so home tabs and collections that use it are empty. It can't be
+  put on more products, and saving a size keeps the inactive tags it has.
 - `php artisan db:seed` writes the seeded departments, categories and tags again, over what staff changed.
 
 ## Not built

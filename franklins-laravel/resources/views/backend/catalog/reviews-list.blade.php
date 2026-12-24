@@ -39,7 +39,7 @@
             <td data-label="Status"><span class="status status--{{ $row['state']->css() }}">{{ $row['state']->label() }}</span></td>
             @can('moderate-reviews')
               <td class="col-action">
-                <form method="post" action="{{ route('admin.reviews.status', $row['id']) }}" class="actions" data-review-status>
+                <form method="post" action="{{ route('admin.reviews.status', $row['id']) }}" class="actions" data-row-status data-failed="The review was not changed">
                   @csrf
                   <input type="hidden" name="seen" value="{{ $row['seen'] ?? 0 }}">
                   @if ($row['state'] !== ReviewStatus::Published)

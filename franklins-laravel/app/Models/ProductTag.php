@@ -21,6 +21,7 @@ use Illuminate\Support\Str;
 #[Fillable([
     'product_tag_name',
     'product_tag_slug',
+    'product_tag_key',
     'product_tag_icon',
     'product_tag_bg_color',
     'product_tag_text_color',
@@ -65,6 +66,16 @@ class ProductTag extends Model implements OwnsImages
                 $tag->product_tag_slug = Str::slug($tag->product_tag_name);
             }
         });
+        static::creating(function (ProductTag $tag) {
+            // The key stays when the slug is edited. A later tag may get a slug that was once another's.
+            if (blank($tag->product_tag_key)) {
+                $key = $tag->product_tag_slug;
+                for ($i = 2; self::query()->where('product_tag_key', $key)->exists(); $i++) {
+                    $key = $tag->product_tag_slug.'-'.$i;
+                }
+                $tag->product_tag_key = $key;
+            }
+        });
     }
 
     /** @return BelongsToMany<ProductItem, $this> */
@@ -83,7 +94,7 @@ class ProductTag extends Model implements OwnsImages
     /** Whether a tab or collection of the website is made of this tag (config/shop.php). */
     public function isBuiltIn(): bool
     {
-        return in_array($this->product_tag_slug, array_column(config('shop.collections'), 'tag'), true);
+        return in_array($this->product_tag_key, array_column(config('shop.collections'), 'tag'), true);
     }
 
     /**

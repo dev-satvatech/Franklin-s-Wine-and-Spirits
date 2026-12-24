@@ -66,10 +66,10 @@ class ProductDetails
         ];
     }
 
-    /** @return Collection<int, ProductTag> */
+    /** The tags that can be put on a size. @return Collection<int, ProductTag> */
     public function tags(): Collection
     {
-        return ProductTag::query()->with('media')->orderBy('product_tag_name')->get();
+        return ProductTag::query()->active()->with('media')->orderBy('product_tag_name')->get();
     }
 
     private function when(mixed $time): string

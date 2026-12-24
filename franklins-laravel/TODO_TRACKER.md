@@ -435,6 +435,7 @@ Do not mark a task completed until it has been implemented and tested.
 - [x] P429 — Tag badges in the tag's own colours, and new tags. Verified 2026-12-24: `MediaTest`, `CatalogEditingTest`, `CatalogTest`, on SQLite and MySQL 8.0; Chromium 390/768/1440.
 - [ ] P430 — Pages for brands and coupons in the Admin Panel. Their images are ready in the media system but have nowhere to be uploaded. Found 2026-12-24.
 - [ ] P431 — Three tests fail in the hours when the date in UTC and in Lebanon, TN differ (`PromoCodeTest`, `DealsPageTest`, `RegistrationTest`); they failed before this work too. Found 2026-12-24.
+- [x] P432 — Tags: on/off switch in the list and on the tag's page, inactive tags can't be chosen for products but stay on them, editable slug, tag row at most 160 px wide (owner request 2026-12-24, D081). Note: `docs/catalog-admin.md`. Verified 2026-12-24: `CatalogEditingTest` on SQLite and MySQL 8.0; Chromium 390/768/1440.
 - [ ] P310 — Rest of the order page: resend confirmation email, choosing a driver by name, booking couriers (D034), partial refunds.
 - [ ] P308 — New-order check with sound, Export CSV.
 - [ ] P309 — Admin pages not designed yet: reports, products, categories, POS sync, promotions, staff and roles.
@@ -590,6 +591,7 @@ Keep this section updated as decisions are made.
 | D078 | Bulk actions on inquiries: a new search or filter empties the selection; resolving or rejecting several claims takes one reason for all of them, and claims that already have that status keep their own; customers are emailed only then (P417), so at most 25 claims at a time | [?] Built this way (P416); owner to confirm |
 | D079 | Catalog management: price, stock and barcodes stay read-only (confirmed by the owner 2026-12-23). Built as a starting point: all staff edit the catalog, only admins approve and disable reviews; slugs of departments, categories and tags are fixed; two category levels; reviews below 3 stars that were already published stay so; a changed low review waits again | [?] Owner to confirm the starting points |
 | D080 | Media: the same file is stored once within one kind of folder; the department placeholder comes before the default one; only admins delete catalog records and change the logo, favicon and media settings; a department or category must be empty to be deleted; built-in tags can't be deleted; only the first address of a department or category redirects; price, stock and barcodes stay read-only | [?] Built this way (P423, P425–P429); owner to confirm |
+| D081 | Tags: all staff can switch a tag off, as with every other tag change; tabs and collections find their tag by a fixed key, so a slug can change freely | [?] Built this way (P432); owner to confirm |
 
 # Implementation Notes
 
@@ -694,6 +696,7 @@ Add a new entry whenever a meaningful development task is completed.
 | 2026-12-23 | P417 | Automatic email when a claim is resolved or rejected | All 776 tests on SQLite; `InquiriesTest` on MySQL 8.0; `pint --test` passed; Chromium 1440 |
 | 2026-12-23 | P418–P422 | Products, departments, categories, tags and reviews in the Admin Panel; approval of low reviews | All 799 tests on SQLite; all Admin Panel tests and `ProductReviewTest` on MySQL 8.0, migration down and up; `pint --test` passed; Chromium 390/768/1440 |
 | 2026-12-24 | P423, P425–P429 | Central media management; adding, deleting, images, addresses and visual editor for the catalog; media settings, placeholder, logo and favicon | 827 tests on SQLite: 824 passed, 3 date tests failed as before this work (P431); new tests on MySQL 8.0, migrations from the previous version, down and up; `pint --test` passed; Chromium 390/768/1440 |
+| 2026-12-24 | P432 | Tags: on/off switch, editable slug, tag row width | All tests on SQLite, 3 date tests failed as before this work (P431); `CatalogEditingTest` on MySQL 8.0, migration up, down and up; `pint --test` passed; Chromium 390/768/1440 |
 
 # Instructions for Maintaining This Tracker
 
