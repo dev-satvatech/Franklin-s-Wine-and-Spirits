@@ -73,14 +73,14 @@ class FooterCartAuthTest extends TestCase
         $make('beer', 'Hidden Beer', 3, false);
 
         $footer = Str::after($this->get(route('cart'))->assertOk()->getContent(), '<footer class="site-footer">');
-        $list = Str::betweenFirst($footer, 'id="footer-departments"', '</nav>');
+        $list = Str::betweenFirst($footer, 'id="footer-shop"', '</nav>');
 
-        $this->assertStringContainsString('>Departments</h2>', $list);
+        $this->assertStringContainsString('>Shop</h2>', $list);
         $this->assertSame(2, substr_count($list, '<li>'));
         $this->assertMatchesRegularExpression('#/shop/cigars">Cigars &amp; More</a>.*/shop/wine">Fine Wine</a>#s', $list);
     }
 
-    public function test_footer_has_the_important_and_store_info_links_copyright_and_card_icons(): void
+    public function test_footer_has_the_important_and_quick_links_copyright_and_card_icons(): void
     {
         $this->travelTo('2027-06-15 12:00:00');
         $footer = Str::after($this->get(route('cart'))->assertOk()->getContent(), '<footer class="site-footer">');
@@ -91,22 +91,24 @@ class FooterCartAuthTest extends TestCase
         };
 
         $this->assertSame([
+            'Accessibility' => url('/accessibility'),
+            'Content Claim' => url('/content-claim'),
             'Privacy Policy' => url('/privacy-policy'),
             'Fulfillment Policy' => url('/fulfillment-policy'),
             'Return and Refund Policy' => url('/return-and-refund-policy'),
-            'Delivery & Shipping Claims' => url('/delivery-shipping-claims'),
             'Terms and Conditions' => url('/terms-and-conditions'),
         ], $links('footer-important'));
         $this->assertSame([
             'Location & Hours' => route('home').'#visit',
             'Tastings & Events' => route('home').'#events',
-            'Accessibility' => url('/accessibility'),
-            'Content Claim' => url('/content-claim'),
+            'Notifications' => url('/notifications'),
+            'Our Deals' => url('/deals'),
             'Weddings and Parties' => url('/weddings-and-parties'),
-        ], $links('footer-info'));
+            'Delivery & Shipping Claims' => url('/delivery-shipping-claims'),
+        ], $links('footer-quick'));
 
         $this->assertStringContainsString('&copy; 2027 Franklin&#039;s Wine and Spirits. All rights reserved.', $footer);
-        $this->assertStringContainsString('id="footer-info">Store info</h2>', $footer);
+        $this->assertStringContainsString('id="footer-quick">Quick links</h2>', $footer);
         $this->assertStringNotContainsString('You must be 21 or older', $footer);
         foreach (['Visa', 'Mastercard', 'American Express', 'Discover'] as $card) {
             $this->assertStringContainsString('role="img" aria-label="'.$card.'"', $footer);
