@@ -2,6 +2,8 @@
 
 namespace App\Services\Sms\Providers;
 
+use App\Services\Sms\ReadsSmsBalance;
+use App\Services\Sms\SmsBalance;
 use App\Services\Sms\SmsException;
 use App\Services\Sms\SmsProvider;
 use App\Services\Sms\SmsProviderField;
@@ -22,7 +24,7 @@ use Illuminate\Support\Facades\Http;
  * Signed calls to the website: https://www.twilio.com/docs/usage/webhooks/webhooks-security
  * Opting out: https://www.twilio.com/docs/messaging/tutorials/advanced-opt-out
  */
-class TwilioProvider implements SmsProvider, SmsReporter
+class TwilioProvider implements ReadsSmsBalance, SmsProvider, SmsReporter
 {
     public const NAME = 'twilio';
 
@@ -108,6 +110,24 @@ class TwilioProvider implements SmsProvider, SmsReporter
             $code === self::OPTED_OUT ? 'The customer opted out by replying STOP' : 'Twilio: '.($response->json('message') ?: 'error '.$response->status()).($code ? " ({$code})" : ''),
             optedOut: $code === self::OPTED_OUT,
         );
+    }
+
+    public function balance(): SmsBalance
+    {
+        try {
+            $response = $this->http($this->values())->get(self::API.$this->values()['account_sid'].'/Balance.json');
+        } catch (ConnectionException) {
+            throw new SmsException('Twilio could not be reached.');
+        }
+        if ($response->status() === 401) {
+            throw new SmsException('Twilio no longer accepts the Account SID and Auth Token.');
+        }
+        // A subaccount has no balance of its own.
+        if (! $response->successful() || ! is_numeric($response->json('balance'))) {
+            throw new SmsException('Twilio gives no balance for this account.');
+        }
+
+        return new SmsBalance((float) $response->json('balance'), strtoupper((string) $response->json('currency')));
     }
 
     public static function webhookHint(): string

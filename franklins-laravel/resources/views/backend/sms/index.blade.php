@@ -3,7 +3,7 @@
 @use('App\Services\Admin\SmsTemplateListing')
 @use('App\Services\Sms\SmsSender')
 {{-- admin-order.css has the look of the fields and the dialogs. --}}
-@extends('backend.layouts.app', ['css' => ['admin-order', 'admin-settings', 'admin-notifications', 'admin-sms'], 'js' => ['admin-list', 'admin-sms', 'admin-sms-templates']])
+@extends('backend.layouts.app', ['css' => ['admin-order', 'admin-settings', 'admin-notifications', 'admin-sms'], 'js' => ['admin-list', 'admin-sms-balance', 'admin-sms', 'admin-sms-templates']])
 
 @section('title', 'SMS notifications')
 
@@ -69,7 +69,10 @@
 </section>
 
 <section class="card news-form" id="send" aria-labelledby="send-title">
-  <h2 class="card__title" id="send-title">Send SMS</h2>
+  <div class="sms-send__head">
+    <h2 class="card__title" id="send-title">Send SMS</h2>
+    @include('backend.sms.partials.balance')
+  </div>
   @unless ($provider)
     <div class="callout">
       <x-backend.icon name="message" class="icon" />

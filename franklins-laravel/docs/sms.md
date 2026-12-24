@@ -90,6 +90,8 @@ What it does:
 - **After a STOP, signing up again on the website is not enough**: Twilio keeps blocking until the customer texts START to the number. START alone
   doesn't subscribe anyone here, because consent is given with the website's form.
 - Other replies are ignored. They can be read in the Twilio Console.
+- The account's balance shows in the Send SMS card and on the Settings page. The page asks for it after loading and after sending; Twilio can be
+  a little late with it. A Twilio subaccount has no balance of its own, and the card then says so.
 - Delivery reports turn Sent into Delivered or Failed. A website on a developer's computer gets no reports.
 - When Twilio refuses the account or asks to wait, sending stops; **Continue sending** goes on with the numbers that were left.
 
@@ -98,4 +100,5 @@ What it does:
 1. Write a class in `app/Services/Sms/Providers` that implements `SmsProvider`: its name, its fields for the Settings page, a check of the details, and
    sending. Use Laravel's HTTP client with a timeout of about 10 seconds. `TwilioProvider` is the example.
 2. If it can report replies and deliveries, also implement `SmsReporter`. Its address is then `/webhooks/sms/<name>`. Always check the signature.
+   If it can tell the account's balance, implement `ReadsSmsBalance`.
 3. Add it to `config/sms.php`. The Settings page shows it by itself.

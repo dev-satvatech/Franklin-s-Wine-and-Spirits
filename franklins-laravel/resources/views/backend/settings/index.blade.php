@@ -1,4 +1,4 @@
-@extends('backend.layouts.app', ['css' => ['admin-order', 'admin-settings', 'admin-media'], 'js' => ['admin-settings', 'admin-media']])
+@extends('backend.layouts.app', ['css' => ['admin-order', 'admin-settings', 'admin-media'], 'js' => ['admin-sms-balance', 'admin-settings', 'admin-media']])
 
 @section('title', 'Settings')
 

@@ -11,6 +11,7 @@ use App\Services\Admin\SmsHistory;
 use App\Services\Admin\SmsSubscriberFilters;
 use App\Services\Admin\SmsSubscriberListing;
 use App\Services\Admin\SmsTemplateListing;
+use App\Services\Sms\ReadsSmsBalance;
 use App\Services\Sms\SmsException;
 use App\Services\Sms\SmsGateway;
 use App\Services\Sms\SmsSender;
@@ -47,6 +48,19 @@ class SmsController extends Controller
                 'templates' => $templates->paginate([]),
                 'templateChoices' => $templates->choices(),
             ]);
+    }
+
+    /** What is left on the provider's account, asked by admin-sms-balance.js. */
+    public function balance(): JsonResponse
+    {
+        try {
+            $provider = $this->gateway->providerOrFail();
+            abort_unless($provider instanceof ReadsSmsBalance, 404);
+
+            return response()->json(['balance' => $provider->balance()->text()]);
+        } catch (SmsException $e) {
+            return response()->json(['message' => $e->getMessage()], 422);
+        }
     }
 
     public function unsubscribe(UnsubscribeRequest $request, SmsSubscriptions $subscriptions): JsonResponse
