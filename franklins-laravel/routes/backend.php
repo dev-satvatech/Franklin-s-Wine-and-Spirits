@@ -45,6 +45,7 @@ use App\Http\Controllers\Backend\SearchController;
 use App\Http\Controllers\Backend\SettingsController;
 use App\Http\Controllers\Backend\SiteNotificationController;
 use App\Http\Controllers\Backend\SmsController;
+use App\Http\Controllers\Backend\SmsTemplateController;
 use App\Http\Controllers\Backend\TagController;
 use App\Services\Media\ImageOwners;
 use Illuminate\Support\Facades\Route;
@@ -193,6 +194,7 @@ Route::middleware(['auth:admin', 'staff', 'cache.headers:no_store;private'])->gr
             // Refused when the customer replied STOP.
             Route::post('/subscribers/{subscriber}/resubscribe', [SmsController::class, 'resubscribe'])->whereNumber('subscriber')->name('resubscribe');
             Route::get('/history', [SmsController::class, 'history'])->name('history');
+            Route::apiResource('templates', SmsTemplateController::class)->except('show')->whereNumber('template');
             Route::post('/messages', [SmsController::class, 'store'])->middleware('throttle:10,1,sms-message')->name('messages.store');
             Route::get('/messages/{message}', [SmsController::class, 'show'])->whereNumber('message')->name('messages.show');
             Route::post('/messages/{message}/send', [SmsController::class, 'send'])->whereNumber('message')->name('messages.send');

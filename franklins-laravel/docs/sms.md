@@ -23,6 +23,13 @@ The home page's "Get discounts by text" form posts to `/sms/subscribe` (`sms.js`
   worker is needed. A page that was closed halfway: Sending history, open the message, **Continue sending**. No number is sent to twice.
 - Results per number: Waiting, Sending, Sent, Failed, Skipped. **Sent means the provider accepted it**, not that it arrived.
 
+## Templates
+
+The SMS templates card on the same page keeps ready-made messages in `sms_templates`: a title for staff and the text, with search, "last
+changed" and sorting. Titles are unique. Choosing one in the Send SMS card puts its text in the message box, where it can be changed for this
+message only. If something was already written there, the page asks before replacing it. Sent messages keep their own copy of the text, so
+changing or deleting a template never changes the history.
+
 ## Unsubscribing
 
 `sms_subscriber_unsubscribed_by` and `_at` hold the last time. They stay saved after signing up again, but the list shows them only while a
