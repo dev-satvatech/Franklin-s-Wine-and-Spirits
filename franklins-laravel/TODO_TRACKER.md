@@ -447,6 +447,7 @@ Do not mark a task completed until it has been implemented and tested.
 - [x] P441 — Home page slider: shadow removed from `.hero__frame`; nothing else changed (owner request 2026-12-24). Verified 2026-12-24: Chromium 1440.
 - [x] P442 — Settings page, Store details card: store image (upload, preview, replace, delete) and store description (owner request 2026-12-24). Note: the image is a slot of the central media system, the description is the option `store_description`; no new tables. Verified 2026-12-24: `SettingsTest`, `MediaTest`; migration up, down and up on SQLite; Chromium 390/768/1440.
 - [x] P443 — Home page, About Franklin's: shows the store image and description from the Settings page, each with its placeholder while empty (owner request 2026-12-24). Note: `docs/home-page.md`. Verified 2026-12-24: `HomeSectionsTest`; Chromium 390/768/1440.
+- [x] P444 — Home page, About section: the title is "About" and the store name from the Settings page (owner request 2026-12-24). Verified 2026-12-24: `HomeSectionsTest`; Chromium 390/768/1440.
 - [ ] P310 — Rest of the order page: resend confirmation email, choosing a driver by name, booking couriers (D034), partial refunds.
 - [ ] P308 — New-order check with sound, Export CSV.
 - [ ] P309 — Admin pages not designed yet: reports, products, categories, POS sync, promotions, staff and roles.
@@ -717,6 +718,7 @@ Add a new entry whenever a meaningful development task is completed.
 | 2026-12-24 | P439 | Tag menu beside Sort by on every listing page | All 841 tests on SQLite; `ShopTest` 23/23 on MySQL 8.0; `pint --test` passed; Chromium 320/390/768/1024/1440 |
 | 2026-12-24 | P441, P442 | Slider shadow removed; store image and description on the Settings page | All 843 tests on SQLite; `pint --test` passed; Chromium 390/768/1440 |
 | 2026-12-24 | P443 | Store image and description in the home page's About section | All 844 tests on SQLite; `pint --test` passed; Chromium 390/768/1440 |
+| 2026-12-24 | P444 | Store name in the About section's title | `HomeSectionsTest`, `HomePageTest`, `SettingsTest`, `MediaTest` on SQLite; `pint --test` passed; Chromium 390/768/1440 |
 
 # Instructions for Maintaining This Tracker
 
