@@ -23,6 +23,14 @@ class SmsSender
 
     public const MAX_LENGTH = 1000;
 
+    /** @return list<string> a template's blanks that are not filled in yet: "[DATE]" */
+    public static function blanks(string $body): array
+    {
+        preg_match_all('/\[[A-Z][A-Z ]*\]/', $body, $found);
+
+        return $found[0];
+    }
+
     private const PER_REQUEST = 20;
 
     private const SECONDS_PER_REQUEST = 8;

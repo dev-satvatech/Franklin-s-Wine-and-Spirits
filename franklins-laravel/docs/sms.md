@@ -25,7 +25,13 @@ The home page's "Get discounts by text" form posts to `/sms/subscribe` (`sms.js`
 
 ## Templates
 
-The SMS templates card on the same page keeps ready-made messages in `sms_templates`: a title for staff and the text, with search, "last
+The page has the tabs Send SMS (subscribers and the send form), SMS Templates (`#templates`) and Sending history. The first two are one page,
+so the selection and a half-written message stay while switching.
+
+A migration adds ten starting templates once: promotions, special offers, discounts, seasonal sales and campaigns. Words in capitals between
+brackets, like `[DATE]`, are blanks. A message that still has one is refused, in the page and on the server.
+
+The SMS templates card keeps ready-made messages in `sms_templates`: a title for staff and the text, with search, "last
 changed" and sorting. Titles are unique. Choosing one in the Send SMS card puts its text in the message box, where it can be changed for this
 message only. If something was already written there, the page asks before replacing it. Sent messages keep their own copy of the text, so
 changing or deleting a template never changes the history.

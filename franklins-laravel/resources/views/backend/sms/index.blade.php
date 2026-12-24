@@ -15,7 +15,7 @@
     <h1 class="page-head__title">SMS notifications</h1>
     <p class="page-head__meta">Numbers from the home page’s “Get discounts by text” form, and the messages you send them.</p>
   </div>
-  <div class="page-head__actions">
+  <div class="page-head__actions" data-sms-pane="send-sms">
     @include('backend.partials.refresh', ['label' => 'Refresh subscribers'])
     <a class="btn btn--primary" href="#send">Write SMS</a>
   </div>
@@ -23,6 +23,7 @@
 
 @include('backend.sms.partials.tabs')
 
+<div class="sms-pane" data-sms-pane="send-sms">
 <section class="card card--table" aria-label="Subscribers">
   {{-- A plain GET form. admin-sms.js applies it without reloading: when a choice changes, or on Enter or Apply. --}}
   <form class="filters" method="get" autocomplete="off" action="{{ route('admin.sms.index') }}" data-sms-filters>
@@ -104,7 +105,7 @@
       <select id="sms-template" autocomplete="off" aria-describedby="sms-template-hint" data-template-choices>
         @include('backend.sms.partials.template-choices')
       </select>
-      <span class="settings-hint" id="sms-template-hint">Puts the template’s text in the message box. You can change it there before sending; the template stays as it is.</span>
+      <span class="settings-hint" id="sms-template-hint">Puts the template’s text in the message box. You can change it there before sending; the template stays as it is. Replace words in [BRACKETS] first.</span>
     </div>
 
     <div class="edit-field">
@@ -123,11 +124,14 @@
   <p data-sms-result hidden><a class="card__link" href="">See the result for each number</a></p>
 </section>
 
-<section class="card card--table" id="templates" aria-labelledby="templates-title">
+</div>
+
+<div class="sms-pane" data-sms-pane="templates" hidden>
+<section class="card card--table" id="templates-card" aria-labelledby="templates-title">
   <div class="card__head">
     <div>
       <h2 class="card__title" id="templates-title">SMS templates</h2>
-      <p class="card__sub">Ready-made messages for the Send SMS card. The title is only for staff.</p>
+      <p class="card__sub">Ready-made messages for the Send SMS tab. The title is only for staff.</p>
     </div>
     <button type="button" class="btn btn--primary" data-template-new>New template</button>
   </div>
@@ -153,6 +157,7 @@
     @include('backend.sms.partials.templates')
   </div>
 </section>
+</div>
 
 <dialog class="dialog sms-template-dialog" id="template-dialog" aria-labelledby="template-dialog-title">
   <form method="post" action="{{ route('admin.sms.templates.store') }}" class="dialog__form" novalidate>
@@ -167,7 +172,7 @@
     <div class="edit-field">
       <label for="template-body">Message text</label>
       <textarea id="template-body" name="body" rows="6" maxlength="{{ SmsSender::MAX_LENGTH }}" aria-describedby="template-body-hint template-body-error"></textarea>
-      <span class="settings-hint" id="template-body-hint"><span data-template-length>0</span> of {{ number_format(SmsSender::MAX_LENGTH) }} characters. “{{ SmsSender::OPT_OUT }}” is added when sending.</span>
+      <span class="settings-hint" id="template-body-hint"><span data-template-length>0</span> of {{ number_format(SmsSender::MAX_LENGTH) }} characters. “{{ SmsSender::OPT_OUT }}” is added when sending. Write what changes each time as a blank, like [DATE]: a message can’t be sent until it is filled in.</span>
       <span class="edit-field__error" id="template-body-error" data-error="body"></span>
     </div>
     <div class="dialog__actions">

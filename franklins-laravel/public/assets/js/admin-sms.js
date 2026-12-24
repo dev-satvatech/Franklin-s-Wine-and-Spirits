@@ -250,9 +250,12 @@
     if (submit.disabled) return;
     var text = body.value.trim();
     var n = form.elements.recipients.value === 'all' ? Number(form.dataset.eligible) : selected.size;
-    showError('body', text ? '' : 'Write the message.');
+    var blanks = text.match(/\[[A-Z][A-Z ]*\]/g); // the same rule as SmsSender::blanks()
+    var problem = !text ? 'Write the message.' : (blanks ? 'Fill in ' + blanks.join(', ') + ' first.' : '');
+    showError('body', problem);
     showError('recipients', n ? '' : (form.elements.recipients.value === 'all' ? 'Nobody is subscribed yet.' : 'Select at least one subscriber.'));
-    if (!text || !n) return;
+    if (problem) body.focus();
+    if (problem || !n) return;
     send.querySelector('h2').textContent = 'Send this SMS to ' + plural(n, 'number') + '?';
     // The same rule as SmsSender::withOptOut().
     send.querySelector('[data-preview]').textContent = /\bSTOP\b/.test(text) ? text : text + '\n' + form.dataset.optOut;

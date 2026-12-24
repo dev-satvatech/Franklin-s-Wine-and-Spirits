@@ -17,7 +17,10 @@
 .table--sms a:hover { color: var(--accent); }
 
 /* Below the top bar, which stays in place. */
-#send, #templates { scroll-margin-top: 96px; }
+#send, #templates-card { scroll-margin-top: 96px; }
+
+.sms-pane { display: flex; flex-direction: column; gap: inherit; }
+[data-sms-pane][hidden] { display: none; }
 
 .choice .sms-count { display: inline; }
 .sms-pills { display: flex; flex-wrap: wrap; gap: 6px; }

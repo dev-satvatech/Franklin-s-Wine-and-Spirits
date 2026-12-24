@@ -4,6 +4,7 @@ namespace Tests\Feature\Backend;
 
 use App\Models\SmsTemplate;
 use App\Models\User;
+use App\Services\Sms\SmsSender;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
 
@@ -16,6 +17,7 @@ class SmsTemplatesTest extends TestCase
     {
         parent::setUp();
         $this->actingAs(User::factory()->admin()->create(), 'admin');
+        SmsTemplate::query()->delete(); // the ones the migration adds
     }
 
     private function template(string $title, string $body = 'Text'): SmsTemplate
@@ -48,6 +50,7 @@ class SmsTemplatesTest extends TestCase
         $this->template('Sale', '20% off <b>"reds"</b>');
 
         $this->get('/portal/sms-notifications')->assertOk()
+            ->assertSeeTextInOrder(['Send SMS', 'SMS Templates', 'Sending history'])
             ->assertSeeText(['SMS templates', 'No template', 'Sale', 'Showing 1–1 of 1 template'])
             ->assertSee('data-body="20% off &lt;b&gt;&quot;reds&quot;&lt;/b&gt;"', false)
             ->assertDontSee('<b>"reds"</b>', false);
@@ -70,6 +73,32 @@ class SmsTemplatesTest extends TestCase
         $this->assertModelMissing($template);
         $this->assertStringContainsString('No templates here', $answer->json('list'));
         $this->deleteJson(route('admin.sms.templates.destroy', $template->getKey()))->assertNotFound();
+    }
+
+    public function test_the_default_templates_are_short_and_never_replace_staff_templates(): void
+    {
+        $this->template('Discount: percent off', 'Ours');
+        $migration = require database_path('migrations/2026_12_24_180000_add_default_sms_templates.php');
+        $migration->up();
+
+        $this->assertDatabaseCount('sms_templates', 10);
+        $this->assertSame('Ours', SmsTemplate::firstWhere('sms_template_title', 'Discount: percent off')->sms_template_body);
+        foreach (SmsTemplate::where('sms_template_body', '!=', 'Ours')->get() as $template) {
+            $this->assertLessThanOrEqual(160, strlen($template->sms_template_body."\n".SmsSender::OPT_OUT), $template->sms_template_title);
+            $this->assertNotEmpty(SmsSender::blanks($template->sms_template_body), $template->sms_template_title);
+        }
+
+        $migration->down();
+        $this->assertSame('Ours', SmsTemplate::sole()->sms_template_body);
+    }
+
+    public function test_a_message_with_blanks_is_not_sent(): void
+    {
+        $send = fn (string $body) => $this->postJson(route('admin.sms.messages.store'), ['recipients' => 'all', 'body' => $body]);
+
+        $send('Save [PERCENT] until [DATE]')->assertJsonPath('errors.body.0', 'Fill in [PERCENT], [DATE] first.');
+        $send('Save 20% [reds only] until Sunday')->assertJsonMissingValidationErrors('body');
+        $this->assertDatabaseCount('sms_messages', 0);
     }
 
     public function test_bad_values_are_refused(): void
