@@ -37,9 +37,9 @@ Admins (gate `manage-storefront`) manage them at `/portal/pages`, Banners tab:
 - **Deleting** a banner or replacing its image deletes the uploaded files. The first two banners use files in
   `public/assets/img/banners` until an image is uploaded; those files are never deleted.
 
-## About Franklin's
+## About section
 
-The photo and text come from the Store details card on the Settings page: `SiteImages::storeImage()` (media system) and
+The title is "About" and the store name (`store_name`, or `config/store.php` while that is empty). The photo and text come from the Store details card on the Settings page: `SiteImages::storeImage()` (media system) and
 `store_description` (`StoreDetails`, plain text, line breaks kept). While one is empty its placeholder stays. The photo fills the
 placeholder's box, so its edges are trimmed.
 

@@ -59,6 +59,10 @@ class HomeSectionsTest extends TestCase
         $this->assertStringContainsString($photo, $about());
         $this->assertStringContainsString($story, $about());
 
+        $this->assertStringContainsString('id="about-title">About Franklin&#039;s Wine and Spirits</h2>', $about());
+        app(OptionService::class)->set('store_name', 'Corner <Shop>');
+        $this->assertStringContainsString('id="about-title">About Corner &lt;Shop&gt;</h2>', $about());
+
         // Each has its own default.
         app(OptionService::class)->set('store_description', "  Family owned.\n<script>x</script>  ");
         $this->assertStringContainsString("<p class=\"lead\">Family owned.<br />\n&lt;script&gt;x&lt;/script&gt;</p>", $about());

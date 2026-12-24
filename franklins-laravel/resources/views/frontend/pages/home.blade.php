@@ -380,7 +380,7 @@
     </div>
   </section>
 
-  {{-- About: the store image and description from the Settings page (Store details), or the text below while they are empty --}}
+  {{-- About: the store name, image and description from the Settings page (Store details), or the text below while they are empty --}}
   <section class="section" aria-labelledby="about-title">
     <div class="container split split--media">
       @if ($photo = $siteImages->storeImage())
@@ -391,7 +391,7 @@
         <div class="ph ph--photo">[STORE PHOTO: a new photo of the storefront or the team]</div>
       @endif
       <div class="split__intro">
-        <h2 class="section-title" id="about-title">About Franklin's</h2>
+        <h2 class="section-title" id="about-title">About {{ $store['name'] }}</h2>
         @if ($store['description'] !== '')
           <p class="lead">{!! nl2br(e($store['description'])) !!}</p>
         @else

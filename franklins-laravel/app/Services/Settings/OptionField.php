@@ -105,7 +105,7 @@ class OptionField
             isset(DeliveryRules::NUMBERS[$this->key]) => DeliveryRules::NUMBERS[$this->key]['hint'],
             isset(MediaSettings::FIELDS[$this->key]) => MediaSettings::FIELDS[$this->key]['hint'],
             isset(StoreSettings::FIELDS[$this->key]) => StoreSettings::FIELDS[$this->key]['hint'],
-            $this->key === StoreDetails::DESCRIPTION => 'Shows on the home page under “About Franklin’s”. At most '.number_format(StoreDetails::DESCRIPTION_MAX).' characters. Empty: the text that came with the website.',
+            $this->key === StoreDetails::DESCRIPTION => 'Shows in the home page’s About section. At most '.number_format(StoreDetails::DESCRIPTION_MAX).' characters. Empty: the text that came with the website.',
             $this->key === DeliveryRules::TOWNS => 'One per line, spelled as customers should see it. All in '.config('store.delivery.state').'.',
             $this->isMap() => 'The code from Google Maps (Share, Embed a map), or its address.',
             $this->endsWith('dates') && in_array($this->type, ['lines', 'text', 'textarea'], true) => 'One date per line, as YYYY-MM-DD.',
