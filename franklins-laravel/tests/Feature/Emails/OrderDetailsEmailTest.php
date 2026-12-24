@@ -139,7 +139,7 @@ class OrderDetailsEmailTest extends TestCase
 
         $this->assertStringContainsString('Store pickup', $html);
         $this->assertStringContainsString('Pickup location', $html);
-        $this->assertStringContainsString(e(config('store.address')), $html);
+        $this->assertStringContainsString(e(config('store.name').', 3961 Lebanon Road, Lebanon, TN'), $html);
         $this->assertStringContainsString('No billing address was needed for this order.', $html);
         $this->assertStringNotContainsString('Delivery address', $html);
         $this->assertStringNotContainsString('>Delivery</td>', $html);

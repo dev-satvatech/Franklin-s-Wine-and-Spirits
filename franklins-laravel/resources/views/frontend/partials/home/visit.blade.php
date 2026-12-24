@@ -42,13 +42,13 @@
       </div>
       <div class="info-card info-card--map">
         @if ($store['map_embed_url'] !== '')
-          <iframe class="map-embed" src="{{ $store['map_embed_url'] }}" title="Map showing {{ $store['name'] }}, {{ $store['short_address'] }}"
+          <iframe class="map-embed" src="{{ $store['map_embed_url'] }}" title="Map showing {{ $store['name'] }}, {{ $store['address'] }}"
                   loading="lazy" referrerpolicy="no-referrer-when-downgrade" allowfullscreen></iframe>
         @else
           <div class="ph ph--map" aria-hidden="true"></div>
         @endif
         <div class="info-card__footer">
-          <address>{{ $store['line_1'] }}@if ($store['line_2'] !== '')<br>{{ $store['line_2'] }}@endif @if ($store['city_line'] !== '')<br>{{ $store['city_line'] }}@endif</address>
+          <address>{!! implode('<br>', array_map(e(...), $store['address_lines'])) !!}</address>
           <a class="btn btn--outline" href="{{ $store['directions_url'] }}" target="_blank" rel="noopener">
             <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-navigation"></use></svg>
             <span>Get directions<span class="visually-hidden"> (opens in a new tab)</span></span>

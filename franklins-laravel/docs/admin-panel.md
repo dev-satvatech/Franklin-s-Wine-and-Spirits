@@ -190,7 +190,9 @@ stays in its place (`docs/home-page.md`).
   (`app/Services/Settings/OptionField.php`).
 - The card follows from the key: the groups in `OptionForm.php`, else the first word when options share it, else "Other settings".
 - Each card is saved on its own, all or nothing. Who changed which options is in the Laravel log, without the values.
-- Not used by the website yet, so changing them shows nowhere: `store_address` and `store_country`.
+- **Address** has the separate parts only. `StoreDetails` puts them together and skips empty ones: `address` in full (footer, Visit
+  section, checkout, events page, pickup emails, search engines) and `short_address` without line 2, ZIP and country (top bar, menu
+  and in sentences). With every part empty, the address in `config/store.php` counts.
 
 **Social links.** `social_facebook`, `social_instagram`, `social_tiktok`, `social_youtube` and `social_x` are the icons in the website's
 footer, below the email address. An empty link has no icon. Another platform needs a line in `StoreDetails` (`KEYS`, `SOCIAL`) and its

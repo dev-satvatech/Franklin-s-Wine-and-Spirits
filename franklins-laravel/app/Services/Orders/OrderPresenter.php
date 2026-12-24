@@ -13,6 +13,7 @@ use App\Models\OrderStaffNote;
 use App\Models\Payment;
 use App\Services\Products\ProductImageResolver;
 use App\Services\Settings\DeliveryRules;
+use App\Services\Settings\StoreDetails;
 use App\Services\Settings\StoreSettings;
 use App\Support\Money;
 use Carbon\CarbonImmutable;
@@ -24,6 +25,7 @@ class OrderPresenter
         private readonly FulfilmentSlots $slots,
         private readonly ProductImageResolver $images,
         private readonly StoreSettings $settings,
+        private readonly StoreDetails $store,
     ) {}
 
     /** @return array<string, mixed> */
@@ -53,7 +55,7 @@ class OrderPresenter
             'when' => $when,
             'where' => $delivery && $address
                 ? implode(', ', array_filter([$address->order_address_line_1, $address->order_address_line_2, $address->order_address_city.', '.$address->order_address_state.' '.$address->order_address_postal_code]))
-                : config('store.name').', '.config('store.address'),
+                : config('store.name').', '.$this->store->all()['address'],
             'idWhere' => $delivery ? 'at the door' : 'at pickup',
             'payment' => $delivery ? 'Pay the driver when your order arrives (cash or card).' : 'Pay at pickup (cash or card).',
             'cancelled' => $order->order_status === OrderStatus::Cancelled,

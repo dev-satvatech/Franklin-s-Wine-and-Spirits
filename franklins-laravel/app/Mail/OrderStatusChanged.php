@@ -7,6 +7,7 @@ use App\Enums\OrderStatus;
 use App\Enums\PaymentStatus;
 use App\Models\Order;
 use App\Services\Orders\OrderPresenter;
+use App\Services\Settings\StoreDetails;
 use App\Support\Money;
 use Illuminate\Mail\Mailable;
 use Illuminate\Mail\Mailables\Content;
@@ -83,7 +84,7 @@ class OrderStatusChanged extends Mailable
             OrderStatus::BeingPacked => 'We have accepted your order and are getting it ready.',
             OrderStatus::ReadyForPickup => $this->isDelivery()
                 ? 'It is waiting for the driver to collect it.'
-                : 'Pick it up at '.config('store.name').', '.config('store.address').'.',
+                : 'Pick it up at '.config('store.name').', '.app(StoreDetails::class)->all()['address'].'.',
             OrderStatus::OutForDelivery => 'The driver has your order.',
             OrderStatus::Completed => 'Thank you for shopping with us.',
             OrderStatus::Cancelled => 'Nothing more will happen with this order.',

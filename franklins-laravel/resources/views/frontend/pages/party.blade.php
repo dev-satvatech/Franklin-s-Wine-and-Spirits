@@ -302,7 +302,7 @@
             @if ($storeEmail)
               <li><svg class="icon" aria-hidden="true" focusable="false" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg><a href="mailto:{{ $storeEmail }}">{{ $storeEmail }}</a></li>
             @endif
-            <li><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-pin"></use></svg><span>3961 Lebanon Road, Lebanon, TN</span></li>
+            <li><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-pin"></use></svg><span>{{ $store['address'] }}</span></li>
             <li><svg class="icon" aria-hidden="true" focusable="false" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg><span>Mon–Thu 9 AM–9 PM · Fri–Sat 9 AM–10 PM · Sun 10 AM–7 PM</span></li>
           </ul>
         </div>

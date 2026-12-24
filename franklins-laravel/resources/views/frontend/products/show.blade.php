@@ -202,7 +202,7 @@
       <ul class="service" role="list">
         <li class="service__item">
           <span class="service__icon"><svg class="icon" aria-hidden="true" focusable="false" viewBox="0 0 24 24"><path d="M6 8h12l-1 12H7L6 8z"/><path d="M9 8V6a3 3 0 0 1 6 0v2"/></svg></span>
-          <span><strong>Store pickup</strong><span class="service__text">Ready in about 15 minutes at 3961 Lebanon Road, Lebanon</span></span>
+          <span><strong>Store pickup</strong><span class="service__text">Ready in about 15 minutes at {{ $store['short_address'] }}</span></span>
         </li>
         <li class="service__item">
           <span class="service__icon"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-truck"></use></svg></span>
