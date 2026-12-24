@@ -1,6 +1,6 @@
-# Products, departments, categories, tags and reviews in the Admin Panel
+# Products, departments, categories, tags, brands, coupons and reviews in the Admin Panel
 
-Built 2026-12-23 (P418–P422, D079); adding, deleting and images 2026-12-24 (P423, P425–P429, D080). Reviews also have `docs/reviews.md`.
+Built 2026-12-23 (P418–P422, D079); adding, deleting and images 2026-12-24 (P423, P425–P429, D080); brands and coupons 2026-12-24 (P430, D083). Reviews also have `docs/reviews.md`.
 
 ## Pages
 
@@ -10,15 +10,17 @@ Built 2026-12-23 (P418–P422, D079); adding, deleting and images 2026-12-24 (P4
 | Departments | `/portal/departments` | `/portal/departments/{id}` | `PUT` the same address |
 | Categories | `/portal/categories` | `/portal/categories/{id}` | `PUT` the same address |
 | Tags | `/portal/tags` | `/portal/tags/{id}` | `PUT` the same address |
+| Brands | `/portal/brands` | `/portal/brands/{id}` | `PUT` the same address |
+| Coupons | `/portal/coupons` | `/portal/coupons/{id}` | `PUT` the same address |
 | Reviews | `/portal/reviews` | (none) | `POST /portal/reviews/{id}/status` |
 
-Route names: `admin.products.*`, `admin.departments.*`, `admin.categories.*`, `admin.tags.*`, `admin.reviews.*`.
+Route names: `admin.products.*`, `admin.departments.*`, `admin.categories.*`, `admin.tags.*`, `admin.brands.*`, `admin.coupons.*`, `admin.reviews.*`.
 
 - **Who:** all staff can see and edit the catalog and read reviews (gate `manage-catalog`). Only admins approve and disable
   reviews (gate `moderate-reviews`).
-- **Adding:** `/portal/{departments,categories,tags}/create`. Images are added after the first save.
+- **Adding:** `/portal/{departments,categories,tags,brands,coupons}/create`. Images are added after the first save.
 - **Deleting:** admins only (gate `delete-catalog`). A department or category must have no products and nothing below it; a tag comes off its
-  products, but the ones the home page tabs use can't be deleted.
+  products, but the ones the home page tabs use can't be deleted. A brand must have no products. Brands and coupons can also be deleted from the list.
 - **Lists** show 25 rows. Search, filters, order and page are in the address, so Back, refresh and a copied link work. The same
   address answers with JSON for `admin-list.js`. Suggestions start at 3 characters (`CatalogListing::SUGGEST_FROM`).
 - **Without JavaScript** everything still works as plain links and forms.
@@ -29,9 +31,10 @@ Route names: `admin.products.*`, `admin.departments.*`, `admin.categories.*`, `a
 
 | File | What |
 |---|---|
-| `app/Services/Admin/Catalog/CatalogListing.php` | What the five lists share; one class per list next to it with its filters, order, search and rows |
+| `app/Services/Admin/Catalog/CatalogListing.php` | What the seven lists share; one class per list next to it with its filters, order, search and rows |
 | `app/Services/Admin/Catalog/CatalogFilters.php` | The cleaned-up query string. A value that isn't a choice counts as not chosen |
 | `app/Services/Admin/Catalog/ProductDetails.php` | The product page: sizes with their BottlePOS records |
+| `app/Services/Admin/Catalog/CouponDetails.php` | The coupon page: product search, what it applies to, the orders that used it |
 | `app/Services/Catalog/CatalogEditor.php` | Saves. Product content goes through `ProductContentService` |
 | `app/Services/Reviews/ReviewModeration.php` | Approving and disabling |
 | `app/Http/Requests/Backend/Catalog/` | Validation |
@@ -58,6 +61,15 @@ To add a filter, add it to `defineFilters()` and `narrow()` of the list's class.
   the rest, both when saving and when showing.
 - **Brand** of a product: Select2 asks `/portal/brands/search` for 20 brands at a time. Without JavaScript the brand can't be changed.
 - **Tag colours** come from `product_tag_bg_color` and `product_tag_text_color`; `<x-backend.tag-pill>` shows a tag everywhere.
+- **Inactive brand** (`brand_is_active`): no `/brands/{slug}` page and not in "Shop by brand". Its products stay for sale with its name, and the shop's
+  brand filter keeps it. A changed brand slug breaks old links, as for products.
+- **Coupons** use only the columns the table had. `coupon_products` and `coupon_exclude_products` hold product item IDs, the two product type columns
+  department keys (D044), each at most 1,000 characters, so a coupon for many products should name their department. There are no columns for a title, a
+  start date, a maximum discount, categories or brands; adding them also means changing `CouponCalculator`, the copy on orders and `/deals`.
+- **Coupon codes** are saved in capitals and are unique whatever their capitals. A percentage is at most 100. A new expiry date can't be in the past; an
+  old one can stay. The switch saves 1 or 2; a coupon saved as 3 (Expired) stays that until it is switched on. The number of uses can't be edited.
+- **Deleting a coupon** takes it out of carts. Orders keep their own copy of the code and the discount.
+- **Every active coupon is public** on `/deals` (D056), and the minimum-markup cap isn't checked (P270). The form says both.
 - **Images:** `docs/media-management.md`.
 - **Categories have two levels.** A parent is a top-level category of the same department. A category with subcategories can't get a
   parent, and one with products or subcategories can't move to another department. `category_path` follows the parent.
@@ -70,8 +82,8 @@ To add a filter, add it to `defineFilters()` and `narrow()` of the list's class.
 
 ## Not built
 
-Adding and deleting products, brands, bulk actions.
+Adding and deleting products, bulk actions.
 
 ## Tests
 
-`tests/Feature/Backend/CatalogTest.php`, `CatalogEditingTest.php`, `MediaTest.php`, `tests/Feature/Backend/ReviewModerationTest.php`.
+`tests/Feature/Backend/CatalogTest.php`, `BrandsTest.php`, `CouponsTest.php`, `CatalogEditingTest.php`, `MediaTest.php`, `tests/Feature/Backend/ReviewModerationTest.php`.

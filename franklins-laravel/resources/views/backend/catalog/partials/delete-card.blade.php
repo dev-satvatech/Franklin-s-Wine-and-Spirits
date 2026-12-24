@@ -1,4 +1,4 @@
-{{-- Deleting a department, category or tag, for admins. $url, $noun, $name, $blocked: why it can't be deleted now, or null, $note --}}
+{{-- Deleting a department, category, tag, brand or coupon, for admins. $url, $noun, $name, $blocked: why it can't be deleted now, or null, $note --}}
 @can('delete-catalog')
   <section class="card" aria-labelledby="delete-title">
     <h2 class="card__title" id="delete-title">Delete this {{ $noun }}</h2>

@@ -17,8 +17,10 @@
 
 use App\Http\Controllers\Backend\AnnouncementController;
 use App\Http\Controllers\Backend\AuthController;
+use App\Http\Controllers\Backend\BrandController;
 use App\Http\Controllers\Backend\BrandSearchController;
 use App\Http\Controllers\Backend\CategoryController;
+use App\Http\Controllers\Backend\CouponController;
 use App\Http\Controllers\Backend\CustomerAccountController;
 use App\Http\Controllers\Backend\CustomerController;
 use App\Http\Controllers\Backend\DashboardController;
@@ -108,7 +110,7 @@ Route::middleware(['auth:admin', 'staff', 'cache.headers:no_store;private'])->gr
         });
     });
 
-    // Products, departments, categories, tags and reviews, for all staff; only admins approve and disable reviews. See docs/catalog-admin.md.
+    // Products, departments, categories, tags, brands, coupons and reviews, for all staff; only admins approve and disable reviews. See docs/catalog-admin.md.
     Route::middleware('can:manage-catalog')->group(function () {
         Route::controller(ProductController::class)->prefix('/products')->name('products.')->group(function () {
             Route::get('/', 'index')->name('index');
@@ -120,6 +122,10 @@ Route::middleware(['auth:admin', 'staff', 'cache.headers:no_store;private'])->gr
         Route::resource('categories', CategoryController::class)->except('edit')->middlewareFor('destroy', 'can:delete-catalog')->whereNumber('category');
         Route::resource('tags', TagController::class)->except('edit')->middlewareFor('destroy', 'can:delete-catalog')->whereNumber('tag');
         Route::get('/brands/search', BrandSearchController::class)->name('brands.search');
+        Route::resource('brands', BrandController::class)->except('edit')->middlewareFor('destroy', 'can:delete-catalog')->whereNumber('brand');
+        // Sizes to choose from on a coupon's page.
+        Route::get('/coupons/products', [CouponController::class, 'products'])->name('coupons.products');
+        Route::resource('coupons', CouponController::class)->except('edit')->middlewareFor('destroy', 'can:delete-catalog')->whereNumber('coupon');
         Route::get('/reviews', [ReviewController::class, 'index'])->name('reviews.index');
         Route::post('/reviews/{review}/status', [ReviewController::class, 'status'])->whereNumber('review')->middleware('can:moderate-reviews')->name('reviews.status');
     });

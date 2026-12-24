@@ -62,7 +62,7 @@ show a disabled button.
 
 ## Shop by brand (D053)
 
-Up to 6 brands (`shop.home_brand_limit`) that have at least one product on the website, the ones with the most
+Up to 6 active brands (`shop.home_brand_limit`) that have at least one product on the website, the ones with the most
 products first. The logo is `brand_logo_img`: a full web address, a path under `public/`, a file on the public
 disk (`storage/app/public`, needs `php artisan storage:link`), or the name of a file in
 `public/assets/img/brands`. The seeded placeholder pictures count as an image too. With an empty column or a missing file the brand's name shows in the tile. Each links to `/brands/{slug}`, which

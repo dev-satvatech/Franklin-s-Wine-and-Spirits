@@ -3,7 +3,9 @@
 namespace App\Services\Catalog;
 
 use App\Enums\ContentSource;
+use App\Models\Brand;
 use App\Models\Category;
+use App\Models\Coupon;
 use App\Models\Department;
 use App\Models\ProductFamily;
 use App\Models\ProductItem;
@@ -94,6 +96,30 @@ class CatalogEditor
     public function deleteTag(ProductTag $tag, User $staff): void
     {
         $this->delete($tag, $tag->isBuiltIn() ? 'A tab of the home page shows the products with this tag. Set it to Inactive instead.' : null, $staff);
+    }
+
+    /** @param  array<string, mixed>  $fields */
+    public function saveBrand(Brand $brand, array $fields, User $staff): void
+    {
+        $this->save($brand, self::cleaned($fields, 'brand_description'), $staff);
+    }
+
+    /** @throws ValidationException while it has products */
+    public function deleteBrand(Brand $brand, User $staff): void
+    {
+        $this->delete($brand, $brand->productFamilies()->exists() ? 'Give its products another brand first, or set it to Inactive.' : null, $staff);
+    }
+
+    /** Orders keep their own copy of the coupon, so a change never touches them. @param  array<string, mixed>  $fields */
+    public function saveCoupon(Coupon $coupon, array $fields, User $staff): void
+    {
+        $this->save($coupon, $fields, $staff);
+    }
+
+    /** It leaves the carts it is in. Orders keep their copy of the code and the discount. */
+    public function deleteCoupon(Coupon $coupon, User $staff): void
+    {
+        $this->delete($coupon, null, $staff);
     }
 
     /** "whiskey" at the top level, "whiskey/bourbon" below it. */

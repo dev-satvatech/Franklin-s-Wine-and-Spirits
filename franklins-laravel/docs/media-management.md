@@ -76,10 +76,9 @@ php artisan media:update     (moves older uploads to their folders)
 
 Set `upload_max_filesize` to at least 5M in PHP. Many servers have 2M, and then that is the limit the pages show.
 
-## Not built
+## Brands and coupons
 
-Brands and coupons are ready for images (`Brand`, `Coupon`), but have no pages in the Admin Panel, so there is nowhere to upload
-them yet. Their folders stay empty until then.
+Brand images (logo, banner, sharing image) and the coupon image are uploaded on their pages. The website only shows the brand logo so far.
 
 ## Tests
 

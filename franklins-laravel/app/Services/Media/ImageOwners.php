@@ -3,7 +3,9 @@
 namespace App\Services\Media;
 
 use App\Contracts\OwnsImages;
+use App\Models\Brand;
 use App\Models\Category;
+use App\Models\Coupon;
 use App\Models\Department;
 use App\Models\Option;
 use App\Models\ProductFamily;
@@ -22,6 +24,8 @@ class ImageOwners
         'product_tag' => [ProductTag::class, 'manage-catalog'],
         'product_family' => [ProductFamily::class, 'manage-catalog'],
         'product_item' => [ProductItem::class, 'manage-catalog'],
+        'brand' => [Brand::class, 'manage-catalog'],
+        'coupon' => [Coupon::class, 'manage-catalog'],
         'option' => [Option::class, 'manage-settings'],
     ];
 

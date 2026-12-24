@@ -115,7 +115,7 @@ class HomeSections
     }
 
     /**
-     * "Shop by brand": brands with at least one product on the website, the ones with the most products
+     * "Shop by brand": active brands with at least one product on the website, the ones with the most products
      * first. Each links to its /brands/{slug} page.
      *
      * @return list<array{name: string, url: string, logo: string|null}>
@@ -135,6 +135,9 @@ class HomeSections
             ->whereExists(fn (Builder $q) => $q->from('departments as d')
                 ->whereColumn('d.department_id', 'f.department_id')
                 ->where('d.department_is_active', true))
+            ->whereExists(fn (Builder $q) => $q->from('brands as b')
+                ->whereColumn('b.brand_id', 'f.brand_id')
+                ->where('b.brand_is_active', true))
             ->groupBy('f.brand_id')
             ->orderByDesc('n')
             ->orderBy('f.brand_id')

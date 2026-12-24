@@ -22,6 +22,8 @@
     <x-backend.nav-link label="Departments" icon="window" route="admin.departments.index" active="admin.departments.*" />
     <x-backend.nav-link label="Categories" icon="categories" route="admin.categories.index" active="admin.categories.*" />
     <x-backend.nav-link label="Tags" icon="tag" route="admin.tags.index" active="admin.tags.*" />
+    <x-backend.nav-link label="Brands" icon="shield" route="admin.brands.index" active="admin.brands.*" />
+    <x-backend.nav-link label="Coupons" icon="card" route="admin.coupons.index" active="admin.coupons.*" />
     <x-backend.nav-link label="Reviews" icon="message" route="admin.reviews.index" active="admin.reviews.*" :count="$waitingReviews" count-label="reviews to approve" />
   @endcan
   <x-backend.nav-link label="POS sync" icon="refresh" />

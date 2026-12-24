@@ -1,4 +1,4 @@
-{{-- The images of a department, category or tag. $model, $title --}}
+{{-- The images of a department, category, tag, brand or coupon. $model, $title --}}
 <section class="card" aria-labelledby="images-title">
   <h2 class="card__title" id="images-title">{{ $title ?? 'Images' }}</h2>
   @if ($model->exists)
