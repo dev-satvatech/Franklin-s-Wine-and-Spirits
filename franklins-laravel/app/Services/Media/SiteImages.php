@@ -4,12 +4,13 @@ namespace App\Services\Media;
 
 use App\Models\Media;
 use App\Models\Option;
+use App\Services\Products\ProductImageResolver;
 use App\Support\MediaUrl;
 use Illuminate\Support\Collection;
 
 /**
- * The website's logo, favicon and default product placeholder, uploaded on the Admin Panel's Settings page. Without an
- * upload, the files that came with the website are used. One query per request, however many parts of a page ask.
+ * The website's logo, favicon, default product placeholder and store image, uploaded on the Admin Panel's Settings page.
+ * Without an upload, the files that came with the website are used; there is none for the store image. One query per request, however many parts of a page ask.
  */
 class SiteImages
 {
@@ -77,6 +78,17 @@ class SiteImages
     public function emailPlaceholder(): ?string
     {
         return MediaUrl::of($this->image(Option::PLACEHOLDER), 'email');
+    }
+
+    /** For the home page's About section. @return array{url: string, srcset: string|null}|null null without an upload */
+    public function storeImage(): ?array
+    {
+        $media = $this->image(Option::STORE_IMAGE);
+
+        return $media === null ? null : [
+            'url' => MediaUrl::of($media, ['large', 'banner']),
+            'srcset' => ProductImageResolver::srcsetOf($media, ['card', 'large', 'banner']),
+        ];
     }
 
     private function image(string $slot): ?Media

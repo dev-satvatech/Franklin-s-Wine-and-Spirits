@@ -18,7 +18,7 @@ class StoreDetails
 {
     public const KEYS = [
         'store_name', 'store_address_line_1', 'store_address_line_2', 'store_city', 'store_state',
-        'store_postal_code', 'store_phone', 'store_email',
+        'store_postal_code', 'store_phone', 'store_email', self::DESCRIPTION,
         'store_opening_hours', 'store_delivery_hours', 'store_holiday_dates', 'store_map_embed_url', 'store_directions_url',
         'store_google_review_url',
         'topbar_promo_text', 'topbar_promo_cta',
@@ -28,7 +28,7 @@ class StoreDetails
         ...MediaSettings::KEYS,
     ];
 
-    /** A text about the store, on the "Store details" card of the Settings page. No page shows it yet, so it is not in KEYS. */
+    /** A text about the store, on the "Store details" card of the Settings page and in the home page's About section. */
     public const DESCRIPTION = 'store_description';
 
     public const DESCRIPTION_MAX = 2000;
@@ -61,7 +61,7 @@ class StoreDetails
     }
 
     /**
-     * @return array{name: string, line_1: string, line_2: string, city_line: string, short_address: string, phone: string, phone_href: string, email: string, map_embed_url: string, directions_url: string, google_review_url: string, promo_text: string, promo_cta: string, social: list<array{name: string, label: string, url: string}>}
+     * @return array{name: string, line_1: string, line_2: string, city_line: string, short_address: string, phone: string, phone_href: string, email: string, description: string, map_embed_url: string, directions_url: string, google_review_url: string, promo_text: string, promo_cta: string, social: list<array{name: string, label: string, url: string}>}
      */
     public function all(): array
     {
@@ -86,6 +86,7 @@ class StoreDetails
                 ? implode(', ', array_filter([$o['store_address_line_1'], $o['store_city'], $o['store_state']]))
                 : (string) config('store.address'),
             'email' => filter_var($o['store_email'], FILTER_VALIDATE_EMAIL) ? $o['store_email'] : '',
+            'description' => $o[self::DESCRIPTION],
             'map_embed_url' => self::mapEmbedUrl($o['store_map_embed_url']),
             'directions_url' => self::webUrl($o['store_directions_url']) ?? (string) config('store.directions_url'),
             // "Write a Google review" in My Account; hidden when this and the config value are both empty.

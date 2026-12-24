@@ -44,7 +44,7 @@ class Option extends Model implements OwnsImages
             new ImageSlot(self::LOGO, 'Website logo', MediaUsage::Logo, ['logo', 'email_logo'], minWidth: 200, minHeight: 40, hint: 'In the header, in emails and in the Admin Panel. Best a wide PNG or WebP with a see-through background, at least 600 px wide.'),
             new ImageSlot(self::FAVICON, 'Favicon', MediaUsage::Logo, ['icon', 'touch_icon'], minWidth: 48, minHeight: 48, square: true, hint: 'The small icon in browser tabs and on phone home screens. Square, best 512 × 512 px.'),
             new ImageSlot(self::PLACEHOLDER, 'Default product placeholder', MediaUsage::Product, ['thumb', 'card', 'large', 'email'], minWidth: 200, minHeight: 200, hint: 'For products without an image, in departments without a placeholder of their own.'),
-            new ImageSlot(self::STORE_IMAGE, 'Store image', MediaUsage::Other, ['card', 'banner', 'share'], minWidth: 600, minHeight: 300, hint: 'A photo of the store.'),
+            new ImageSlot(self::STORE_IMAGE, 'Store image', MediaUsage::Other, ['card', 'large', 'banner', 'share'], minWidth: 600, minHeight: 300, hint: 'Shows on the home page next to “About Franklin’s”, where the edges are trimmed to fit. Best a wide photo of the storefront or the team, at least 1200 px wide.'),
         ];
     }
 
