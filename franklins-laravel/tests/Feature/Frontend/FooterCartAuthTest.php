@@ -80,7 +80,7 @@ class FooterCartAuthTest extends TestCase
         $this->assertMatchesRegularExpression('#/shop/cigars">Cigars &amp; More</a>.*/shop/wine">Fine Wine</a>#s', $list);
     }
 
-    public function test_footer_has_the_important_and_additional_links_copyright_and_card_icons(): void
+    public function test_footer_has_the_important_and_store_info_links_copyright_and_card_icons(): void
     {
         $this->travelTo('2027-06-15 12:00:00');
         $footer = Str::after($this->get(route('cart'))->assertOk()->getContent(), '<footer class="site-footer">');
@@ -103,9 +103,11 @@ class FooterCartAuthTest extends TestCase
             'Accessibility' => url('/accessibility'),
             'Content Claim' => url('/content-claim'),
             'Weddings and Parties' => url('/weddings-and-parties'),
-        ], $links('footer-additional'));
+        ], $links('footer-info'));
 
         $this->assertStringContainsString('&copy; 2027 Franklin&#039;s Wine and Spirits. All rights reserved.', $footer);
+        $this->assertStringContainsString('id="footer-info">Store info</h2>', $footer);
+        $this->assertStringNotContainsString('You must be 21 or older', $footer);
         foreach (['Visa', 'Mastercard', 'American Express', 'Discover'] as $card) {
             $this->assertStringContainsString('role="img" aria-label="'.$card.'"', $footer);
         }
