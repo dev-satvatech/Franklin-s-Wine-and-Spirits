@@ -88,7 +88,10 @@ class SmsController extends Controller
     public function store(SendSmsRequest $request): JsonResponse
     {
         try {
-            $message = $this->sender->create($request->user(), str_replace("\r\n", "\n", $request->validated('body')), $request->validated('subject'), $request->subscribers());
+            $body = str_replace("\r\n", "\n", $request->validated('body'));
+            $message = $request->phone() === null
+                ? $this->sender->create($request->user(), $body, $request->validated('subject'), $request->subscribers())
+                : $this->sender->createForPhone($request->user(), $body, $request->validated('subject'), $request->phone());
         } catch (SmsException $e) {
             return response()->json(['message' => $e->getMessage()], 422);
         }

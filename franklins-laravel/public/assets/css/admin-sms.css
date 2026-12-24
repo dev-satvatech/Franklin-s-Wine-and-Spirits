@@ -23,6 +23,8 @@
 [data-sms-pane][hidden] { display: none; }
 
 .choice .sms-count { display: inline; }
+.sms-phone { max-width: 340px; padding: 10px 0 4px; }
+.sms-phone[hidden] { display: none; }
 .sms-pills { display: flex; flex-wrap: wrap; gap: 6px; }
 .sms-preview { display: block; white-space: pre-line; overflow-wrap: anywhere; max-height: 240px; overflow-y: auto; }
 

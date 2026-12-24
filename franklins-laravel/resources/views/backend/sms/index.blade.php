@@ -89,6 +89,16 @@
         <input type="radio" name="recipients" value="all">
         <span><strong>All subscribers (<span class="sms-count" data-eligible-count>{{ $eligible }}</span>)</strong><small>Everyone who is subscribed, whatever the list above shows. Unsubscribed numbers never get messages.</small></span>
       </label>
+      <label class="choice">
+        <input type="radio" name="recipients" value="number">
+        <span><strong>A phone number</strong><small>Type one yourself, also for a test. Any country, India included.</small></span>
+      </label>
+      <div class="edit-field sms-phone" data-phone hidden>
+        <label for="sms-phone">Phone number with country code</label>
+        <input id="sms-phone" name="phone" type="tel" inputmode="tel" autocomplete="off" maxlength="30" placeholder="+91 98765 43210" aria-describedby="sms-phone-hint sms-phone-error">
+        <span class="settings-hint" id="sms-phone-hint">Start with + and the country code: +1 for the US, +91 for India. Only text people who agreed to it.</span>
+        <span class="edit-field__error" id="sms-phone-error" data-error="phone"></span>
+      </div>
       <span class="edit-field__error" data-error="recipients"></span>
     </fieldset>
 

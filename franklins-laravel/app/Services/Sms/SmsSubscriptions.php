@@ -4,6 +4,7 @@ namespace App\Services\Sms;
 
 use App\Enums\SmsSubscriberStatus;
 use App\Enums\SmsUnsubscribeSource;
+use App\Models\SmsMessageRecipient;
 use App\Models\SmsSubscriber;
 use Illuminate\Database\UniqueConstraintViolationException;
 
@@ -84,7 +85,8 @@ class SmsSubscriptions
 
     /**
      * The customer replied STOP. The provider reports it (SmsReports), or refuses a text because of it. Also counts for
-     * a number that an admin had unsubscribed before, which staff then can't put back any more.
+     * a number that an admin had unsubscribed before, which staff then can't put back any more. A number an admin typed, which
+     * never signed up, goes on the list as unsubscribed, so that nobody texts it again.
      *
      * @param  string  $phone  "+16155550100"
      */
@@ -99,5 +101,15 @@ class SmsSubscriptions
                 'sms_subscriber_unsubscribed_at' => now(),
                 'sms_subscriber_unsubscribed_by' => SmsUnsubscribeSource::Customer,
             ]);
+
+        if (SmsMessageRecipient::where('sms_message_recipient_phone', $phone)->exists()) {
+            SmsSubscriber::firstOrCreate(['sms_subscriber_phone' => $phone], [
+                'sms_subscriber_status' => SmsSubscriberStatus::Unsubscribed,
+                'sms_subscriber_consent' => false,
+                'sms_subscriber_consent_text' => '',
+                'sms_subscriber_unsubscribed_at' => now(),
+                'sms_subscriber_unsubscribed_by' => SmsUnsubscribeSource::Customer,
+            ]);
+        }
     }
 }

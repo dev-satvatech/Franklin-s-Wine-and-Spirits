@@ -22,7 +22,11 @@ class SmsCustomers
     {
         [$digits, $accounts] = $this->accounts();
 
-        $query->whereIn($query->raw(self::SUBSCRIBER_DIGITS), $accounts->selectRaw("SUBSTR({$digits}, -10)"), not: ! $customers);
+        // Only US numbers: ten digits of another country's number could look like one.
+        $matches = fn (Builder $q) => $q->where('sms_subscriber_phone', 'like', '+1%')
+            ->whereIn($q->raw(self::SUBSCRIBER_DIGITS), $accounts->selectRaw("SUBSTR({$digits}, -10)"));
+
+        $customers ? $query->where($matches) : $query->whereNot($matches);
     }
 
     /**
@@ -31,7 +35,7 @@ class SmsCustomers
      */
     public function matching(iterable $phones): Collection
     {
-        $wanted = collect($phones)->map(fn (string $phone) => substr($phone, 2))->unique()->values();
+        $wanted = collect($phones)->filter(fn (string $phone) => str_starts_with($phone, '+1'))->map(fn (string $phone) => substr($phone, 2))->unique()->values();
         if ($wanted->isEmpty()) {
             return collect();
         }

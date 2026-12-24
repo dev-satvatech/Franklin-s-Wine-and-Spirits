@@ -18,6 +18,8 @@ The home page's "Get discounts by text" form posts to `/sms/subscribe` (`sms.js`
 
 - To the ticked subscribers or to everyone subscribed. Unsubscribed numbers are left out when the message is made, and checked again just
   before each text.
+- Or to **a phone number** typed with its country code, for example for a test. Any country works. It doesn't have to be a subscriber's and doesn't
+  become one, but an unsubscribed number is refused. If such a number replies STOP, it goes on the list as unsubscribed ("Subscribed on: Never").
 - "Reply STOP to opt out." is added unless the message says STOP itself.
 - The message and its numbers are saved first. The page then asks the server to send a few at a time (20 numbers or 8 seconds), so no queue
   worker is needed. A page that was closed halfway: Sending history, open the message, **Continue sending**. No number is sent to twice.
@@ -74,6 +76,10 @@ Then, once, in the Twilio Console:
    For alcohol sellers Twilio wants a 21+ age gate on the website, before any alcohol content and before signing up for texts. It must ask for the
    full date of birth or use an age checking service; yes or no is not enough (Twilio errors 30875, 30456 and 30956). **The website has none yet (D087).**
 3. Send one text to your own phone, reply STOP, and see that the number is unsubscribed on the SMS notifications page.
+
+Testing with an Indian number: first turn on India in the Twilio Console, under Messaging, Settings, Geo Permissions (otherwise error 21408).
+Twilio's guidelines for India forbid texts about alcohol, change the sender's number, and don't support replies, so use a neutral text and
+try STOP with a US number.
 
 What it does:
 
