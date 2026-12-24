@@ -243,7 +243,7 @@
 
   <section class="section" id="reviews" aria-labelledby="reviews-title" data-reviews-url="{{ route('product.reviews', $slug) }}">
     <div class="container">
-      <h2 class="section-title" id="reviews-title" tabindex="-1">Ratings and reviews</h2>
+      <h2 class="section-title" id="reviews-title" tabindex="-1">Ratings and Reviews</h2>
       <div data-reviews-region>@include('frontend.products.partials.reviews', $reviewData)</div>
     </div>
   </section>

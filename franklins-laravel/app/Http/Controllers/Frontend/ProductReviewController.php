@@ -22,14 +22,22 @@ class ProductReviewController extends Controller
         private readonly ProductPage $products,
     ) {}
 
-    /** Another page of reviews. */
+    /** The next five reviews, for "Load More". */
     public function index(Request $request, string $slug): JsonResponse|RedirectResponse
     {
         $page = $request->integer('page', 1);
 
-        return $request->expectsJson()
-            ? $this->section($request, $this->family($slug), $page)
-            : redirect()->to(route('product.show', ['slug' => $slug, 'reviews' => $page]).'#reviews');
+        if (! $request->expectsJson()) {
+            return redirect()->to(route('product.show', ['slug' => $slug, 'reviews' => $page]).'#reviews');
+        }
+
+        $data = $this->reviews->page($this->family($slug), $request->user(), $page);
+
+        return response()->json([
+            'html' => view('frontend.products.partials.review-items', $data)->render(),
+            'page' => $data['page'],
+            'more' => $data['more'],
+        ]);
     }
 
     /** "Write a Review" for signed-out visitors: the route needs sign-in, so they come back here afterwards. */
@@ -66,7 +74,7 @@ class ProductReviewController extends Controller
 
     private function formUrl(string $slug): string
     {
-        return route('product.show', ['slug' => $slug, 'review' => 1]).'#reviews';
+        return route('product.show', ['slug' => $slug, 'review' => 1]).'#write-review';
     }
 
     private function saved(Request $request, ProductFamily $family, ProductReview $review, string $message): JsonResponse|RedirectResponse
@@ -76,13 +84,13 @@ class ProductReviewController extends Controller
         }
 
         return $request->expectsJson()
-            ? $this->section($request, $family, 1, $message)
+            ? $this->section($request, $family, $message)
             : redirect()->to(route('product.show', $family->product_family_slug).'#reviews')->with('status', $message);
     }
 
-    private function section(Request $request, ProductFamily $family, int $page, ?string $message = null): JsonResponse
+    private function section(Request $request, ProductFamily $family, string $message): JsonResponse
     {
-        $data = $this->reviews->section($family, $request->user(), $page);
+        $data = $this->reviews->section($family, $request->user());
 
         return response()->json([
             'message' => $message,

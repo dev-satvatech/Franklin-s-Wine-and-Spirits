@@ -14,11 +14,21 @@ Built 2026-12-22 (P298). Table: `product_reviews`. Code: `App\Services\Reviews\P
 - Averages and counts are worked out from the table on every page. Waiting and disabled reviews are never shown or
   counted, and disabled ones stay disabled when edited. Products without reviews show no stars on cards.
 
+## On the product page (changed 2026-12-24, P434)
+
+- One card under the "Ratings and Reviews" title: average, stars and breakdown on the left, reviews on the right, a
+  vertical line between them. Below 1024 px they stack and the line is horizontal.
+- The 5 latest reviews show first (`ProductReviews::PER_PAGE`; `FIRST` in `product.js` must match). **Load More** adds the
+  next 5. When every review is shown the link becomes **Load Less**, which goes back to the latest 5. With 5 or fewer
+  there is no link.
+- Write a Review / Edit Review and its form are below the reviews.
+- Without JavaScript, Load More opens `/product/{slug}?reviews=2` with the 10 latest reviews, and so on.
+
 ## Routes
 
 | Route | What |
 |---|---|
-| `GET /product/{slug}/reviews?page=2` | a page of reviews (JSON with HTML for `product.js`, else a redirect) |
+| `GET /product/{slug}/reviews?page=2` | the five reviews of that page (JSON with HTML for `product.js`, else a redirect) |
 | `GET /product/{slug}/review` | sends signed-out visitors to sign in, then back to the open form |
 | `POST`, `PUT /product/{slug}/review` | write, edit |
 

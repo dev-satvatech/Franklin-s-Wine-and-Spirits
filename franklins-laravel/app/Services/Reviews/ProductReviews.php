@@ -10,7 +10,9 @@ use App\Models\ProductReview;
 use App\Models\User;
 use App\Services\Settings\StoreSettings;
 use App\Support\Rating;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\UniqueConstraintViolationException;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -27,24 +29,19 @@ class ProductReviews
     public const SHOWN_FROM = 3;
 
     /**
-     * Everything the reviews section shows (resources/views/frontend/products/partials/reviews.blade.php).
+     * Everything the reviews section shows (resources/views/frontend/products/partials/reviews.blade.php). Page 2 shows
+     * the ten latest reviews, page 3 fifteen, and so on: that is "Load More" without JavaScript.
      *
      * @return array<string, mixed>
      */
     public function section(ProductFamily $family, ?User $user, int $page = 1): array
     {
-        $published = fn () => $family->reviews()->published();
-        $counts = $published()->selectRaw('product_review_rating as stars, COUNT(*) as total')
+        $counts = $family->reviews()->published()->selectRaw('product_review_rating as stars, COUNT(*) as total')
             ->groupBy('product_review_rating')->pluck('total', 'stars');
         $count = (int) $counts->sum();
         $sum = $counts->map(fn ($total, $stars) => $total * $stars)->sum();
 
-        // A page past the end (an old link, say) shows the last page.
-        $page = min(max(1, $page), max(1, (int) ceil($count / self::PER_PAGE)));
-        $reviews = $published()->with('user')
-            ->orderByDesc('product_review_created_at')->orderByDesc('product_review_id')
-            ->paginate(self::PER_PAGE, page: $page)
-            ->through(fn (ProductReview $review) => $this->present($review, $user));
+        $page = $this->existingPage($page, $count);
 
         $own = $user ? $this->own($user, $family) : null;
 
@@ -53,7 +50,9 @@ class ProductReviews
             'productName' => $family->product_family_name,
             'rating' => Rating::from($count, $count > 0 ? $sum / $count : null),
             'breakdown' => collect([5, 4, 3, 2, 1])->mapWithKeys(fn (int $stars) => [$stars => (int) ($counts[$stars] ?? 0)])->all(),
-            'reviews' => $reviews,
+            'reviews' => $this->present($this->latest($family)->limit($page * self::PER_PAGE), $user),
+            'more' => $this->hasMore($page, $count),
+            'page' => $page,
             'own' => $own,
             'waiting' => $own?->product_review_status === ReviewStatus::Pending,
             // sign-in: signed out, or the email isn't confirmed yet; not-bought; write; edit.
@@ -63,6 +62,23 @@ class ProductReviews
                 $this->hasBought($user, $family) => 'write',
                 default => 'not-bought',
             },
+        ];
+    }
+
+    /**
+     * The five reviews of one page only, for "Load More" with JavaScript.
+     *
+     * @return array{reviews: Collection<int, array<string, mixed>>, page: int, more: bool}
+     */
+    public function page(ProductFamily $family, ?User $user, int $page): array
+    {
+        $count = $family->reviews()->published()->count();
+        $page = $this->existingPage($page, $count);
+
+        return [
+            'reviews' => $this->present($this->latest($family)->forPage($page, self::PER_PAGE), $user),
+            'page' => $page,
+            'more' => $this->hasMore($page, $count),
         ];
     }
 
@@ -116,6 +132,24 @@ class ProductReviews
         });
     }
 
+    /** A page past the end (an old link, say) becomes the last page. */
+    private function existingPage(int $page, int $count): int
+    {
+        return min(max(1, $page), max(1, (int) ceil($count / self::PER_PAGE)));
+    }
+
+    private function hasMore(int $page, int $count): bool
+    {
+        return $count > $page * self::PER_PAGE;
+    }
+
+    /** @return Builder<ProductReview> */
+    private function latest(ProductFamily $family): Builder
+    {
+        return $family->reviews()->published()->with('user')
+            ->orderByDesc('product_review_created_at')->orderByDesc('product_review_id')->getQuery();
+    }
+
     private function statusFor(ProductReview $review): ReviewStatus
     {
         return $review->product_review_rating < self::SHOWN_FROM ? ReviewStatus::Pending : ReviewStatus::Published;
@@ -132,13 +166,23 @@ class ProductReviews
         return ['product_review_rating' => $data['rating'], 'product_review_comment' => $data['comment']];
     }
 
-    /** @return array{name: string, stars: int, comment: string|null, date: string, iso: string, edited: bool, own: bool} */
-    private function present(ProductReview $review, ?User $viewer): array
+    /**
+     * @param  Builder<ProductReview>  $query
+     * @return Collection<int, array<string, mixed>>
+     */
+    private function present(Builder $query, ?User $viewer): Collection
+    {
+        return $query->get()->toBase()->map(fn (ProductReview $review) => $this->row($review, $viewer));
+    }
+
+    /** @return array{id: int, name: string, stars: int, comment: string|null, date: string, iso: string, edited: bool, own: bool} */
+    private function row(ProductReview $review, ?User $viewer): array
     {
         $created = $review->product_review_created_at->timezone(StoreSettings::timezone());
         $initial = mb_strtoupper(mb_substr((string) $review->user->user_last_name, 0, 1));
 
         return [
+            'id' => $review->product_review_id,
             // First name and last initial only: reviews are public.
             'name' => trim($review->user->user_first_name.' '.($initial !== '' ? $initial.'.' : '')),
             'stars' => $review->product_review_rating,

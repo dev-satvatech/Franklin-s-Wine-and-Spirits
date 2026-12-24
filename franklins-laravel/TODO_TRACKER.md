@@ -437,6 +437,7 @@ Do not mark a task completed until it has been implemented and tested.
 - [ ] P431 — Three tests fail in the hours when the date in UTC and in Lebanon, TN differ (`PromoCodeTest`, `DealsPageTest`, `RegistrationTest`); they failed before this work too. Found 2026-12-24.
 - [x] P432 — Tags: on/off switch on the tag's page, inactive tags can't be chosen for products but stay on them, editable slug, tag row at most 160 px wide (owner request 2026-12-24, D081). Note: `docs/catalog-admin.md`. Verified 2026-12-24: `CatalogEditingTest` on SQLite and MySQL 8.0; Chromium 390/768/1440.
 - [x] P433 — Status as a switch on the department, category, product and size forms, and as a read-only badge in the tag list (owner request 2026-12-24, D082). Note: `docs/catalog-admin.md`. Verified 2026-12-24: `CatalogEditingTest`; Chromium 390/768/1440.
+- [x] P434 — Product page: Ratings and Reviews as one two-column card, the 5 latest reviews with Load More / Load Less in the background, Write a Review below the reviews (owner request 2026-12-24). Note: replaces the page numbers of P298; rating calculations, the form and its rules are unchanged; signing in or a form error without JavaScript now leads straight to the form. See `docs/reviews.md`. Verified 2026-12-24: `ProductReviewTest`; `pint --test` passed; Chromium 360/390/768/1440, also without JavaScript.
 - [ ] P310 — Rest of the order page: resend confirmation email, choosing a driver by name, booking couriers (D034), partial refunds.
 - [ ] P308 — New-order check with sound, Export CSV.
 - [ ] P309 — Admin pages not designed yet: reports, products, categories, POS sync, promotions, staff and roles.
@@ -700,6 +701,7 @@ Add a new entry whenever a meaningful development task is completed.
 | 2026-12-24 | P423, P425–P429 | Central media management; adding, deleting, images, addresses and visual editor for the catalog; media settings, placeholder, logo and favicon | 827 tests on SQLite: 824 passed, 3 date tests failed as before this work (P431); new tests on MySQL 8.0, migrations from the previous version, down and up; `pint --test` passed; Chromium 390/768/1440 |
 | 2026-12-24 | P432 | Tags: on/off switch, editable slug, tag row width | All tests on SQLite, 3 date tests failed as before this work (P431); `CatalogEditingTest` on MySQL 8.0, migration up, down and up; `pint --test` passed; Chromium 390/768/1440 |
 | 2026-12-24 | P433 | Status switches and badges | All tests on SQLite, 3 date tests failed as before this work (P431); `pint --test` passed; Chromium 390/768/1440 |
+| 2026-12-24 | P434 | Ratings and Reviews card with Load More / Load Less | 834 tests on SQLite, 3 date tests failed as before this work (P431); `pint --test` passed; Chromium 360/390/768/1440 |
 
 # Instructions for Maintaining This Tracker
 
