@@ -84,7 +84,7 @@ class SettingsTest extends TestCase
         app(OptionService::class)->set('one.off "key"', '<script>alert(1)</script>');
 
         $page = $this->get('/portal/settings')->assertOk()
-            ->assertSeeInOrder(['Store details', 'Store Settings', 'Address', 'Delivery rules', 'Links and map', 'Top bar', 'Social links', 'Loyalty', 'Other settings'])
+            ->assertSeeInOrder(['Store details', 'Store Settings', 'Address', 'Delivery rules', 'Links and map', 'Social links', 'Loyalty', 'Other settings'])
             ->assertSee('<script>alert(1)</script>')
             ->assertDontSee('<script>alert(1)</script>', false);
 

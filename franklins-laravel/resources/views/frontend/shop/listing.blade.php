@@ -107,8 +107,7 @@
           <label class="visually-hidden" for="tag-filter">Filter by tag</label>
           <span class="select">
             <select id="tag-filter" name="tag" form="filters">
-              {{-- "Tag" stands in for a label; once a tag is chosen, this option is the way back to every product. --}}
-              <option value="">{{ $shopFilters->tag === null ? 'Tag' : 'All Tags' }}</option>
+              <option value="">All Tags</option>
               @foreach ($tags as [$key, , $selected, $label])
                 <option value="{{ $key }}" @selected($selected)>{{ $label }}</option>
               @endforeach

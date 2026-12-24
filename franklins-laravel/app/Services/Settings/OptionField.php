@@ -94,7 +94,7 @@ class OptionField
         if ($this->key === StoreDetails::DESCRIPTION) {
             return 'Store description';
         }
-        $words = preg_split('/[^\pL\pN]+/u', preg_replace('/^(store|topbar|social|delivery)_(?=.)/', '', $this->key), -1, PREG_SPLIT_NO_EMPTY);
+        $words = preg_split('/[^\pL\pN]+/u', preg_replace('/^(store|social|delivery)_(?=.)/', '', $this->key), -1, PREG_SPLIT_NO_EMPTY);
 
         return Str::ucfirst(implode(' ', array_map(fn ($word) => self::WORDS[strtolower($word)] ?? $word, $words))) ?: $this->key;
     }

@@ -55,10 +55,9 @@ A product is listed only when the family **and** at least one of its items are `
 - Filter counts are product families and apply every *other* selected filter, so ticking "Red" still shows "White"
   with its count. Options with no products are hidden unless ticked. Empty and "N/A" values are never offered.
 - A filter group with nothing to offer is left out of the page.
-- **Tag menu:** the active tags on the products of the page, by name, after a default option that
-  shows every product: "Tag", the menu's only visible label, or "All Tags" once a tag is chosen. Like the other filters it
-  follows the rest of the selection. An unknown or inactive tag in the address is ignored. The key never changes, so links
-  survive a changed name or slug.
+- **Tag menu:** the active tags on the products of the page, by name, after the default option
+  "All Tags", which shows every product. Like the other filters it follows the rest of the
+  selection. An unknown or inactive tag in the address is ignored. The key never changes, so links survive a changed name or slug.
 - Sold-out products are listed, marked "Sold out" and always come last (D047).
 - On desktop, ticking a box or changing the sort reloads the page with the new filters (`category.js`,
   `data-update="reload"`). In the phone drawer the page reloads when the drawer is closed with "Show results".

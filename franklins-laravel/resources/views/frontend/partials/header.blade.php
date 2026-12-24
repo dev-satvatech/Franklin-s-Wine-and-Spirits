@@ -11,12 +11,10 @@
         <span class="store-status__dot" aria-hidden="true"></span>
         <span>Open<span class="visually-hidden" data-store-status-detail> now</span></span>
       </p>
-      @if ($store['promo_text'] !== '')
-        <a class="topbar__promo" href="{{ route('home') }}#sms">
-          <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-chat"></use></svg>
-          <span>{{ $store['promo_text'] }}@if ($store['promo_cta'] !== '') <span class="topbar__promo-cta">{{ $store['promo_cta'] }}</span>@endif</span>
-        </a>
-      @endif
+      <a class="topbar__promo" href="{{ route('home') }}#sms">
+        <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-chat"></use></svg>
+        <span>Get discounts by text. <span class="topbar__promo-cta">Sign up</span></span>
+      </a>
     </div>
     <div class="topbar__right">
       <nav class="topbar__links" aria-label="Store">

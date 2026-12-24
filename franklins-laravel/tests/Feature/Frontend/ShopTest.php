@@ -292,7 +292,7 @@ class ShopTest extends TestCase
         $this->tag('switched-off', $family)->update(['product_tag_is_active' => false]);
         ProductTag::factory()->create(['product_tag_slug' => 'unused', 'product_tag_name' => 'Unused']);
 
-        $menu = ['' => 'Tag', 'best-seller' => 'Best Seller', 'new-arrival' => 'New Arrival', 'staff-pick' => 'Staff Pick'];
+        $menu = ['' => 'All Tags', 'best-seller' => 'Best Seller', 'new-arrival' => 'New Arrival', 'staff-pick' => 'Staff Pick'];
         foreach (['/shop', '/shop/wine', '/shop/wine/red', '/brands/acme', '/search?q=acme', '/on-sale', '/new-arrivals', '/collections/best-sellers'] as $url) {
             $this->assertSame($menu, $this->tagMenu($url), $url);
             $tagged = $url.(str_contains($url, '?') ? '&' : '?').'tag=staff-pick';

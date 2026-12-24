@@ -21,7 +21,6 @@ class StoreDetails
         'store_postal_code', 'store_phone', 'store_email', self::DESCRIPTION,
         'store_opening_hours', 'store_delivery_hours', 'store_holiday_dates', 'store_map_embed_url', 'store_directions_url',
         'store_google_review_url',
-        'topbar_promo_text', 'topbar_promo_cta',
         'social_facebook', 'social_instagram', 'social_tiktok', 'social_youtube', 'social_x',
         ...StoreSettings::KEYS,
         ...DeliveryRules::KEYS,
@@ -61,7 +60,7 @@ class StoreDetails
     }
 
     /**
-     * @return array{name: string, line_1: string, line_2: string, city_line: string, short_address: string, phone: string, phone_href: string, email: string, description: string, map_embed_url: string, directions_url: string, google_review_url: string, promo_text: string, promo_cta: string, social: list<array{name: string, label: string, url: string}>}
+     * @return array{name: string, line_1: string, line_2: string, city_line: string, short_address: string, phone: string, phone_href: string, email: string, description: string, map_embed_url: string, directions_url: string, google_review_url: string, social: list<array{name: string, label: string, url: string}>}
      */
     public function all(): array
     {
@@ -91,8 +90,6 @@ class StoreDetails
             'directions_url' => self::webUrl($o['store_directions_url']) ?? (string) config('store.directions_url'),
             // "Write a Google review" in My Account; hidden when this and the config value are both empty.
             'google_review_url' => self::webUrl($o['store_google_review_url']) ?? (string) config('store.google_review_url'),
-            'promo_text' => $o['topbar_promo_text'],
-            'promo_cta' => $o['topbar_promo_cta'],
             'social' => self::social($o),
         ];
         $request->attributes->set(self::REQUEST_KEY, $details);
