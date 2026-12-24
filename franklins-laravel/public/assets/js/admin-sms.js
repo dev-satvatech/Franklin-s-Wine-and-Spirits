@@ -217,6 +217,34 @@
   body.addEventListener('input', count);
   form.addEventListener('change', function () { showError('recipients', ''); });
 
+  /* A template's text goes in the message box. Asks first when that would wipe out something written by hand. */
+  var template = form.querySelector('[data-template-choices]');
+  var replace = document.getElementById('replace-dialog');
+  var loaded = { id: '', body: '' }; // the last template put in the box
+
+  function useTemplate() {
+    var chosen = template.selectedOptions[0].dataset.body || '';
+    loaded = { id: template.value, body: chosen };
+    body.value = chosen;
+    count();
+  }
+  template.addEventListener('change', function () {
+    var written = body.value.trim() !== '' && body.value !== loaded.body;
+    if (!written) useTemplate();
+    else if (template.value) replace.showModal();
+    else loaded.id = ''; // "No template" leaves a message that was changed alone
+  });
+  replace.querySelector('[data-replace-yes]').addEventListener('click', function () {
+    useTemplate();
+    replace.close();
+    body.focus();
+  });
+  // Kept the message, with the button or with Esc: the list goes back to what it was.
+  replace.addEventListener('close', function () {
+    template.value = loaded.id;
+    if (template.selectedIndex < 0) template.value = '';
+  });
+
   form.addEventListener('submit', function (e) {
     e.preventDefault();
     if (submit.disabled) return;
@@ -253,6 +281,8 @@
       return sendAll(r.body.send, form.elements._token.value, r.body.progress).then(function (end) {
         report(end);
         body.value = '';
+        template.value = '';
+        loaded = { id: '', body: '' };
         if (form.elements.subject) form.elements.subject.value = '';
         count();
         selected.clear();

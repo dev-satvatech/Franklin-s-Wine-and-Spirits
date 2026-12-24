@@ -10,6 +10,7 @@ use App\Models\SmsSubscriber;
 use App\Services\Admin\SmsHistory;
 use App\Services\Admin\SmsSubscriberFilters;
 use App\Services\Admin\SmsSubscriberListing;
+use App\Services\Admin\SmsTemplateListing;
 use App\Services\Sms\SmsException;
 use App\Services\Sms\SmsGateway;
 use App\Services\Sms\SmsSender;
@@ -31,7 +32,7 @@ class SmsController extends Controller
     ) {}
 
     /** Search, filters and pages are all in the query string. The page's script asks the same address for JSON. */
-    public function index(Request $request): View|JsonResponse
+    public function index(Request $request, SmsTemplateListing $templates): View|JsonResponse
     {
         $filters = SmsSubscriberFilters::fromQuery($request->query());
 
@@ -42,6 +43,9 @@ class SmsController extends Controller
                 'subscribers' => $this->listing->paginate($filters),
                 'eligible' => SmsSubscriber::query()->eligible()->count(),
                 'provider' => $this->gateway->provider(),
+                // The first page: the templates card has its own search and pages, in SmsTemplateController.
+                'templates' => $templates->paginate([]),
+                'templateChoices' => $templates->choices(),
             ]);
     }
 

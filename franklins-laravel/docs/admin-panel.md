@@ -27,6 +27,7 @@ The staff area at `/portal`, converted from `html templates/Admin-panel/`. The d
 | Pages & Banners | `GET /portal/pages` (`?tab=pages`), `/portal/pages/banners/...` | `admin.pages.index`, `admin.pages.banners.*` | `Backend\PagesController`, `HomeBannerController`, see `docs/home-page.md` |
 | Notifications | `/portal/notifications`, `/announcements`, `/notification-types`, `/site-notifications` | `admin.notifications.*`, `.announcements.*`, `.notification-types.*`, `.site-notifications.*` | see `docs/notifications.md` |
 | SMS notifications | `/portal/sms-notifications`, `/history`, `/messages/{id}` | `admin.sms.*` | `Backend\SmsController`, see `docs/sms.md` |
+| SMS templates | `/portal/sms-notifications/templates` (card on the SMS notifications page) | `admin.sms.templates.*` | `Backend\SmsTemplateController`, see `docs/sms.md` |
 
 Routes are in `routes/backend.php`. The number in the order address is `orders.order_number`, the one customers see
 (100001, 100002, ...), not the internal `order_id`.

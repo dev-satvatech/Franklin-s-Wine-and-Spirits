@@ -1,8 +1,9 @@
 @use('App\Services\Admin\DateChoice')
 @use('App\Services\Admin\SmsSubscriberFilters')
+@use('App\Services\Admin\SmsTemplateListing')
 @use('App\Services\Sms\SmsSender')
 {{-- admin-order.css has the look of the fields and the dialogs. --}}
-@extends('backend.layouts.app', ['css' => ['admin-order', 'admin-settings', 'admin-notifications', 'admin-sms'], 'js' => ['admin-list', 'admin-sms']])
+@extends('backend.layouts.app', ['css' => ['admin-order', 'admin-settings', 'admin-notifications', 'admin-sms'], 'js' => ['admin-list', 'admin-sms', 'admin-sms-templates']])
 
 @section('title', 'SMS notifications')
 
@@ -99,6 +100,14 @@
     @endif
 
     <div class="edit-field">
+      <label for="sms-template">Template <span>(optional)</span></label>
+      <select id="sms-template" autocomplete="off" aria-describedby="sms-template-hint" data-template-choices>
+        @include('backend.sms.partials.template-choices')
+      </select>
+      <span class="settings-hint" id="sms-template-hint">Puts the template’s text in the message box. You can change it there before sending; the template stays as it is.</span>
+    </div>
+
+    <div class="edit-field">
       <label for="sms-body">Message</label>
       <textarea id="sms-body" name="body" rows="4" maxlength="{{ SmsSender::MAX_LENGTH }}" aria-describedby="sms-body-hint sms-body-error"></textarea>
       <span class="settings-hint" id="sms-body-hint"><span data-length>0</span> of {{ number_format(SmsSender::MAX_LENGTH) }} characters. “{{ SmsSender::OPT_OUT }}” is added at the end unless your message says STOP. Long texts usually cost more than one message.</span>
@@ -113,6 +122,84 @@
   @include('backend.sms.partials.progress', ['progress' => null])
   <p data-sms-result hidden><a class="card__link" href="">See the result for each number</a></p>
 </section>
+
+<section class="card card--table" id="templates" aria-labelledby="templates-title">
+  <div class="card__head">
+    <div>
+      <h2 class="card__title" id="templates-title">SMS templates</h2>
+      <p class="card__sub">Ready-made messages for the Send SMS card. The title is only for staff.</p>
+    </div>
+    <button type="button" class="btn btn--primary" data-template-new>New template</button>
+  </div>
+  <form class="filters" method="get" autocomplete="off" action="{{ route('admin.sms.templates.index') }}" data-template-filters>
+    <div class="filters__search">
+      <x-backend.icon name="search" />
+      <label for="template-search" class="sr-only">Search templates</label>
+      <input id="template-search" name="q" type="search" maxlength="100" placeholder="Title or message">
+    </div>
+    @foreach (['changed' => ['Last changed', SmsTemplateListing::dates()], 'sort' => ['Sort by', SmsTemplateListing::SORTS]] as $name => [$label, $options])
+      <label class="select">
+        <span class="sr-only">{{ $label }}</span>
+        <select name="{{ $name }}">
+          @foreach ($options as $value => $text)
+            <option value="{{ $value }}">{{ $text }}</option>
+          @endforeach
+        </select>
+      </label>
+    @endforeach
+  </form>
+  <span class="sr-only" role="status" data-template-status></span>
+  <div class="live-list" tabindex="-1" data-template-list>
+    @include('backend.sms.partials.templates')
+  </div>
+</section>
+
+<dialog class="dialog sms-template-dialog" id="template-dialog" aria-labelledby="template-dialog-title">
+  <form method="post" action="{{ route('admin.sms.templates.store') }}" class="dialog__form" novalidate>
+    @csrf
+    <input type="hidden" name="_method" value="PUT" disabled>
+    <h2 class="card__title" id="template-dialog-title">New template</h2>
+    <div class="edit-field">
+      <label for="template-title">Template title</label>
+      <input id="template-title" name="title" type="text" maxlength="100" autocomplete="off" aria-describedby="template-title-error">
+      <span class="edit-field__error" id="template-title-error" data-error="title"></span>
+    </div>
+    <div class="edit-field">
+      <label for="template-body">Message text</label>
+      <textarea id="template-body" name="body" rows="6" maxlength="{{ SmsSender::MAX_LENGTH }}" aria-describedby="template-body-hint template-body-error"></textarea>
+      <span class="settings-hint" id="template-body-hint"><span data-template-length>0</span> of {{ number_format(SmsSender::MAX_LENGTH) }} characters. “{{ SmsSender::OPT_OUT }}” is added when sending.</span>
+      <span class="edit-field__error" id="template-body-error" data-error="body"></span>
+    </div>
+    <div class="dialog__actions">
+      <button type="button" class="btn btn--secondary" data-dialog-close>Cancel</button>
+      <button type="submit" class="btn btn--primary">Save template</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog class="dialog" id="template-delete-dialog" aria-labelledby="template-delete-title">
+  <form method="post" action="" class="dialog__form">
+    @csrf
+    @method('DELETE')
+    <h2 class="card__title" id="template-delete-title"></h2>
+    <p>This can’t be undone. Messages that were already sent stay in the history.</p>
+    <div class="dialog__actions">
+      <button type="button" class="btn btn--secondary" data-dialog-close>Go back</button>
+      <button type="submit" class="btn btn--danger-outline">Delete</button>
+    </div>
+  </form>
+</dialog>
+
+<dialog class="dialog" id="replace-dialog" aria-labelledby="replace-title">
+  <div class="dialog__form">
+    <h2 class="card__title" id="replace-title">Replace your message?</h2>
+    <p>The template’s text takes the place of what you wrote in the message box.</p>
+    <div class="dialog__actions">
+      <button type="button" class="btn btn--secondary" data-dialog-close>Keep my message</button>
+      <button type="button" class="btn btn--primary" data-replace-yes>Replace</button>
+    </div>
+  </div>
+</dialog>
 
 <dialog class="dialog" id="send-dialog" aria-labelledby="send-dialog-title">
   <div class="dialog__form">
