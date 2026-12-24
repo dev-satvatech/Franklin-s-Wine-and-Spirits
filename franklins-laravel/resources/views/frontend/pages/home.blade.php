@@ -35,7 +35,7 @@
     "@type": "LiquorStore",
     "name": "Franklin's Wine and Spirits",
     "url": "{{ url('/') }}",
-    "logo": "{{ url('/assets/img/logo.png') }}",
+    "logo": "{{ $siteImages->logoFile() }}",
     "telephone": "+1-615-784-4023",
     "email": "franklinswineandspirits@gmail.com",
     "address": {
@@ -81,7 +81,7 @@
       @foreach ($tabs as $tab)
         <div class="tabs__panel" role="tabpanel" id="panel-{{ $tab['slug'] }}" aria-labelledby="tab-{{ $tab['slug'] }}" tabindex="0" @unless ($loop->first) hidden @endunless>
           @if ($tab['cards'] === [])
-            <p class="shelf__empty">No {{ \Illuminate\Support\Str::lower($tab['title']) }} right now. <a href="{{ route('shop.department', 'wine') }}">Browse the shop</a>.</p>
+            <p class="shelf__empty">No {{ \Illuminate\Support\Str::lower($tab['title']) }} right now. <a href="{{ $shopLinks->url('wine') }}">Browse the shop</a>.</p>
           @else
             <ul class="product-row" role="list">
               @foreach ($tab['cards'] as $card)
@@ -106,12 +106,12 @@
             <div class="cat-card__body">
               <h3 class="cat-card__title">Wine</h3>
               <ul class="chips" role="list">
-                <li><a class="chip" href="{{ url('/shop/wine/red') }}">Red</a></li>
-                <li><a class="chip" href="{{ url('/shop/wine/white') }}">White</a></li>
-                <li><a class="chip" href="{{ url('/shop/wine/rose') }}">Rosé</a></li>
-                <li><a class="chip" href="{{ url('/shop/wine/sparkling') }}">Sparkling</a></li>
+                <li><a class="chip" href="{{ $shopLinks->url('wine', 'red') }}">Red</a></li>
+                <li><a class="chip" href="{{ $shopLinks->url('wine', 'white') }}">White</a></li>
+                <li><a class="chip" href="{{ $shopLinks->url('wine', 'rose') }}">Rosé</a></li>
+                <li><a class="chip" href="{{ $shopLinks->url('wine', 'sparkling') }}">Sparkling</a></li>
               </ul>
-              <a class="link-arrow" href="{{ route('shop.department', 'wine') }}"><span>Shop all wine</span><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-arrow-right"></use></svg></a>
+              <a class="link-arrow" href="{{ $shopLinks->url('wine') }}"><span>Shop all wine</span><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-arrow-right"></use></svg></a>
             </div>
           </article>
         </li>
@@ -123,12 +123,12 @@
             <div class="cat-card__body">
               <h3 class="cat-card__title">Spirits</h3>
               <ul class="chips" role="list">
-                @if ($shopLinks->open('spirits', 'whiskey'))<li><a class="chip" href="{{ route('shop.category', ['spirits', 'whiskey']) }}">Whiskey</a></li>@endif
-                @if ($shopLinks->open('spirits', 'vodka'))<li><a class="chip" href="{{ url('/shop/spirits/vodka') }}">Vodka</a></li>@endif
-                @if ($shopLinks->open('spirits', 'tequila'))<li><a class="chip" href="{{ url('/shop/spirits/tequila') }}">Tequila</a></li>@endif
-                @if ($shopLinks->open('spirits', 'rum'))<li><a class="chip" href="{{ url('/shop/spirits/rum') }}">Rum</a></li>@endif
+                @if ($shopLinks->open('spirits', 'whiskey'))<li><a class="chip" href="{{ $shopLinks->url('spirits', 'whiskey') }}">Whiskey</a></li>@endif
+                @if ($shopLinks->open('spirits', 'vodka'))<li><a class="chip" href="{{ $shopLinks->url('spirits', 'vodka') }}">Vodka</a></li>@endif
+                @if ($shopLinks->open('spirits', 'tequila'))<li><a class="chip" href="{{ $shopLinks->url('spirits', 'tequila') }}">Tequila</a></li>@endif
+                @if ($shopLinks->open('spirits', 'rum'))<li><a class="chip" href="{{ $shopLinks->url('spirits', 'rum') }}">Rum</a></li>@endif
               </ul>
-              <a class="link-arrow" href="{{ route('shop.department', 'spirits') }}"><span>Shop all spirits</span><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-arrow-right"></use></svg></a>
+              <a class="link-arrow" href="{{ $shopLinks->url('spirits') }}"><span>Shop all spirits</span><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-arrow-right"></use></svg></a>
             </div>
           </article>
         </li>
@@ -140,12 +140,12 @@
             <div class="cat-card__body">
               <h3 class="cat-card__title">Beer</h3>
               <ul class="chips" role="list">
-                <li><a class="chip" href="{{ url('/shop/beer/domestic') }}">Domestic</a></li>
-                <li><a class="chip" href="{{ url('/shop/beer/imported') }}">Imported</a></li>
-                <li><a class="chip" href="{{ url('/shop/beer/craft') }}">Craft</a></li>
-                <li><a class="chip" href="{{ url('/shop/beer/malt') }}">Malt</a></li>
+                <li><a class="chip" href="{{ $shopLinks->url('beer', 'domestic') }}">Domestic</a></li>
+                <li><a class="chip" href="{{ $shopLinks->url('beer', 'imported') }}">Imported</a></li>
+                <li><a class="chip" href="{{ $shopLinks->url('beer', 'craft') }}">Craft</a></li>
+                <li><a class="chip" href="{{ $shopLinks->url('beer', 'malt') }}">Malt</a></li>
               </ul>
-              <a class="link-arrow" href="{{ route('shop.department', 'beer') }}"><span>Shop all beer</span><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-arrow-right"></use></svg></a>
+              <a class="link-arrow" href="{{ $shopLinks->url('beer') }}"><span>Shop all beer</span><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-arrow-right"></use></svg></a>
             </div>
           </article>
         </li>
@@ -157,12 +157,12 @@
             <div class="cat-card__body">
               <h3 class="cat-card__title">THC &amp; Hemp</h3>
               <ul class="chips" role="list">
-                <li><a class="chip" href="{{ route('shop.department', 'thc') }}?mg=5">5 mg</a></li>
-                <li><a class="chip" href="{{ route('shop.department', 'thc') }}?mg=10">10 mg</a></li>
-                <li><a class="chip" href="{{ route('shop.department', 'thc') }}?mg=20">20 mg</a></li>
-                <li><a class="chip" href="{{ route('shop.department', 'thc') }}?mg=50">50 mg</a></li>
+                <li><a class="chip" href="{{ $shopLinks->url('thc') }}?mg=5">5 mg</a></li>
+                <li><a class="chip" href="{{ $shopLinks->url('thc') }}?mg=10">10 mg</a></li>
+                <li><a class="chip" href="{{ $shopLinks->url('thc') }}?mg=20">20 mg</a></li>
+                <li><a class="chip" href="{{ $shopLinks->url('thc') }}?mg=50">50 mg</a></li>
               </ul>
-              <a class="link-arrow" href="{{ route('shop.department', 'thc') }}"><span>Shop all THC</span><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-arrow-right"></use></svg></a>
+              <a class="link-arrow" href="{{ $shopLinks->url('thc') }}"><span>Shop all THC</span><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-arrow-right"></use></svg></a>
             </div>
           </article>
         </li>

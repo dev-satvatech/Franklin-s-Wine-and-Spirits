@@ -27,10 +27,11 @@ class OptionForm
         'Address' => '/^store_(address|city|state|postal|country)/',
         'Store Settings' => '/^store_(order_email|events_email|tax_rate|timezone)$/',
         'Store details' => '/^store_/',
+        'Media Management' => '/^media_/',
     ];
 
     /** The order of the cards; groups named after a first word come after these. */
-    private const ORDER = ['Store details', 'Store Settings', 'Address', 'Delivery rules', 'Links and map', 'Top bar', 'Social links'];
+    private const ORDER = ['Media Management', 'Store details', 'Store Settings', 'Address', 'Delivery rules', 'Links and map', 'Top bar', 'Social links'];
 
     private const OTHER = 'Other settings';
 
@@ -62,7 +63,7 @@ class OptionForm
      */
     public function fields(?array $ids = null): Collection
     {
-        return Option::whereNotIn('option_key', [...CacheSettings::KEYS, ...LogCleanup::KEYS])
+        return Option::whereNotIn('option_key', [...CacheSettings::KEYS, ...LogCleanup::KEYS, Option::SITE_IMAGES])
             ->when($ids !== null, fn ($query) => $query->whereKey($ids))
             ->orderBy('option_id')
             ->get()

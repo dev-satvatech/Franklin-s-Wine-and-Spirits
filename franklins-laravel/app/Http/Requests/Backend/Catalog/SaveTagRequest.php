@@ -3,8 +3,10 @@
 namespace App\Http\Requests\Backend\Catalog;
 
 use App\Models\ProductTag;
+use Illuminate\Support\Str;
+use Illuminate\Validation\Validator;
 
-class UpdateTagRequest extends CatalogRequest
+class SaveTagRequest extends CatalogRequest
 {
     /** A Font Awesome icon (<i class="fas fa-star"></i>), its name, or the path of an image. Nothing else, so it can't bring in HTML. */
     private const ICON = '#^(<i class="[a-z0-9 -]+"></i>|[A-Za-z0-9_./ -]+)$#';
@@ -19,6 +21,22 @@ class UpdateTagRequest extends CatalogRequest
             'product_tag_bg_color' => ['nullable', 'string', 'max:50', 'regex:'.ProductTag::COLOUR_PATTERN],
             'product_tag_text_color' => ['nullable', 'string', 'max:50', 'regex:'.ProductTag::COLOUR_PATTERN],
         ];
+    }
+
+    /** The slug of a new tag comes from its name and never changes. @return list<callable> */
+    public function after(): array
+    {
+        return [function (Validator $validator) {
+            if ($this->route('tag') !== null || $validator->errors()->has('product_tag_name')) {
+                return;
+            }
+            $slug = Str::slug($this->input('product_tag_name'));
+            if ($slug === '') {
+                $validator->errors()->add('product_tag_name', 'The name needs at least one letter or number.');
+            } elseif (ProductTag::query()->where('product_tag_slug', $slug)->exists()) {
+                $validator->errors()->add('product_tag_name', 'There is already a tag with this name.');
+            }
+        }];
     }
 
     /** @return array<string, string> */

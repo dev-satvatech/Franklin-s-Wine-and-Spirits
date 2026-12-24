@@ -92,19 +92,31 @@
   });
 
   var dialog = document.getElementById('confirm-dialog');
-  var asking = null;
+  var confirmed = null;
+
+  /** Asks first, on pages with the confirm dialog. Also used by admin-media.js. */
+  window.AdminConfirm = function (question, yes) {
+    confirmed = yes;
+    document.getElementById('confirm-title').textContent = question;
+    dialog.showModal();
+  };
 
   function ask(form) {
-    asking = form;
-    document.getElementById('confirm-title').textContent = form.dataset.confirm;
-    dialog.showModal();
+    AdminConfirm(form.dataset.confirm, function () { live(form); });
   }
+
+  // A normal form that asks first: data-confirm-form.
+  document.addEventListener('submit', function (e) {
+    if (!dialog || !e.target.matches('[data-confirm-form]')) return;
+    e.preventDefault();
+    AdminConfirm(e.target.dataset.confirm, function () { e.target.submit(); });
+  });
 
   if (dialog) {
     dialog.querySelector('[data-confirm-no]').addEventListener('click', function () { dialog.close(); });
     dialog.querySelector('[data-confirm-yes]').addEventListener('click', function () {
       dialog.close();
-      live(asking);
+      confirmed();
     });
   }
 })();

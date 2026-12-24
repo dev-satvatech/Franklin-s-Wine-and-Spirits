@@ -65,7 +65,7 @@ class OrderPresenter
             ], $steps, array_keys($steps)),
             'items' => $order->items->map(fn ($item) => [
                 'name' => $item->order_item_name,
-                'image' => ($family = $item->productItem?->family) ? $this->images->url($family, 'thumb') : asset(ProductImageResolver::FALLBACK),
+                'image' => ($family = $item->productItem?->family) ? $this->images->url($family, 'thumb', $item->productItem) : $this->images->placeholder(null, 'thumb'),
                 'size' => $item->order_item_size_label,
                 'quantity' => $item->order_item_quantity,
                 'total' => Money::format(Money::toCents($item->order_item_line_total)),
@@ -150,7 +150,7 @@ class OrderPresenter
 
         foreach ($order->items->values() as $i => $item) {
             $family = $item->productItem?->family;
-            $o['items'][$i]['image'] = $family ? $this->images->emailUrl($family) : null;
+            $o['items'][$i]['image'] = $family ? $this->images->emailUrl($family, $item->productItem) : null;
         }
 
         return $o;

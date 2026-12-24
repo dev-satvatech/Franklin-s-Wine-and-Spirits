@@ -104,7 +104,7 @@ class WishlistService
                     'item_id' => (int) $entry->product_item_id,
                     'name' => $family->product_family_name,
                     'size' => ProductLabels::size($item),
-                    'image' => $this->images->url($family, 'thumb'),
+                    'image' => $this->images->url($family, 'thumb', $item),
                     'url' => $offer ? $entry->urlWith(route('product.show', $family->product_family_slug)) : null,
                     'price' => $offer ? ProductLabels::money($offer->price) : null,
                     'was' => $offer?->onSale() ? ProductLabels::money($offer->regular) : null,

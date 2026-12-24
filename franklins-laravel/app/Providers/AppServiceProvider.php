@@ -4,9 +4,15 @@ namespace App\Providers;
 
 use App\Enums\LoginMethod;
 use App\Enums\LoginPortal;
+use App\Models\Brand;
+use App\Models\Category;
+use App\Models\Coupon;
+use App\Models\Department;
 use App\Models\HomeBanner;
+use App\Models\Option;
 use App\Models\ProductFamily;
 use App\Models\ProductItem;
+use App\Models\ProductTag;
 use App\Models\SiteNotification;
 use App\Models\User;
 use App\Rules\NotCommonPassword;
@@ -14,6 +20,7 @@ use App\Services\Account\WishlistService;
 use App\Services\Authentication\LoginRecorder;
 use App\Services\Cart\CartService;
 use App\Services\Catalog\ShopLinks;
+use App\Services\Media\SiteImages;
 use App\Services\Orders\DeliveryClaimService;
 use App\Services\Orders\GuestAccounts;
 use App\Services\Settings\DeliveryRules;
@@ -38,6 +45,7 @@ class AppServiceProvider extends ServiceProvider
     {
         // One query per page, however many of its parts ask.
         $this->app->scoped(ShopLinks::class);
+        $this->app->scoped(SiteImages::class);
     }
 
     /**
@@ -52,9 +60,15 @@ class AppServiceProvider extends ServiceProvider
         // notifications table's notifiable_type) instead of PHP class
         // names, so renaming or moving a model never breaks stored rows.
         Relation::morphMap([
+            'brand' => Brand::class,
+            'category' => Category::class,
+            'coupon' => Coupon::class,
+            'department' => Department::class,
             'home_banner' => HomeBanner::class,
+            'option' => Option::class,
             'product_family' => ProductFamily::class,
             'product_item' => ProductItem::class,
+            'product_tag' => ProductTag::class,
             'site_notification' => SiteNotification::class,
             'user' => User::class,
         ]);
@@ -140,9 +154,10 @@ class AppServiceProvider extends ServiceProvider
             $view->with('savedProducts', app(WishlistService::class)->savedProducts(request()));
         });
 
-        // Links to departments and categories that are written in the templates: left out while staff have them switched off.
+        // Links to departments and categories that are written in the templates: today's address, and left out while staff have them switched off.
         View::composer([
             'frontend.partials.category-strip', 'frontend.partials.menu', 'frontend.partials.footer', 'frontend.pages.home',
+            'frontend.cart.partials.body', 'frontend.orders.confirmation',
         ], function ($view) {
             $view->with('shopLinks', app(ShopLinks::class));
         });
@@ -150,6 +165,14 @@ class AppServiceProvider extends ServiceProvider
         // The cart count in the header (one query per page).
         View::composer('frontend.partials.header', function ($view) {
             $view->with('cartCount', app(CartService::class)->count());
+        });
+
+        // Logo and favicon from the Settings page, everywhere they show.
+        View::composer([
+            'frontend.partials.header', 'frontend.layouts.app', 'frontend.pages.home', 'components.emails.header',
+            'backend.partials.head', 'backend.partials.sidebar', 'backend.layouts.auth',
+        ], function ($view) {
+            $view->with('siteImages', app(SiteImages::class));
         });
     }
 }

@@ -18,7 +18,7 @@
         @foreach ($rows as $row)
           <tr>
             <td class="col-wide"><span class="cell-stack"><a class="cell-strong" href="{{ $row['url'] }}">{{ $row['title'] }}</a><small>{{ $row['slug'] }}</small></span></td>
-            <td data-label="Label"><span class="tag-label" style="{{ $row['style'] }}">{{ $row['title'] }}</span></td>
+            <td data-label="Label"><x-backend.tag-pill :tag="$row['tag']" /></td>
             <td data-label="Products"><a class="cell-link" href="{{ $row['productsUrl'] }}">{{ $row['products'] }}<span class="sr-only"> products with {{ $row['title'] }}</span></a></td>
             <td data-label="Status"><span class="status status--{{ $row['css'] }}">{{ $row['status'] }}</span></td>
             <td data-label="Added" class="col-date">{{ $row['added'] }}</td>

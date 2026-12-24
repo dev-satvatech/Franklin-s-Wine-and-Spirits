@@ -17,20 +17,16 @@ use Illuminate\Support\Collection;
 class ProductDetails
 {
     public function __construct(
-        private readonly ProductImageResolver $images,
         private readonly OrderText $text,
     ) {}
 
     /** @return array<string, mixed> */
     public function for(ProductFamily $family): array
     {
-        $family->load(['items.posItems', 'items.barcodes', 'items.tags', ...ProductImageResolver::RELATIONS])
+        $family->load(['items.posItems', 'brand', 'items.barcodes', 'items.tags.media', ...ProductImageResolver::RELATIONS])
             ->loadCount(['reviews', 'reviews as waiting_count' => fn ($q) => $q->where('product_review_status', ReviewStatus::Pending)]);
-        $image = $this->images->url($family, 'card');
 
         return [
-            'image' => $image,
-            'hasImage' => ! str_contains($image, '/assets/img/placeholders/'),
             'added' => $this->when($family->product_family_created_at),
             'changed' => $this->when($family->product_family_updated_at),
             'reviews' => $family->reviews_count,
@@ -42,7 +38,7 @@ class ProductDetails
     /** @return array<string, mixed> */
     public function size(ProductItem $item): array
     {
-        $item->loadMissing(['posItems', 'barcodes', 'tags']);
+        $item->loadMissing(['posItems', 'barcodes', 'tags.media', 'media', 'meta']);
         $offer = ItemOffer::for($item);
 
         return [
@@ -56,7 +52,7 @@ class ProductDetails
             },
             'barcodes' => $item->barcodes->pluck('product_barcode_code_raw')->prepend($item->product_item_gtin)->filter()->unique()->values()->all(),
             'tagIds' => $item->tags->modelKeys(),
-            'tagNames' => $item->tags->pluck('product_tag_name')->sort()->implode(', '),
+            'tags' => $item->tags->sortBy('product_tag_name')->values(),
             'pos' => $item->posItems->map(fn (PosItem $pos) => [
                 'id' => $pos->pos_item_bottlepos_id,
                 'name' => $pos->pos_item_name,
@@ -73,7 +69,7 @@ class ProductDetails
     /** @return Collection<int, ProductTag> */
     public function tags(): Collection
     {
-        return ProductTag::query()->orderBy('product_tag_name')->get();
+        return ProductTag::query()->with('media')->orderBy('product_tag_name')->get();
     }
 
     private function when(mixed $time): string

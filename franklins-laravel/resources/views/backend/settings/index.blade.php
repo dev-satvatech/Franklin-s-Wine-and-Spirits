@@ -1,4 +1,4 @@
-@extends('backend.layouts.app', ['css' => ['admin-order', 'admin-settings'], 'js' => ['admin-settings']])
+@extends('backend.layouts.app', ['css' => ['admin-order', 'admin-settings', 'admin-media'], 'js' => ['admin-settings', 'admin-media']])
 
 @section('title', 'Settings')
 
@@ -21,10 +21,22 @@
     <section class="card" aria-labelledby="logs-title" data-panel>
       @include('backend.settings.partials.logs')
     </section>
+    <section class="card" aria-labelledby="media-title" data-panel>
+      @include('backend.settings.partials.media')
+    </section>
   </div>
 
   <div class="stack">
+    <section class="card" aria-labelledby="site-images-title">
+      <h2 class="card__title" id="site-images-title">Logo and placeholder</h2>
+      <div class="image-slots">
+        @foreach ($site::imageSlots() as $slot)
+          <x-backend.image-slot :owner="$site" :name="$slot->name" />
+        @endforeach
+      </div>
+    </section>
     @include('backend.settings.partials.groups')
   </div>
 </div>
+@include('backend.partials.confirm-dialog')
 @endsection

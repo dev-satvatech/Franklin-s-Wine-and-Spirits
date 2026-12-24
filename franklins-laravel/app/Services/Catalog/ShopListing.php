@@ -5,7 +5,11 @@ namespace App\Services\Catalog;
 use App\Models\Brand;
 use App\Models\Category;
 use App\Models\Department;
+use App\Models\Media;
 use App\Support\Countries;
+use App\Support\MediaUrl;
+use App\Support\RichText;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Str;
 
 /**
@@ -17,28 +21,48 @@ class ShopListing
 {
     public function __construct(private readonly ShopQuery $query) {}
 
-    /** The department with this slug, or null when there is no active one. */
+    /** The active department with this slug, or that started with it; null when there is none. */
     public function department(string $slug): ?Department
     {
-        return Department::where('department_slug', $slug)->where('department_is_active', true)->first();
+        return $this->bySlugOrKey(Department::where('department_is_active', true), 'department', $slug);
     }
 
     /** An active top-level category of the department, or null. */
     public function category(Department $department, string $slug): ?Category
     {
-        return Category::where('department_id', $department->department_id)
-            ->whereNull('parent_category_id')
-            ->where('category_slug', $slug)
-            ->active()
-            ->first();
+        return $this->bySlugOrKey(Category::where('department_id', $department->department_id)->whereNull('parent_category_id')->active(), 'category', $slug);
+    }
+
+    /** By today's slug, or by the one it started with (its key), so old links still lead somewhere. */
+    private function bySlugOrKey(Builder $query, string $prefix, string $slug): Department|Category|null
+    {
+        return (clone $query)->where("{$prefix}_slug", $slug)->first() ?? $query->where("{$prefix}_key", $slug)->first();
+    }
+
+    /** @return array{url: string, srcset: string|null, width: int, height: int}|null */
+    private function banner(?Media $media): ?array
+    {
+        if ($media === null) {
+            return null;
+        }
+        $width = (int) $media->getCustomProperty('width');
+        $url = MediaUrl::of($media, 'banner');
+        $large = $media->versions()['large']['w'] ?? null;
+
+        return [
+            'url' => $url,
+            'srcset' => $large !== null && $width > $large ? MediaUrl::of($media, 'large')." {$large}w, {$url} ".min($width, $media->versions()['banner']['w'] ?? $width).'w' : null,
+            'width' => $width,
+            'height' => (int) $media->getCustomProperty('height'),
+        ];
     }
 
     /** @return array<string, mixed> view data for frontend.shop.listing */
     public function build(Department $department, ?Category $category, ShopFilters $filters): array
     {
-        $settings = config('shop.departments.'.$department->department_slug, config('shop.default_department'));
+        $settings = config('shop.departments.'.$department->department_key, config('shop.default_department'));
         $filterNames = $category
-            ? ($settings['category_filters'][$category->category_slug] ?? $settings['filters'])
+            ? ($settings['category_filters'][$category->category_key] ?? $settings['filters'])
             : $settings['filters'];
 
         $result = $this->query->listing($department, $category, $filters, $filterNames);
@@ -56,7 +80,7 @@ class ShopListing
             'isCategory' => $category !== null,
             'meta' => [
                 'title' => $category?->category_meta_title ?? $department->department_meta_title ?? $title." | Franklin's Wine and Spirits",
-                'description' => (string) $metaDescription,
+                'description' => Str::limit(RichText::plain($metaDescription), 500),
             ],
             'breadcrumbs' => $category
                 ? [['label' => $department->department_name, 'url' => '/shop/'.$department->department_slug]]
@@ -65,7 +89,10 @@ class ShopListing
             'pillsTitle' => $settings['pills_title'] ?? 'Shop by type',
             'pills' => $category ? [] : $this->pills($department, $settings['pills'] ?? 'categories', $path),
             'aboutTitle' => 'About our '.Str::lower($title).' selection',
-            'aboutText' => $description,
+            'aboutText' => RichText::html($description),
+            // Only one that staff uploaded: the pages keep their look until then.
+            'banner' => $this->banner(($category ?? $department)->getFirstMedia('banner')),
+            'shareImage' => $category?->imageUrlFor('banner', 'share') ?? $department->imageUrlFor('og_image', 'share'),
         ]);
     }
 
@@ -148,7 +175,7 @@ class ShopListing
             'resultsHeading' => $brand->brand_name.' products',
             'emptyText' => 'There are no '.$brand->brand_name.' products on the website right now.',
             'aboutTitle' => 'About '.$brand->brand_name,
-            'aboutText' => $brand->brand_description ?? $brand->brand_short_description,
+            'aboutText' => RichText::html($brand->brand_description ?? $brand->brand_short_description),
         ]);
     }
 
@@ -196,6 +223,8 @@ class ShopListing
             'total' => $result->total,
             'aboutTitle' => null,
             'aboutText' => null,
+            'banner' => null,
+            'shareImage' => null,
         ];
     }
 
@@ -206,12 +235,13 @@ class ShopListing
             return Category::where('department_id', $department->department_id)
                 ->whereNull('parent_category_id')
                 ->active()
+                ->with('media')
                 ->orderBy('category_sort_order')->orderBy('category_name')
                 ->get()
                 ->map(fn (Category $c) => [
                     'label' => $c->category_name,
                     'url' => $path.'/'.$c->category_slug,
-                    'image' => $c->category_thumbnail && is_file(public_path($c->category_thumbnail)) ? $c->category_thumbnail : null,
+                    'image' => $c->imageUrlFor('thumbnail', 'thumb'),
                 ])->all();
         }
 

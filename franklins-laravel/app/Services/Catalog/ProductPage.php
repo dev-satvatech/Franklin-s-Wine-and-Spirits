@@ -81,7 +81,10 @@ class ProductPage
             ? '/shop/'.$department->department_slug.'?'.(new ShopFilters(['brands' => [$brand->brand_name]]))->toQueryString()
             : null;
 
-        $image = $this->images->url($family, 'large');
+        $gallery = $this->images->gallery($family, $sizes->pluck('item'));
+        // The first image of each size, by its place in the gallery.
+        $imageOf = array_flip(array_reverse(array_filter(array_column($gallery, 'item')), true));
+        $current = $imageOf[$selected['item_id']] ?? 0;
 
         return [
             'family' => $family,
@@ -94,17 +97,16 @@ class ProductPage
             'breadcrumbs' => $breadcrumbs,
             'brand' => $brand?->brand_name,
             'brandUrl' => $brandUrl,
-            'image' => $image,
-            'imageAlt' => $this->images->alt($family),
-            'hasPhoto' => ! str_contains($image, '/assets/img/placeholders/'),
-            'placeholder' => $department?->department_slug ?? 'spirits',
+            'gallery' => $gallery,
+            'currentImage' => $current,
+            'placeholder' => $this->images->placeholder($department, 'large'),
             'metaLine' => implode(' · ', array_filter([
                 $item->product_item_subtype,
                 implode(', ', array_filter([$item->product_item_state, Countries::name($item->product_item_country)])),
                 $item->product_item_abv !== null ? ProductLabels::abv($item->product_item_abv).' ABV' : null,
             ])),
             'optionLabel' => $sizes->contains(fn ($s) => $s['item']->product_item_volume === null) ? 'Option' : 'Size',
-            'sizes' => $sizes->map(fn ($s) => array_diff_key($s, ['item' => 1]))->all(),
+            'sizes' => $sizes->map(fn ($s) => array_diff_key($s, ['item' => 1]) + ['image' => $imageOf[$s['item_id']] ?? 0])->all(),
             'selected' => array_diff_key($selected, ['item' => 1]),
             'description' => $family->product_family_description,
             'tastingNotes' => $family->product_family_tasting_notes,

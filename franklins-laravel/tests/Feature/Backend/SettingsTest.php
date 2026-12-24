@@ -95,7 +95,7 @@ class SettingsTest extends TestCase
         foreach (Option::all() as $option) {
             $this->assertSame(in_array($option->option_key, $onHours, true), str_contains($hours, 'name="options['.$option->option_id.']'), $option->option_key);
             $shown = str_contains($page->getContent(), 'name="options['.$option->option_id.']');
-            $this->assertSame(! in_array($option->option_key, [...CacheSettings::KEYS, ...LogCleanup::KEYS, ...$onHours], true), $shown, $option->option_key);
+            $this->assertSame(! in_array($option->option_key, [Option::SITE_IMAGES, ...CacheSettings::KEYS, ...LogCleanup::KEYS, ...$onHours], true), $shown, $option->option_key);
         }
     }
 

@@ -168,7 +168,7 @@ class OrderEditor
             taxRate: $taxable ? $this->tax->rate() : 0.0,
             taxCents: 0,
             problem: null,
-            departmentSlug: $item->productItem?->family?->department?->department_slug,
+            departmentKey: $item->productItem?->family?->department?->department_key,
         );
     }
 

@@ -4,6 +4,7 @@
     price and stock from BottlePOS. Every size of the family is an option on this one page.
 
     $sizes / $selected: [item_id, label, price, was, save, amount, in_stock, max_qty, gtin, details]
+    $gallery / $currentImage: every image [url, srcset, thumb, alt], and which one shows first
     $details: Details panel rows, label => the chosen size's value (null = hidden for this size)
 --}}
 @extends('frontend.layouts.app')
@@ -19,8 +20,8 @@
   <meta property="og:title" content="{{ $meta['title'] }}">
   <meta property="og:description" content="{{ $meta['description'] }}">
   <meta property="og:url" content="{{ route('product.show', $slug) }}">
-  @if ($hasPhoto)
-    <meta property="og:image" content="{{ $image }}">
+  @if ($gallery)
+    <meta property="og:image" content="{{ $gallery[$currentImage]['url'] }}">
   @endif
 @endpush
 
@@ -40,7 +41,7 @@
         '@type' => 'Product',
         'name' => $name,
         'brand' => $brand ? ['@type' => 'Brand', 'name' => $brand] : null,
-        'image' => $hasPhoto ? [$image] : null,
+        'image' => $gallery ? array_values(array_unique(array_column($gallery, 'url'))) : null,
         'description' => $description,
         'offers' => collect($sizes)->map(fn ($size) => array_filter([
             '@type' => 'Offer',
@@ -92,16 +93,28 @@
     <div class="pdp__gallery">
       <div class="pdp__media">
         <p class="pdp__badge" data-sale-only @if (! $selected['was']) hidden @endif>Sale</p>
-        @if ($hasPhoto)
-          <img class="pdp__img" src="{{ $image }}" alt="{{ $imageAlt }}" width="800" height="800" fetchpriority="high" data-photo>
+        @if ($gallery)
+          @php($photo = $gallery[$currentImage])
+          <img class="pdp__img" src="{{ $photo['url'] }}"@if ($photo['srcset']) srcset="{{ $photo['srcset'] }}" sizes="(min-width: 1024px) 560px, 92vw"@endif alt="{{ $photo['alt'] }}" width="800" height="800" fetchpriority="high" data-photo>
         @else
-          {{-- No approved image yet: the department placeholder, never a broken image. --}}
+          {{-- No approved image yet: the placeholder, never a broken image. --}}
           <div class="pdp__no-photo" data-no-photo>
-            <img src="{{ asset('assets/img/placeholders/'.$placeholder.'.svg') }}" alt="" width="800" height="800">
+            <img src="{{ $placeholder }}" alt="" width="800" height="800">
             <p>Photo coming soon</p>
           </div>
         @endif
       </div>
+      @if (count($gallery) > 1)
+        <ul class="pdp__thumbs" role="list" aria-label="Images of {{ $name }}">
+          @foreach ($gallery as $i => $photo)
+            <li>
+              <a class="pdp__thumb" href="{{ $photo['url'] }}" data-gallery-image data-srcset="{{ $photo['srcset'] }}" data-alt="{{ $photo['alt'] }}" @if ($i === $currentImage) aria-current="true" @endif>
+                <img src="{{ $photo['thumb'] }}" alt="" width="72" height="72" loading="lazy" decoding="async"><span class="visually-hidden">Show image {{ $i + 1 }} of {{ count($gallery) }}</span>
+              </a>
+            </li>
+          @endforeach
+        </ul>
+      @endif
     </div>
 
     <div class="pdp__info">
@@ -137,7 +150,7 @@
               <label class="size-opt">
                 <input type="radio" name="size" value="{{ $size['label'] }}" @checked($size['item_id'] === $selected['item_id']) data-size
                   data-item-id="{{ $size['item_id'] }}" data-price="{{ $size['price'] }}" data-was="{{ $size['was'] }}" data-save="{{ $size['save'] }}"
-                  data-stock="{{ $size['in_stock'] ? 'in' : 'out' }}" data-max-qty="{{ $size['max_qty'] }}" data-details="{{ json_encode($size['details']) }}">
+                  data-stock="{{ $size['in_stock'] ? 'in' : 'out' }}" data-max-qty="{{ $size['max_qty'] }}" data-image="{{ $size['image'] }}" data-details="{{ json_encode($size['details']) }}">
                 <span class="size-opt__box"><span class="size-opt__size">{{ $size['label'] }}</span><span class="size-opt__price">{{ $size['in_stock'] ? $size['price'] : 'Sold out' }}</span></span>
               </label>
             @endforeach

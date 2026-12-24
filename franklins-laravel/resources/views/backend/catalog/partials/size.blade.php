@@ -28,6 +28,8 @@
     @endif
     <p class="info__text"><strong>Barcodes:</strong> {{ implode(', ', $size['barcodes']) ?: '—' }}</p>
 
+    <x-backend.image-slot :owner="$item" :name="$item::IMAGE_COLLECTION" />
+
     <h3>Website details</h3>
     <form method="post" action="{{ route('admin.products.items.update', [$family, $item]) }}" class="settings-form" data-catalog-form novalidate>
       @csrf
@@ -54,7 +56,7 @@
       <fieldset class="tag-choices">
         <legend>Tags</legend>
         @foreach ($tags as $tag)
-          <label class="email-check"><input type="checkbox" name="tags[]" value="{{ $tag->product_tag_id }}" @checked(in_array($tag->product_tag_id, $ticked, true))>{{ $tag->product_tag_name }}@unless ($tag->product_tag_is_active) (inactive)@endunless</label>
+          <label class="email-check"><input type="checkbox" name="tags[]" value="{{ $tag->product_tag_id }}" @checked(in_array($tag->product_tag_id, $ticked, true))><x-backend.tag-pill :tag="$tag" /></label>
         @endforeach
         <span class="edit-field__error" data-error="tags">{{ $failed->first('tags.*') }}</span>
       </fieldset>

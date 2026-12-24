@@ -45,7 +45,8 @@
     </button>
 
     <a class="site-header__logo" href="{{ route('home') }}">
-      <img src="{{ asset('assets/img/logo.webp') }}" alt="Franklin's Wine and Spirits home" width="917" height="322">
+      @php($logo = $siteImages->logo())
+      <img src="{{ $logo['url'] }}" alt="Franklin's Wine and Spirits home" width="{{ $logo['width'] }}" height="{{ $logo['height'] }}">
     </a>
 
     <x-frontend.search />

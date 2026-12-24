@@ -22,11 +22,14 @@
       <nav aria-labelledby="footer-shop">
         <h2 class="site-footer__title" id="footer-shop">Shop</h2>
         <ul role="list">
-          @if ($shopLinks->open('wine'))<li><a href="{{ route('shop.department', 'wine') }}">Wine</a></li>@endif
-          @if ($shopLinks->open('spirits'))<li><a href="{{ route('shop.department', 'spirits') }}">Spirits</a></li>@endif
-          @if ($shopLinks->open('beer'))<li><a href="{{ route('shop.department', 'beer') }}">Beer</a></li>@endif
-          @if ($shopLinks->open('thc'))<li><a href="{{ route('shop.department', 'thc') }}">THC &amp; Hemp</a></li>@endif
-          @if ($shopLinks->open('extras'))<li><a href="{{ route('shop.department', 'extras') }}">Extras</a></li>@endif
+          @if ($shopLinks->open('wine'))<li><a href="{{ $shopLinks->url('wine') }}">Wine</a></li>@endif
+          @if ($shopLinks->open('spirits'))<li><a href="{{ $shopLinks->url('spirits') }}">Spirits</a></li>@endif
+          @if ($shopLinks->open('beer'))<li><a href="{{ $shopLinks->url('beer') }}">Beer</a></li>@endif
+          @if ($shopLinks->open('thc'))<li><a href="{{ $shopLinks->url('thc') }}">THC &amp; Hemp</a></li>@endif
+          @if ($shopLinks->open('extras'))<li><a href="{{ $shopLinks->url('extras') }}">Extras</a></li>@endif
+          @foreach ($shopLinks->added() as $key => $department)
+            <li><a href="{{ $shopLinks->url($key) }}">{{ $department->department_name }}</a></li>
+          @endforeach
           <li><a href="{{ route('new-arrivals') }}">New Arrivals</a></li>
           <li><a href="{{ url('/deals') }}">Deals</a></li>
         </ul>

@@ -252,7 +252,7 @@ class CartService
                 'posItem.productItem.meta',
                 'posItem.productItem.media',
                 'posItem.productItem.family.media',
-                'posItem.productItem.family.department',
+                'posItem.productItem.family.department.media',
                 'posItem.productItem.family.category.parent',
                 'posItem.productItem.family.items.media',
                 'posItem.productItem.family.items.meta',
@@ -393,8 +393,8 @@ class CartService
             default => null,
         };
 
-        $categories = array_values(array_filter([$family?->category?->category_slug, $family?->category?->parent?->category_slug]));
-        $taxable = $this->tax->isTaxable($family?->department?->department_slug, $categories);
+        $categories = array_values(array_filter([$family?->category?->category_key, $family?->category?->parent?->category_key]));
+        $taxable = $this->tax->isTaxable($family?->department?->department_key, $categories);
 
         return new CartLine(
             cartItemId: $item->cart_item_id,
@@ -403,7 +403,7 @@ class CartService
             name: $family?->product_family_name ?? (string) $pos?->pos_item_name,
             sizeLabel: $product ? ProductLabels::size($product) : '',
             url: $family && $sellable ? route('product.show', $family->product_family_slug).'?size='.rawurlencode(ProductLabels::size($product)) : null,
-            image: $family ? $this->images->url($family, 'thumb') : asset(ProductImageResolver::FALLBACK),
+            image: $family ? $this->images->url($family, 'thumb', $product) : $this->images->placeholder(null, 'thumb'),
             unitCents: $unit,
             regularCents: $regular,
             quantity: $quantity,
@@ -412,7 +412,7 @@ class CartService
             taxRate: $taxable ? $this->tax->rate() : 0.0,
             taxCents: $this->tax->lineTax($lineCents, $taxable),
             problem: $problem,
-            departmentSlug: $family?->department?->department_slug,
+            departmentKey: $family?->department?->department_key,
         );
     }
 

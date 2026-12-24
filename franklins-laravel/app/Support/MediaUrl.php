@@ -12,11 +12,12 @@ class MediaUrl
     /**
      * On the address the visitor is using, so the image also shows when APP_URL has another host or port.
      *
-     * @param  string|null  $conversion  a resized copy; the uploaded file when null or when that copy is missing
+     * @param  string|list<string>|null  $version  a resized copy, or several in order of preference; the uploaded file when
+     *                                             null or when there is no such copy
      */
-    public static function of(?Media $media, ?string $conversion = null): ?string
+    public static function of(?Media $media, string|array|null $version = null): ?string
     {
-        $url = $conversion === null ? $media?->getUrl() : $media?->getAvailableUrl([$conversion]);
+        $url = $version === null ? $media?->getUrl() : $media?->getAvailableUrl((array) $version);
 
         return $media?->disk === 'public'
             ? asset('storage/'.ltrim(Str::after($url, Storage::disk('public')->url('')), '/'))

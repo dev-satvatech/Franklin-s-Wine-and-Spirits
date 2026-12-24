@@ -26,7 +26,7 @@ final readonly class CartLine
         public float $taxRate,
         public int $taxCents,
         public ?string $problem,    // why this line blocks checkout, or null
-        public ?string $departmentSlug = null,
+        public ?string $departmentKey = null,
         public int $discountCents = 0,  // this line's share of the promo code discount
     ) {}
 

@@ -239,6 +239,7 @@ Read these files before development:
 | `docs/database-schema-v2.md` | Approved database schema |
 | `docs/authentication.md` | How customer accounts, sign-in and password reset work |
 | `docs/account.md` | My Account: tabs, orders, details, addresses, wishlist, and setting the Google review link |
+| `docs/media-management.md` | Image uploads, folders, copies, placeholders, logo and media settings |
 | `docs/product-content.md` | Who may change product content, validation rules and product images |
 | `docs/catalog-admin.md` | Products, departments, categories, tags and reviews in the Admin Panel |
 | `docs/reviews.md` | Ratings and reviews: rules, approval |

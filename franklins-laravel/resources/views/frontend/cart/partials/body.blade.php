@@ -14,7 +14,7 @@
   @if ($summary->isEmpty())
     <div class="cart-empty" data-cart-empty>
       <p class="cart-empty__text">Your cart is empty.</p>
-      <a class="btn btn--primary btn--lg" href="{{ route('shop.department', 'wine') }}"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-arrow-right"></use></svg><span>Start shopping</span></a>
+      <a class="btn btn--primary btn--lg" href="{{ $shopLinks->url('wine') }}"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-arrow-right"></use></svg><span>Start shopping</span></a>
     </div>
   @else
   <div class="cart-layout" data-cart-body>
@@ -66,7 +66,7 @@
           </li>
         @endforeach
       </ul>
-      <a class="link-icon cart-items__continue" href="{{ route('shop.department', 'wine') }}"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-chevron-left"></use></svg><span>Continue shopping</span></a>
+      <a class="link-icon cart-items__continue" href="{{ $shopLinks->url('wine') }}"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-chevron-left"></use></svg><span>Continue shopping</span></a>
     </section>
 
     <aside class="panel summary" aria-labelledby="summary-title">

@@ -2,6 +2,7 @@
 
 namespace Database\Seeders;
 
+use App\Services\Media\MediaSettings;
 use App\Services\Settings\DeliveryRules;
 use App\Services\Settings\LogCleanup;
 use App\Services\Settings\OptionService;
@@ -71,6 +72,8 @@ class OptionSeeder extends Seeder
             ...StoreSettings::defaults(),
             // The "Delivery rules" card on the Settings page.
             ...DeliveryRules::defaults(),
+            // The "Media Management" card on the Settings page.
+            ...MediaSettings::defaults(),
             'social_facebook' => '',
             'social_instagram' => '',
             'social_tiktok' => '',

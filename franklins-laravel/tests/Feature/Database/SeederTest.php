@@ -65,7 +65,7 @@ class SeederTest extends TestCase
             'coupons' => 8,
             'users' => 6,
             'user_addresses' => 8,
-            'options' => 39,
+            'options' => 49,
         ], $this->counts());
     }
 

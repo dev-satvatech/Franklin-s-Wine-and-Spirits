@@ -14,6 +14,7 @@ use App\Models\ProductItem;
 use App\Models\ProductReview;
 use App\Models\User;
 use App\Services\Catalog\ProductCardBuilder;
+use App\Services\Media\SiteImages;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -211,6 +212,7 @@ class ProductReviewTest extends TestCase
 
             return [count(DB::getQueryLog()), $cards];
         };
+        app(SiteImages::class)->placeholder(); // one query for the whole page
         [$one] = $count([$this->family->product_family_id]);
         [$two, $cards] = $count([$this->family->product_family_id, $second->product_family_id]);
         $this->assertSame($one, $two);

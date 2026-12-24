@@ -93,6 +93,51 @@
 
   /* ---------- Edit pages ---------- */
 
+  // A page for something new is sent as a normal form; only the choice of parents follows the department.
+  document.querySelectorAll('[data-department-form]:not([data-catalog-form])').forEach(function (form) {
+    matchDepartment(form);
+    form.addEventListener('change', function () { matchDepartment(form); });
+  });
+
+  /* Tag: the colour pickers follow the text fields and the other way round, and the preview follows both. */
+  var tagForm = document.querySelector('[data-tag-form]');
+  if (tagForm) (function colours() {
+    var fields = tagForm.elements;
+    var preview = tagForm.querySelector('[data-tag-preview]');
+    var note = tagForm.querySelector('[data-tag-contrast]');
+
+    /** Red, green and blue of any CSS colour, or null when see-through. */
+    function rgb(text) {
+      var parts = text.match(/[\d.]+/g).map(Number);
+      return parts.length > 3 && parts[3] === 0 ? null : parts;
+    }
+    function light(c) {
+      var l = c.slice(0, 3).map(function (v) { v /= 255; return v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); });
+      return 0.2126 * l[0] + 0.7152 * l[1] + 0.0722 * l[2];
+    }
+    function hex(c) { return '#' + c.slice(0, 3).map(function (v) { return Math.round(v).toString(16).padStart(2, '0'); }).join(''); }
+
+    function show() {
+      preview.style.backgroundColor = '';
+      preview.style.color = '';
+      preview.style.backgroundColor = fields.product_tag_bg_color.value.trim();
+      preview.style.color = fields.product_tag_text_color.value.trim();
+      preview.textContent = fields.product_tag_name.value.trim() || 'New tag';
+      var now = getComputedStyle(preview);
+      var back = rgb(now.backgroundColor);
+      var text = rgb(now.color);
+      if (back) tagForm.querySelector('[data-colour-for="product_tag_bg_color"]').value = hex(back);
+      if (text) tagForm.querySelector('[data-colour-for="product_tag_text_color"]').value = hex(text);
+      var a = back && text ? [light(back), light(text)].sort() : null;
+      note.textContent = a && (Math.max(a[0], a[1]) + 0.05) / (Math.min(a[0], a[1]) + 0.05) < 4.5 ? 'These two colours are close, so the tag is hard to read for some people.' : '';
+    }
+    tagForm.addEventListener('input', function (e) {
+      if (e.target.dataset.colourFor) fields[e.target.dataset.colourFor].value = e.target.value;
+      show();
+    });
+    show();
+  })();
+
   function showErrors(form, errors) {
     form.querySelectorAll('[data-error]').forEach(function (line) {
       var name = line.dataset.error;

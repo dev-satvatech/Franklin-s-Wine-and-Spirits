@@ -259,7 +259,7 @@ class CatalogTest extends TestCase
         $this->get('/shop/spirits')->assertOk();
         $this->putJson("/portal/departments/{$this->spirits->getKey()}", $form)->assertOk();
 
-        $this->assertSame(['Fine Spirits', 'spirits', false], array_values($this->spirits->fresh()->only(['department_name', 'department_slug', 'department_is_active'])));
+        $this->assertSame(['Fine Spirits', 'changed', false], array_values($this->spirits->fresh()->only(['department_name', 'department_slug', 'department_is_active'])));
         app()->forgetScopedInstances(); // a new request outside tests
         $this->get('/shop/spirits')->assertNotFound();
         $this->get('/')->assertOk()->assertDontSee('href="'.url('/shop/spirits').'"', false)->assertDontSee('href="/shop/spirits"', false);

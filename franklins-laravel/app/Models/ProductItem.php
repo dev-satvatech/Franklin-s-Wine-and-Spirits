@@ -2,8 +2,11 @@
 
 namespace App\Models;
 
+use App\Contracts\OwnsImages;
+use App\Enums\MediaUsage;
 use App\Enums\ProductStatus;
 use App\Models\Concerns\HasProductImages;
+use App\Services\Media\ImageSlot;
 use Database\Factories\ProductItemFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -11,7 +14,6 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
-use Spatie\MediaLibrary\HasMedia;
 
 /**
  * One sellable size or format (one GTIN) of a product family.
@@ -43,7 +45,7 @@ use Spatie\MediaLibrary\HasMedia;
     'product_item_locked_fields',
     'product_item_sort_order',
 ])]
-class ProductItem extends Model implements HasMedia
+class ProductItem extends Model implements OwnsImages
 {
     /** @use HasFactory<ProductItemFactory> */
     use HasFactory, HasProductImages;
@@ -53,6 +55,27 @@ class ProductItem extends Model implements HasMedia
     const CREATED_AT = 'product_item_created_at';
 
     const UPDATED_AT = 'product_item_updated_at';
+
+    public static function imageSlots(): array
+    {
+        return [new ImageSlot(self::IMAGE_COLLECTION, 'Size images', MediaUsage::ProductSize, self::IMAGE_VERSIONS, multiple: true,
+            minWidth: 200, minHeight: 200, hint: 'Shown when a customer picks this size. Without one, the product’s own images show.')];
+    }
+
+    /** An image path in the size's meta: how products got their image before there were uploads. */
+    public function builtInImage(string $slot): ?string
+    {
+        $path = $this->metaValue('image');
+
+        // The test products point at a drawing when there is no photo; that is a placeholder, not an image of the product.
+        return is_string($path) && $path !== '' && ! str_starts_with($path, 'assets/img/placeholders/') && is_file(public_path($path)) ? $path : null;
+    }
+
+    public function forgetBuiltInImage(string $slot): void
+    {
+        $this->meta()->where('product_item_meta_key', 'image')->delete();
+        $this->unsetRelation('meta');
+    }
 
     /**
      * @return array<string, mixed>

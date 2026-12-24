@@ -28,18 +28,18 @@ class TaxCalculator
     }
 
     /**
-     * Whether an item is taxed. Exemptions by department or category slug come from config and are empty
+     * Whether an item is taxed. Exemptions by department or category key (the slug it started with) come from config and are empty
      * for now (every item is taxed).
      *
-     * @param  list<string>  $categorySlugs  the item's category and its parent categories
+     * @param  list<string>  $categoryKeys  the item's category and its parent categories
      */
-    public function isTaxable(?string $departmentSlug, array $categorySlugs = []): bool
+    public function isTaxable(?string $departmentKey, array $categoryKeys = []): bool
     {
-        if ($departmentSlug !== null && in_array($departmentSlug, (array) config('store.tax.exempt_departments', []), true)) {
+        if ($departmentKey !== null && in_array($departmentKey, (array) config('store.tax.exempt_departments', []), true)) {
             return false;
         }
 
-        return array_intersect($categorySlugs, (array) config('store.tax.exempt_categories', [])) === [];
+        return array_intersect($categoryKeys, (array) config('store.tax.exempt_categories', [])) === [];
     }
 
     /** Tax in cents on a line subtotal in cents: round(subtotal × rate) to the cent, half up. */

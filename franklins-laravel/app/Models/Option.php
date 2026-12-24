@@ -2,6 +2,11 @@
 
 namespace App\Models;
 
+use App\Contracts\OwnsImages;
+use App\Enums\MediaUsage;
+use App\Models\Concerns\HasImages;
+use App\Services\Media\ImageSlot;
+use App\Services\Media\SiteImages;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Model;
@@ -11,13 +16,46 @@ use Illuminate\Database\Eloquent\Model;
  * model directly, so caching (when the cache switch is on) stays correct.
  */
 #[Fillable(['option_key', 'option_value'])]
-class Option extends Model
+class Option extends Model implements OwnsImages
 {
+    use HasImages;
+
+    /** The option that owns the images of the whole website; its value is not used. */
+    public const SITE_IMAGES = 'site_images';
+
+    public const LOGO = 'logo';
+
+    public const FAVICON = 'favicon';
+
+    public const PLACEHOLDER = 'product_placeholder';
+
     protected $primaryKey = 'option_id';
 
     const CREATED_AT = 'option_created_at';
 
     const UPDATED_AT = 'option_updated_at';
+
+    /** Read through App\Services\Media\SiteImages. */
+    public static function imageSlots(): array
+    {
+        return [
+            new ImageSlot(self::LOGO, 'Website logo', MediaUsage::Logo, ['logo', 'email_logo'], minWidth: 200, minHeight: 40, hint: 'In the header, in emails and in the Admin Panel. Best a wide PNG or WebP with a see-through background, at least 600 px wide.'),
+            new ImageSlot(self::FAVICON, 'Favicon', MediaUsage::Logo, ['icon', 'touch_icon'], minWidth: 48, minHeight: 48, square: true, hint: 'The small icon in browser tabs and on phone home screens. Square, best 512 × 512 px.'),
+            new ImageSlot(self::PLACEHOLDER, 'Default product placeholder', MediaUsage::Product, ['thumb', 'card', 'large', 'email'], minWidth: 200, minHeight: 200, hint: 'For products without an image, in departments without a placeholder of their own.'),
+        ];
+    }
+
+    /** Logo, favicon and placeholder have a built-in file each. */
+    public function imageFallback(string $slot): ?array
+    {
+        $site = app(SiteImages::class);
+
+        return ['url' => match ($slot) {
+            self::LOGO => $site->logo()['url'],
+            self::FAVICON => $site->touchIcon(),
+            default => $site->placeholder(),
+        }, 'note' => 'The one that came with the website shows now'];
+    }
 
     /**
      * Values are saved JSON-encoded so their type survives: "abc", 42, 1.5, true, null, arrays.

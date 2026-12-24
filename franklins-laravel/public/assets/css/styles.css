@@ -395,7 +395,7 @@ main { padding-block: var(--page-space); }
 
 .site-header__logo { grid-area: logo; justify-self: start; }
 
-.site-header__logo img { width: auto; height: 52px; }
+.site-header__logo img { width: auto; max-width: 100%; height: 52px; object-fit: contain; }
 
 .site-header__actions {
   grid-area: actions;
@@ -968,6 +968,7 @@ html:not(.js) .account-menu:focus-within .account-menu__panel { display: block; 
 
 .product-card__media img {
   width: auto;
+  max-width: 100%;
   height: 100%;
   object-fit: contain;
   mix-blend-mode: multiply; /* PIM images are on white: multiply blends the white into the panel */
@@ -2237,6 +2238,21 @@ html:not(.js) .account-menu:focus-within .account-menu__panel { display: block; 
   .cat-about { grid-template-columns: repeat(2, minmax(0, 1fr)); padding: 32px; }
 }
 
+.cat-banner { width: 100%; max-height: 320px; margin-bottom: 20px; border-radius: var(--radius-lg); object-fit: cover; }
+
+/* Text from the visual editor. */
+.rich-text > * + * { margin-top: 0.75em; }
+.rich-text h2, .rich-text h3, .rich-text h4 { font-weight: 700; line-height: 1.3; }
+.rich-text h2 { font-size: 1.25em; }
+.rich-text h3 { font-size: 1.125em; }
+.rich-text h4 { font-size: 1em; }
+.rich-text ul, .rich-text ol { padding-left: 1.4em; }
+.rich-text ul { list-style: disc; }
+.rich-text ol { list-style: decimal; }
+.rich-text li + li { margin-top: 0.25em; }
+.rich-text blockquote { padding-left: 1em; border-left: 3px solid var(--line); }
+.rich-text a { text-decoration: underline; }
+
 /* ---------- Filters drawer (phones and tablets) ---------- */
 .drawer--filters { width: min(92vw, 420px); }
 
@@ -2349,6 +2365,7 @@ html:not(.js) .account-menu:focus-within .account-menu__panel { display: block; 
 .pdp__media {
   position: relative;
   display: grid;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr); /* a tall photo stays inside the panel */
   place-items: center;
   aspect-ratio: 1;
   overflow: hidden;
@@ -2373,6 +2390,20 @@ html:not(.js) .account-menu:focus-within .account-menu__panel { display: block; 
   object-fit: contain;
   mix-blend-mode: multiply; /* a photo on a white background blends into the light panel */
 }
+
+.pdp__thumbs { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+
+.pdp__thumb {
+  display: block;
+  padding: 4px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm, 8px);
+  background: #fff;
+}
+
+.pdp__thumb img { width: 62px; height: 62px; object-fit: contain; }
+
+.pdp__thumb[aria-current="true"] { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
 
 .pdp__badge {
   position: absolute;

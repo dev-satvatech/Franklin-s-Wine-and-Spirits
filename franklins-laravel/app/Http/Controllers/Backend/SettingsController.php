@@ -6,6 +6,8 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Backend\Settings\UpdateCacheRequest;
 use App\Http\Requests\Backend\Settings\UpdateLogCleanupRequest;
 use App\Http\Requests\Backend\Settings\UpdateOptionsRequest;
+use App\Services\Media\MediaLibrary;
+use App\Services\Media\SiteImages;
 use App\Services\Settings\CacheSettings;
 use App\Services\Settings\CacheSettingsException;
 use App\Services\Settings\LogCleanup;
@@ -28,11 +30,16 @@ class SettingsController extends Controller
         private readonly OptionForm $form,
         private readonly CacheSettings $cache,
         private readonly LogCleanup $logs,
+        private readonly MediaLibrary $media,
     ) {}
 
     public function index(): View
     {
-        return view('backend.settings.index', ['groups' => $this->form->groups()->except(OptionForm::HOURS), 'cache' => $this->cache, 'logs' => $this->logs]);
+        return view('backend.settings.index', [
+            'groups' => $this->form->groups()->except(OptionForm::HOURS),
+            'cache' => $this->cache, 'logs' => $this->logs, 'media' => $this->media,
+            'site' => SiteImages::owner(),
+        ]);
     }
 
     public function hours(): View
@@ -79,6 +86,19 @@ class SettingsController extends Controller
         $count = $this->logs->flush();
 
         return $this->done($request, number_format($count).' '.Str::plural('log', $count).' deleted.', 'logs');
+    }
+
+    /** Brings existing images up to the media settings, a few seconds at a time: the page's script asks again until none are left. */
+    public function updateMedia(Request $request): RedirectResponse|JsonResponse
+    {
+        $request->validate(['after' => ['nullable', 'integer', 'min:0']]);
+        $result = $this->media->update($request->integer('after'));
+        if ($request->expectsJson()) {
+            return response()->json($result + ($result['left'] > 0 ? [] : ['html' => view('backend.settings.partials.media', ['media' => $this->media])->render()]));
+        }
+
+        return redirect()->route('admin.settings.index', $result['left'] > 0 ? ['media_after' => $result['after']] : [])
+            ->with('status', $result['left'] > 0 ? "{$result['updated']} images updated, {$result['left']} left. Press the button again to continue." : 'All images are up to date.');
     }
 
     private function run(Request $request, string $message, Closure $action): RedirectResponse|JsonResponse

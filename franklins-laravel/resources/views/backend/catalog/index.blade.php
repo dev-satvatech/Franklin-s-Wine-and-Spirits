@@ -11,6 +11,9 @@
   </div>
   <div class="page-head__actions">
     @include('backend.partials.refresh', ['label' => 'Refresh the list'])
+    @isset($add)
+      <a class="btn btn--primary" href="{{ $add['url'] }}">{{ $add['label'] }}</a>
+    @endisset
   </div>
 </div>
 

@@ -7,6 +7,7 @@ use App\Models\Brand;
 use App\Models\ProductItem;
 use App\Models\User;
 use App\Services\Products\ProductImageResolver;
+use App\Support\MediaUrl;
 use App\Support\ProductLabels;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\DB;
@@ -81,7 +82,7 @@ class HomeSections
                 ->whereIn('product_item_id', $ids)
                 ->where('product_item_status', ProductStatus::Published->value)
                 ->whereHas('family', fn ($q) => $q->where('product_family_status', ProductStatus::Published->value))
-                ->with(['family.media', 'family.department', 'posItems', 'meta'])
+                ->with(['family' => fn ($q) => $q->with(ProductImageResolver::RELATIONS), 'posItems'])
                 ->get()
                 ->keyBy('product_item_id');
 
@@ -98,7 +99,7 @@ class HomeSections
                     'product' => $item->family->product_family_slug,
                     'name' => $item->family->product_family_name,
                     'size' => ProductLabels::size($item),
-                    'image' => $this->images->url($item->family, 'card'),
+                    'image' => $this->images->url($item->family, 'card', $item),
                     'price' => ProductLabels::money($offer->price),
                     'was' => $offer->onSale() ? ProductLabels::money($offer->regular) : null,
                     'item_id' => $item->product_item_id,
@@ -140,14 +141,14 @@ class HomeSections
             ->limit($limit ?? (int) config('shop.home_brand_limit', 6))
             ->pluck('n', 'brand_id');
 
-        $brands = Brand::whereIn('brand_id', $counts->keys())->get()->keyBy('brand_id');
+        $brands = Brand::whereIn('brand_id', $counts->keys())->with('media')->get()->keyBy('brand_id');
 
         return $counts->keys()
             ->filter(fn ($id) => $brands->has($id))
             ->map(fn ($id) => [
                 'name' => $brands[$id]->brand_name,
                 'url' => route('brands.show', $brands[$id]->brand_slug),
-                'logo' => $this->logo($brands[$id]->brand_logo_img),
+                'logo' => MediaUrl::of($brands[$id]->getFirstMedia('logo'), 'card') ?? $this->logo($brands[$id]->brand_logo_img),
             ])
             ->values()
             ->all();

@@ -131,7 +131,7 @@ class CouponCalculator
     private function appliesTo(Coupon $coupon, CartLine $line): bool
     {
         $id = (string) $line->productItemId;
-        $type = (string) $line->departmentSlug;
+        $type = (string) $line->departmentKey;
 
         if (in_array($id, $coupon->excludedProductList(), true) || in_array($type, $coupon->excludedProductTypeList(), true)) {
             return false;

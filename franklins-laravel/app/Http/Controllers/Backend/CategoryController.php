@@ -2,7 +2,7 @@
 
 namespace App\Http\Controllers\Backend;
 
-use App\Http\Requests\Backend\Catalog\UpdateCategoryRequest;
+use App\Http\Requests\Backend\Catalog\SaveCategoryRequest;
 use App\Models\Category;
 use App\Services\Admin\Catalog\CategoryListing;
 use App\Services\Catalog\CatalogEditor;
@@ -16,8 +16,24 @@ class CategoryController extends CatalogController
     public function index(Request $request, CategoryListing $listing): View|JsonResponse
     {
         return $this->list($request, $listing, 'backend.catalog.categories-list', [
-            'title' => 'Categories', 'intro' => 'Categories and subcategories of each department.',
+            'title' => 'Categories', 'add' => ['url' => route('admin.categories.create'), 'label' => 'Add category'], 'intro' => 'Categories and subcategories of each department.',
         ]);
+    }
+
+    public function create(Request $request, CategoryListing $listing): View
+    {
+        return view('backend.catalog.category', [
+            'category' => new Category(['department_id' => $request->integer('department') ?: null, 'category_sort_order' => 0]),
+            'departments' => $departments = $listing->departments(),
+            'parents' => $listing->categoryGroups($departments, topOnly: true),
+        ]);
+    }
+
+    public function store(SaveCategoryRequest $request, CatalogEditor $editor): RedirectResponse
+    {
+        $editor->saveCategory($category = new Category, $request->validated(), $request->user());
+
+        return redirect()->route('admin.categories.show', $category)->with('status', 'Category added. You can add its images now.');
     }
 
     public function show(Category $category, CategoryListing $listing): View
@@ -31,12 +47,19 @@ class CategoryController extends CatalogController
         ]);
     }
 
-    public function update(UpdateCategoryRequest $request, Category $category, CatalogEditor $editor): JsonResponse|RedirectResponse
+    public function update(SaveCategoryRequest $request, Category $category, CatalogEditor $editor): JsonResponse|RedirectResponse
     {
-        $editor->updateCategory($category, $request->validated(), $request->user());
+        $editor->saveCategory($category, $request->validated(), $request->user());
 
         return $this->saved($request, 'Category saved', [
             'head' => view('backend.catalog.partials.category-head', ['category' => $category->load(['department', 'parent'])])->render(),
         ], route('admin.categories.show', $category));
+    }
+
+    public function destroy(Request $request, Category $category, CatalogEditor $editor): RedirectResponse
+    {
+        $editor->deleteCategory($category, $request->user());
+
+        return redirect()->route('admin.categories.index')->with('status', 'Category deleted.');
     }
 }

@@ -4,7 +4,8 @@
     App\Services\Catalog\ShopListing (database, plus page set-up in config/shop.php).
 
     $title, $path, $meta, $breadcrumbs, $count, $pillsTitle, $pills, $sidebar, $filters,
-    $aboutTitle, $aboutText: page content
+    $aboutTitle, $aboutText: page content; $aboutText is HTML, cleaned by App\Support\RichText
+    $banner:      the uploaded banner of the department or category, or null
     $department, $category: the models ($category is null on department pages)
     $isCategory:  true on category pages (breadcrumb parent, no pills)
     $shopFilters: the shopper's filters, sort and page (App\Services\Catalog\ShopFilters)
@@ -27,6 +28,9 @@
   <meta property="og:title" content="{{ $meta['title'] }}">
   <meta property="og:description" content="{{ $meta['description'] }}">
   <meta property="og:url" content="{{ url($path) }}">
+  @if ($shareImage)
+    <meta property="og:image" content="{{ $shareImage }}">
+  @endif
 @endpush
 
 @push('scripts')
@@ -72,6 +76,9 @@
         <li><span aria-current="page">{{ $title }}</span></li>
       </ol>
     </nav>
+    @if ($banner)
+      <img class="cat-banner" src="{{ $banner['url'] }}"@if ($banner['srcset']) srcset="{{ $banner['srcset'] }}" sizes="(min-width: 1320px) 1280px, 94vw"@endif alt="" width="{{ $banner['width'] }}" height="{{ $banner['height'] }}" fetchpriority="high">
+    @endif
     <div class="page-head__row">
       <div class="page-head__title">
         <h1 class="page-title">{{ $title }}</h1>
@@ -258,7 +265,7 @@
       <div class="container">
         <div class="cat-about">
           <h2 class="section-title" id="about-cat-title">{{ $aboutTitle }}</h2>
-          <p class="lead">{{ $aboutText }}</p>
+          <div class="lead rich-text">{!! $aboutText !!}</div>
         </div>
       </div>
     </section>

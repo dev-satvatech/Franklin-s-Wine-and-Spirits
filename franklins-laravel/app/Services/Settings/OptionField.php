@@ -3,6 +3,7 @@
 namespace App\Services\Settings;
 
 use App\Models\Option;
+use App\Services\Media\MediaSettings;
 use Closure;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
@@ -81,6 +82,9 @@ class OptionField
         if (isset(DeliveryRules::NUMBERS[$this->key])) {
             return DeliveryRules::NUMBERS[$this->key]['label'];
         }
+        if (isset(MediaSettings::FIELDS[$this->key])) {
+            return MediaSettings::FIELDS[$this->key]['label'];
+        }
         if (isset(StoreSettings::FIELDS[$this->key])) {
             return StoreSettings::FIELDS[$this->key]['label'];
         }
@@ -93,6 +97,7 @@ class OptionField
     {
         return match (true) {
             isset(DeliveryRules::NUMBERS[$this->key]) => DeliveryRules::NUMBERS[$this->key]['hint'],
+            isset(MediaSettings::FIELDS[$this->key]) => MediaSettings::FIELDS[$this->key]['hint'],
             isset(StoreSettings::FIELDS[$this->key]) => StoreSettings::FIELDS[$this->key]['hint'],
             $this->key === DeliveryRules::TOWNS => 'One per line, spelled as customers should see it. All in '.config('store.delivery.state').'.',
             $this->isMap() => 'The code from Google Maps (Share, Embed a map), or its address.',
@@ -195,7 +200,7 @@ class OptionField
                 }
             }];
         }
-        $limits = DeliveryRules::NUMBERS[$this->key] ?? null;
+        $limits = DeliveryRules::NUMBERS[$this->key] ?? (isset(MediaSettings::FIELDS[$this->key]['min']) ? MediaSettings::FIELDS[$this->key] + ['money' => false] : null);
 
         return $limits === null
             ? ['between:-999999999999,999999999999']

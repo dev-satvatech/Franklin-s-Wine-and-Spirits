@@ -2,6 +2,10 @@
 
 namespace App\Models;
 
+use App\Contracts\OwnsImages;
+use App\Enums\MediaUsage;
+use App\Models\Concerns\HasImages;
+use App\Services\Media\ImageSlot;
 use Database\Factories\ProductTagFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Builder;
@@ -22,10 +26,10 @@ use Illuminate\Support\Str;
     'product_tag_text_color',
     'product_tag_is_active',
 ])]
-class ProductTag extends Model
+class ProductTag extends Model implements OwnsImages
 {
     /** @use HasFactory<ProductTagFactory> */
-    use HasFactory;
+    use HasFactory, HasImages;
 
     protected $primaryKey = 'product_tag_id';
 
@@ -35,6 +39,13 @@ class ProductTag extends Model
 
     /** Allowed colour formats: #rgb, #rrggbb(aa), rgb()/rgba()/hsl()/hsla() with numbers, or a plain colour name. */
     public const COLOUR_PATTERN = '/^(#[0-9a-fA-F]{3,8}|(rgb|rgba|hsl|hsla)\([0-9.,%\s]+\)|[a-zA-Z]{3,30})$/';
+
+    public static function imageSlots(): array
+    {
+        return [
+            new ImageSlot('icon', 'Icon image', MediaUsage::Tag, ['thumb'], minWidth: 16, minHeight: 16, hint: 'A small picture in front of the tag’s name. Best square, 64 × 64 px.'),
+        ];
+    }
 
     /**
      * @return array<string, mixed>
@@ -67,6 +78,12 @@ class ProductTag extends Model
     public function scopeActive(Builder $query): void
     {
         $query->where('product_tag_is_active', true);
+    }
+
+    /** Whether a tab or collection of the website is made of this tag (config/shop.php). */
+    public function isBuiltIn(): bool
+    {
+        return in_array($this->product_tag_slug, array_column(config('shop.collections'), 'tag'), true);
     }
 
     /**

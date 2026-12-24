@@ -4,7 +4,6 @@ namespace App\Http\Controllers\Backend;
 
 use App\Http\Requests\Backend\Catalog\UpdateProductItemRequest;
 use App\Http\Requests\Backend\Catalog\UpdateProductRequest;
-use App\Models\Brand;
 use App\Models\ProductFamily;
 use App\Models\ProductItem;
 use App\Services\Admin\Catalog\ProductDetails;
@@ -33,7 +32,6 @@ class ProductController extends CatalogController
             'tags' => $details->tags(),
             'departments' => $listing->departments(),
             'categories' => $listing->categoryGroups($listing->departments()),
-            'brands' => Brand::query()->orderBy('brand_name')->pluck('brand_name', 'brand_id')->all(),
         ]);
     }
 
@@ -50,7 +48,7 @@ class ProductController extends CatalogController
     public function updateItem(UpdateProductItemRequest $request, ProductFamily $family, ProductItem $item, CatalogEditor $editor, ProductDetails $details): JsonResponse|RedirectResponse
     {
         $editor->updateItem($item, $request->fields(), $request->tags(), $request->user());
-        $size = $details->size($item->load('tags'));
+        $size = $details->size($item->load('tags.media'));
 
         return $this->saved($request, $size['label'].' saved', [
             'size-'.$item->getKey() => view('backend.catalog.partials.size-summary', ['size' => $size])->render(),

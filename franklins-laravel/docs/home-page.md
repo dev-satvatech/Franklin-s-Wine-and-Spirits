@@ -29,7 +29,7 @@ Admins (gate `manage-storefront`) manage them at `/portal/pages`, Banners tab:
 - **Image:** JPG, PNG or WebP, at most 1 MB, best 1920 x 600 px and below 150 KB. Other sizes from 1200 to 3840 px wide are
   accepted when the shape is at most 5% off; the slider trims the rest. The limits are in `HomeBannerRequest`.
 - **Phone image (optional):** 800 x 960 px. Without it phones show the wide image.
-- **Optimized WebP or original:** every upload gets a WebP copy (media library conversion `optimized`), which is what the
+- **Optimized WebP or original:** every upload gets a WebP copy (copy `banner` or `phone`; `docs/media-management.md`), which is what the
   website loads unless "Original image" is chosen. Switching needs no new upload.
 - **Image text:** the alt text. Required, because the words are part of the image.
 - **Link (optional):** a page of this site (`/deals`) or an `http(s)` address. Without one the banner is not clickable.

@@ -3,6 +3,7 @@
 namespace App\Http\Requests\Backend\Storefront;
 
 use App\Models\HomeBanner;
+use App\Rules\UploadedImage;
 use App\Support\SiteLink;
 use Closure;
 use Illuminate\Foundation\Http\FormRequest;
@@ -27,7 +28,7 @@ class HomeBannerRequest extends FormRequest
     /** @return array<string, mixed> */
     public function rules(): array
     {
-        $file = ['bail', 'nullable', 'image', 'mimes:jpg,jpeg,png,webp', 'max:'.self::MAX_IMAGE];
+        $file = ['bail', 'nullable', new UploadedImage, 'max:'.self::MAX_IMAGE];
 
         return [
             'alt' => ['required', 'string', 'max:255'],

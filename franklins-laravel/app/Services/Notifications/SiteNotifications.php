@@ -3,6 +3,7 @@
 namespace App\Services\Notifications;
 
 use App\Models\SiteNotification;
+use App\Services\Media\MediaManager;
 use Illuminate\Contracts\Pagination\CursorPaginator;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Http\UploadedFile;
@@ -15,6 +16,8 @@ class SiteNotifications
     public const PER_LOAD = 9;
 
     public const PER_PAGE = 25;
+
+    public function __construct(private readonly MediaManager $media) {}
 
     /** Published ones, newest first. By cursor, so one published meanwhile doesn't make "Load More" repeat a card. */
     public function published(): CursorPaginator
@@ -44,9 +47,9 @@ class SiteNotifications
             $this->setPublished($notification, $published);
 
             if ($image !== null) {
-                $notification->addMedia($image)->toMediaCollection(SiteNotification::IMAGE_COLLECTION);
+                $this->media->add($notification, SiteNotification::IMAGE_COLLECTION, $image);
             } elseif ($removeImage) {
-                $notification->clearMediaCollection(SiteNotification::IMAGE_COLLECTION);
+                $this->media->clear($notification, SiteNotification::IMAGE_COLLECTION);
             }
         });
     }

@@ -68,14 +68,17 @@ class TagListing extends CatalogListing
         $this->words($query, $search, ['product_tag_name']);
     }
 
-    protected function load(Builder $query): void {}
+    protected function load(Builder $query): void
+    {
+        $query->with('media');
+    }
 
     /** @param  ProductTag  $model */
     protected function row(Model $model): array
     {
         return $this->suggestion($model) + [
             'slug' => $model->product_tag_slug,
-            'style' => $model->badgeStyle(),
+            'tag' => $model,
             'products' => (int) $model->products_count,
             'productsUrl' => route('admin.products.index', ['tag' => $model->getKey()]),
             'added' => $this->date($model->product_tag_created_at),

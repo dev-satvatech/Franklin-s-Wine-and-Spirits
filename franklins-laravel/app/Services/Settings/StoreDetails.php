@@ -2,6 +2,8 @@
 
 namespace App\Services\Settings;
 
+use App\Services\Media\MediaSettings;
+
 /**
  * The store's name, address, phone, email, map and directions link for the top bar, the footer and the
  * home page's Visit section (and anywhere else that needs them). Hours and holidays: StoreHours.
@@ -23,6 +25,7 @@ class StoreDetails
         'social_facebook', 'social_instagram', 'social_tiktok', 'social_youtube', 'social_x',
         ...StoreSettings::KEYS,
         ...DeliveryRules::KEYS,
+        ...MediaSettings::KEYS,
     ];
 
     /** The footer's icons, in this order: the option is social_ and the name, the logo is in <x-frontend.social-icon>. */
