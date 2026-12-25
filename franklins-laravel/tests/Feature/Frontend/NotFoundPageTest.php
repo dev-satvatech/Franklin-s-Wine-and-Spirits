@@ -20,7 +20,7 @@ class NotFoundPageTest extends TestCase
         }
     }
 
-    public function test_it_has_the_site_header_and_footer_a_search_box_and_a_shop_link(): void
+    public function test_it_has_the_site_header_and_footer_and_a_search_box_only(): void
     {
         $html = $this->get('/no-such-page')
             ->assertSee('class="site-header"', false)
@@ -32,7 +32,8 @@ class NotFoundPageTest extends TestCase
         $this->assertStringContainsString('404', $main);
         $this->assertStringContainsString('action="'.route('search').'"', $main);
         $this->assertStringContainsString('name="q"', $main);
-        $this->assertMatchesRegularExpression('~href="'.preg_quote(route('shop'), '~').'"[^>]*>.*?Shop Now~s', $main);
+        $this->assertStringNotContainsString('Shop Now', $main);
+        $this->assertStringNotContainsString('<img', $main);
 
         // Two search boxes on the page, each with its own ids.
         foreach (['site-search', 'search-suggestions', 'page-search', 'page-search-suggestions'] as $id) {
