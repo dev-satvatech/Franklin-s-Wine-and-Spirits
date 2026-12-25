@@ -50,6 +50,12 @@ switch is on (off at first), the event is published and it has not started.
 An email that fails is logged and never undoes the RSVP. "Email the guests" sends 10 per request and the page asks for the rest.
 `store_event_changed_at` and `store_event_rsvp_emailed_at` say who still has to hear about a change.
 
+## Test events
+
+`php artisan db:seed --class=SampleEventSeeder` adds ten test events, one per scenario, dated around today. They are not part of
+`php artisan migrate` or a plain `db:seed`, and are skipped in production unless `SEED_DUMMY_DATA=true`. Running it again adds only the
+missing ones. They have no guests, so an admin can delete each one under Events (one that got an RSVP since can only be cancelled).
+
 ## Tests
 
 `tests/Feature/Backend/EventsTest.php`, `tests/Feature/Frontend/EventsPageTest.php`.

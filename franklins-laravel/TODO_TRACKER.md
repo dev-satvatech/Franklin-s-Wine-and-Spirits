@@ -473,6 +473,7 @@ Do not mark a task completed until it has been implemented and tested.
 - [x] P467 — Home page events section shows the next three real events instead of the placeholders, and is hidden without any. Verified 2026-12-25: `EventsPageTest`; Chromium 390/768/1440.
 - [x] P468 — RSVP (same request). Note: one switch for the website on Tastings & Events > Settings and one for each event; no account needed, 21+ tick, optional number of places; confirmation email with a cancel link, notice to the Events / Enquiry Email. No payment. Verified 2026-12-25: tests on SQLite and MySQL 8.0; Chromium. Emails were only written to the log, not sent through a real mail server.
 - [?] P469 — Owner content for Tastings & Events: the real events, and the intro text (how often there are tastings, whether they are free). Until then the text is "Come by the store and try something new."
+- [x] P470 — Ten test events (owner request 2026-12-25). Note: `SampleEventSeeder`, run by name only and skipped in production like the other test data; see `docs/events.md`. Verified 2026-12-25: `SampleEventSeederTest` on SQLite.
 - [ ] P310 — Rest of the order page: resend confirmation email, choosing a driver by name, booking couriers (D034), partial refunds.
 - [ ] P308 — New-order check with sound, Export CSV.
 - [ ] P309 — Admin pages not designed yet: reports, products, categories, POS sync, promotions, staff and roles.
@@ -766,6 +767,7 @@ Add a new entry whenever a meaningful development task is completed.
 | 2026-12-25 | P461 | "Promotions" link removed from the admin side menu | All Backend tests on SQLite passed; `LiveListTest` failed once and passed when run again (P462); `pint --test` passed; Chromium 390/1440 |
 | 2026-12-25 | P463, P464 | Pill dots removed; Storeback section with Setting and Third-Party Integrations | All 909 tests on SQLite: 906 pass, the 3 date tests of P460 fail; not run on MySQL (no database change); `pint --test` passed; Chromium 390/1440 |
 | 2026-12-25 | P465–P468 | Tastings & Events: admin, `/events`, home page section, RSVP | All 939 tests on SQLite, run in groups: 936 pass (image tests failed only while groups ran side by side and passed alone); the 3 date tests of P460 fail; `EventsTest` and `EventsPageTest` also on MySQL 8.0; `pint --test` passed; Chromium 390/768/1440 |
+| 2026-12-25 | P470 | Ten test events | `SampleEventSeederTest`, `SeederTest` and the event tests on SQLite; `pint --test` passed |
 
 # Instructions for Maintaining This Tracker
 
