@@ -139,6 +139,28 @@ class EventsPageTest extends TestCase
         $this->assertSame(1, StoreEventRsvp::query()->count());
     }
 
+    public function test_booking_in_the_background(): void
+    {
+        Mail::fake();
+        $event = StoreEvent::factory()->rsvp(3)->create();
+        $url = route('events.rsvp', $event->store_event_slug);
+
+        $this->postJson($url, $this->form(['phone' => '1']))->assertUnprocessable()->assertJsonValidationErrors('phone');
+        $html = $this->postJson($url, $this->form())->assertCreated()->json('html');
+        $this->assertStringContainsString('You’re on the list', $html);
+        $this->assertStringContainsString('Dana Lee', $html);
+        $this->assertStringNotContainsString('<form', $html);
+        $this->postJson($url, $this->form(['email' => 'second@example.com']))->assertUnprocessable()->assertJsonPath('errors.guests.0', 'Only 1 place is left.');
+        $this->postJson($url, ['website' => 'x'])->assertCreated();
+        $this->assertSame(1, StoreEventRsvp::query()->count());
+
+        // Without JavaScript nothing of it is left for the next page.
+        $this->get("/events/{$event->store_event_slug}")->assertSee('data-book-form', false)->assertDontSee('You’re on the list');
+
+        $event->update(['store_event_rsvp_enabled' => false]);
+        $this->postJson($url, $this->form(['email' => 'third@example.com']))->assertUnprocessable()->assertJsonValidationErrors('event');
+    }
+
     public function test_the_emails_render(): void
     {
         $event = StoreEvent::factory()->rsvp()->create(['store_event_title' => 'Gin & Jazz']);

@@ -2,6 +2,7 @@
 @use('App\Enums\StoreEventStatus')
 @use('App\Enums\StoreEventType')
 @use('App\Models\StoreEvent')
+@use('App\Services\Events\StoreEvents')
 @extends('backend.layouts.app', ['css' => ['admin-order', 'admin-settings', 'quill/quill.snow.css', 'admin-catalog', 'admin-media', 'admin-events'], 'js' => ['quill/quill.js', 'admin-editor', 'admin-media', 'admin-catalog', 'admin-events']])
 
 @php($new = ! $event->exists)
@@ -50,7 +51,7 @@
     </form>
   </section>
   @unless ($new)
-    @include('backend.events.partials.guests')
+    <div data-part="guests">@include('backend.events.partials.guests')</div>
   @endunless
   </div>
 
@@ -66,11 +67,13 @@
     <p class="settings-text">Makes a new draft with the same details and image. You choose the new date.</p>
     <a class="btn btn--secondary btn--block" href="{{ route('admin.events.create', ['copy' => $event->getKey()]) }}">Duplicate event</a>
   </section>
+  <div data-event-delete>
   @include('backend.catalog.partials.delete-card', [
     'url' => route('admin.events.destroy', $event), 'noun' => 'event', 'name' => $event->store_event_title,
-    'blocked' => $rsvps->isNotEmpty() ? 'It can’t be deleted because it has bookings. Set it to Cancelled instead.' : null,
+    'blocked' => $rsvps->isNotEmpty() ? StoreEvents::DELETE_BLOCKED : null,
     'note' => 'It has no bookings. Its image is deleted too.',
   ])
+  </div>
   @endunless
   </div>
 </div>

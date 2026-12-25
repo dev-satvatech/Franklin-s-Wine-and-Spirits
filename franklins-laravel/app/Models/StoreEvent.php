@@ -17,6 +17,7 @@ use Carbon\CarbonInterface;
 use Database\Factories\StoreEventFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -74,6 +75,12 @@ class StoreEvent extends Model implements OwnsImages
     public function confirmedRsvps(): HasMany
     {
         return $this->rsvps()->where('store_event_rsvp_status', EventRsvpStatus::Confirmed);
+    }
+
+    /** For the Guests card: who is coming, then who cancelled. @return Collection<int, StoreEventRsvp> */
+    public function guestList(): Collection
+    {
+        return $this->rsvps()->orderBy('store_event_rsvp_status', 'desc')->orderBy('store_event_rsvp_name')->get();
     }
 
     /** What the website may show: everything but drafts. @param  Builder<StoreEvent>  $query */

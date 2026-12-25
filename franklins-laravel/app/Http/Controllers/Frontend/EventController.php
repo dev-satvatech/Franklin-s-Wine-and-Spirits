@@ -34,6 +34,7 @@ class EventController extends Controller
         return view('frontend.events.show', [
             'event' => $event,
             'takesRsvps' => $rsvps->takes($event),
+            'sent' => $request->session()->get('rsvp_sent'),
             'customer' => $request->user(),
         ]);
     }
