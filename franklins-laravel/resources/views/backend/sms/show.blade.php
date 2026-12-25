@@ -41,7 +41,7 @@
             <td data-label="Customer">{{ $recipient['name'] ?? 'Guest' }}</td>
             <td data-label="Status">
               <span class="cell-stack cell-stack--start">
-                <span class="pill pill--dot pill--{{ $recipient['status']->pill() }}">{{ $recipient['status']->label() }}</span>
+                <span class="pill pill--{{ $recipient['status']->pill() }}">{{ $recipient['status']->label() }}</span>
                 @if ($recipient['error'])<small>{{ $recipient['error'] }}</small>@endif
               </span>
             </td>

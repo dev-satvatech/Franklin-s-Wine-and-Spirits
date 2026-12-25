@@ -28,7 +28,7 @@ return [
     'timezone' => 'America/Chicago',
 
     // timezone, order_email, events_email and tax.rate are defaults, for when nothing is saved yet. The Store Settings card on
-    // the Admin Panel's Settings page changes them (StoreSettings).
+    // the Admin Panel's Storeback Setting page changes them (StoreSettings).
 
     // New-order emails go here. Empty: no store email is sent (the customer still gets theirs).
     'order_email' => '',
@@ -45,7 +45,7 @@ return [
     ],
 
     // Starting values: once the delivery_* options are in the options table (the seeder and a migration add them), the
-    // Delivery rules card on the Admin Panel's Settings page counts. Only 'state' is always read from here.
+    // Delivery rules card on the Admin Panel's Storeback Setting page counts. Only 'state' is always read from here.
     'delivery' => [
         'towns' => ['Lebanon', 'Mount Juliet', 'Gallatin'],
         'state' => 'TN',

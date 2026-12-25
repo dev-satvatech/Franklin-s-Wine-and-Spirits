@@ -13,7 +13,7 @@ is added to `User::STAFF_ROLES`, add its name to `NotificationTypes::ROLE_LABELS
 
 ## Website notifications
 
-- Title, description (up to 600 characters), optional link and optional image (JPG, PNG, WebP, up to the size on the Settings page, 5 MB at first; the server's own
+- Title, description (up to 600 characters), optional link and optional image (JPG, PNG, WebP, up to the size on the Storeback Setting page, 5 MB at first; the server's own
   `upload_max_filesize` may be lower). Text only, no HTML.
 - A link is a page of this site (`/deals`) or an `http(s)` address.
 - Hidden ones are not on the website. Publishing one again gives it a new date, so it moves to the top.

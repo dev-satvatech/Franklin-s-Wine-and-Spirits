@@ -15,7 +15,7 @@ class BackendLayoutTest extends TestCase
     /** @return array<string, array{0: string}> */
     public static function pages(): array
     {
-        return ['login' => ['/portal/login'], 'dashboard' => ['/portal/dashboard'], 'orders' => ['/portal/orders'], 'order' => ['/portal/orders/100001'], 'settings' => ['/portal/settings'], 'hours' => ['/portal/hours'], 'banners' => ['/portal/pages'], 'banner form' => ['/portal/pages/banners/create'], 'pages' => ['/portal/pages?tab=pages'],
+        return ['login' => ['/portal/login'], 'dashboard' => ['/portal/dashboard'], 'orders' => ['/portal/orders'], 'order' => ['/portal/orders/100001'], 'settings' => ['/portal/settings'], 'storeback setting' => ['/portal/storeback/setting'], 'integrations' => ['/portal/storeback/third-party-integrations'], 'hours' => ['/portal/hours'], 'banners' => ['/portal/pages'], 'banner form' => ['/portal/pages/banners/create'], 'pages' => ['/portal/pages?tab=pages'],
             'event inquiries' => ['/portal/event-inquiries'], 'claims' => ['/portal/delivery-claims']];
     }
 
@@ -64,5 +64,19 @@ class BackendLayoutTest extends TestCase
         $this->assertSame(1, preg_match('#<nav class="nav-group" aria-label="Catalog">.*?</nav>#s', $html, $menu));
         preg_match_all('#<span class="nav-link__label">(.*?)</span>#', $menu[0], $labels);
         $this->assertSame(['Products', 'Departments', 'Categories', 'Tags', 'Brands', 'Coupons', 'Reviews', 'POS sync'], $labels[1]);
+    }
+
+    public function test_storeback_is_below_storefront_with_its_two_pages(): void
+    {
+        $this->actingAs(User::factory()->admin()->create(), 'admin');
+
+        $html = $this->get('/portal/storeback/setting')->assertOk()->getContent();
+
+        $this->assertSame(1, preg_match('#<nav class="nav-group" aria-label="Storefront">.*?</nav>\s*(<nav class="nav-group" aria-label="Storeback">.*?</nav>)#s', $html, $menu));
+        preg_match_all('#<span class="nav-link__label">(.*?)</span>#', $menu[1], $labels);
+        $this->assertSame(['Setting', 'Third-Party Integrations'], $labels[1]);
+        // Only this page is marked, not the older Settings page.
+        $this->assertSame(1, substr_count($html, 'class="nav-link is-active"'));
+        $this->assertMatchesRegularExpression('#<a href="[^"]*/portal/storeback/setting" class="nav-link is-active"#', $html);
     }
 }

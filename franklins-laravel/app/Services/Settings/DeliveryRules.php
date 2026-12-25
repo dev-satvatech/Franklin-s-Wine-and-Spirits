@@ -7,14 +7,14 @@ use App\Models\Order;
 use App\Support\Money;
 
 /**
- * Where the store delivers, what it costs and when: the "Delivery rules" card on the Admin Panel's Settings page
+ * Where the store delivers, what it costs and when: the "Delivery rules" card on the Admin Panel's Storeback Setting page
  * (options delivery_towns, delivery_fee, ...). Everything that shows or enforces a delivery rule asks this class.
  * Read together with the other store details, so in the same single query per request (StoreDetails). A rule that is
  * missing or can't be used falls back to config/store.php.
  */
 class DeliveryRules
 {
-    /** Label, hint and limits of each number on the Settings page. 'money': dollars, up to two decimals; else whole numbers. */
+    /** Label, hint and limits of each number on the Storeback Setting page. 'money': dollars, up to two decimals; else whole numbers. */
     public const NUMBERS = [
         'delivery_fee' => ['label' => 'Delivery fee ($)', 'hint' => '0 makes delivery free.', 'money' => true, 'min' => 0, 'max' => 1000],
         'delivery_free_over' => ['label' => 'Free delivery from ($)', 'hint' => 'Item subtotal, before tax and discounts.', 'money' => true, 'min' => 0, 'max' => 100000],

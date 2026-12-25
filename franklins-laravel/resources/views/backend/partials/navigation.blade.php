@@ -55,3 +55,11 @@
   @endcan
 </nav>
 @endcanany
+
+@can('manage-settings')
+<nav class="nav-group" aria-label="Storeback">
+  <span class="nav-group__label">Storeback</span>
+  <x-backend.nav-link label="Setting" icon="settings" route="admin.storeback.settings" />
+  <x-backend.nav-link label="Third-Party Integrations" icon="plug" route="admin.storeback.integrations" />
+</nav>
+@endcan

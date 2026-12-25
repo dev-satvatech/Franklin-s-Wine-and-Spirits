@@ -5,7 +5,7 @@ namespace App\Console\Commands;
 use App\Services\Media\MediaLibrary;
 use Illuminate\Console\Command;
 
-/** The same as "Update existing images" on the Settings page, for a server with many images. */
+/** The same as "Update existing images" on the Storeback Setting page, for a server with many images. */
 class UpdateMedia extends Command
 {
     protected $signature = 'media:update {--force : Also make the copies again of images that are up to date}';

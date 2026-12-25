@@ -8,7 +8,7 @@ use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 
 /**
- * The chosen SMS provider and each provider's account details: the "SMS provider" card on the Settings page. The details
+ * The chosen SMS provider and each provider's account details: the "SMS provider" card on the Third-Party Integrations page. The details
  * are encrypted with APP_KEY; with another key they can't be read, and count as not filled in.
  */
 class SmsSettings

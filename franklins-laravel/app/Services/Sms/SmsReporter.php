@@ -8,7 +8,7 @@ use Illuminate\Http\Response;
 /** A provider that calls the website: when a customer replies, and when a text arrived. Its address is SmsSettings::webhookUrl(). */
 interface SmsReporter
 {
-    /** What to do with the address on the Settings page. */
+    /** What to do with the address on the Third-Party Integrations page. */
     public static function webhookHint(): string;
 
     /** Does this really come from the provider? Anyone can call the address, so check its signature. */

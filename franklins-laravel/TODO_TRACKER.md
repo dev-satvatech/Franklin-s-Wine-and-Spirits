@@ -466,6 +466,8 @@ Do not mark a task completed until it has been implemented and tested.
 - [ ] P460 — Three tests fail when run between midnight UTC and midnight store time, because they use the UTC date and the code uses the store's: `RegistrationTest` (exactly 21 today), `DealsPageTest` (coupons usable today), `PromoCodeTest` (expired codes). Found 2026-12-25; not caused by P459.
 - [x] P461 — "Promotions" link removed from the Catalog section of the admin side menu (owner request 2026-12-25). Note: it was a switched-off placeholder with no page behind it; the other links and their order are unchanged. Verified 2026-12-25: `BackendLayoutTest`; Chromium 390/1440.
 - [ ] P462 — `LiveListTest` fails now and then: the header search test looks for "maria" and a factory email such as `mariano35@example.com` can match. Give its customers fixed emails. Found 2026-12-25; not caused by P461.
+- [x] P463 — Dot removed from the status pills on Staff announcements, Notifications (Announcements tab), Website notifications and SMS notifications, one message's recipients included (owner request 2026-12-25). Note: only the `pill--dot` class went; the pills elsewhere keep their dot. Verified 2026-12-25: Chromium 1440.
+- [x] P464 — "Storeback" section below Storefront in the admin side menu, with Setting (Store Settings, Delivery rules, Media Management, Media Library, Cache, Automatic Log Cleanup) and Third-Party Integrations (SMS provider), moved from the Settings page (owner request 2026-12-25). Note: admins only, like Settings; same cards, save routes and options, no database change. See `docs/admin-panel.md`, Settings. Verified 2026-12-25: `SettingsTest`, `BackendLayoutTest`, `TwilioTest`, `LogCleanupTest`; Chromium 390/1440.
 - [ ] P310 — Rest of the order page: resend confirmation email, choosing a driver by name, booking couriers (D034), partial refunds.
 - [ ] P308 — New-order check with sound, Export CSV.
 - [ ] P309 — Admin pages not designed yet: reports, products, categories, POS sync, promotions, staff and roles.
@@ -756,6 +758,7 @@ Add a new entry whenever a meaningful development task is completed.
 | 2026-12-24 | P458 | Store address built from its separate options | All 904 tests on SQLite and on MySQL 8.0; `pint --test` passed; Chromium 390/1440 |
 | 2026-12-25 | P459 | "Open" badge beside "Store hours" | All 905 tests on SQLite, run in groups: 902 pass (6 failed only while groups ran side by side and passed alone); 3 date tests fail between midnight UTC and midnight store time, on `main` too (P460); not run on MySQL (no database change); `pint --test` passed; Chromium 320/390/768/1024/1440 |
 | 2026-12-25 | P461 | "Promotions" link removed from the admin side menu | All Backend tests on SQLite passed; `LiveListTest` failed once and passed when run again (P462); `pint --test` passed; Chromium 390/1440 |
+| 2026-12-25 | P463, P464 | Pill dots removed; Storeback section with Setting and Third-Party Integrations | All 909 tests on SQLite: 906 pass, the 3 date tests of P460 fail; not run on MySQL (no database change); `pint --test` passed; Chromium 390/1440 |
 
 # Instructions for Maintaining This Tracker
 

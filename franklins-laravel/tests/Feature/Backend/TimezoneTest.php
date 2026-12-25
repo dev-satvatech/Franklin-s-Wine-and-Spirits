@@ -62,7 +62,7 @@ class TimezoneTest extends TestCase
 
     public function test_the_card_has_a_list_of_zones_and_shows_utc_as_fixed(): void
     {
-        $this->get('/portal/settings')->assertOk()
+        $this->get('/portal/storeback/setting')->assertOk()
             ->assertSeeInOrder(['Store Settings', 'Display Timezone', '<option value="America/Chicago" selected>', 'Database Storage Timezone', 'value="UTC" readonly'], false);
     }
 

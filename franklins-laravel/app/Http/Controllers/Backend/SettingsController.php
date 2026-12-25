@@ -26,8 +26,9 @@ use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 /**
- * The Settings page and the Hours & delivery page, for admins only (the "manage-settings" gate on the routes). admin-settings.js sends the forms in
- * the background and gets JSON back; without JavaScript they are normal forms with a redirect.
+ * The Settings and Hours & delivery pages, and Storeback's Setting and Third-Party Integrations pages, for admins only (the
+ * "manage-settings" gate on the routes). admin-settings.js sends the forms in the background and gets JSON back; without JavaScript they are
+ * normal forms with a redirect.
  */
 class SettingsController extends Controller
 {
@@ -42,8 +43,7 @@ class SettingsController extends Controller
     public function index(): View
     {
         return view('backend.settings.index', [
-            'groups' => $this->form->groups()->except(OptionForm::HOURS),
-            'cache' => $this->cache, 'logs' => $this->logs, 'media' => $this->media, 'sms' => $this->sms,
+            'groups' => $this->form->groups()->except([OptionForm::HOURS, ...OptionForm::STOREBACK]),
             'site' => SiteImages::owner(),
         ]);
     }
@@ -51,6 +51,19 @@ class SettingsController extends Controller
     public function hours(): View
     {
         return view('backend.settings.hours', ['groups' => $this->form->groups()->only(OptionForm::HOURS)]);
+    }
+
+    public function storeback(): View
+    {
+        return view('backend.storeback.settings', [
+            'groups' => $this->form->groups()->only(OptionForm::STOREBACK),
+            'cache' => $this->cache, 'logs' => $this->logs, 'media' => $this->media,
+        ]);
+    }
+
+    public function integrations(): View
+    {
+        return view('backend.storeback.integrations', ['sms' => $this->sms]);
     }
 
     public function updateOptions(UpdateOptionsRequest $request): RedirectResponse|JsonResponse
@@ -122,7 +135,7 @@ class SettingsController extends Controller
             return response()->json($result + ($result['left'] > 0 ? [] : ['html' => view('backend.settings.partials.media', ['media' => $this->media])->render()]));
         }
 
-        return redirect()->route('admin.settings.index', $result['left'] > 0 ? ['media_after' => $result['after']] : [])
+        return redirect()->route('admin.storeback.settings', $result['left'] > 0 ? ['media_after' => $result['after']] : [])
             ->with('status', $result['left'] > 0 ? "{$result['updated']} images updated, {$result['left']} left. Press the button again to continue." : 'All images are up to date.');
     }
 
@@ -133,7 +146,7 @@ class SettingsController extends Controller
         } catch (CacheSettingsException $e) {
             return $request->expectsJson()
                 ? response()->json(['message' => $e->getMessage()], 422)
-                : redirect()->route('admin.settings.index')->withErrors(['cache' => $e->getMessage()]);
+                : redirect()->route('admin.storeback.settings')->withErrors(['cache' => $e->getMessage()]);
         }
 
         return $this->done($request, $message, 'cache');
@@ -146,6 +159,6 @@ class SettingsController extends Controller
 
         return $request->expectsJson()
             ? response()->json(['message' => $message, 'html' => view("backend.settings.partials.{$card}", [$card => $this->{$card}])->render()])
-            : redirect()->route('admin.settings.index')->with('status', $message);
+            : redirect()->route($card === 'sms' ? 'admin.storeback.integrations' : 'admin.storeback.settings')->with('status', $message);
     }
 }

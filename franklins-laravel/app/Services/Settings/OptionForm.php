@@ -10,14 +10,17 @@ use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 
 /**
- * Every option in the options table, as cards of fields for the Settings page and the Hours & delivery page. Nothing here lists single options:
- * a new one shows up by itself, in the first group below that fits its key, or with the others that share its
+ * Every option in the options table, as cards of fields for the Settings, Hours & delivery and Storeback Setting pages. Nothing here
+ * lists single options: a new one shows up by itself, in the first group below that fits its key, or with the others that share its
  * first word ("loyalty_points", "loyalty_name" -> "Loyalty").
  */
 class OptionForm
 {
     /** The group with a page of its own, Hours & delivery. */
     public const HOURS = 'Hours and holidays';
+
+    /** The groups on Storeback's Setting page. */
+    public const STOREBACK = ['Store Settings', 'Delivery rules', 'Media Management'];
 
     /** The group whose card also has the store image. */
     public const DETAILS = 'Store details';
@@ -34,7 +37,7 @@ class OptionForm
     ];
 
     /** The order of the cards; groups named after a first word come after these. */
-    private const ORDER = ['Media Management', self::DETAILS, 'Store Settings', 'Address', 'Delivery rules', 'Links and map', 'Social links'];
+    private const ORDER = [self::DETAILS, 'Store Settings', 'Address', 'Delivery rules', 'Media Management', 'Links and map', 'Social links'];
 
     private const OTHER = 'Other settings';
 

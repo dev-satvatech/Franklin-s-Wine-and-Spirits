@@ -416,7 +416,7 @@ Use secure password hashing and validation.
 
 Use time-limited verification codes or links.
 
-Text messages go through the provider chosen on the Settings page; Twilio is the first (docs/sms.md). Phone verification is not built.
+Text messages go through the provider chosen on the Third-Party Integrations page; Twilio is the first (docs/sms.md). Phone verification is not built.
 
 Do not assume a specific email delivery service.
 
@@ -491,7 +491,7 @@ Filament may be evaluated at that stage.
 Caching must be disabled initially.
 
 Use one switch: `features.cache` in `config/features.php`, off by default. Admins turn it on and off in the Cache card on the
-Settings page, and the choice is kept in the options table. There is no `.env` setting for it.
+Storeback Setting page, and the choice is kept in the options table. There is no `.env` setting for it.
 
 Do not enable caching by default.
 

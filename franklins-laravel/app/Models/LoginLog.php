@@ -46,7 +46,7 @@ class LoginLog extends Model
         ];
     }
 
-    /** What the automatic cleanup (LogCleanup, routes/console.php) deletes: older than the days on the Settings page. */
+    /** What the automatic cleanup (LogCleanup, routes/console.php) deletes: older than the days on the Storeback Setting page. */
     public function prunable(): Builder
     {
         return static::where('login_log_created_at', '<', now()->subDays(app(LogCleanup::class)->days()));

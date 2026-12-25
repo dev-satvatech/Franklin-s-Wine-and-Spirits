@@ -8,7 +8,7 @@ use Illuminate\Support\Facades\Cache;
 use Throwable;
 
 /**
- * The one switch for application data caching, changed on the Admin Panel's Settings page.
+ * The one switch for application data caching, changed on the Admin Panel's Storeback Setting page.
  *
  * The choice is kept in the options cache_enabled and cache_duration and copied to config('features.cache') and
  * config('features.cache_duration') at the start of every web request, so code that caches only ever checks the
@@ -21,7 +21,7 @@ class CacheSettings
 
     public const DURATION = 'cache_duration';
 
-    /** Options with their own card on the Settings page, so they are not listed with the others. */
+    /** Options with their own card on the Storeback Setting page, so they are not listed with the others. */
     public const KEYS = [self::ENABLED, self::DURATION];
 
     public const MIN_SECONDS = 60;

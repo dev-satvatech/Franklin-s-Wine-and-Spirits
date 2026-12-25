@@ -2,7 +2,7 @@
 
 namespace App\Services\Sms;
 
-/** The provider chosen on the Settings page, when there is one and its details are filled in. */
+/** The provider chosen on the Third-Party Integrations page, when there is one and its details are filled in. */
 class SmsGateway
 {
     public function __construct(private readonly SmsSettings $settings) {}

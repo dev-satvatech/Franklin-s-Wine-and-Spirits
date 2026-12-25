@@ -55,7 +55,7 @@ controllers or Blade views. Controllers stay thin: validate with a form request,
 
 - Stored in UTC, always: `timezone` is `UTC` in `config/app.php` and `+00:00` for MySQL in `config/database.php`. Don't change either;
   the times already stored would be read wrong. `now()` is UTC.
-- Shown in the zone from the Settings page: `$time->setTimezone(StoreSettings::timezone())->format(...)`, just before showing it.
+- Shown in the zone from the Storeback Setting page: `$time->setTimezone(StoreSettings::timezone())->format(...)`, just before showing it.
 - "Today" for a customer or the store is `now(StoreSettings::timezone())`, not `now()`.
 - phpMyAdmin shows `TIMESTAMP` columns in the MySQL server's own zone, not in UTC. `SET time_zone = '+00:00';` before a query shows them
   as stored.

@@ -33,7 +33,7 @@
               @endif
             </td>
             <td data-label="Customer">{{ $subscriber['type'] }}</td>
-            <td data-label="Status"><span class="pill pill--dot pill--{{ $subscriber['subscribed'] ? 'success' : 'neutral' }}">{{ $subscriber['status'] }}</span></td>
+            <td data-label="Status"><span class="pill pill--{{ $subscriber['subscribed'] ? 'success' : 'neutral' }}">{{ $subscriber['status'] }}</span></td>
             <td data-label="Unsubscribe by">
               @if ($subscriber['stopped'])
                 <span class="cell-stack cell-stack--start"><span class="pill pill--danger">{{ $subscriber['unsubscribedBy'] }} (STOP)</span><small>Only the customer can sign up again</small></span>

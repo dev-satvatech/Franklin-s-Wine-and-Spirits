@@ -59,7 +59,7 @@ with another number; the list then says who. The public form never tells whether
 
 ## The provider
 
-An admin chooses it on the Settings page, card **SMS provider**, and fills in its details. They are saved in the `options` table
+An admin chooses it on the Third-Party Integrations page, card **SMS provider**, and fills in its details. They are saved in the `options` table
 (`sms_provider`, and `sms_provider_<name>` with the details), encrypted with `APP_KEY`: after changing that key they must be filled in again.
 The secret ones are never put in a page again. Saving asks the provider first whether the details work. Each provider keeps its own details, so
 changing back needs no typing.
@@ -90,7 +90,7 @@ What it does:
 - **After a STOP, signing up again on the website is not enough**: Twilio keeps blocking until the customer texts START to the number. START alone
   doesn't subscribe anyone here, because consent is given with the website's form.
 - Other replies are ignored. They can be read in the Twilio Console.
-- The account's balance shows in the Send SMS card and on the Settings page. Below $5 (`SmsBalance::LOW`) it warns.
+- The account's balance shows in the Send SMS card and on the Third-Party Integrations page. Below $5 (`SmsBalance::LOW`) it warns.
   The page asks for it after loading and after sending; Twilio can be
   a little late with it. A Twilio subaccount has no balance of its own, and the card then says so.
 - Delivery reports turn Sent into Delivered or Failed. A website on a developer's computer gets no reports.
@@ -98,8 +98,8 @@ What it does:
 
 ### Another provider
 
-1. Write a class in `app/Services/Sms/Providers` that implements `SmsProvider`: its name, its fields for the Settings page, a check of the details, and
+1. Write a class in `app/Services/Sms/Providers` that implements `SmsProvider`: its name, its fields for the Third-Party Integrations page, a check of the details, and
    sending. Use Laravel's HTTP client with a timeout of about 10 seconds. `TwilioProvider` is the example.
 2. If it can report replies and deliveries, also implement `SmsReporter`. Its address is then `/webhooks/sms/<name>`. Always check the signature.
    If it can tell the account's balance, implement `ReadsSmsBalance`.
-3. Add it to `config/sms.php`. The Settings page shows it by itself.
+3. Add it to `config/sms.php`. The Third-Party Integrations page shows it by itself.

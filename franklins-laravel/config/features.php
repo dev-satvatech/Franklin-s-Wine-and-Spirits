@@ -13,7 +13,7 @@
 | cache_duration: how many seconds cached data is kept.
 |
 | Both are defaults, for when nothing is saved yet. Don't change them here: caching
-| is turned on and off on the Admin Panel's Settings page. That choice (options
+| is turned on and off on the Admin Panel's Storeback Setting page. That choice (options
 | cache_enabled and cache_duration) replaces them on every web request: see App\Services\Settings\CacheSettings.
 |
 */

@@ -18,7 +18,7 @@ use Illuminate\Testing\TestResponse;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
-/** The SMS provider card on the Settings page, sending through Twilio, and what Twilio reports back. Nothing here reaches Twilio. */
+/** The SMS provider card on the Third-Party Integrations page, sending through Twilio, and what Twilio reports back. Nothing here reaches Twilio. */
 class TwilioTest extends TestCase
 {
     use RefreshDatabase;
@@ -103,7 +103,7 @@ class TwilioTest extends TestCase
         $this->assertStringNotContainsString(self::TOKEN, json_encode(Option::pluck('option_value')));
         $this->assertStringNotContainsString(self::TOKEN, $answer->json('html'));
 
-        $this->get('/portal/settings')->assertOk()->assertSeeText('Twilio is set up')->assertSee(self::SID)->assertSee(self::URL)
+        $this->get('/portal/storeback/third-party-integrations')->assertOk()->assertSeeText('Twilio is set up')->assertSee(self::SID)->assertSee(self::URL)
             ->assertDontSee(self::TOKEN)->assertDontSee('sms_provider_twilio');
         $this->get('/portal/sms-notifications')->assertDontSeeText('No SMS provider is set up yet');
 
@@ -127,7 +127,7 @@ class TwilioTest extends TestCase
         $this->assertDatabaseMissing('options', ['option_key' => 'sms_provider']);
 
         // Without JavaScript the form comes back with an error, and the token isn't kept in the session.
-        $this->from('/portal/settings')->put('/portal/settings/sms', ['provider' => 'twilio', 'sms_details' => ['twilio' => ['auth_token' => self::TOKEN]]])->assertRedirect('/portal/settings');
+        $this->from('/portal/storeback/third-party-integrations')->put('/portal/settings/sms', ['provider' => 'twilio', 'sms_details' => ['twilio' => ['auth_token' => self::TOKEN]]])->assertRedirect('/portal/storeback/third-party-integrations');
         $this->assertStringNotContainsString(self::TOKEN, json_encode(session()->all()));
     }
 
@@ -144,7 +144,7 @@ class TwilioTest extends TestCase
         $this->setUpTwilio();
         Option::where('option_key', 'sms_provider_twilio')->update(['option_value' => json_encode('nonsense')]);
 
-        $this->get('/portal/settings')->assertOk()->assertSeeText('Not set up');
+        $this->get('/portal/storeback/third-party-integrations')->assertOk()->assertSeeText('Not set up');
         $this->get('/portal/sms-notifications')->assertOk()->assertSeeText('No SMS provider is set up yet');
     }
 
@@ -152,13 +152,13 @@ class TwilioTest extends TestCase
 
     public function test_the_balance_is_asked_from_twilio_after_the_page_is_there(): void
     {
-        foreach (['/portal/settings', '/portal/sms-notifications'] as $page) {
+        foreach (['/portal/storeback/third-party-integrations', '/portal/sms-notifications'] as $page) {
             $this->get($page)->assertOk()->assertDontSee('data-sms-balance=', false);
         }
         $this->getJson(route('admin.sms.balance'))->assertUnprocessable();
 
         $this->setUpTwilio();
-        foreach (['/portal/settings', '/portal/sms-notifications'] as $page) {
+        foreach (['/portal/storeback/third-party-integrations', '/portal/sms-notifications'] as $page) {
             $this->get($page)->assertOk()->assertSee('data-sms-balance="'.route('admin.sms.balance').'"', false)->assertSeeText('Twilio balance');
         }
 
@@ -210,7 +210,7 @@ class TwilioTest extends TestCase
         $this->sendAll()->assertOk();
 
         Http::assertSent(fn (Request $r) => $r['MessagingServiceSid'] === 'MG0123456789abcdef0123456789abcdef' && ! isset($r['From']) && ! isset($r['StatusCallback']));
-        $this->get('/portal/settings')->assertSeeText('This works only on the live website');
+        $this->get('/portal/storeback/third-party-integrations')->assertSeeText('This works only on the live website');
     }
 
     public function test_refused_texts_and_an_earlier_stop(): void
@@ -236,7 +236,7 @@ class TwilioTest extends TestCase
         Http::fake(['api.twilio.com/*' => Http::sequence()->push(['sid' => 'SM1'], 201)->push(['code' => 20003], 401)->push(['code' => 20429], 429)->push(['sid' => 'SM2'], 201)]);
 
         $url = $this->postJson(route('admin.sms.messages.store'), ['recipients' => 'all', 'body' => 'Sale'])->json('send');
-        $this->assertStringContainsString('Check them on the Settings page', $this->postJson($url)->assertUnprocessable()->json('message'));
+        $this->assertStringContainsString('Check them on the Third-Party Integrations page', $this->postJson($url)->assertUnprocessable()->json('message'));
         $this->assertStringContainsString('Continue in a minute', $this->postJson($url)->assertUnprocessable()->json('message'));
         $this->postJson($url)->assertOk()->assertJsonPath('progress.sent', 2);
     }

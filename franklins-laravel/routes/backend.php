@@ -143,8 +143,12 @@ Route::middleware(['auth:admin', 'staff', 'cache.headers:no_store;private'])->gr
             Route::delete('/{media}', 'destroy')->name('destroy');
         });
 
-    // Only admins. The buttons are sent in the background by admin-settings.js. Both pages save to settings.options.update.
+    // Only admins. The buttons are sent in the background by admin-settings.js. All four pages save to the settings.* routes.
     Route::get('/hours', [SettingsController::class, 'hours'])->middleware('can:manage-settings')->name('hours.index');
+    Route::prefix('/storeback')->name('storeback.')->middleware('can:manage-settings')->group(function () {
+        Route::get('/setting', [SettingsController::class, 'storeback'])->name('settings');
+        Route::get('/third-party-integrations', [SettingsController::class, 'integrations'])->name('integrations');
+    });
     Route::prefix('/settings')->name('settings.')->middleware('can:manage-settings')->group(function () {
         Route::get('/', [SettingsController::class, 'index'])->name('index');
         Route::put('/options', [SettingsController::class, 'updateOptions'])->name('options.update');

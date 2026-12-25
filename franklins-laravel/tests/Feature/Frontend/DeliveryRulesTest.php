@@ -20,7 +20,7 @@ use Illuminate\Testing\TestResponse;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
-/** The "Delivery rules" card on the Settings page, and that the shop follows it (P338). */
+/** The "Delivery rules" card on the Storeback Setting page, and that the shop follows it (P338). */
 class DeliveryRulesTest extends TestCase
 {
     use RefreshDatabase;
@@ -83,7 +83,7 @@ class DeliveryRulesTest extends TestCase
     {
         $this->actingAs(User::factory()->admin()->create(), 'admin');
 
-        $this->get('/portal/settings')->assertOk()
+        $this->get('/portal/storeback/setting')->assertOk()
             ->assertSeeInOrder(['Delivery rules', 'Towns', 'Delivery fee ($)', 'Free delivery from ($)', 'Minimum order ($)', 'Delivered within', 'Length of a delivery time', 'Days to choose from'])
             ->assertSee("Lebanon\nMount Juliet\nGallatin", false);
         $this->assertSame(DeliveryRules::defaults(), app(OptionService::class)->many(DeliveryRules::KEYS));

@@ -19,7 +19,7 @@
             <strong>{{ $a->staff_announcement_title }}</strong>
             <span class="pill pill--{{ $a->staff_announcement_type->value }}">{{ $a->staff_announcement_type->label() }}</span>
             <span class="pill pill--neutral">{{ $a->staff_announcement_display->label() }}</span>
-            @if ($a->isSticky())<span class="pill pill--dot pill--{{ $a->isResolved() ? 'neutral' : 'success' }}">{{ $a->isResolved() ? 'Resolved' : 'Active' }}</span>@endif
+            @if ($a->isSticky())<span class="pill pill--{{ $a->isResolved() ? 'neutral' : 'success' }}">{{ $a->isResolved() ? 'Resolved' : 'Active' }}</span>@endif
           </p>
           <p class="feed__body">{!! nl2br(e($a->staff_announcement_body)) !!}</p>
           <p class="feed__meta">

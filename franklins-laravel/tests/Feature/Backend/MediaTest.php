@@ -255,7 +255,8 @@ class MediaTest extends TestCase
     public function test_the_media_settings_decide_how_copies_are_made_and_apply_to_existing_images(): void
     {
         $this->seed(OptionSeeder::class);
-        $this->get('/portal/settings')->assertOk()->assertSee('Media Management')->assertSee('Convert to WebP')->assertSee('Default product placeholder')->assertSee('media/product_family/');
+        $this->get('/portal/settings')->assertOk()->assertSee('Default product placeholder');
+        $this->get('/portal/storeback/setting')->assertOk()->assertSee('Media Management')->assertSee('Convert to WebP')->assertSee('media/product_family/');
         $this->upload('department', $this->wine->getKey(), 'thumbnail', $this->image());
         $url = $this->wine->fresh()->imageUrlFor('thumbnail', 'thumb');
         $this->assertStringEndsWith('-thumb.webp', $url);

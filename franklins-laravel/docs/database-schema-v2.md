@@ -204,7 +204,7 @@ DoorDash until their integration is approved (D034).
 This table holds global website settings and other dynamic key/value data. Use
 `App\Services\Settings\OptionService` to work with it: `get`, `has`, `many`, `add` (new keys only), `update`
 (existing keys only), `set` (create or replace) and `delete`. Values are cached only when the
-cache switch on the Admin Panel's Settings page is on, and it is off by default (`docs/admin-panel.md`, "Settings").
+cache switch on the Admin Panel's Storeback Setting page is on, and it is off by default (`docs/admin-panel.md`, "Settings").
 
 ### D.8 Product tags (added 2026-12-21, owner request, tracker P244)
 
