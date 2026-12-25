@@ -2,29 +2,38 @@
 
 namespace App\Mail;
 
+use App\Enums\EmailTemplate;
 use App\Models\EventEnquiry;
-use Illuminate\Mail\Mailable;
+use App\Services\Emails\EmailContent;
+use App\Services\Emails\EmailValues;
 use Illuminate\Mail\Mailables\Address;
-use Illuminate\Mail\Mailables\Content;
-use Illuminate\Mail\Mailables\Envelope;
 
 /** New event enquiry, sent to the store. Replying to it writes to the customer. */
-class EventEnquiryReceived extends Mailable
+class EventEnquiryReceived extends TemplateMail
 {
     public function __construct(public EventEnquiry $enquiry) {}
 
-    public function envelope(): Envelope
+    public function template(): EmailTemplate
+    {
+        return EmailTemplate::StoreNewInquiry;
+    }
+
+    protected function answerTo(): Address
+    {
+        return new Address($this->enquiry->event_enquiry_email, $this->enquiry->customerName());
+    }
+
+    protected function values(): EmailValues
     {
         $e = $this->enquiry;
 
-        return new Envelope(
-            replyTo: [new Address($e->event_enquiry_email, $e->customerName())],
-            subject: 'New event enquiry: '.$e->event_enquiry_type.', '.$e->event_enquiry_date->format('M j, Y'),
-        );
-    }
-
-    public function content(): Content
-    {
-        return new Content(view: 'emails.events.enquiry', with: ['rows' => $this->enquiry->details()]);
+        return EmailContent::inquiry([
+            'first_name' => $e->event_enquiry_first_name,
+            'customer_name' => $e->customerName(),
+            'customer_email' => $e->event_enquiry_email,
+            'customer_phone' => $e->event_enquiry_phone,
+            'event_type' => $e->event_enquiry_type,
+            'event_date' => $e->event_enquiry_date->format('M j, Y'),
+        ], $e->details(), $e->message());
     }
 }

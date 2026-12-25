@@ -102,7 +102,7 @@ class OrderDetailsEmailTest extends TestCase
     public function test_every_status_email_shows_the_new_status_and_the_whole_order(): void
     {
         foreach ([
-            [OrderStatus::Received, false, 'Order received'], [OrderStatus::BeingPacked, false, 'Being packed'], [OrderStatus::ReadyForPickup, false, 'Packed'],
+            [OrderStatus::BeingPacked, false, 'Being packed'], [OrderStatus::ReadyForPickup, false, 'Packed'],
             [OrderStatus::OutForDelivery, false, 'Out for delivery'], [OrderStatus::ReadyForPickup, true, 'Delivery failed'], [OrderStatus::Completed, false, 'Delivered'],
             [OrderStatus::Cancelled, false, 'Cancelled'], [OrderStatus::Refunded, false, 'Refunded'],
         ] as [$status, $failed, $label]) {

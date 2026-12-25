@@ -6,6 +6,7 @@ use App\Enums\OrderStatus;
 use App\Models\Order;
 use App\Models\OrderStatusChange;
 use App\Models\User;
+use App\Services\Emails\EmailResult;
 
 /**
  * "Next Status" for several orders: each one moves its own single step forward, by OrderWorkflow's rules. An order that
@@ -59,13 +60,16 @@ class OrderBulkAdvance
      * staff don't wait for each remaining order to time out.
      *
      * @param  list<OrderStatusChange>  $changes
-     * @return int emails sent
+     * @return array{sent: int, off: int} emails sent, and those that are switched off on the Emails page
      */
-    public function email(array $changes): int
+    public function email(array $changes): array
     {
-        $sent = $failures = 0;
+        $sent = $off = $failures = 0;
         foreach ($changes as $change) {
-            if ($this->notifier->send($change)) {
+            $result = $this->notifier->send($change);
+            if ($result === EmailResult::Off) {
+                $off++;
+            } elseif ($result === EmailResult::Sent) {
                 $sent++;
                 $failures = 0;
             } elseif (++$failures === 2) {
@@ -73,6 +77,6 @@ class OrderBulkAdvance
             }
         }
 
-        return $sent;
+        return ['sent' => $sent, 'off' => $off];
     }
 }

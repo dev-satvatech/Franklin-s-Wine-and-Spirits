@@ -20,6 +20,8 @@ use App\Services\Cart\AppliedPromo;
 use App\Services\Cart\CartLine;
 use App\Services\Cart\CartService;
 use App\Services\Cart\CartSummary;
+use App\Services\Emails\EmailResult;
+use App\Services\Emails\EmailSender;
 use App\Services\Settings\DeliveryRules;
 use App\Services\Settings\StoreSettings;
 use App\Support\Money;
@@ -27,7 +29,6 @@ use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Facades\Mail;
 use Throwable;
 
 /**
@@ -49,6 +50,7 @@ class OrderPlacer
         private readonly AddressBook $addresses,
         private readonly DeliveryRules $rules,
         private readonly StoreSettings $settings,
+        private readonly EmailSender $emails,
     ) {}
 
     /**
@@ -242,13 +244,10 @@ class OrderPlacer
     {
         $order->load('items.productItem.family.media', 'addresses', 'payments', 'appliedCoupons');
 
-        try {
-            Mail::to($order->order_email)->send(new OrderPlaced($order, forStore: false, inAccount: $guestAccount?->hasVerifiedEmail() ?? false));
-            if ($store = $this->settings->orderEmail()) {
-                Mail::to($store)->send(new OrderPlaced($order, forStore: true));
-            }
-        } catch (Throwable $e) {
-            Log::error('Order email failed', ['order' => $order->order_number, 'error' => $e->getMessage()]);
+        $about = ['order' => $order->order_number];
+        $result = $this->emails->send($order->order_email, new OrderPlaced($order, forStore: false, inAccount: $guestAccount?->hasVerifiedEmail() ?? false), $about);
+        if ($result !== EmailResult::Failed && $store = $this->settings->orderEmail()) {
+            $this->emails->send($store, new OrderPlaced($order, forStore: true), $about);
         }
 
         try {

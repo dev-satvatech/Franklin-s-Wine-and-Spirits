@@ -1,2 +1,10 @@
-{{-- Ticked by default. $form: the id of the form it belongs to, when it stands outside that form. --}}
-<label class="email-check"><input type="checkbox" name="email_customer" value="1" checked @isset($form) form="{{ $form }}" @endisset> Email the customer</label>
+{{--
+  Ticked by default; unticked and locked while the email about this status is switched off on the Emails page. $status: the new status, $delivery: not a pickup order.
+  $failed: a delivery that comes back. $form: the id of the form it belongs to, when it stands outside that form. $number: only in a list of orders.
+--}}
+@php
+  $template = \App\Enums\EmailTemplate::forOrderStatus($status, $delivery ? \App\Enums\Fulfilment::Delivery : \App\Enums\Fulfilment::Pickup, $failed ?? false);
+  $on = app(\App\Services\Emails\EmailTemplates::class)->enabled($template);
+  $words = isset($number) ? 'Email customer' : 'Email the customer';
+@endphp
+<label class="email-check"><input type="checkbox" name="email_customer" value="1" @checked($on) @disabled(! $on) @isset($form) form="{{ $form }}" @endisset @isset($number) aria-label="Email the customer about order #{{ $number }}{{ $on ? '' : ', this email is switched off' }}" @endisset> {{ $on ? $words : 'Email is switched off' }}</label>

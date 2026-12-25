@@ -5,7 +5,7 @@
     <p>The order goes back to Ready for pickup. From there it can be sent out again or cancelled.</p>
     <label for="delivery-failed-reason">Reason (optional, staff only)</label>
     <input id="delivery-failed-reason" name="reason" type="text" maxlength="450" placeholder="For example: nobody home, no valid ID">
-    @include('backend.orders.partials.email-customer')
+    @include('backend.orders.partials.email-customer', ['status' => \App\Enums\OrderStatus::ReadyForPickup, 'delivery' => true, 'failed' => true])
     <div class="dialog__actions">
       <button type="button" class="btn btn--secondary" data-dialog-close>Go back</button>
       <button type="submit" class="btn btn--primary">Move to Ready for pickup</button>

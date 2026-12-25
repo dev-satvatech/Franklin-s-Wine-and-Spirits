@@ -2,42 +2,35 @@
 
 namespace App\Mail;
 
-use App\Models\StoreEventRsvp;
-use Illuminate\Mail\Mailable;
+use App\Enums\EmailTemplate;
 use Illuminate\Mail\Mailables\Address;
-use Illuminate\Mail\Mailables\Content;
-use Illuminate\Mail\Mailables\Envelope;
 
-/** For the store: a new RSVP, or one its guest cancelled. Replying to it writes to the guest. */
-class EventRsvpReceived extends Mailable
+/** A new booking, or one its guest cancelled, sent to the store. Replying to it writes to the guest. */
+class EventRsvpReceived extends EventBookingMail
 {
-    public function __construct(public StoreEventRsvp $rsvp) {}
-
-    public function envelope(): Envelope
+    public function template(): EmailTemplate
     {
-        return new Envelope(
-            replyTo: [new Address($this->rsvp->store_event_rsvp_email, $this->rsvp->store_event_rsvp_name)],
-            subject: ($this->rsvp->isConfirmed() ? 'New booking: ' : 'Booking cancelled: ').$this->rsvp->event->store_event_title.', '.$this->rsvp->event->dateLabel(),
-        );
+        return $this->rsvp->isConfirmed() ? EmailTemplate::StoreNewBooking : EmailTemplate::StoreBookingCancelled;
     }
 
-    public function content(): Content
+    protected function answerTo(): Address
+    {
+        return new Address($this->rsvp->store_event_rsvp_email, $this->rsvp->store_event_rsvp_name);
+    }
+
+    protected function rows(): array
     {
         $event = $this->rsvp->event;
         $places = $event->store_event_capacity;
 
-        return new Content(view: 'emails.events.rsvp-received', with: [
-            'title' => $this->rsvp->isConfirmed() ? 'New booking' : 'Booking cancelled',
-            'rows' => [
-                'Event' => $event->store_event_title,
-                'Date' => $event->dateLabel().', '.$event->timeLabel(),
-                'Name' => $this->rsvp->store_event_rsvp_name,
-                'Email' => $this->rsvp->store_event_rsvp_email,
-                'Phone' => $this->rsvp->store_event_rsvp_phone,
-                'Guests' => (string) $this->rsvp->store_event_rsvp_guests,
-                'Booked now' => $event->bookedGuests().($places === null ? '' : ' of '.$places),
-            ],
-            'url' => route('admin.events.show', $event),
-        ]);
+        return [
+            'Event' => $event->store_event_title,
+            'Date' => $event->dateLabel().', '.$event->timeLabel(),
+            'Name' => $this->rsvp->store_event_rsvp_name,
+            'Email' => $this->rsvp->store_event_rsvp_email,
+            'Phone' => $this->rsvp->store_event_rsvp_phone,
+            'Guests' => (string) $this->rsvp->store_event_rsvp_guests,
+            'Booked now' => $event->bookedGuests().($places === null ? '' : ' of '.$places),
+        ];
     }
 }

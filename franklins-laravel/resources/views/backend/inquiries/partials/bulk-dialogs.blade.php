@@ -33,6 +33,14 @@
       <p>Claims that already have the new status keep the reason they have. Pending, On hold and Spam remove it.</p>
     @endif
     <p>{{ $claims ? 'Resolved and Rejected email each customer the claim, the reason and the customer notes, for up to '.$listing::MAX_EMAILED.' claims at a time. The other statuses send no email.' : 'The customers are not emailed about it.' }}</p>
+    @if ($claims)
+  @foreach ([\App\Enums\InquiryStatus::Resolved, \App\Enums\InquiryStatus::Rejected] as $status)
+    @php($template = \App\Enums\EmailTemplate::forClaimStatus($status))
+    @unless (app(\App\Services\Emails\EmailTemplates::class)->enabled($template))
+      <p class="card__sub"><strong>The email “{{ $template->label() }}” is switched off, so it is not sent.</strong></p>
+    @endunless
+  @endforeach
+    @endif
     <span class="edit-field__error" role="alert" data-bulk-error></span>
     <div class="dialog__actions">
       <button type="button" class="btn btn--secondary" data-dialog-close>Go back</button>

@@ -5,7 +5,7 @@
     <p>This can’t be undone. {{ $o['payment']['state'] === 'Paid' ? 'The payment stays marked as paid until an admin refunds it.' : 'Nothing has been paid, so there is nothing to refund.' }}</p>
     <label for="cancel-reason">Reason (optional, staff only)</label>
     <input id="cancel-reason" name="reason" type="text" maxlength="500">
-    @include('backend.orders.partials.email-customer')
+    @include('backend.orders.partials.email-customer', ['status' => \App\Enums\OrderStatus::Cancelled, 'delivery' => $o['delivery']])
     <div class="dialog__actions">
       <button type="button" class="btn btn--secondary" data-dialog-close>Go back</button>
       <button type="submit" class="btn btn--danger-outline">Cancel order</button>

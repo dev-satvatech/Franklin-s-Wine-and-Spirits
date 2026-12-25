@@ -13,6 +13,7 @@ use App\Models\OrderStatusChange;
 use App\Services\Admin\OrderDetails;
 use App\Services\Admin\OrderQueue;
 use App\Services\Admin\OrderStatusView;
+use App\Services\Emails\EmailResult;
 use App\Services\Orders\OrderStatusNotifier;
 use App\Services\Orders\OrderWorkflow;
 use App\Services\Orders\OrderWorkflowException;
@@ -83,9 +84,11 @@ class OrderStatusController extends Controller
             return $this->failed($request, $back, $e);
         }
 
-        $email = ! $request->boolean('email_customer') ? null : ($this->notifier->send($saved)
-            ? "The customer was emailed at {$order->order_email}."
-            : 'The email to the customer could not be sent.');
+        $email = ! $request->boolean('email_customer') ? null : match ($this->notifier->send($saved)) {
+            EmailResult::Sent => "The customer was emailed at {$order->order_email}.",
+            EmailResult::Failed => 'The email to the customer could not be sent.',
+            EmailResult::Off => 'The customer was not emailed, because this email is switched off.',
+        };
 
         return $this->done($request, $order, $back, "Order #{$order->order_number} is now: ".OrderStatusView::label($order->order_status).'.', $email);
     }

@@ -21,6 +21,9 @@ use App\Services\Account\WishlistService;
 use App\Services\Authentication\LoginRecorder;
 use App\Services\Cart\CartService;
 use App\Services\Catalog\ShopLinks;
+use App\Services\Emails\AccountEmails;
+use App\Services\Emails\EmailTemplates;
+use App\Services\Emails\MailSettings;
 use App\Services\Media\SiteImages;
 use App\Services\Orders\DeliveryClaimService;
 use App\Services\Orders\GuestAccounts;
@@ -30,6 +33,8 @@ use App\Services\Settings\StoreHours;
 use Carbon\CarbonImmutable;
 use Illuminate\Auth\Events\Login;
 use Illuminate\Auth\Events\Verified;
+use Illuminate\Auth\Notifications\ResetPassword;
+use Illuminate\Auth\Notifications\VerifyEmail;
 use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Event;
@@ -47,6 +52,8 @@ class AppServiceProvider extends ServiceProvider
         // One query per page, however many of its parts ask.
         $this->app->scoped(ShopLinks::class);
         $this->app->scoped(SiteImages::class);
+        $this->app->scoped(EmailTemplates::class);
+        $this->app->singleton(MailSettings::class); // keeps the .env settings it replaces
     }
 
     /**
@@ -76,6 +83,14 @@ class AppServiceProvider extends ServiceProvider
         ]);
 
         Password::defaults(fn () => Password::min(8)->max(255)->rules([new NotCommonPassword]));
+
+        // The sender and mail server from the Email settings tab. Not on every request: only once something needs the mailer. Without
+        // a database (a fresh install) .env counts.
+        $this->callAfterResolving('mail.manager', fn () => rescue(fn () => app(MailSettings::class)->apply()));
+
+        // Laravel's own emails with the words of the Emails page.
+        VerifyEmail::toMailUsing(fn (User $user, string $url) => app(AccountEmails::class)->verify($user, $url));
+        ResetPassword::toMailUsing(fn (User $user, string $token) => app(AccountEmails::class)->reset($user, $token));
 
         // A guest's cart moves into their account when they sign in (or register) on the customer site. Signing in to
         // the Admin Panel (the "admin" guard) leaves the cart alone.

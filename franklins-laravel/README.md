@@ -176,12 +176,14 @@ php artisan migrate --force
 
 ### 2.5 Sending email (SMTP)
 
-Customer accounts send two kinds of email: the "confirm your email" link and the password reset link. Out of the
-box, `.env` has `MAIL_MAILER=log`, so emails are **not sent**: they are written to `storage/logs/laravel.log`,
-where you can copy the link while developing.
+Out of the box, `.env` has `MAIL_MAILER=log`, so emails are **not sent**: they are written to `storage/logs/laravel.log`,
+where you can copy a link while developing.
 
-To send real email through the store's business email provider, ask the provider for its SMTP settings and put
-them in `.env` (never in the code or the database):
+To send real email, ask the store's business email provider for its SMTP settings. An admin enters them in the Admin Panel under
+**Emails > Email settings**: they are checked, stored encrypted, and can be tried with a test email. Keep `APP_KEY` the same after
+that: with another key the saved details can't be read. See `docs/emails.md`.
+
+They can also be in `.env` (never in the code), which counts while no mail server is entered in the Admin Panel:
 
 ```dotenv
 MAIL_MAILER=smtp
@@ -194,7 +196,7 @@ MAIL_FROM_ADDRESS="shop@example.com"
 MAIL_FROM_NAME="Franklin's Wine and Spirits"
 ```
 
-Then run `php artisan config:clear`. Changing provider later only means changing these lines.
+Then run `php artisan config:clear`.
 
 ### 2.6 Common problems
 
@@ -208,7 +210,7 @@ Then run `php artisan config:clear`. Changing provider later only means changing
 | Old settings still used after editing `.env` | Run `php artisan config:clear` |
 | Product images show as broken links | Run `php artisan storage:link`; check `APP_URL` matches the site address |
 | `Call to undefined function exif_read_data()` when adding an image | Turn on the `exif` PHP extension |
-| Confirmation or reset emails never arrive | `MAIL_MAILER=log` only writes them to `storage/logs/laravel.log`; set up SMTP (2.5) |
+| Confirmation or reset emails never arrive | `MAIL_MAILER=log` only writes them to `storage/logs/laravel.log`; set up SMTP (2.5), and look on the Emails page whether that email is switched off |
 | Server shows a folder listing or 404 for every page | The document root must be `franklins-laravel/public` |
 
 ## 3. Project Directories

@@ -45,6 +45,7 @@
     <x-backend.nav-link label="Staff announcements" icon="megaphone" route="admin.announcements.index" active="admin.announcements.*" />
     <x-backend.nav-link label="Website notifications" icon="message" route="admin.site-notifications.index" active="admin.site-notifications.*" />
     <x-backend.nav-link label="Notification types" icon="sound-on" route="admin.notification-types.index" active="admin.notification-types.*" />
+    <x-backend.nav-link label="Emails" icon="mail" route="admin.emails.index" active="admin.emails.*" />
     <x-backend.nav-link label="SMS notifications" icon="phone" route="admin.sms.index" active="admin.sms.*" />
   @endcan
 </nav>

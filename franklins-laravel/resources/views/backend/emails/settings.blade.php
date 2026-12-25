@@ -1,0 +1,95 @@
+@use('App\Services\Emails\MailSettings')
+{{-- $settings: MailSettings, $env: the sender in .env, $store: StoreSettings, $testTo --}}
+@extends('backend.layouts.app', ['css' => ['admin-order', 'admin-settings', 'admin-emails'], 'js' => ['admin-emails']])
+
+@section('title', 'Email settings')
+@section('page_class', 'page--settings')
+
+@php
+  $server = $settings->server();
+  $own = $errors->any() && old('host') !== null ? (bool) old('own') : $settings->usesOwnServer();
+@endphp
+
+@section('content')
+<div class="page-head">
+  <div class="page-head__text">
+    <h1 class="page-head__title">Email settings</h1>
+    <p class="page-head__meta">Who emails come from, and the mail server that sends them.</p>
+  </div>
+</div>
+
+@include('backend.emails.partials.tabs')
+@include('backend.emails.partials.log-notice')
+
+<div class="email-settings">
+  <section class="card" aria-labelledby="sender-title">
+    <h2 class="card__title" id="sender-title">Sender</h2>
+    <form method="post" action="{{ route('admin.emails.settings.sender') }}" class="settings-form" novalidate data-once>
+      @csrf
+      @method('PUT')
+      <div class="settings-fields">
+        <x-backend.field name="from_name" label="Sender name" optional maxlength="100" :value="$settings->fromName()" :placeholder="$env['name']" hint="Empty: the name from the server’s .env file." />
+        <x-backend.field name="from_address" label="Sender address" type="email" optional maxlength="255" :value="$settings->fromAddress()" :placeholder="$env['address']" hint="Most mail servers only accept their own mailbox here." />
+        <x-backend.field name="reply_to" label="Reply address" type="email" optional wide maxlength="255" :value="$settings->replyAddress()" hint="Gets the answers when customers reply. Empty: the sender address. Emails about inquiries and claims keep the address that handles them." />
+      </div>
+      <div class="settings-form__actions"><button type="submit" class="btn btn--primary" aria-label="Save sender">Save changes</button></div>
+    </form>
+  </section>
+
+  <section class="card" aria-labelledby="server-title">
+    <div class="sms-provider__head">
+      <h2 class="card__title" id="server-title">Mail server (SMTP)</h2>
+      <span class="pill pill--dot {{ $settings->sendsForReal() ? 'pill--success' : 'pill--neutral' }}">{{ $settings->sendsForReal() ? 'Set up' : 'Not set up' }}</span>
+    </div>
+    <form method="post" action="{{ route('admin.emails.settings.server') }}" class="settings-form" novalidate autocomplete="off" data-once data-server-form>
+      @csrf
+      @method('PUT')
+      <div class="edit-field sms-provider__choice">
+        <label for="own">Use</label>
+        <select id="own" name="own" autocomplete="off">
+          <option value="0" @selected(! $own)>The mail server in the .env file</option>
+          <option value="1" @selected($own)>The mail server entered here</option>
+        </select>
+      </div>
+      <fieldset class="settings-fields sms-provider__fields" data-server-fields @if (! $own) hidden disabled @endif>
+        <legend class="sr-only">Mail server details</legend>
+        <x-backend.field name="host" label="Host" maxlength="255" spellcheck="false" :value="$server['host']" hint="Your email provider has these details, for example smtp.example.com." />
+        <x-backend.field name="port" label="Port" type="number" inputmode="numeric" min="1" max="65535" :value="$server['port']" />
+        <x-backend.field name="encryption" label="Security" :options="MailSettings::ENCRYPTIONS" :value="$server['encryption']" />
+        <x-backend.field name="username" label="Username" optional maxlength="255" spellcheck="false" :value="$server['username']" hint="Often the whole email address." />
+        <div class="edit-field edit-field--wide">
+          <label for="password">Password</label>
+          <input id="password" name="password" type="password" maxlength="255" autocomplete="new-password" aria-describedby="password-hint password-error" @if ($server['password'] !== '') placeholder="Saved. Leave empty to keep it" @endif @error('password') aria-invalid="true" @enderror>
+          <span class="settings-hint" id="password-hint">Saved encrypted and never shown again. Some providers want an app password here.</span>
+          <span class="edit-field__error" id="password-error">@error('password'){{ $message }}@enderror</span>
+        </div>
+      </fieldset>
+      <p class="settings-text" data-server-env @if ($own) hidden @endif>A developer sets this one up on the server.@if ($server['host'] !== '') The details you entered here stay saved.@endif</p>
+      <div class="settings-form__actions"><button type="submit" class="btn btn--primary" aria-label="Save mail server">Check and save</button></div>
+    </form>
+  </section>
+
+  <section class="card" aria-labelledby="test-title">
+    <div>
+      <h2 class="card__title" id="test-title">Send a test email</h2>
+      <p class="card__sub">A short message with the settings that are saved.</p>
+    </div>
+    <form method="post" action="{{ route('admin.emails.settings.test') }}" class="settings-form" novalidate data-once>
+      @csrf
+      <x-backend.field name="to" id="test-to" label="Send to" type="email" maxlength="255" :value="$testTo" />
+      <div class="settings-form__actions"><button type="submit" class="btn btn--secondary">Send test email</button></div>
+    </form>
+  </section>
+
+  <section class="card" aria-labelledby="store-title">
+    <div>
+      <h2 class="card__title" id="store-title">Emails to the store</h2>
+      <p class="card__sub">Change these addresses on the <a href="{{ route('admin.storeback.settings') }}">Storeback Setting page</a>.</p>
+    </div>
+    <dl class="kv kv--rows">
+      <div><dt>New web orders</dt><dd>{{ $store->orderEmail() ?? 'Nobody, no address is set' }}</dd></div>
+      <div><dt>Event inquiries and bookings</dt><dd>{{ $store->eventsEmail() ?? 'Nobody, no address is set' }}</dd></div>
+    </dl>
+  </section>
+</div>
+@endsection

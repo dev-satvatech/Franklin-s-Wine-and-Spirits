@@ -8,17 +8,17 @@ use App\Events\EventBookingActivity;
 use App\Mail\EventRsvpConfirmed;
 use App\Mail\EventRsvpReceived;
 use App\Mail\EventRsvpUpdated;
+use App\Mail\TemplateMail;
 use App\Models\StoreEvent;
 use App\Models\StoreEventRsvp;
 use App\Models\User;
+use App\Services\Emails\EmailResult;
+use App\Services\Emails\EmailSender;
 use App\Services\Settings\StoreSettings;
 use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Mail\Mailable;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Facades\Mail;
 use Illuminate\Validation\ValidationException;
-use Throwable;
 
 /**
  * Who is coming to an event. An RSVP reserves places and nothing else: there is no payment and no order.
@@ -29,7 +29,7 @@ class EventRsvps
     /** Guests emailed in one request. Emails are sent while the page waits, so the page's script asks again for the rest. */
     public const BATCH = 10;
 
-    public function __construct(private readonly EventSettings $settings, private readonly StoreSettings $store) {}
+    public function __construct(private readonly EventSettings $settings, private readonly StoreSettings $store, private readonly EmailSender $emails) {}
 
     /** Whether the event takes RSVPs on the website: the switch for all events, its own switch, and it is still to come. */
     public function takes(StoreEvent $event): bool
@@ -234,18 +234,14 @@ class EventRsvps
         }
     }
 
-    private function send(StoreEventRsvp $rsvp, Mailable $mail): bool
+    private function send(StoreEventRsvp $rsvp, TemplateMail $mail): bool
     {
-        try {
-            Mail::to($rsvp->store_event_rsvp_email)->send($mail);
+        $sent = $this->emails->send($rsvp->store_event_rsvp_email, $mail, ['rsvp' => $rsvp->getKey()]) === EmailResult::Sent;
+        if ($sent) {
             $rsvp->update(['store_event_rsvp_emailed_at' => now()]);
-
-            return true;
-        } catch (Throwable $e) {
-            Log::error('Event RSVP email failed', ['rsvp' => $rsvp->getKey(), 'error' => $e->getMessage()]);
-
-            return false;
         }
+
+        return $sent;
     }
 
     /** A new RSVP, or one its guest cancelled. */
@@ -257,10 +253,6 @@ class EventRsvps
 
             return;
         }
-        try {
-            Mail::to($recipient)->send(new EventRsvpReceived($rsvp));
-        } catch (Throwable $e) {
-            Log::error('Event RSVP email to the store failed', ['rsvp' => $rsvp->getKey(), 'error' => $e->getMessage()]);
-        }
+        $this->emails->send($recipient, new EventRsvpReceived($rsvp), ['rsvp' => $rsvp->getKey()]);
     }
 }

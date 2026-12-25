@@ -29,6 +29,7 @@ The staff area at `/portal`, converted from `html templates/Admin-panel/`. The d
 | Hours & delivery | `GET /portal/hours` (saves to `.../settings/options`) | `admin.hours.index` | `Backend\SettingsController@hours` |
 | Pages & Banners | `GET /portal/pages` (`?tab=pages`), `/portal/pages/banners/...` | `admin.pages.index`, `admin.pages.banners.*` | `Backend\PagesController`, `HomeBannerController`, see `docs/home-page.md` |
 | Notifications | `/portal/notifications`, `/announcements`, `/notification-types`, `/site-notifications` | `admin.notifications.*`, `.announcements.*`, `.notification-types.*`, `.site-notifications.*` | see `docs/notifications.md` |
+| Emails, Email settings | `/portal/emails`, `/{template}`, `/settings` | `admin.emails.*` | `Backend\EmailTemplateController`, `EmailSettingsController`, see `docs/emails.md` |
 | SMS notifications | `/portal/sms-notifications`, `/history`, `/messages/{id}` | `admin.sms.*` | `Backend\SmsController`, see `docs/sms.md` |
 | SMS templates | `/portal/sms-notifications/templates` (card on the SMS notifications page) | `admin.sms.templates.*` | `Backend\SmsTemplateController`, see `docs/sms.md` |
 
@@ -39,7 +40,7 @@ Routes are in `routes/backend.php`. The number in the order address is `orders.o
 
 - Accounts in the `users` table with `user_role` = `admin` or `shop_manager`. Everyone else gets the same "incorrect"
   message as a wrong password.
-- Shop managers can't refund or export orders, can't export reports or open the Payments & tax report, can't change customer accounts, can't delete inquiries or claims, can't change reviews, can't open Pages & Banners, Settings, Hours & delivery, Storeback or Login logs, can't manage notifications, and won't manage staff accounts when that page is built. These limits
+- Shop managers can't refund or export orders, can't export reports or open the Payments & tax report, can't change customer accounts, can't delete inquiries or claims, can't change reviews, can't open Pages & Banners or Emails, Settings, Hours & delivery, Storeback or Login logs, can't manage notifications, and won't manage staff accounts when that page is built. These limits
   are gates in `AdminServiceProvider`, checked on the route as well as on the page.
 - The Admin Panel has its own guard (`admin` in `config/auth.php`) on the same table. Signing in to the shop never
   opens the Admin Panel, and signing out of one leaves the other signed in.
@@ -81,7 +82,7 @@ page or a double click can't make a wrong change.
 - **Email the customer** is a box next to every status button, on the list and the order page, ticked by default. When it
   is ticked, `OrderStatusNotifier` sends `App\Mail\OrderStatusChanged` after the change is saved, and Activity shows
   "Customer emailed". An email that fails is logged and never undoes the change. Cancel reasons are not in the email.
-  Until SMTP is set up, emails are written to `storage/logs`.
+  Until SMTP is set up, emails are written to `storage/logs`. An email that is switched off on the Emails page (`docs/emails.md`) is not sent, and staff are told.
 - BottlePOS stock and used promo codes are not changed.
 - The customer sees "Being packed" while a delivery is Ready for pickup, because it waits for the driver.
 

@@ -2,23 +2,19 @@
 
 namespace App\Mail;
 
-use Illuminate\Mail\Mailables\Content;
-use Illuminate\Mail\Mailables\Envelope;
+use App\Enums\EmailTemplate;
+use App\Models\StoreEvent;
 
-/** For guests, when the event's time or place changed, or it was cancelled. */
+/** Tells a guest that the time or place changed, or that the event is cancelled. */
 class EventRsvpUpdated extends EventRsvpConfirmed
 {
-    public function envelope(): Envelope
+    public function template(): EmailTemplate
     {
-        return new Envelope(subject: ($this->rsvp->event->isCancelled() ? 'Cancelled: ' : 'Changed: ').$this->rsvp->event->store_event_title);
+        return self::templateFor($this->rsvp->event);
     }
 
-    public function content(): Content
+    public static function templateFor(StoreEvent $event): EmailTemplate
     {
-        $name = $this->rsvp->store_event_rsvp_name;
-
-        return $this->rsvp->event->isCancelled()
-            ? $this->message('This event is cancelled', "Hi {$name}, we’re sorry: this event will not take place. You don’t need to do anything.")
-            : $this->message('An event you’re coming to has changed', "Hi {$name}, please check the details below. Your booking still counts.".($this->canCancel() ? ' If you can’t make it, you can cancel it.' : ''));
+        return $event->isCancelled() ? EmailTemplate::EventCancelled : EmailTemplate::EventChanged;
     }
 }
