@@ -28,7 +28,11 @@ change the settings. Filters: search, type, status, price, RSVP, and in the list
 the same details and image.
 
 - A new event's slug is made from its title and date.
-- An event with guests can't go back to draft or below the places taken. One with RSVPs, also cancelled ones, can't be deleted: cancel it.
+- Start, end and Event Location are required. The location starts as the store's address. Events saved before without an end or a location
+  still work; the form asks for them at the next save.
+- The Status switch is Published or Draft. A published event is cancelled, and published again, with the button in its own card. Saving the
+  form never changes that.
+- An event with guests can't go back to draft or below the seats taken. One with RSVPs, also cancelled ones, can't be deleted: cancel it.
 
 ## RSVP
 
@@ -36,8 +40,10 @@ The form shows when all of these are true: the main switch on the Settings tab i
 switch is on (off at first), the event is published and it has not started.
 
 - No account needed. Name, email, phone, number of people, and a tick that everyone is 21 or older. One RSVP per email address and event.
-- "Places" is optional; without it there is no limit. Places are counted while the event's row is locked, so the last one can't go twice.
-  The largest group is 20 unless the event says otherwise. There is no waiting list.
+- "Event Seats Count" is optional; without it there is no limit. Seats are counted while the event's row is locked, so the last one can't
+  go twice.
+- "Max Seats per Booking" can't be more than the seats count. Empty: one booking can take all seats, or 20 when there is no seats count
+  either (`StoreEvent::seatsPerBooking`). Staff may add larger groups by hand, as long as the seats are there. There is no waiting list.
 - `event-book.js` sends the form in the background and swaps the card for the thank-you; without JavaScript it is a normal form. In the
   Admin Panel `admin-events.js` does the same for the Guests card and the email buttons.
 - The form is limited to 6 tries a minute and has a spam trap.

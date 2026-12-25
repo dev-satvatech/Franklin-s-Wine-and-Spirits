@@ -33,8 +33,11 @@ class StoreEvent extends Model implements OwnsImages
     /** @use HasFactory<StoreEventFactory> */
     use HasFactory, HasImages;
 
-    /** The largest group one RSVP can be for when the event has no limit of its own. */
+    /** The most seats in one RSVP when the event has no seats count and no limit per booking. */
     public const MAX_GUESTS = 20;
+
+    /** The highest seats count and limit per booking an event can have. */
+    public const MAX_SEATS = 10000;
 
     protected $primaryKey = 'store_event_id';
 
@@ -134,10 +137,18 @@ class StoreEvent extends Model implements OwnsImages
         return $this->store_event_capacity === null ? null : max(0, $this->store_event_capacity - $this->bookedGuests());
     }
 
+    /** The most seats in one RSVP on the website: the event's own limit, never more than its seats count. */
+    public function seatsPerBooking(): int
+    {
+        $limit = $this->store_event_rsvp_max_guests ?? $this->store_event_capacity ?? self::MAX_GUESTS;
+
+        return min($limit, $this->store_event_capacity ?? $limit);
+    }
+
     /** The largest group one RSVP can be for now. */
     public function largestGroup(): int
     {
-        return min($this->store_event_rsvp_max_guests ?? self::MAX_GUESTS, $this->placesLeft() ?? PHP_INT_MAX);
+        return min($this->seatsPerBooking(), $this->placesLeft() ?? PHP_INT_MAX);
     }
 
     public function isPublished(): bool

@@ -161,6 +161,19 @@ class EventsPageTest extends TestCase
         $this->postJson($url, $this->form(['email' => 'third@example.com']))->assertUnprocessable()->assertJsonValidationErrors('event');
     }
 
+    public function test_one_booking_can_take_all_seats_unless_the_event_limits_it(): void
+    {
+        Mail::fake();
+        $event = StoreEvent::factory()->rsvp(30)->create();
+        $url = route('events.rsvp', $event->store_event_slug);
+
+        $this->get("/events/{$event->store_event_slug}")->assertSee('max="30"', false);
+        $this->postJson($url, $this->form(['guests' => 31]))->assertJsonValidationErrors('guests');
+        $this->postJson($url, $this->form(['guests' => 25]))->assertCreated();
+        $this->get("/events/{$event->store_event_slug}")->assertSee('max="5"', false);
+        $this->postJson($url, $this->form(['email' => 'b@example.com', 'guests' => 6]))->assertJsonPath('errors.guests.0', 'Only 5 places are left.');
+    }
+
     public function test_the_emails_render(): void
     {
         $event = StoreEvent::factory()->rsvp()->create(['store_event_title' => 'Gin & Jazz']);
@@ -172,14 +185,15 @@ class EventsPageTest extends TestCase
 
     public function test_wrong_details_are_refused(): void
     {
-        $event = StoreEvent::factory()->rsvp(3)->create(['store_event_rsvp_max_guests' => 4]);
+        $event = StoreEvent::factory()->rsvp(5)->create(['store_event_rsvp_max_guests' => 4]);
+        StoreEventRsvp::factory()->for($event, 'event')->create(['store_event_rsvp_guests' => 2]);
         $url = route('events.rsvp', $event->store_event_slug);
 
         $this->post($url, [])->assertSessionHasErrors(['name', 'email', 'phone', 'guests', 'age_confirm']);
         $this->travel(2)->minutes();
         $this->post($url, $this->form(['guests' => 5]))->assertSessionHasErrors('guests');
         $this->post($url, $this->form(['guests' => 4]))->assertSessionHasErrors(['guests' => 'Only 3 places are left.']);
-        $this->assertSame(0, StoreEventRsvp::query()->count());
+        $this->assertSame(1, StoreEventRsvp::query()->count());
     }
 
     public function test_spam_is_dropped_and_the_form_is_rate_limited(): void

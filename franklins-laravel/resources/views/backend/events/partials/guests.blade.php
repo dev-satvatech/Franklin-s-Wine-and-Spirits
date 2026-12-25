@@ -18,7 +18,7 @@
                 @method('PUT')
                 <input type="hidden" name="booking" value="{{ $rsvp->getKey() }}">
                 <label for="guests-{{ $rsvp->getKey() }}">Guests<span class="sr-only"> of {{ $rsvp->store_event_rsvp_name }}</span></label>
-                <input id="guests-{{ $rsvp->getKey() }}" name="guest_count" type="number" min="1" max="100" inputmode="numeric" value="{{ $wrong ? old('guest_count') : $rsvp->store_event_rsvp_guests }}" aria-describedby="guests-{{ $rsvp->getKey() }}-error" @if ($wrong) aria-invalid="true" @endif>
+                <input id="guests-{{ $rsvp->getKey() }}" name="guest_count" type="number" min="1" max="{{ App\Models\StoreEvent::MAX_SEATS }}" inputmode="numeric" value="{{ $wrong ? old('guest_count') : $rsvp->store_event_rsvp_guests }}" aria-describedby="guests-{{ $rsvp->getKey() }}-error" @if ($wrong) aria-invalid="true" @endif>
                 <button type="submit" class="btn btn--sm btn--secondary">Save<span class="sr-only"> the guests of {{ $rsvp->store_event_rsvp_name }}</span></button>
               </form>
               <form method="post" action="{{ route('admin.events.rsvps.cancel', [$event, $rsvp]) }}" data-event-form="The booking was not cancelled">@csrf<button type="submit" class="btn btn--sm btn--danger-outline">Cancel<span class="sr-only"> the booking of {{ $rsvp->store_event_rsvp_name }}</span></button></form>
@@ -42,7 +42,7 @@
           <x-backend.field name="name" id="guest-name" label="Name" required maxlength="200" />
           <x-backend.field name="phone" id="guest-phone" label="Phone" type="tel" required />
           <x-backend.field name="email" id="guest-email" label="Email" optional type="email" maxlength="255" hint="With an address, the guest gets the confirmation email." />
-          <x-backend.field name="guests" id="guest-count" label="Number of people" type="number" min="1" max="100" inputmode="numeric" required value="1" />
+          <x-backend.field name="guests" id="guest-count" label="Number of people" type="number" min="1" :max="App\Models\StoreEvent::MAX_SEATS" inputmode="numeric" required value="1" />
         </div>
         <p class="edit-field__error" role="alert" data-error="event">{{ $errors->first('event') }}</p>
         <div class="settings-form__actions"><button type="submit" class="btn btn--secondary">Add booking</button></div>

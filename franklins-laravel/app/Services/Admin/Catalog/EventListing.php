@@ -159,7 +159,7 @@ class EventListing extends CatalogListing
             'rsvp' => $model->store_event_rsvp_enabled,
             'copyUrl' => route('admin.events.create', ['copy' => $model->getKey()]),
             'deleteUrl' => route('admin.events.destroy', $model),
-            'blocked' => $model->rsvps_count > 0 ? 'It has bookings. Set it to Cancelled instead.' : null,
+            'blocked' => $model->rsvps_count > 0 ? 'It has bookings. Cancel it instead.' : null,
         ];
     }
 

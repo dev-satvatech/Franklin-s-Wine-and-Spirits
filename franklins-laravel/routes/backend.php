@@ -135,6 +135,8 @@ Route::middleware(['auth:admin', 'staff', 'cache.headers:no_store;private'])->gr
                 Route::get('/settings', [EventController::class, 'settings'])->name('settings');
                 Route::put('/settings', [EventController::class, 'updateSettings'])->name('settings.update');
             });
+            Route::post('/{event}/cancel', [EventController::class, 'cancel'])->whereNumber('event')->name('cancel');
+            Route::post('/{event}/restore', [EventController::class, 'restore'])->whereNumber('event')->name('restore');
             Route::controller(EventRsvpController::class)->prefix('/{event}')->whereNumber(['event', 'rsvp'])->group(function () {
                 Route::post('/rsvps', 'store')->middleware('throttle:60,1,event-rsvp-add')->name('rsvps.store');
                 Route::put('/rsvps/{rsvp}', 'update')->scopeBindings()->name('rsvps.update');

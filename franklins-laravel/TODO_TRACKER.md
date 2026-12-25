@@ -477,6 +477,9 @@ Do not mark a task completed until it has been implemented and tested.
 - [x] P471 — Tastings & Events wording (owner request 2026-12-25). Note: "RSVP" is "Booking" on the website, in the Admin Panel and in the emails; code, columns and addresses keep the old name. The card and button on an event's page say "Book Event" and the card is below the content. Dates in the home page section and the events list are "27 December". Verified 2026-12-25: `EventsTest`, `EventsPageTest`; Chromium 390/768/1440.
 - [x] P472 — Guest count of a booking can be changed in the Guests card (same request). Note: checks the places left, sends no email. Verified 2026-12-25: `EventsTest`; Chromium.
 - [x] P473 — Event forms without reloading (owner request 2026-12-25): the Book Event form on the website, and guest count, cancel, add booking and "Don’t email" on the event's page in the Admin Panel. Note: they still work without JavaScript. Verified 2026-12-25: `EventsTest`, `EventsPageTest`; Chromium 1280/1440, page loads counted, booking form also at 390.
+- [x] P474 — Event form (owner request 2026-12-25): Ends and Event Location required, Status as a Published/Draft switch, cancelling as an action of its own. Note: no database change; older events without an end or location keep working, and the form offers the store's address. Verified 2026-12-25: `EventsTest`; Chromium 390/768/1440.
+- [x] P475 — Event Seats Count and Max Seats per Booking (same request). Note: the limit per booking can't be above the seats count; empty means all seats of the event instead of 20 (20 stays when there is no seats count either). Verified 2026-12-25: `EventsTest`, `EventsPageTest`.
+- [x] P476 — 20px below the title of the cancel booking page (same request). Verified 2026-12-25: measured in Chromium at 390/1280.
 - [ ] P310 — Rest of the order page: resend confirmation email, choosing a driver by name, booking couriers (D034), partial refunds.
 - [ ] P308 — New-order check with sound, Export CSV.
 - [ ] P309 — Admin pages not designed yet: reports, products, categories, POS sync, promotions, staff and roles.
@@ -773,6 +776,7 @@ Add a new entry whenever a meaningful development task is completed.
 | 2026-12-25 | P470 | Ten test events | `SampleEventSeederTest`, `SeederTest` and the event tests on SQLite; `pint --test` passed |
 | 2026-12-25 | P471, P472 | Booking wording, Book Event card, date format, guest count | All 943 tests on SQLite, run in groups: 940 pass (two image tests failed only while groups ran side by side and passed alone); the 3 date tests of P460 fail; not run on MySQL (no database change); `pint --test` passed; Chromium 390/768/1440 |
 | 2026-12-25 | P473 | Event forms in the background | All 945 tests on SQLite, run in groups: 942 pass; the 3 date tests of P460 fail; not run on MySQL (no database change); `pint --test` passed; Chromium |
+| 2026-12-25 | P474–P476 | Event form, seat limits, cancel page | All 953 tests on SQLite, run in groups: 950 pass (one image test failed only while groups ran side by side and passed alone); the 3 date tests of P460 fail; not run on MySQL (no database change); `pint --test` passed; Chromium 390/768/1440 |
 
 # Instructions for Maintaining This Tracker
 

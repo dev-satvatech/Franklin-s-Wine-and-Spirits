@@ -15,7 +15,7 @@
 @section('content')
 <main id="main">
   <div class="container page-head">
-    <h1 class="page-title">{{ $rsvp->isConfirmed() ? 'Cancel your booking' : 'Your booking is cancelled' }}</h1>
+    <h1 class="page-title event-cancel__title">{{ $rsvp->isConfirmed() ? 'Cancel your booking' : 'Your booking is cancelled' }}</h1>
   </div>
   <div class="container">
     <div class="panel event-cancel">

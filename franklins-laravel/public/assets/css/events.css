@@ -120,4 +120,5 @@
   .event-rsvp__form > .btn { justify-self: start; width: auto; min-width: 220px; }
 }
 .event-rsvp .error-summary { margin-bottom: 16px; }
+.event-cancel__title { margin-bottom: 20px; }
 .event-cancel { display: grid; justify-items: start; gap: 16px; max-width: 620px; padding: 24px; }

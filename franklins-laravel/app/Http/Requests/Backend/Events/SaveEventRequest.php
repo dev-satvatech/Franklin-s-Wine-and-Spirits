@@ -25,16 +25,17 @@ class SaveEventRequest extends CatalogRequest
             'store_event_slug' => [$this->isMethod('POST') ? 'nullable' : 'required', 'string', 'max:150', 'regex:'.ProductContentRules::SLUG_PATTERN,
                 Rule::unique('store_events', 'store_event_slug')->ignore($this->route('event'))],
             'store_event_type' => ['required', Rule::enum(StoreEventType::class)],
-            'store_event_status' => ['required', Rule::enum(StoreEventStatus::class)],
+            // The switch. Cancelling and bringing back are actions of their own, so this form never changes a cancelled event's status.
+            'store_event_status' => [Rule::excludeIf((bool) $this->route('event')?->isCancelled()), 'required', Rule::in([StoreEventStatus::Draft->value, StoreEventStatus::Published->value])],
             'store_event_summary' => ['nullable', 'string', 'max:300'],
             'store_event_description' => ['nullable', 'string', 'max:20000'],
             'store_event_starts_at' => ['required', 'date_format:'.self::TIME, 'after_or_equal:2020-01-01', 'before:2100-01-01'],
-            'store_event_ends_at' => ['nullable', 'date_format:'.self::TIME, 'after:store_event_starts_at', 'before:2100-01-01'],
-            'store_event_location' => ['nullable', 'string', 'max:255'],
+            'store_event_ends_at' => ['required', 'date_format:'.self::TIME, 'after:store_event_starts_at', 'before:2100-01-01'],
+            'store_event_location' => ['required', 'string', 'max:255'],
             'store_event_price' => ['nullable', 'numeric', 'decimal:0,2', 'min:0', 'max:99999.99'],
             'store_event_rsvp_enabled' => ['required', 'boolean'],
-            'store_event_capacity' => ['nullable', 'integer', 'min:1', 'max:10000'],
-            'store_event_rsvp_max_guests' => ['nullable', 'integer', 'min:1', 'max:100'],
+            'store_event_capacity' => ['nullable', 'integer', 'min:1', 'max:'.StoreEvent::MAX_SEATS],
+            'store_event_rsvp_max_guests' => ['nullable', 'integer', 'min:1', 'max:'.StoreEvent::MAX_SEATS, ...($this->filled('store_event_capacity') ? ['lte:store_event_capacity'] : [])],
             'copy_of' => ['sometimes', 'nullable', 'integer'],
         ];
     }
@@ -69,10 +70,12 @@ class SaveEventRequest extends CatalogRequest
             'store_event_slug.unique' => 'Another event already has this address.',
             'store_event_starts_at.*' => 'Enter the day and time it starts.',
             'store_event_ends_at.after' => 'The end must be after the start.',
-            'store_event_ends_at.*' => 'Enter a day and time, or leave it empty.',
+            'store_event_ends_at.*' => 'Enter the day and time it ends.',
+            'store_event_location.required' => 'Enter the event location.',
             'store_event_price.*' => 'Enter an amount such as 15 or 15.50, 0 for free, or leave it empty.',
             'store_event_capacity.*' => 'Enter a number from 1 to 10,000, or leave it empty for no limit.',
-            'store_event_rsvp_max_guests.*' => 'Enter a number from 1 to 100, or leave it empty.',
+            'store_event_rsvp_max_guests.lte' => 'This can’t be more than the Event Seats Count.',
+            'store_event_rsvp_max_guests.*' => 'Enter a number from 1 to 10,000, or leave it empty.',
         ] + parent::messages();
     }
 }

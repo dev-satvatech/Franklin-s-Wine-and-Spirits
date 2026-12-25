@@ -82,11 +82,19 @@ class EventController extends CatalogController
     {
         $events->save($event, $request->fields(), $request->user());
 
-        return $this->saved($request, 'Event saved', [
-            'head' => view('backend.events.partials.head', ['event' => $event])->render(),
-            'tell' => view('backend.events.partials.tell', ['event' => $event, 'toTell' => $this->rsvps->toTell($event)])->render(),
+        return $this->saved($request, 'Event saved', $this->parts($event, $event->wasChanged('store_event_status')) + [
             'places' => view('backend.events.partials.places', ['event' => $event, 'rsvpOn' => $this->settings->rsvpEnabled()])->render(),
         ], route('admin.events.show', $event));
+    }
+
+    public function cancel(Request $request, StoreEvent $event, StoreEvents $events): JsonResponse|RedirectResponse
+    {
+        return $this->setCancelled($request, $event, $events, true);
+    }
+
+    public function restore(Request $request, StoreEvent $event, StoreEvents $events): JsonResponse|RedirectResponse
+    {
+        return $this->setCancelled($request, $event, $events, false);
     }
 
     public function destroy(Request $request, StoreEvent $event, StoreEvents $events): JsonResponse|RedirectResponse
@@ -107,6 +115,29 @@ class EventController extends CatalogController
         Log::info('Event settings changed', ['rsvp' => $this->settings->rsvpEnabled(), 'staff' => $request->user()->getKey()]);
 
         return $this->saved($request, 'Event settings saved', [], route('admin.events.settings'));
+    }
+
+    private function setCancelled(Request $request, StoreEvent $event, StoreEvents $events, bool $cancelled): JsonResponse|RedirectResponse
+    {
+        $events->setCancelled($event, $cancelled, $request->user());
+
+        return $this->saved($request, ($cancelled ? 'Event cancelled' : 'Event published again').($this->rsvps->toTell($event) > 0 ? '. The guests have not been emailed yet' : ''),
+            $this->parts($event, true), route('admin.events.show', $event));
+    }
+
+    /** What to draw again on the event's page. @return array<string, string> */
+    private function parts(StoreEvent $event, bool $statusChanged): array
+    {
+        $parts = [
+            'head' => view('backend.events.partials.head', ['event' => $event])->render(),
+            'tell' => view('backend.events.partials.tell', ['event' => $event, 'toTell' => $this->rsvps->toTell($event)])->render(),
+        ];
+
+        return ! $statusChanged ? $parts : $parts + [
+            'status' => view('backend.events.partials.status', ['event' => $event])->render(),
+            'cancel' => view('backend.events.partials.cancel', ['event' => $event])->render(),
+            'guests' => view('backend.events.partials.guests', ['event' => $event, 'rsvps' => $event->guestList(), 'rsvpOn' => $this->settings->rsvpEnabled()])->render(),
+        ];
     }
 
     /** @param  array<string, mixed>  $data */

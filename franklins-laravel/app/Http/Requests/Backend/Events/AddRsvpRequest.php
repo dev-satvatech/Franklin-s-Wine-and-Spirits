@@ -3,6 +3,7 @@
 namespace App\Http\Requests\Backend\Events;
 
 use App\Http\Requests\Frontend\EventRsvpRequest;
+use App\Models\StoreEvent;
 
 /** An RSVP staff write down. Unlike the website's form, the email address may be missing and nobody ticks the age box. */
 class AddRsvpRequest extends EventRsvpRequest
@@ -29,6 +30,6 @@ class AddRsvpRequest extends EventRsvpRequest
 
     protected function largestGroup(): int
     {
-        return 100; // staff may take a larger group than the website does
+        return StoreEvent::MAX_SEATS; // staff may take a larger group than the website does; the seats left still count
     }
 }

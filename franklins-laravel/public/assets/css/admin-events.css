@@ -51,6 +51,8 @@
 .guest-count input[type="number"]:focus { outline: none; border-color: var(--accent); box-shadow: var(--focus-ring); }
 .guest-list__error { flex-basis: 100%; text-align: right; }
 .guest-list__error:empty, .guest-add .edit-field__error:empty { display: none; }
-#guests:focus { outline: none; }
+:is(#guests, #cancel-card):focus { outline: none; }
 .guest-add summary { padding: 10px 0; font-size: 14px; font-weight: 600; color: var(--accent); cursor: pointer; }
 .guest-add form { margin-top: 8px; }
+.event-status { display: flex; align-items: center; min-height: 44px; }
+[data-part="cancel"]:empty { display: none; }
