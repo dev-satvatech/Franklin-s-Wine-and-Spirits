@@ -339,6 +339,7 @@ Do not mark a task completed until it has been implemented and tested.
 # Phase 10o — 404 Page (owner request 2026-12-23)
 
 - [x] P400 — Custom 404 page for unknown addresses and missing products, categories and orders. Note: `resources/views/errors/404.blade.php` on the global layout, status 404, `noindex, follow`; the header search box is now `<x-frontend.search>` and is used on both; `App\Support\UnknownAddressPage` starts the session so the header keeps the customer's account and cart; the Admin Panel keeps Laravel's plain 404 page. Verified 2026-12-23: `NotFoundPageTest`; Chromium 320/390/768/1280/1440.
+- [x] P478 — Simpler 404 page: no pictures, no Shop Now button, no card; the 404, message and search box stand directly on the page, centered both ways between the category strip and the footer (owner request 2026-12-25). Note: only `errors/404.blade.php` and `error.css`; the page area is at least 60% of the screen height (420 to 640px). Verified 2026-12-25: `NotFoundPageTest` 4/4; Chromium 320/390/768/1280/1440/1920: equal space above and below, no sideways scrolling, suggestions and search work.
 
 # Phase 11 — Admin Panel Planning
 
@@ -777,6 +778,7 @@ Add a new entry whenever a meaningful development task is completed.
 | 2026-12-25 | P471, P472 | Booking wording, Book Event card, date format, guest count | All 943 tests on SQLite, run in groups: 940 pass (two image tests failed only while groups ran side by side and passed alone); the 3 date tests of P460 fail; not run on MySQL (no database change); `pint --test` passed; Chromium 390/768/1440 |
 | 2026-12-25 | P473 | Event forms in the background | All 945 tests on SQLite, run in groups: 942 pass; the 3 date tests of P460 fail; not run on MySQL (no database change); `pint --test` passed; Chromium |
 | 2026-12-25 | P474–P476 | Event form, seat limits, cancel page | All 953 tests on SQLite, run in groups: 950 pass (one image test failed only while groups ran side by side and passed alone); the 3 date tests of P460 fail; not run on MySQL (no database change); `pint --test` passed; Chromium 390/768/1440 |
+| 2026-12-25 | P478 | Simpler, centered 404 page | All 373 customer page tests on SQLite, run in groups: 371 pass (one image test failed only while groups ran side by side and passed alone); 2 of the date tests of P460 fail, on `main` too; not run on MySQL (no database change); `pint --test` passed; Chromium 320/390/768/1280/1440/1920 |
 
 # Instructions for Maintaining This Tracker
 

@@ -1,31 +1,16 @@
 /* ==========================================================================
    404 page (errors/404.blade.php). Loaded only there, after styles.css.
    ========================================================================== */
-/* No overflow: hidden here: the search suggestions may reach below the card. */
-.error-card {
-  max-width: 800px;
-  margin-inline: auto;
-  text-align: center;
-  background: var(--surface);
-  border: 1px solid var(--line);
-  border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-card);
-}
-
-.error-card__art {
+/* The content sits in the middle of the space between the category strip and the footer. */
+.error-page {
   display: flex;
+  flex-direction: column;
   justify-content: center;
-  padding: 0 16px;
-  background: linear-gradient(120deg, var(--brand-tint), #f4dfe6);
-  border-radius: calc(var(--radius-lg) - 1px) calc(var(--radius-lg) - 1px) 0 0;
+  min-height: clamp(420px, 60vh, 640px);
+  text-align: center;
 }
 
-/* The pictures have a white background; multiply lets the band's color through. */
-.error-card__art img { width: clamp(88px, 24vw, 160px); height: auto; mix-blend-mode: multiply; }
-
-.error-card__body { padding: 20px 16px 32px; }
-
-.error-card__code {
+.error-page__code {
   font-family: var(--font-heading);
   font-size: clamp(5.5rem, 4.5rem + 4vw, 7.5rem);
   font-weight: 800;
@@ -34,7 +19,7 @@
   color: var(--brand);
 }
 
-.error-card__title {
+.error-page__title {
   margin-top: 12px;
   font-size: var(--title-2);
   font-weight: var(--weight-heading);
@@ -44,12 +29,6 @@
   text-wrap: balance;
 }
 
-.error-card__text { max-width: 52ch; margin: 12px auto 0; color: var(--text); text-wrap: pretty; }
+.error-page__text { max-width: 52ch; margin: 12px auto 0; color: var(--text); text-wrap: pretty; }
 
-.error-card__search { max-width: 600px; margin: 24px auto 0; text-align: left; }
-
-.error-card__shop { margin-top: 20px; }
-
-@media (min-width: 640px) {
-  .error-card__body { padding: 20px 40px 36px; }
-}
+.error-page__search { width: 100%; max-width: 600px; margin: 24px auto 0; text-align: left; }
