@@ -33,7 +33,7 @@ class OptionForm
         'Delivery rules' => '/^delivery_/',
         'Links and map' => '/^store_.*_url$/',
         'Address' => '/^store_(address|city|state|postal|country)/',
-        'Store Settings' => '/^store_(order_email|events_email|tax_rate|timezone)$/',
+        'Store Settings' => '/^store_(tax_rate|timezone)$/',
         self::DETAILS => '/^store_/',
         'Media Management' => '/^media_/',
     ];
@@ -71,7 +71,7 @@ class OptionForm
      */
     public function fields(?array $ids = null): Collection
     {
-        return Option::whereNotIn('option_key', [...CacheSettings::KEYS, ...LogCleanup::KEYS, ...EventSettings::KEYS, ...MailSettings::KEYS, Option::SITE_IMAGES])
+        return Option::whereNotIn('option_key', [...CacheSettings::KEYS, ...LogCleanup::KEYS, ...EventSettings::KEYS, ...MailSettings::KEYS, ...StoreSettings::EMAILS, Option::SITE_IMAGES])
             ->where('option_key', '!=', SmsSettings::PROVIDER)
             ->whereNot(fn ($query) => $query->whereLike('option_key', SmsSettings::DETAILS.'%')) // encrypted, with a card of their own
             ->when($ids !== null, fn ($query) => $query->whereKey($ids))

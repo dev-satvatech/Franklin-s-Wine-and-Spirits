@@ -1,4 +1,5 @@
 @use('App\Services\Emails\MailSettings')
+@use('App\Services\Settings\StoreSettings')
 {{-- $settings: MailSettings, $env: the sender in .env, $store: StoreSettings, $testTo --}}
 @extends('backend.layouts.app', ['css' => ['admin-order', 'admin-settings', 'admin-emails'], 'js' => ['admin-emails']])
 
@@ -14,7 +15,7 @@
 <div class="page-head">
   <div class="page-head__text">
     <h1 class="page-head__title">Email settings</h1>
-    <p class="page-head__meta">Who emails come from, and the mail server that sends them.</p>
+    <p class="page-head__meta">Who emails come from, the mail server that sends them, and who gets those to the store.</p>
   </div>
 </div>
 
@@ -82,14 +83,17 @@
   </section>
 
   <section class="card" aria-labelledby="store-title">
-    <div>
-      <h2 class="card__title" id="store-title">Emails to the store</h2>
-      <p class="card__sub">Change these addresses on the <a href="{{ route('admin.storeback.settings') }}">Storeback Setting page</a>.</p>
-    </div>
-    <dl class="kv kv--rows">
-      <div><dt>New web orders</dt><dd>{{ $store->orderEmail() ?? 'Nobody, no address is set' }}</dd></div>
-      <div><dt>Event inquiries and bookings</dt><dd>{{ $store->eventsEmail() ?? 'Nobody, no address is set' }}</dd></div>
-    </dl>
+    <h2 class="card__title" id="store-title">Emails to the store</h2>
+    <form method="post" action="{{ route('admin.emails.settings.store') }}" class="settings-form" novalidate data-once>
+      @csrf
+      @method('PUT')
+      @php([$orders, $events] = [StoreSettings::FIELDS[StoreSettings::ORDER_EMAIL], StoreSettings::FIELDS[StoreSettings::EVENTS_EMAIL]])
+      <div class="settings-fields">
+        <x-backend.field name="order_email" :label="$orders['label']" type="email" optional maxlength="255" :value="$store->orderEmail()" :hint="$orders['hint']" />
+        <x-backend.field name="events_email" :label="$events['label']" type="email" optional maxlength="255" :value="$store->ownEventsEmail()" :placeholder="$store->storeEmail()" :hint="$events['hint']" />
+      </div>
+      <div class="settings-form__actions"><button type="submit" class="btn btn--primary" aria-label="Save emails to the store">Save changes</button></div>
+    </form>
   </section>
 </div>
 @endsection

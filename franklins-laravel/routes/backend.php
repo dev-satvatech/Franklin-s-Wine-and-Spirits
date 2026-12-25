@@ -237,6 +237,7 @@ Route::middleware(['auth:admin', 'staff', 'cache.headers:no_store;private'])->gr
                 Route::get('/', 'edit')->name('edit');
                 Route::put('/sender', 'updateSender')->name('sender');
                 Route::put('/server', 'updateServer')->middleware('throttle:20,1,email-server')->name('server');
+                Route::put('/store', 'updateStoreEmails')->name('store');
                 Route::post('/test', 'test')->middleware('throttle:10,1,email-test')->name('test');
             });
             Route::get('/{template}', [EmailTemplateController::class, 'edit'])->name('edit');

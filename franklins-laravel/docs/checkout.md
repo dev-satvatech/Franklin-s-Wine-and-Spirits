@@ -18,7 +18,7 @@ Every store rule is in `config/store.php`. The server enforces them; the pages a
 | Tax | 9.75% on every item, per line | Storeback Setting page, Store Settings (starts as `store.tax.rate`) |
 | Tax exemptions | none yet; lists of department and category slugs | `store.tax.exempt_departments`, `exempt_categories` |
 | Delivery fee taxed | no | `store.tax.delivery_fee_taxable` |
-| New-order email to the store | empty = none sent | Storeback Setting page, Store Settings (starts as `store.order_email`) |
+| New-order email to the store | empty = none sent | Emails, Email settings (starts as `store.order_email`) |
 
 ## Tax (D049)
 
@@ -61,7 +61,7 @@ post and redirect to `/cart` as before.
    changed (price or stock) or a rule fails. Then it saves the order (status *received*), the delivery address,
    a snapshot of every line, and a `payments` row: method `cod`, status `pending`. The order is not paid yet.
 4. The cart is emptied. Nothing is written to BottlePOS and no stock is reserved (D048).
-5. After the transaction, `OrderPlaced` emails go to the customer and, if an Order Email is set on the Storeback Setting page, to the store.
+5. After the transaction, `OrderPlaced` emails go to the customer and, if an Order Email is set on the Email settings tab, to the store.
    Until SMTP is set up (`MAIL_MAILER=log`, P076) they are written to `storage/logs/laravel.log`. A failed email
    never undoes the order.
 6. `/order/{number}` shows the confirmation only to the browser session that placed it or the account that owns

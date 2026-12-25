@@ -3,9 +3,11 @@
 namespace App\Services\Settings;
 
 use DateTimeZone;
+use Illuminate\Support\Facades\DB;
 
 /**
- * Who gets the store's emails, the sales tax rate and the time zone: the "Store Settings" card on the Admin Panel's Storeback Setting page.
+ * The sales tax rate and the time zone: the "Store Settings" card on the Admin Panel's Storeback Setting page. And who gets the store's emails: the
+ * "Emails to the store" card on the Email settings tab.
  * Read together with the other store details, so in the same single query per request (StoreDetails). Without a saved
  * value, config/store.php counts.
  */
@@ -19,12 +21,15 @@ class StoreSettings
 
     public const TIMEZONE = 'store_timezone';
 
-    public const KEYS = [self::ORDER_EMAIL, self::EVENTS_EMAIL, self::TAX_RATE, self::TIMEZONE];
+    /** On the Email settings tab, so not among the options of the other settings pages (OptionForm). */
+    public const EMAILS = [self::ORDER_EMAIL, self::EVENTS_EMAIL];
 
-    /** Label and hint of each field on the Storeback Setting page. */
+    public const KEYS = [...self::EMAILS, self::TAX_RATE, self::TIMEZONE];
+
+    /** Label and hint of each field. */
     public const FIELDS = [
         self::ORDER_EMAIL => ['label' => 'Order Email', 'hint' => 'Gets new orders and delivery claims. Empty: no new-order emails, and claims go to the store email.'],
-        self::EVENTS_EMAIL => ['label' => 'Events / Enquiry Email', 'hint' => 'Gets event enquiries. Empty: they go to the store email.'],
+        self::EVENTS_EMAIL => ['label' => 'Events / Enquiry Email', 'hint' => 'Gets event inquiries and event bookings. Empty: they go to the store email.'],
         self::TAX_RATE => ['label' => 'Store Tax Rate', 'hint' => '0.0975 is 9.75%. Counts for new orders, and for old ones when their items are edited.'],
         self::TIMEZONE => ['label' => 'Display Timezone', 'hint' => 'For every date and time on the website, in emails and here. Opening hours, pickup and delivery times are in this zone too.'],
     ];
@@ -32,7 +37,7 @@ class StoreSettings
     /** Low enough to refuse 9.75 or 0.975 typed for 0.0975. */
     public const MAX_TAX_RATE = 0.25;
 
-    public function __construct(private readonly StoreDetails $details) {}
+    public function __construct(private readonly StoreDetails $details, private readonly OptionService $options) {}
 
     /** @return array<string, mixed> for the seeder and the migration */
     public static function defaults(): array
@@ -54,7 +59,27 @@ class StoreSettings
     /** Where enquiries go: the address set for them, otherwise the store's own email (option store_email). */
     public function eventsEmail(): ?string
     {
-        return $this->email(self::EVENTS_EMAIL, 'store.events_email') ?? ($this->details->all()['email'] ?: null);
+        return $this->ownEventsEmail() ?? $this->storeEmail();
+    }
+
+    /** The address set for enquiries only; null: none is set, so they go to the store's own email. */
+    public function ownEventsEmail(): ?string
+    {
+        return $this->email(self::EVENTS_EMAIL, 'store.events_email');
+    }
+
+    /** The store's own email from Store details. */
+    public function storeEmail(): ?string
+    {
+        return $this->details->all()['email'] ?: null;
+    }
+
+    public function saveEmails(?string $order, ?string $events): void
+    {
+        DB::transaction(function () use ($order, $events) {
+            $this->options->set(self::ORDER_EMAIL, (string) $order);
+            $this->options->set(self::EVENTS_EMAIL, (string) $events);
+        });
     }
 
     /** 0.0975 = 9.75%. An empty or broken value counts as the config's rate, never as 0%. */

@@ -46,7 +46,8 @@ The second tab (`MailSettings`, options `mail_*`):
   The password is never shown again or logged, and an empty password field keeps the saved one only for the same host and username. Saving
   signs in to the server first; details that don't work are not saved. After `APP_KEY` changes the details can't be read: emails go
   through `.env` until they are entered again, and the page says so.
-- Who gets the emails to the store is set on the Storeback Setting page.
+- **Emails to the store** (`StoreSettings`). Order Email (`store_order_email`): new orders and delivery claims; empty: no new-order emails, and claims
+  go to `store_email`. Events / Enquiry Email (`store_events_email`): event inquiries and bookings; empty: they go to `store_email`.
 
 `AppServiceProvider` puts these settings over `config/mail.php` the first time a request uses the mailer. With `MAIL_MAILER=log` and no
 server entered, emails are only written to `storage/logs/laravel.log`; the Emails pages say that too.

@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Backend;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Backend\Emails\UpdateMailServerRequest;
 use App\Http\Requests\Backend\Emails\UpdateSenderRequest;
+use App\Http\Requests\Backend\Emails\UpdateStoreEmailsRequest;
 use App\Services\Emails\EmailTemplates;
 use App\Services\Emails\EmailValues;
 use App\Services\Emails\EmailWords;
@@ -17,7 +18,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\ValidationException;
 
-/** The Email settings tab: the sender, the mail server and a test. For admins only. Normal forms with a redirect. */
+/** The Email settings tab: the sender, the mail server, who gets the store's emails, and a test. For admins only. Normal forms with a redirect. */
 class EmailSettingsController extends Controller
 {
     public function __construct(private readonly MailSettings $settings) {}
@@ -38,6 +39,14 @@ class EmailSettingsController extends Controller
         Log::info('Email sender changed', ['staff' => $request->user()->getKey()]);
 
         return $this->back('Sender saved.');
+    }
+
+    public function updateStoreEmails(UpdateStoreEmailsRequest $request, StoreSettings $store): RedirectResponse
+    {
+        $store->saveEmails($request->validated('order_email'), $request->validated('events_email'));
+        Log::info('Store email addresses changed', ['staff' => $request->user()->getKey()]);
+
+        return $this->back('Emails to the store saved.');
     }
 
     /** Signs in to the mail server first: details that don't work would stop every email. */
