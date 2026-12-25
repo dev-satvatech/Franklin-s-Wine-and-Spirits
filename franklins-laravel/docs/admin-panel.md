@@ -39,7 +39,7 @@ Routes are in `routes/backend.php`. The number in the order address is `orders.o
 
 - Accounts in the `users` table with `user_role` = `admin` or `shop_manager`. Everyone else gets the same "incorrect"
   message as a wrong password.
-- Shop managers can't refund or export orders, can't export reports or open the Payments & tax report, can't change customer accounts, can't delete inquiries or claims, can't approve or disable reviews, can't open Pages & Banners, Settings, Hours & delivery, Storeback or Login logs, can't manage notifications, and won't manage staff accounts when that page is built. These limits
+- Shop managers can't refund or export orders, can't export reports or open the Payments & tax report, can't change customer accounts, can't delete inquiries or claims, can't change reviews, can't open Pages & Banners, Settings, Hours & delivery, Storeback or Login logs, can't manage notifications, and won't manage staff accounts when that page is built. These limits
   are gates in `AdminServiceProvider`, checked on the route as well as on the page.
 - The Admin Panel has its own guard (`admin` in `config/auth.php`) on the same table. Signing in to the shop never
   opens the Admin Panel, and signing out of one leaves the other signed in.

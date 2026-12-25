@@ -123,7 +123,7 @@ Route::middleware(['auth:admin', 'staff', 'cache.headers:no_store;private'])->gr
         });
     });
 
-    // Products, departments, categories, tags, brands, coupons and reviews, for all staff; only admins approve and disable reviews. See docs/catalog-admin.md.
+    // Products, departments, categories, tags, brands, coupons and reviews, for all staff; only admins change reviews. See docs/catalog-admin.md.
     Route::middleware('can:manage-catalog')->group(function () {
         Route::controller(ProductController::class)->prefix('/products')->name('products.')->group(function () {
             Route::get('/', 'index')->name('index');
@@ -157,7 +157,12 @@ Route::middleware(['auth:admin', 'staff', 'cache.headers:no_store;private'])->gr
         });
         Route::resource('events', EventController::class)->except('edit')->middlewareFor('destroy', 'can:delete-catalog')->whereNumber('event');
         Route::get('/reviews', [ReviewController::class, 'index'])->name('reviews.index');
-        Route::post('/reviews/{review}/status', [ReviewController::class, 'status'])->whereNumber('review')->middleware('can:moderate-reviews')->name('reviews.status');
+        Route::middleware('can:moderate-reviews')->group(function () {
+            Route::get('/reviews/products', [ReviewController::class, 'products'])->name('reviews.products');
+            Route::post('/reviews/bulk', [ReviewController::class, 'bulk'])->name('reviews.bulk');
+            Route::post('/reviews/{review}/status', [ReviewController::class, 'status'])->whereNumber('review')->name('reviews.status');
+            Route::resource('reviews', ReviewController::class)->except(['index', 'edit'])->whereNumber('review');
+        });
     });
 
     // Images of the catalog and the website, uploaded from the image cards. Who may change them depends on what they belong

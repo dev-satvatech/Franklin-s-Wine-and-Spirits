@@ -3,7 +3,10 @@
 namespace App\Http\Controllers\Backend;
 
 use App\Enums\ReviewStatus;
+use App\Http\Requests\Backend\Catalog\BulkReviewRequest;
 use App\Http\Requests\Backend\Catalog\ReviewStatusRequest;
+use App\Http\Requests\Backend\Catalog\SaveReviewRequest;
+use App\Models\ProductFamily;
 use App\Models\ProductReview;
 use App\Services\Admin\Catalog\CatalogFilters;
 use App\Services\Admin\Catalog\ReviewListing;
@@ -12,8 +15,9 @@ use Illuminate\Contracts\View\View;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Str;
 
-/** Customer reviews: the ones written on the website, and an empty tab for Google's. All staff read them; only admins approve and disable (the "moderate-reviews" gate on the route). */
+/** Reviews of products, and an empty tab for Google's. All staff read the list; only admins change something (the "moderate-reviews" gate on the routes). */
 class ReviewController extends CatalogController
 {
     private const TABLE = 'backend.catalog.reviews-list';
@@ -45,7 +49,8 @@ class ReviewController extends CatalogController
             'intro' => 'Reviews with 3 stars or more show on the website straight away. Lower ones wait for approval.',
             'chosen' => $this->listing->chosen($filters),
             'tabs' => 'backend.reviews.partials.tabs',
-        ]);
+            'deletes' => true,
+        ] + ($request->user()->can('moderate-reviews') ? ['add' => ['url' => route('admin.reviews.create'), 'label' => 'Add review']] : []));
     }
 
     /** The list's own query string comes along in the address, so the answer holds the same list after the change. */
@@ -58,6 +63,69 @@ class ReviewController extends CatalogController
         return $request->expectsJson()
             ? response()->json(['message' => $message] + $this->parts(CatalogFilters::fromQuery($request->query(), $this->listing)))
             : redirect()->back()->with('status', $message.'.');
+    }
+
+    public function create(): View
+    {
+        return view('backend.reviews.review', ['review' => new ProductReview]);
+    }
+
+    /** The product field of a new review, in the form Select2 reads. */
+    public function products(Request $request): JsonResponse
+    {
+        $products = $this->listing->products(is_string($request->query('q')) ? $request->query('q') : '');
+
+        return response()->json([
+            'results' => $products->map(fn (ProductFamily $family) => ['id' => $family->getKey(), 'text' => $family->product_family_name])->all(),
+            'pagination' => ['more' => $products->hasMorePages()],
+        ]);
+    }
+
+    public function store(SaveReviewRequest $request): JsonResponse|RedirectResponse
+    {
+        $this->moderation->add($request->validated(), $request->user());
+
+        return $this->added($request, 'Review added.', route('admin.reviews.index'));
+    }
+
+    public function show(ProductReview $review): View
+    {
+        return view('backend.reviews.review', ['review' => $review->load('family', 'user')]);
+    }
+
+    public function update(SaveReviewRequest $request, ProductReview $review): JsonResponse|RedirectResponse
+    {
+        $data = ['review' => $this->moderation->edit($review, $request->validated(), $request->user())->load('family', 'user')];
+
+        return $this->saved($request, 'Review saved', [
+            'head' => view('backend.reviews.partials.head', $data)->render(),
+            'about' => view('backend.reviews.partials.about', $data)->render(),
+            'seen' => view('backend.reviews.partials.seen', $data)->render(),
+        ], route('admin.reviews.show', $review));
+    }
+
+    public function destroy(Request $request, ProductReview $review): RedirectResponse
+    {
+        $this->moderation->delete([$review->getKey()], $request->user());
+
+        return redirect()->route('admin.reviews.index')->with('status', 'Review deleted.');
+    }
+
+    /** The ticked reviews. As with status(), the answer holds the same list after the change. */
+    public function bulk(BulkReviewRequest $request): JsonResponse|RedirectResponse
+    {
+        $reviews = $request->reviews();
+        $action = $request->validated('bulk_action');
+        $result = $action === 'delete'
+            ? ['done' => $this->moderation->delete(array_keys($reviews), $request->user()), 'changed' => 0]
+            : $this->moderation->setStatuses($reviews, $action === 'enable' ? ReviewStatus::Published : ReviewStatus::Hidden, $request->user());
+
+        $message = $result['done'].' '.Str::plural('review', $result['done']).' '.$action.'d';
+        $details = $result['changed'] > 0 ? [$result['changed'].' not enabled, because the customer changed the words in the meantime. Read them again first.'] : [];
+
+        return $request->expectsJson()
+            ? response()->json(['message' => $message, 'details' => $details, 'failed' => $details !== []] + $this->parts(CatalogFilters::fromQuery($request->query(), $this->listing)))
+            : redirect()->back()->with('status', implode(' ', [$message.'.', ...$details]));
     }
 
     /** @return array{list: string, chips: string, waiting: int} */

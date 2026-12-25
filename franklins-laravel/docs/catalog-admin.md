@@ -12,12 +12,12 @@ Built 2026-12-23 (P418–P422, D079); adding, deleting and images 2026-12-24 (P4
 | Tags | `/portal/tags` | `/portal/tags/{id}` | `PUT` the same address |
 | Brands | `/portal/brands` | `/portal/brands/{id}` | `PUT` the same address |
 | Coupons | `/portal/coupons` | `/portal/coupons/{id}` | `PUT` the same address |
-| Reviews (tab Site Reviews; `?tab=google` is an empty tab) | `/portal/reviews` | (none) | `POST /portal/reviews/{id}/status` |
+| Reviews (tab Product; `?tab=google` is an empty tab) | `/portal/reviews` | `/portal/reviews/{id}` | `PUT` the same address; `POST .../status`; `POST /portal/reviews/bulk` |
 
 Route names: `admin.products.*`, `admin.departments.*`, `admin.categories.*`, `admin.tags.*`, `admin.brands.*`, `admin.coupons.*`, `admin.reviews.*`.
 
-- **Who:** all staff can see and edit the catalog and read reviews (gate `manage-catalog`). Only admins approve and disable
-  reviews (gate `moderate-reviews`).
+- **Who:** all staff can see and edit the catalog and read reviews (gate `manage-catalog`). Only admins add, edit, delete,
+  approve and disable reviews (gate `moderate-reviews`).
 - **Adding:** `/portal/{departments,categories,tags,brands,coupons}/create`. Images are added after the first save.
 - **Deleting:** admins only (gate `delete-catalog`). A department or category must have no products and nothing below it; a tag comes off its
   products, but the ones the home page tabs use can't be deleted. A brand must have no products. Brands and coupons can also be deleted from the list.
@@ -82,7 +82,7 @@ To add a filter, add it to `defineFilters()` and `narrow()` of the list's class.
 
 ## Not built
 
-Adding and deleting products, bulk actions.
+Adding and deleting products, bulk actions (except for reviews).
 
 ## Tests
 

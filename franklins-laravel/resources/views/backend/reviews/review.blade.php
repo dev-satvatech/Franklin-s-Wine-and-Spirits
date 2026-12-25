@@ -1,0 +1,64 @@
+{{-- Adding or editing one review, for admins. $review: a ProductReview, new or with its family and user --}}
+@use('App\Enums\ReviewStatus')
+@php
+  $new = ! $review->exists;
+  $statuses = Arr::only(ReviewStatus::choices(), [ReviewStatus::Published->value, ReviewStatus::Hidden->value, ...($review->product_review_status === ReviewStatus::Pending ? [ReviewStatus::Pending->value] : [])]);
+@endphp
+@extends('backend.layouts.app', [
+  'css' => ['admin-order', 'admin-settings', ...($new ? ['select2/select2.min.css'] : []), 'admin-catalog'],
+  'js' => [...($new ? ['jquery/jquery.min.js', 'select2/select2.min.js', 'admin-search-select'] : []), 'admin-catalog'],
+])
+
+@section('title', $new ? 'Add review' : 'Edit review')
+@section('page_class', 'page--detail')
+
+@section('content')
+@include('backend.partials.breadcrumbs', ['url' => route('admin.reviews.index'), 'label' => 'Back to reviews'])
+<div class="detail-head" data-part="head">
+  @includeWhen($new, 'backend.catalog.partials.new-head', ['title' => 'Add review', 'meta' => 'A review a customer gave you in the store, by phone or by email.'])
+  @includeUnless($new, 'backend.reviews.partials.head')
+</div>
+
+<div class="detail-grid">
+  <section class="card" aria-labelledby="content-title">
+    <h2 class="card__title" id="content-title">Review</h2>
+    <form method="post" action="{{ $new ? route('admin.reviews.store') : route('admin.reviews.update', $review) }}" class="settings-form" data-catalog-form novalidate>
+      @csrf
+      @unless ($new)
+        @method('PUT')
+        <div data-part="seen" hidden>@include('backend.reviews.partials.seen')</div>
+      @endunless
+      <div class="settings-fields">
+        @if ($new)
+          <x-backend.field name="product_family_id" label="Product" wide required :options="['' => 'Choose a product']" :data-search-select="route('admin.reviews.products')" data-noun="product" />
+        @endif
+        @if ($review->user_id === null)
+          <x-backend.field name="product_review_author" label="Customer’s name" required maxlength="100" :value="$review->product_review_author" hint="The website shows the first name and last initial." />
+        @endif
+        <x-backend.field name="product_review_rating" label="Rating" required :options="['' => 'Choose a rating', 5 => '5 stars', 4 => '4 stars', 3 => '3 stars', 2 => '2 stars', 1 => '1 star']" :value="$review->product_review_rating" />
+        <x-backend.field name="product_review_status" label="Status" :options="$statuses" :value="$review->product_review_status->value" />
+        <x-backend.field name="product_review_comment" label="Review" type="textarea" optional rows="7" :maxlength="$review::MAX_COMMENT" :value="$review->product_review_comment" :hint="$new ? 'In the customer’s own words.' : 'When you change the words or the rating, the website shows “Edited by the store”.'" />
+      </div>
+      <div class="settings-form__actions"><button type="submit" class="btn btn--primary">{{ $new ? 'Add review' : 'Save changes' }}</button></div>
+    </form>
+  </section>
+
+  <div class="stack">
+  @if ($new)
+    <section class="card" aria-labelledby="about-title">
+      <h2 class="card__title" id="about-title">Before you add it</h2>
+      <p class="settings-text">Only add what a real customer told you. The review counts in the product’s rating, but doesn’t get the “Verified purchase” mark, because there is no online order behind it.</p>
+    </section>
+  @else
+    <section class="card" aria-labelledby="about-title">
+      <h2 class="card__title" id="about-title">About</h2>
+      <div data-part="about">@include('backend.reviews.partials.about')</div>
+    </section>
+    @include('backend.catalog.partials.delete-card', [
+      'url' => route('admin.reviews.destroy', $review), 'noun' => 'review', 'name' => 'Review by '.$review->authorName(), 'blocked' => null,
+      'note' => 'It leaves the website and the product’s rating for good. Disable it instead to keep it here.',
+    ])
+  @endif
+  </div>
+</div>
+@endsection

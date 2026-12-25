@@ -2,11 +2,13 @@
 
 namespace App\Services\Admin\Catalog;
 
+use App\Enums\ProductStatus;
 use App\Enums\ReviewStatus;
 use App\Models\ProductFamily;
 use App\Models\ProductReview;
 use App\Models\User;
 use App\Services\Reviews\ProductReviews;
+use Illuminate\Contracts\Pagination\Paginator;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Collection;
@@ -86,7 +88,7 @@ class ReviewListing extends CatalogListing
 
     protected function search(Builder $query, string $search): void
     {
-        $query->where(fn (Builder $q) => $this->words($q, $search, ['product_review_comment']))
+        $query->where(fn (Builder $q) => $this->words($q, $search, ['product_review_comment', 'product_review_author']))
             ->orWhereHas('family', fn (Builder $q) => $this->words($q, $search, ['product_family_name']))
             ->orWhereHas('user', fn (Builder $q) => $this->words($q, $search, ['user_first_name', 'user_last_name', 'email']));
     }
@@ -113,11 +115,16 @@ class ReviewListing extends CatalogListing
             'preview' => mb_strlen($comment) > self::PREVIEW ? Str::limit($comment, self::PREVIEW, '…', preserveWords: true) : null,
             'product' => $model->family->product_family_name,
             'productUrl' => route('admin.products.show', $model->product_family_id),
-            'customer' => $model->user->fullName(),
-            'email' => $model->user->email,
-            'customerUrl' => $model->user->isStaff() ? null : route('admin.customers.show', $model->user_id),
+            'url' => route('admin.reviews.show', $model),
+            'customer' => $model->authorName(),
+            'email' => $model->user?->email ?? 'Added by staff',
+            'customerUrl' => $model->user === null || $model->user->isStaff() ? null : route('admin.customers.show', $model->user_id),
             'state' => $model->product_review_status,
-            'edited' => $model->product_review_updated_at?->gt($model->product_review_created_at) ?? false,
+            'edited' => match (true) {
+                $model->product_review_edited_by_staff => 'Edited by staff',
+                $model->product_review_updated_at?->gt($model->product_review_created_at) ?? false => 'Edited by the customer',
+                default => null,
+            },
             'seen' => $model->product_review_updated_at?->getTimestamp(),
             'written' => $this->date($model->product_review_created_at),
         ];
@@ -127,9 +134,9 @@ class ReviewListing extends CatalogListing
     protected function suggestion(Model $model): array
     {
         return [
-            'url' => route('admin.reviews.index', ['product' => $model->product_family_id, 'customer' => $model->user_id]),
+            'url' => route('admin.reviews.index', ['product' => $model->product_family_id] + ($model->user_id ? ['customer' => $model->user_id] : ['q' => $model->product_review_author])),
             'title' => $model->product_review_rating.'★ '.$model->family->product_family_name,
-            'note' => implode(' · ', array_filter([$model->user->fullName(), Str::limit((string) $model->product_review_comment, 60)])),
+            'note' => implode(' · ', array_filter([$model->authorName(), Str::limit((string) $model->product_review_comment, 60)])),
             'status' => $model->product_review_status->label(),
             'css' => $model->product_review_status->css(),
         ];
@@ -154,6 +161,15 @@ class ReviewListing extends CatalogListing
             ->where(fn (Builder $q) => $this->words($q, $search, ['user_first_name', 'user_last_name', 'email']))
             ->orderBy('user_first_name')->orderBy('user_last_name')->orderBy('id')->limit(self::SUGGESTIONS)->get()->toBase()
             ->map(fn (User $user) => ['id' => $user->getKey(), 'title' => $user->fullName(), 'note' => $user->email.' · '.$this->count($user->reviews_count)]);
+    }
+
+    /** Products on the website for the form of a new review (Select2). */
+    public function products(string $search): Paginator
+    {
+        return ProductFamily::query()->where('product_family_status', ProductStatus::Published)
+            ->where(fn (Builder $q) => $this->words($q, $search, ['product_family_name']))
+            ->orderBy('product_family_name')->orderBy('product_family_id')
+            ->simplePaginate(20, ['product_family_id', 'product_family_name']);
     }
 
     /** @return array<string, string> the names of the product and customer that are filtered on, by filter */

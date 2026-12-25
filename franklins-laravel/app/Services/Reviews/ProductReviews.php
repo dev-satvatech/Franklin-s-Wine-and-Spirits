@@ -123,6 +123,9 @@ class ProductReviews
             // Locked, so an admin who disables it at the same moment is not overruled.
             $review = $family->reviews()->where('user_id', $user->getKey())->lockForUpdate()->first() ?? abort(404);
             $review->fill($this->columns($data));
+            if ($review->isDirty()) {
+                $review->product_review_edited_by_staff = false;
+            }
             if ($review->isDirty() && $review->product_review_status !== ReviewStatus::Hidden) {
                 $review->product_review_status = $this->statusFor($review);
             }
@@ -175,21 +178,21 @@ class ProductReviews
         return $query->get()->toBase()->map(fn (ProductReview $review) => $this->row($review, $viewer));
     }
 
-    /** @return array{id: int, name: string, stars: int, comment: string|null, date: string, iso: string, edited: bool, own: bool} */
+    /** @return array{id: int, name: string, verified: bool, stars: int, comment: string|null, date: string, iso: string, edited: bool, editedByStore: bool, own: bool} */
     private function row(ProductReview $review, ?User $viewer): array
     {
         $created = $review->product_review_created_at->timezone(StoreSettings::timezone());
-        $initial = mb_strtoupper(mb_substr((string) $review->user->user_last_name, 0, 1));
 
         return [
             'id' => $review->product_review_id,
-            // First name and last initial only: reviews are public.
-            'name' => trim($review->user->user_first_name.' '.($initial !== '' ? $initial.'.' : '')),
+            'name' => $review->publicName(),
+            'verified' => $review->isVerified(),
             'stars' => $review->product_review_rating,
             'comment' => $review->product_review_comment,
             'date' => $created->format('F j, Y'),
             'iso' => $created->toDateString(),
             'edited' => $review->product_review_updated_at->gt($review->product_review_created_at),
+            'editedByStore' => $review->product_review_edited_by_staff,
             'own' => $viewer !== null && $review->user_id === $viewer->getKey(),
         ];
     }
