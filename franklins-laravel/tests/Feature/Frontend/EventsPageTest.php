@@ -283,7 +283,7 @@ class EventsPageTest extends TestCase
             ->assertSee('Call the store if you can')->assertDontSee('link to cancel');
     }
 
-    public function test_with_a_deadline_of_0_days_guests_can_cancel_until_the_event_starts(): void
+    public function test_with_a_deadline_of_0_guests_can_cancel_until_the_event_starts(): void
     {
         Mail::fake();
         app(EventSettings::class)->save(true, true, 0, null);
@@ -309,11 +309,17 @@ class EventsPageTest extends TestCase
         }
     }
 
-    public function test_the_deadline_keeps_the_time_of_day_when_the_clocks_change(): void
+    public function test_the_deadline_counts_minutes_back_from_the_start(): void
     {
-        $event = $this->event('Tasting', '2027-03-14 23:00:00'); // Sunday 6 PM, the day summer time starts
+        app(EventSettings::class)->save(true, true, 90, null);
+        $event = $this->event('Tasting', '2027-01-16 00:00:00'); // Friday 6 PM in the store
+        $this->assertSame('2027-01-15 16:30', app(EventSettings::class)->cancelUntil($event)->format('Y-m-d H:i'));
+        $url = URL::signedRoute('events.rsvp.cancel', StoreEventRsvp::factory()->for($event, 'event')->create()->getKey());
 
-        $this->assertSame('2027-03-12 18:00', app(EventSettings::class)->cancelUntil($event)->format('Y-m-d H:i'));
+        $this->travelTo('2027-01-15 22:29:00');
+        $this->get($url)->assertSee('You can cancel until Fri, Jan 15, 4:30 PM.');
+        $this->travelTo('2027-01-15 22:30:00');
+        $this->get($url)->assertDontSee('Yes, cancel my booking');
     }
 
     public function test_the_home_page_shows_the_next_three(): void
