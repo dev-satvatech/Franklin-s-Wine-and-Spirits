@@ -8,7 +8,8 @@
    are lists on the `EventEnquiry` model, used by both the page and the validation.
 3. `EventEnquiryService` saves a row in `event_enquiries`, then emails the store (`EventEnquiryReceived`).
    Replying to that email writes to the customer.
-4. Staff answer it at `/portal/event-inquiries`, see `docs/inquiries.md`.
+4. The staff chosen on the Notification types page get a notification in the Admin Panel (`docs/notifications.md`).
+5. Staff answer it at `/portal/event-inquiries`, see `docs/inquiries.md`.
 
 **Who gets the email:** the Events / Enquiry Email on the Storeback Setting page (Store Settings), or, when that is empty, the `store_email` setting in
 the `options` table. Emails follow the normal mail settings: with `MAIL_MAILER=log` they are written to

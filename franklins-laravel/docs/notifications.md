@@ -5,7 +5,7 @@ Text messages to customers are in `docs/sms.md`. Here: three separate things. On
 | What | For | Page | Managed at |
 |---|---|---|---|
 | Website notifications | everyone | `/notifications` | `/portal/site-notifications` |
-| Order and event booking activity | staff | `/portal/notifications` and the bell | `/portal/notification-types` |
+| Orders, event bookings and inquiries | staff | `/portal/notifications` and the bell | `/portal/notification-types` |
 | Announcements | staff | top of every Admin Panel page, history at `/portal/notifications?tab=announcements` | `/portal/announcements` |
 
 "Staff" are the accounts that can sign in to the Admin Panel: admins and shop managers. There is no separate "staff" role; if one
@@ -38,8 +38,8 @@ table `notifications`). A failure is logged and never stops the order. Nothing i
 | Order cancelled | staff cancel an order | admins, shop managers |
 | Order refunded | an admin records a refund | admins |
 
-- The types are in `App\Enums\OrderNotificationType` and, for bookings, `App\Enums\BookingNotificationType`;
-  `NotificationTypes::GROUPS` lists both as the sections of the page. A type without a row in `notification_types` uses the values above, so there is
+- The types are in `App\Enums\OrderNotificationType` and, for the sections below, `BookingNotificationType`
+  and `PartyInquiryNotificationType`; `NotificationTypes::GROUPS` lists them as the sections of the page. A type without a row in `notification_types` uses the values above, so there is
   nothing to seed.
 - A type goes to everyone with a chosen role, plus people chosen by name, once each. Someone who is no longer staff gets nothing.
 - The person who made the change is notified too. Cancel reasons and the changed fields are not in the text; they are on the order page.
@@ -62,10 +62,16 @@ separate and doesn't depend on these settings.
 
 Cancelling a whole event sends none of these: its bookings stay as they are.
 
+## Weddings & Parties inquiries
+
+One type, "Weddings & Parties inquiry", at first sent to admins and shop managers. `EventEnquiryService` sends
+`App\Notifications\PartyInquiryReceived` after the form (`docs/events-form.md`) is saved. It has the customer's name, type of event, guests and
+date, and opens the inquiry. The email to the Events / Enquiry Email is separate and doesn't depend on this setting.
+
 ## Claims that need action
 
 Notify admin on a delivery claim (`docs/inquiries.md`) sends `Notifications\ClaimActionRequested` to the chosen admins. It shows in the same
-list and bell as order activity, on the tab Orders, claims and bookings, and is not on the Notification types page: staff choose the admins each time.
+list and bell as order activity, on the tab Orders, inquiries and bookings, and is not on the Notification types page: staff choose the admins each time.
 
 ## Announcements
 

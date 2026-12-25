@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Backend;
 
 use App\Http\Controllers\Controller;
 use App\Models\DeliveryClaim;
+use App\Models\EventEnquiry;
 use App\Models\StoreEvent;
 use App\Services\Notifications\StaffAnnouncements;
 use App\Services\Notifications\StaffInbox;
@@ -13,12 +14,12 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * A staff member's own notifications: orders, claims and event bookings, and the history of announcements. admin-notifications.js sends the
+ * A staff member's own notifications: orders, inquiries (claims included) and event bookings, and the history of announcements. admin-notifications.js sends the
  * buttons in the background and then asks the same address for JSON, to draw the list again.
  */
 class NotificationController extends Controller
 {
-    public const TABS = ['orders' => 'Orders, claims and bookings', 'announcements' => 'Announcements'];
+    public const TABS = ['orders' => 'Orders, inquiries and bookings', 'announcements' => 'Announcements'];
 
     public function __construct(
         private readonly StaffInbox $inbox,
@@ -39,7 +40,7 @@ class NotificationController extends Controller
             : view('backend.notifications.index', $data);
     }
 
-    /** The link of a notification: marks it as read and goes to the order, the claim or the event. */
+    /** The link of a notification: marks it as read and goes to the order, the inquiry or the event. */
     public function open(Request $request, string $notification): RedirectResponse
     {
         $found = $this->inbox->find($request->user(), $notification);
@@ -49,6 +50,11 @@ class NotificationController extends Controller
             return DeliveryClaim::whereKey($claim)->exists()
                 ? redirect()->route('admin.delivery-claims.show', $claim)
                 : redirect()->route('admin.notifications.index')->with('status', "Claim #{$claim} was deleted.");
+        }
+        if ($inquiry = $found->data['event_enquiry_id'] ?? null) {
+            return EventEnquiry::whereKey($inquiry)->exists()
+                ? redirect()->route('admin.event-inquiries.show', $inquiry)
+                : redirect()->route('admin.notifications.index')->with('status', "Inquiry #{$inquiry} was deleted.");
         }
         if ($event = $found->data['store_event_id'] ?? null) {
             return StoreEvent::whereKey($event)->exists()

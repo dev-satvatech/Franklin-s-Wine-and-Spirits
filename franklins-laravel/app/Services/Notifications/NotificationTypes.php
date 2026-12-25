@@ -4,6 +4,7 @@ namespace App\Services\Notifications;
 
 use App\Enums\BookingNotificationType;
 use App\Enums\OrderNotificationType;
+use App\Enums\PartyInquiryNotificationType;
 use App\Enums\StaffNotificationType;
 use App\Models\NotificationType;
 use App\Models\User;
@@ -11,13 +12,17 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\DB;
 
-/** Which order and booking events notify staff, and whom: everyone with a chosen role, plus the people chosen by name. */
+/** Which orders, bookings and inquiries notify staff, and whom: everyone with a chosen role, plus the people chosen by name. */
 class NotificationTypes
 {
     public const ROLE_LABELS = [User::ROLE_ADMIN => 'Admins', User::ROLE_SHOP_MANAGER => 'Shop managers'];
 
     /** The page's sections, each with the enum that has its events. */
-    public const GROUPS = ['Orders' => OrderNotificationType::class, 'Tastings & Events bookings' => BookingNotificationType::class];
+    public const GROUPS = [
+        'Orders' => OrderNotificationType::class,
+        'Tastings & Events bookings' => BookingNotificationType::class,
+        'Weddings & Parties inquiries' => PartyInquiryNotificationType::class,
+    ];
 
     /** The event with this key, or null. */
     public static function find(string $key): ?StaffNotificationType
