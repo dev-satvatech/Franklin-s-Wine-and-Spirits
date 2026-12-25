@@ -50,8 +50,11 @@ Code: `App\Services\Reviews\ReviewModeration`. All staff read the list; only adm
 - An admin can't publish words they have not seen: if the customer changed the review after the list was loaded, the answer asks to
   refresh first.
 - Approving doesn't mark the review as "Edited".
-- **Add review** is for reviews customers gave the store in person. They have a name (`product_review_author`) and no account
-  (`user_id` is null), so they never get the "Verified purchase" mark. They count in the product's rating. A customer can have several.
+- **Add review** is for reviews customers gave the store in person. The customer is an existing account, found by name or email, or a
+  typed name (`product_review_author`, with `user_id` null). One form can add the review to up to 20 products: each product gets its own
+  row, edited and deleted separately. An account keeps one review per product, so nothing is added when one of the products has one.
+- **"Verified purchase"** (`product_review_is_verified`) shows for reviews customers wrote themselves, and for added ones when the account
+  had ordered that product. A typed name never gets it. `product_review_added_by_staff` tells staff which ones were added.
 - **Editing** changes stars, words and status, and the name when there is no account; never the product or the account. Other stars or
   words set `product_review_edited_by_staff`: shoppers see "Edited by the store". It is cleared when the customer edits the review.
   An edit is refused when the review was changed after the page was opened.

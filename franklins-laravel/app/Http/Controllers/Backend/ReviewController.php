@@ -3,14 +3,18 @@
 namespace App\Http\Controllers\Backend;
 
 use App\Enums\ReviewStatus;
+use App\Http\Requests\Backend\Catalog\AddReviewRequest;
 use App\Http\Requests\Backend\Catalog\BulkReviewRequest;
 use App\Http\Requests\Backend\Catalog\ReviewStatusRequest;
 use App\Http\Requests\Backend\Catalog\SaveReviewRequest;
 use App\Models\ProductFamily;
 use App\Models\ProductReview;
+use App\Models\User;
 use App\Services\Admin\Catalog\CatalogFilters;
 use App\Services\Admin\Catalog\ReviewListing;
 use App\Services\Reviews\ReviewModeration;
+use Closure;
+use Illuminate\Contracts\Pagination\Paginator;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -70,22 +74,25 @@ class ReviewController extends CatalogController
         return view('backend.reviews.review', ['review' => new ProductReview]);
     }
 
-    /** The product field of a new review, in the form Select2 reads. */
+    /** The products field of a new review, in the form Select2 reads. */
     public function products(Request $request): JsonResponse
     {
-        $products = $this->listing->products(is_string($request->query('q')) ? $request->query('q') : '');
-
-        return response()->json([
-            'results' => $products->map(fn (ProductFamily $family) => ['id' => $family->getKey(), 'text' => $family->product_family_name])->all(),
-            'pagination' => ['more' => $products->hasMorePages()],
-        ]);
+        return $this->options($this->listing->products($request->string('q')->toString()),
+            fn (ProductFamily $family) => ['id' => $family->getKey(), 'text' => $family->product_family_name]);
     }
 
-    public function store(SaveReviewRequest $request): JsonResponse|RedirectResponse
+    /** The customer field; AddReviewRequest reads the "account:" values. */
+    public function customers(Request $request): JsonResponse
     {
-        $this->moderation->add($request->validated(), $request->user());
+        return $this->options($this->listing->customers($request->string('q')->toString()),
+            fn (User $user) => ['id' => 'account:'.$user->getKey(), 'text' => implode(' · ', array_unique([$user->fullName(), $user->email]))]);
+    }
 
-        return $this->added($request, 'Review added.', route('admin.reviews.index'));
+    public function store(AddReviewRequest $request): JsonResponse|RedirectResponse
+    {
+        $added = $this->moderation->add($request->account(), $request->customerName(), $request->productIds(), $request->validated(), $request->user());
+
+        return $this->added($request, $added === 1 ? 'Review added.' : 'Review added to '.$added.' products.', route('admin.reviews.index'));
     }
 
     public function show(ProductReview $review): View
@@ -126,6 +133,11 @@ class ReviewController extends CatalogController
         return $request->expectsJson()
             ? response()->json(['message' => $message, 'details' => $details, 'failed' => $details !== []] + $this->parts(CatalogFilters::fromQuery($request->query(), $this->listing)))
             : redirect()->back()->with('status', implode(' ', [$message.'.', ...$details]));
+    }
+
+    private function options(Paginator $page, Closure $option): JsonResponse
+    {
+        return response()->json(['results' => $page->map($option)->all(), 'pagination' => ['more' => $page->hasMorePages()]]);
     }
 
     /** @return array{list: string, chips: string, waiting: int} */

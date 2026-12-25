@@ -117,8 +117,9 @@ class ReviewListing extends CatalogListing
             'productUrl' => route('admin.products.show', $model->product_family_id),
             'url' => route('admin.reviews.show', $model),
             'customer' => $model->authorName(),
-            'email' => $model->user?->email ?? 'Added by staff',
+            'email' => $model->user?->email,
             'customerUrl' => $model->user === null || $model->user->isStaff() ? null : route('admin.customers.show', $model->user_id),
+            'addedByStaff' => $model->product_review_added_by_staff,
             'state' => $model->product_review_status,
             'edited' => match (true) {
                 $model->product_review_edited_by_staff => 'Edited by staff',
@@ -170,6 +171,15 @@ class ReviewListing extends CatalogListing
             ->where(fn (Builder $q) => $this->words($q, $search, ['product_family_name']))
             ->orderBy('product_family_name')->orderBy('product_family_id')
             ->simplePaginate(20, ['product_family_id', 'product_family_name']);
+    }
+
+    /** Customers with an account for the form of a new review (Select2). */
+    public function customers(string $search): Paginator
+    {
+        return User::query()->whereNotIn('user_role', User::STAFF_ROLES)
+            ->where(fn (Builder $q) => $this->words($q, $search, ['user_first_name', 'user_last_name', 'email']))
+            ->orderBy('user_first_name')->orderBy('user_last_name')->orderBy('id')
+            ->simplePaginate(20, ['id', 'user_first_name', 'user_last_name', 'email']);
     }
 
     /** @return array<string, string> the names of the product and customer that are filtered on, by filter */

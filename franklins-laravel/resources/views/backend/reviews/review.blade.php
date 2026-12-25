@@ -6,7 +6,7 @@
 @endphp
 @extends('backend.layouts.app', [
   'css' => ['admin-order', 'admin-settings', ...($new ? ['select2/select2.min.css'] : []), 'admin-catalog'],
-  'js' => [...($new ? ['jquery/jquery.min.js', 'select2/select2.min.js', 'admin-search-select'] : []), 'admin-catalog'],
+  'js' => [...($new ? ['jquery/jquery.min.js', 'select2/select2.min.js', 'admin-search-select', 'admin-multi-select'] : []), 'admin-catalog'],
 ])
 
 @section('title', $new ? 'Add review' : 'Edit review')
@@ -30,9 +30,9 @@
       @endunless
       <div class="settings-fields">
         @if ($new)
-          <x-backend.field name="product_family_id" label="Product" wide required :options="['' => 'Choose a product']" :data-search-select="route('admin.reviews.products')" data-noun="product" />
-        @endif
-        @if ($review->user_id === null)
+          <x-backend.field name="customer" label="Customer’s name" wide required :options="['' => 'Choose a customer or type a new name']" :data-search-select="route('admin.reviews.customers')" data-noun="customer" data-new-prefix="name:" hint="Search customers with an account by name or email, or type a new name. The website shows the first name and last initial." />
+          <x-backend.multi-select name="product_family_ids" label="Products" :optional="false" :options="[]" :url="route('admin.reviews.products')" placeholder="Choose one or more products" search="Search products" hint="Each product gets its own copy of the review, which you can edit or delete separately." />
+        @elseif ($review->user_id === null)
           <x-backend.field name="product_review_author" label="Customer’s name" required maxlength="100" :value="$review->product_review_author" hint="The website shows the first name and last initial." />
         @endif
         <x-backend.field name="product_review_rating" label="Rating" required :options="['' => 'Choose a rating', 5 => '5 stars', 4 => '4 stars', 3 => '3 stars', 2 => '2 stars', 1 => '1 star']" :value="$review->product_review_rating" />
@@ -47,7 +47,7 @@
   @if ($new)
     <section class="card" aria-labelledby="about-title">
       <h2 class="card__title" id="about-title">Before you add it</h2>
-      <p class="settings-text">Only add what a real customer told you. The review counts in the product’s rating, but doesn’t get the “Verified purchase” mark, because there is no online order behind it.</p>
+      <p class="settings-text">Only add what a real customer told you. The review counts in the rating of each product. It gets the “Verified purchase” mark only for products the chosen customer has ordered on the website; a typed name never gets it.</p>
     </section>
   @else
     <section class="card" aria-labelledby="about-title">

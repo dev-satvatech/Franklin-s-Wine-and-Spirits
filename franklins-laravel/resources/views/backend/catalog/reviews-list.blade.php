@@ -47,7 +47,7 @@
               @if ($row['edited'])<small class="info__muted">{{ $row['edited'] }}</small>@endif
             </td>
             <td data-label="Product" class="col-name"><a class="cell-link" href="{{ $row['productUrl'] }}">{{ $row['product'] }}</a></td>
-            <td data-label="Customer" class="col-name"><span class="cell-stack">@if ($row['customerUrl'])<a class="cell-link" href="{{ $row['customerUrl'] }}">{{ $row['customer'] }}</a>@else<span>{{ $row['customer'] }}</span>@endif<small>{{ $row['email'] }}</small></span></td>
+            <td data-label="Customer" class="col-name"><span class="cell-stack">@if ($row['customerUrl'])<a class="cell-link" href="{{ $row['customerUrl'] }}">{{ $row['customer'] }}</a>@else<span>{{ $row['customer'] }}</span>@endif @if ($row['email'])<small>{{ $row['email'] }}</small>@endif @if ($row['addedByStaff'])<small>Added by staff</small>@endif</span></td>
             <td data-label="Written" class="col-date">{{ $row['written'] }}</td>
             <td data-label="Status"><span class="status status--{{ $row['state']->css() }}">{{ $row['state']->label() }}</span></td>
             @can('moderate-reviews')

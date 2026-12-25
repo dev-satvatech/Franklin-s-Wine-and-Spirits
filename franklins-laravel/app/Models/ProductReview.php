@@ -12,7 +12,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
  * A customer's rating and comment on a product. Customers write them after buying it; reviews customers gave the store are
- * added by admins and have a name instead of an account. The status is never taken from a customer's form.
+ * added by admins, for an account or only a name. The status is never taken from a customer's form.
  */
 #[Fillable([
     'product_family_id',
@@ -47,6 +47,8 @@ class ProductReview extends Model
         return [
             'product_review_rating' => 'integer',
             'product_review_status' => ReviewStatus::class,
+            'product_review_is_verified' => 'boolean',
+            'product_review_added_by_staff' => 'boolean',
             'product_review_edited_by_staff' => 'boolean',
         ];
     }
@@ -66,12 +68,6 @@ class ProductReview extends Model
         $initial = mb_strtoupper(mb_substr($last, 0, 1));
 
         return trim($first.' '.($initial !== '' ? $initial.'.' : ''));
-    }
-
-    /** Written from an account, which needs an order with the product. Reviews added by staff have no order behind them. */
-    public function isVerified(): bool
-    {
-        return $this->user_id !== null;
     }
 
     /** @param  Builder<ProductReview>  $query */

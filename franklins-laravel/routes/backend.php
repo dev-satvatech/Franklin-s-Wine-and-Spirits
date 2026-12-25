@@ -158,7 +158,9 @@ Route::middleware(['auth:admin', 'staff', 'cache.headers:no_store;private'])->gr
         Route::resource('events', EventController::class)->except('edit')->middlewareFor('destroy', 'can:delete-catalog')->whereNumber('event');
         Route::get('/reviews', [ReviewController::class, 'index'])->name('reviews.index');
         Route::middleware('can:moderate-reviews')->group(function () {
+            // Choices for the form of a new review.
             Route::get('/reviews/products', [ReviewController::class, 'products'])->name('reviews.products');
+            Route::get('/reviews/customers', [ReviewController::class, 'customers'])->name('reviews.customers');
             Route::post('/reviews/bulk', [ReviewController::class, 'bulk'])->name('reviews.bulk');
             Route::post('/reviews/{review}/status', [ReviewController::class, 'status'])->whereNumber('review')->name('reviews.status');
             Route::resource('reviews', ReviewController::class)->except(['index', 'edit'])->whereNumber('review');

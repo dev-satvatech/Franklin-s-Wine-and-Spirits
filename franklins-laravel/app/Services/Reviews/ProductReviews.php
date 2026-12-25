@@ -102,6 +102,7 @@ class ProductReviews
             return DB::transaction(function () use ($user, $family, $data) {
                 $review = $family->reviews()->make(['user_id' => $user->getKey()] + $this->columns($data));
                 $review->product_review_status = $this->statusFor($review);
+                $review->product_review_is_verified = true;
                 $review->save();
 
                 return $review;
@@ -186,7 +187,7 @@ class ProductReviews
         return [
             'id' => $review->product_review_id,
             'name' => $review->publicName(),
-            'verified' => $review->isVerified(),
+            'verified' => $review->product_review_is_verified,
             'stars' => $review->product_review_rating,
             'comment' => $review->product_review_comment,
             'date' => $created->format('F j, Y'),
