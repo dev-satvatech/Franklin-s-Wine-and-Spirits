@@ -48,6 +48,17 @@ class MediaManager
         });
     }
 
+    /** The image of another entry, for a copy of it. Both share the files. */
+    public function reuse(OwnsImages&Model $owner, string $slotName, Media $from): void
+    {
+        DB::transaction(function () use ($owner, $slotName, $from) {
+            $slot = $owner::imageSlot($slotName);
+            if ($from->content_hash !== null && $this->share($owner, $slot, $from->content_hash, $from->alt(), null) !== null) {
+                $this->changed($owner, $slot, 'reused');
+            }
+        });
+    }
+
     /** Puts another image in the place of this one, with its position and alt text. */
     public function replace(OwnsImages&Model $owner, Media $old, UploadedFile $file): Media
     {

@@ -1,0 +1,49 @@
+/* Admin Panel: Tastings & Events. Filters, table and forms are in admin.css, admin-order.css and admin-catalog.css. */
+.status--cancelled-event { background: var(--danger-soft); color: var(--danger); }
+.filters.is-calendar [data-list-only] { display: none; }
+[data-catalog-list] > .tabs, .card--table > .tabs { padding: 0 20px; border-top: 1px solid var(--border); }
+.card--table > .tabs { border-top: 0; }
+.event-settings { max-width: 720px; padding: 20px; }
+
+/* The month */
+.month-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 16px 20px; }
+.month-bar__count { font-size: 13px; color: var(--subtle); }
+.month-bar__buttons { display: flex; gap: 8px; margin-left: auto; }
+.month { width: 100%; border-collapse: collapse; table-layout: fixed; }
+.month th { padding: 8px 10px; border: 1px solid var(--border); border-width: 1px 0; background: var(--surface-2); color: var(--muted); font-size: 12px; font-weight: 600; text-align: left; }
+.month__day { height: 112px; padding: 4px; border: 1px solid var(--border); border-width: 0 0 1px 1px; vertical-align: top; }
+.month__day:first-child { border-left: 0; }
+.month__day.is-other { background: var(--surface-2); }
+.month__add { display: block; margin-bottom: 4px; padding: 3px 6px; border-radius: 6px; font-size: 13px; font-weight: 600; color: var(--muted); }
+.month__add:hover { background: var(--surface-3); color: var(--text); }
+.month__name { display: none; }
+.is-today .month__number { display: inline-grid; place-items: center; min-width: 24px; height: 24px; margin: -3px 0 -3px -5px; border-radius: 99px; background: var(--accent); color: #fff; }
+.month__event { display: flex; flex-direction: column; margin-top: 4px; padding: 5px 8px; border-left: 3px solid var(--success-dot); border-radius: 6px; background: var(--success-soft); color: var(--text); font-size: 12px; font-weight: 500; line-height: 1.35; overflow-wrap: anywhere; }
+.month__event:hover { color: var(--text); filter: brightness(.96); }
+.month__event--draft { border-color: var(--faint); background: var(--surface-3); }
+.month__event--cancelled { border-color: var(--danger-dot); background: var(--danger-soft); }
+.month__time, .month__status { font-size: 11px; color: var(--muted); }
+.month__none { padding: 16px 20px; font-size: 14px; color: var(--muted); }
+
+/* On phones the month is a list of days, without the empty ones of other months. */
+@media (max-width: 760px) {
+  .month, .month tbody, .month tr { display: block; }
+  .month thead, .month__day.is-other { display: none; }
+  .month__day { display: block; height: auto; border-width: 1px 0 0; padding: 4px 12px; }
+  .month__day.has-events { padding-bottom: 12px; }
+  .month__name { display: inline; }
+  .month__add { margin: 0; padding: 10px 6px; }
+  .month__event { padding: 10px 12px; font-size: 14px; }
+  .month__time, .month__status { font-size: 13px; }
+  .is-today .month__number { margin: -3px 0; }
+}
+
+/* An event's page */
+.event-tell p { margin: 0; }
+.event-tell__actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.guest-list li { flex-wrap: wrap; gap: 8px; }
+.guest-list .cell-stack { overflow-wrap: anywhere; min-width: 0; }
+.guest-list .is-cancelled { color: var(--subtle); text-decoration: line-through; }
+.guest-list__side { display: flex; align-items: center; gap: 8px; }
+.guest-add summary { padding: 10px 0; font-size: 14px; font-weight: 600; color: var(--accent); cursor: pointer; }
+.guest-add form { margin-top: 8px; }

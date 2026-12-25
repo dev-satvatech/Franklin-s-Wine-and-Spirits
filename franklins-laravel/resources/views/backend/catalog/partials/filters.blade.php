@@ -1,6 +1,5 @@
 {{-- A plain GET form. admin-catalog.js applies it without reloading: when a choice changes, or on Enter or Apply. $listing, $filters, $chosen: reviews only --}}
 @use('App\Services\Admin\Catalog\CatalogListing')
-@use('App\Services\Admin\DateChoice')
 <form class="filters" method="get" autocomplete="off" action="{{ route($listing->route()) }}" data-catalog-filters>
   <div class="filters__search" data-live-search data-min-length="{{ CatalogListing::SUGGEST_FROM }}">
     <x-backend.icon name="search" />
@@ -40,15 +39,15 @@
       </div>
     @endif
   @endforeach
-  <label class="select">
+  <label class="select" data-list-only>
     <span class="sr-only">{{ $listing->dateLabel() }}</span>
     <select name="date">
-      @foreach (DateChoice::CHOICES as $value => $text)
-        <option value="{{ $value }}" @selected($value === $filters->date)>{{ $value === '' ? $listing->dateLabel().' on any date' : $text }}</option>
+      @foreach ($listing->dateChoices() as $value => $text)
+        <option value="{{ $value }}" @selected($value === $filters->date)>{{ $text }}</option>
       @endforeach
     </select>
   </label>
-  <label class="select">
+  <label class="select" data-list-only>
     <span class="sr-only">Sort</span>
     <select name="sort">
       @foreach ($listing->sorts() as $value => $text)
@@ -56,16 +55,21 @@
       @endforeach
     </select>
   </label>
-  <div class="filters__dates" data-custom-dates @if ($filters->date !== 'custom') hidden @endif>
+  <div class="filters__dates" data-list-only data-custom-dates @if ($filters->date !== 'custom') hidden @endif>
     <label for="date-from">{{ $listing->dateLabel() }} from</label>
     <input id="date-from" name="from" type="date" value="{{ $filters->from }}">
     <label for="date-to">to</label>
     <input id="date-to" name="to" type="date" value="{{ $filters->to }}">
     <button type="submit" class="btn btn--secondary">Apply</button>
   </div>
+  @isset($calendarFields)
+    {{-- Which view is open. The dates and the order don't count in the calendar, but come back with the list. --}}
+    <input type="hidden" name="view" value="{{ $calendarFields['view'] }}">
+    <input type="hidden" name="month" value="{{ $calendarFields['month'] }}">
+  @endisset
   <div class="filters__chip" data-chips>
     @include('backend.catalog.partials.filter-chips', ['chosen' => $chosen ?? []])
   </div>
-  <a class="btn btn--link" href="{{ route($listing->route()) }}">Clear</a>
+  <a class="btn btn--link" data-clear-filters href="{{ route($listing->route()) }}">Clear</a>
   <noscript><button type="submit" class="btn btn--secondary">Apply</button></noscript>
 </form>

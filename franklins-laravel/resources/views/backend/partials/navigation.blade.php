@@ -29,6 +29,13 @@
   <x-backend.nav-link label="POS sync" icon="refresh" />
 </nav>
 
+@can('manage-catalog')
+<nav class="nav-group" aria-label="Events">
+  <span class="nav-group__label">Events</span>
+  <x-backend.nav-link label="Tastings & Events" icon="calendar" route="admin.events.index" active="admin.events.*" />
+</nav>
+@endcan
+
 <nav class="nav-group" aria-label="Notifications">
   <span class="nav-group__label">Notifications</span>
   <x-backend.nav-link label="My notifications" icon="bell" route="admin.notifications.index" active="admin.notifications.*" :count="$unreadNotifications" count-label="unread notifications" />

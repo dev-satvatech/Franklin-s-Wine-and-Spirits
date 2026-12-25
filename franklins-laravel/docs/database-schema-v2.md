@@ -265,6 +265,17 @@ deleted with that inquiry.
 | inquiry_activity_text | text, nullable | reason, or message to the admin |
 | inquiry_activity_created_at | timestamp, nullable | |
 
+### D.11 Tastings & Events (added 2026-12-25, owner request, tracker P465)
+
+**`store_events`**: title, slug (unique), type (enum `StoreEventType`), status (enum `StoreEventStatus`), summary, description, starts_at and
+ends_at (UTC, end optional), location, price (nullable: empty is not shown, 0 is free), rsvp_enabled, capacity and rsvp_max_guests (nullable:
+no limit), changed_at (last change its guests may need to hear about).
+
+**`store_event_rsvps`**: store_event_id (FK, an event with RSVPs can't be deleted), user_id (FK, nullable: signed in when it was sent), name,
+email (nullable, unique per event), phone, guests, status (enum `EventRsvpStatus`), age_confirmed_at, emailed_at, cancelled_at.
+
+All columns have their table's singular name in front. There is no payment or order behind an RSVP. See `docs/events.md`.
+
 ## E. Relationships
 
 ```mermaid
@@ -289,6 +300,8 @@ erDiagram
     delivery_claims |o--o{ inquiry_activities : logs
     event_enquiries |o--o{ inquiry_notes : has
     event_enquiries |o--o{ inquiry_activities : logs
+    store_events ||--o{ store_event_rsvps : has
+    users |o--o{ store_event_rsvps : sends
     users ||--o{ product_reviews : writes
     product_families ||--o{ product_reviews : has
     product_items ||--o{ wishlists : "saved in"

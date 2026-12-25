@@ -300,48 +300,34 @@
     </div>
   </section>
 
-  {{-- Tastings and events --}}
+  {{-- Tastings and events: the next three, from the Admin Panel. Hidden while nothing is planned. --}}
+  @if ($events->isNotEmpty())
   <section class="section" id="events" aria-labelledby="events-title">
     <div class="container split">
       <div class="split__intro">
         <h2 class="section-title" id="events-title">Tastings &amp; events</h2>
-        <p class="lead">Come by the store and try something new. [One line about your tastings: how often, and whether they are free.]</p>
-        <a class="link-arrow" href="{{ url('/events') }}">
+        <p class="lead">{{ $eventsIntro }}</p>
+        <a class="link-arrow" href="{{ route('events') }}">
           <span>See all events</span>
           <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-arrow-right"></use></svg>
         </a>
       </div>
       <ul class="event-list" role="list">
-        <li>
-          <a class="event" href="{{ url('/events') }}">
-            <span class="event__date">[DATE]</span>
-            <span class="event__body">
-              <span class="event__name">[Event name]</span>
-              <span class="event__time">[Time and what is being poured]</span>
-            </span>
-          </a>
-        </li>
-        <li>
-          <a class="event" href="{{ url('/events') }}">
-            <span class="event__date">[DATE]</span>
-            <span class="event__body">
-              <span class="event__name">[Event name]</span>
-              <span class="event__time">[Time and what is being poured]</span>
-            </span>
-          </a>
-        </li>
-        <li>
-          <a class="event" href="{{ url('/events') }}">
-            <span class="event__date">[DATE]</span>
-            <span class="event__body">
-              <span class="event__name">[Event name]</span>
-              <span class="event__time">[Time and what is being poured]</span>
-            </span>
-          </a>
-        </li>
+        @foreach ($events as $event)
+          <li>
+            <a class="event" href="{{ route('events.show', $event->store_event_slug) }}">
+              <span class="event__date">{{ $event->startsLocal()->format('D, M j') }}</span>
+              <span class="event__body">
+                <span class="event__name">{{ $event->store_event_title }}</span>
+                <span class="event__time">{{ $event->timeLabel() }}@if ($event->store_event_summary) · {{ $event->store_event_summary }}@endif</span>
+              </span>
+            </a>
+          </li>
+        @endforeach
       </ul>
     </div>
   </section>
+  @endif
 
   {{-- Reviews --}}
   <section class="section" aria-labelledby="reviews-title">

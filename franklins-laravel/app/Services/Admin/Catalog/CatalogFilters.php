@@ -32,7 +32,7 @@ final class CatalogFilters
                 array_keys($listing->filters()),
                 array_map(fn (string $name, CatalogFilter $filter) => $filter->clean($text($name)), array_keys($listing->filters()), $listing->filters()),
             ),
-            date: array_key_exists($text('date'), DateChoice::CHOICES) ? $text('date') : '',
+            date: array_key_exists($text('date'), $listing->dateChoices()) ? $text('date') : '',
             from: DateChoice::clean($text('from')),
             to: DateChoice::clean($text('to')),
             sort: array_key_exists($text('sort'), $listing->sorts()) ? $text('sort') : '',

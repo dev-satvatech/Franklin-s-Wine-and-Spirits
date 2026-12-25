@@ -26,7 +26,9 @@ use App\Http\Controllers\Backend\CustomerController;
 use App\Http\Controllers\Backend\DashboardController;
 use App\Http\Controllers\Backend\DeliveryClaimController;
 use App\Http\Controllers\Backend\DepartmentController;
+use App\Http\Controllers\Backend\EventController;
 use App\Http\Controllers\Backend\EventInquiryController;
+use App\Http\Controllers\Backend\EventRsvpController;
 use App\Http\Controllers\Backend\HomeBannerController;
 use App\Http\Controllers\Backend\LoginLogController;
 use App\Http\Controllers\Backend\MediaController;
@@ -127,6 +129,20 @@ Route::middleware(['auth:admin', 'staff', 'cache.headers:no_store;private'])->gr
         // Sizes to choose from on a coupon's page.
         Route::get('/coupons/products', [CouponController::class, 'products'])->name('coupons.products');
         Route::resource('coupons', CouponController::class)->except('edit')->middlewareFor('destroy', 'can:delete-catalog')->whereNumber('coupon');
+        // Tastings & Events: the store's own events and their guest lists. See docs/events.md.
+        Route::prefix('/events')->name('events.')->group(function () {
+            Route::middleware('can:manage-settings')->group(function () {
+                Route::get('/settings', [EventController::class, 'settings'])->name('settings');
+                Route::put('/settings', [EventController::class, 'updateSettings'])->name('settings.update');
+            });
+            Route::controller(EventRsvpController::class)->prefix('/{event}')->whereNumber(['event', 'rsvp'])->group(function () {
+                Route::post('/rsvps', 'store')->middleware('throttle:60,1,event-rsvp-add')->name('rsvps.store');
+                Route::post('/rsvps/{rsvp}/cancel', 'cancel')->scopeBindings()->name('rsvps.cancel');
+                Route::post('/tell', 'tell')->middleware('throttle:120,1,event-tell')->name('tell');
+                Route::post('/dont-tell', 'dontTell')->name('dont-tell');
+            });
+        });
+        Route::resource('events', EventController::class)->except('edit')->middlewareFor('destroy', 'can:delete-catalog')->whereNumber('event');
         Route::get('/reviews', [ReviewController::class, 'index'])->name('reviews.index');
         Route::post('/reviews/{review}/status', [ReviewController::class, 'status'])->whereNumber('review')->middleware('can:moderate-reviews')->name('reviews.status');
     });

@@ -91,6 +91,10 @@ The promo line ("Get discounts by text. Sign up") is fixed text in `partials/hea
 address come from the same options through a View composer on it. The phone menu's contact links use them too.
 The links themselves (Our Deals, Tasting & Events, Store Info) are routes.
 
+## Tastings & events (P467)
+
+The next three published events, with the intro text from Tastings & Events > Settings. Hidden while there are none. See `docs/events.md`.
+
 ## Tests
 
 `tests/Feature/Backend/HomeBannersTest.php` (slider), `tests/Feature/Frontend/HomeSectionsTest.php`, `tests/Feature/Frontend/StoreInfoShopPagesTest.php`.

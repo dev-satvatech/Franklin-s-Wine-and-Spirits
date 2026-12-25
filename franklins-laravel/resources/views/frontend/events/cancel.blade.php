@@ -1,0 +1,37 @@
+{{-- Cancelling an RSVP, from the link in the email. $rsvp, $event, $action: this signed address --}}
+@extends('frontend.layouts.app')
+
+@section('title', "Cancel your RSVP | Franklin's Wine and Spirits")
+
+@push('meta')
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="referrer" content="same-origin">
+@endpush
+
+@push('styles')
+  <link rel="stylesheet" href="{{ asset('assets/css/events.css') }}?v={{ filemtime(public_path('assets/css/events.css')) }}">
+@endpush
+
+@section('content')
+<main id="main">
+  <div class="container page-head">
+    <h1 class="page-title">{{ $rsvp->isConfirmed() ? 'Cancel your RSVP' : 'Your RSVP is cancelled' }}</h1>
+  </div>
+  <div class="container">
+    <div class="panel event-cancel">
+      <p><strong>{{ $event->store_event_title }}</strong><br>{{ $event->dateLabel() }}, {{ $event->timeLabel() }}<br>{{ $rsvp->store_event_rsvp_guests }} {{ Str::plural('guest', $rsvp->store_event_rsvp_guests) }}</p>
+      @if (! $rsvp->isConfirmed())
+        <p role="status">Thanks for letting us know. Your places are free for someone else now.</p>
+      @elseif ($event->hasStarted())
+        <p>This event has started or is over, so there is nothing to cancel.</p>
+      @else
+        <form method="post" action="{{ $action }}">
+          @csrf
+          <button class="btn btn--primary" type="submit">Yes, cancel my RSVP</button>
+        </form>
+      @endif
+      <p><a href="{{ route('events') }}">See all events</a></p>
+    </div>
+  </div>
+</main>
+@endsection

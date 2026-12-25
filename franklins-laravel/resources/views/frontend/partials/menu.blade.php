@@ -20,7 +20,7 @@
       <li><a href="{{ route('new-arrivals') }}">New Arrivals</a></li>
       <li><a href="{{ route('on-sale') }}">On Sale</a></li>
       <li><a href="{{ url('/deals') }}">Our Deals</a></li>
-      <li><a href="{{ route('home') }}#events">Tasting &amp; Events</a></li>
+      <li><a href="{{ route('events') }}">Tasting &amp; Events</a></li>
       <li><a href="{{ route('party') }}">Weddings &amp; Parties</a></li>
       <li><a href="{{ route('home') }}#visit">Store Info</a></li>
     </ul>
