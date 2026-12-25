@@ -21,6 +21,7 @@ The staff area at `/portal`, converted from `html templates/Admin-panel/`. The d
 | Customer profile | `GET /portal/customers/{user id}`, `/portal/customers/guest/{order_number}` | `admin.customers.show`, `.guest` | `Backend\CustomerController` |
 | Products, departments, categories, tags, reviews | `/portal/products`, `/departments`, `/categories`, `/tags`, `/reviews` | `admin.products.*`, `.departments.*`, `.categories.*`, `.tags.*`, `.reviews.*` | `Backend\ProductController` and others, see `docs/catalog-admin.md` |
 | Inquiries | `/portal/event-inquiries`, `/portal/delivery-claims` | `admin.event-inquiries.*`, `admin.delivery-claims.*` | `Backend\EventInquiryController`, `DeliveryClaimController`, see `docs/inquiries.md` |
+| Storeback: Setting, Third-Party Integrations | `GET /portal/storeback/setting`, `/portal/storeback/third-party-integrations` (save to `.../settings/...`) | `admin.storeback.settings`, `.integrations` | `Backend\SettingsController@storeback`, `@integrations` |
 | Settings | `GET /portal/settings`; `PUT .../options`, `PUT .../sms`, `PUT .../cache`, `POST .../cache/flush`, `PUT` and `DELETE .../logs` | `admin.settings.*` | `Backend\SettingsController` |
 | Login logs | `GET` and `DELETE /portal/login-logs` | `admin.login-logs.index`, `.destroy` | `Backend\LoginLogController` |
 | Hours & delivery | `GET /portal/hours` (saves to `.../settings/options`) | `admin.hours.index` | `Backend\SettingsController@hours` |
@@ -36,7 +37,7 @@ Routes are in `routes/backend.php`. The number in the order address is `orders.o
 
 - Accounts in the `users` table with `user_role` = `admin` or `shop_manager`. Everyone else gets the same "incorrect"
   message as a wrong password.
-- Shop managers can't refund or export orders, can't change customer accounts, can't delete inquiries or claims, can't approve or disable reviews, can't open Pages & Banners, Settings, Hours & delivery or Login logs, can't manage notifications, and won't manage staff accounts when that page is built. These limits
+- Shop managers can't refund or export orders, can't change customer accounts, can't delete inquiries or claims, can't approve or disable reviews, can't open Pages & Banners, Settings, Hours & delivery, Storeback or Login logs, can't manage notifications, and won't manage staff accounts when that page is built. These limits
   are gates in `AdminServiceProvider`, checked on the route as well as on the page.
 - The Admin Panel has its own guard (`admin` in `config/auth.php`) on the same table. Signing in to the shop never
   opens the Admin Panel, and signing out of one leaves the other signed in.
@@ -153,9 +154,16 @@ with who did it, never the password or link.
 
 Only admins (gate `manage-settings`). `admin-settings.js` saves in the background; without JavaScript the forms still work.
 
-**Hours & delivery** is a page of its own with the opening hours, delivery hours and holiday dates; the rest is on Settings. 
+The cards are on four pages, each card on one of them. All of them save to the `admin.settings.*` routes.
 
-**Delivery rules** is a card on Settings: towns, fee, free from, minimum order, delivered within, length of a delivery time and
+| Page | Cards |
+|---|---|
+| Storefront, Hours & delivery | Hours and holidays |
+| Storefront, Settings | Logo and placeholder, Store details, Address, Links and map, Social links, and any new option |
+| Storeback, Setting | Store Settings, Delivery rules, Media Management (`OptionForm::STOREBACK`), Media Library, Cache, Automatic Log Cleanup |
+| Storeback, Third-Party Integrations | SMS provider (`docs/sms.md`) |
+
+**Delivery rules** is a card on Storeback's Setting page: towns, fee, free from, minimum order, delivered within, length of a delivery time and
 days to choose from (options `delivery_*`). The cart, checkout, Edit order and every page that mentions delivery ask
 `app/Services/Settings/DeliveryRules.php`, which also has the labels and limits; `config/store.php` fills in a missing one.
 
@@ -170,7 +178,7 @@ days to choose from (options `delivery_*`). The cart, checkout, Edit order and e
 most 2,000 characters. Both show in the home page's About section; while one is empty, the text that came with the website
 stays in its place (`docs/home-page.md`).
 
-**Store Settings** is a card on Settings (`app/Services/Settings/StoreSettings.php`); `config/store.php` has the defaults. These were in
+**Store Settings** is a card on Storeback's Setting page (`app/Services/Settings/StoreSettings.php`); `config/store.php` has the defaults. These were in
 `.env` before; the migration `2026_12_23_140000_add_store_settings` takes over what is still there.
 
 - Order Email (`store_order_email`): new orders and delivery claims. Empty: no new-order emails; claims go to `store_email`.

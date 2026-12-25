@@ -8,7 +8,7 @@ use Cron\CronExpression;
 
 /**
  * How long login logs are kept, when older ones are deleted, and the last time that happened: the "Automatic Log
- * Cleanup" card on the Admin Panel's Settings page. LoginLog::prunable() uses the number of days.
+ * Cleanup" card on the Admin Panel's Storeback Setting page. LoginLog::prunable() uses the number of days.
  */
 class LogCleanup
 {
@@ -22,7 +22,7 @@ class LogCleanup
     /** {"at": time in UTC, "deleted": how many}, written after each automatic cleanup */
     public const LAST_RUN = 'log_cleanup_last_run';
 
-    /** Options with their own card on the Settings page, so they are not listed with the others. */
+    /** Options with their own card on the Storeback Setting page, so they are not listed with the others. */
     public const KEYS = [self::FREQUENCY, self::TIME, self::DAYS, self::LAST_RUN];
 
     public const DEFAULT_FREQUENCY = 'daily';

@@ -10,7 +10,7 @@
    Replying to that email writes to the customer.
 4. Staff answer it at `/portal/event-inquiries`, see `docs/inquiries.md`.
 
-**Who gets the email:** the Events / Enquiry Email on the Settings page (Store Settings), or, when that is empty, the `store_email` setting in
+**Who gets the email:** the Events / Enquiry Email on the Storeback Setting page (Store Settings), or, when that is empty, the `store_email` setting in
 the `options` table. Emails follow the normal mail settings: with `MAIL_MAILER=log` they are written to
 `storage/logs/laravel.log` and not sent.
 

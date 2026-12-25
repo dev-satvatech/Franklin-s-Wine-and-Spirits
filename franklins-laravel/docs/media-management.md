@@ -21,7 +21,7 @@ MediaManager ── MediaVersions (which copies, from MediaSettings)
 | `app/Contracts/OwnsImages.php`, `app/Models/Concerns/HasImages.php` | A model with images. `imageSlots()` lists its places |
 | `app/Services/Media/ImageSlot.php` | One place: name, label, folder, copies, column, one or several, smallest size |
 | `app/Enums/MediaUsage.php` | The kinds of image and their folders |
-| `app/Services/Media/MediaSettings.php`, `MediaVersions.php` | The Settings page values, and the copies made with them |
+| `app/Services/Media/MediaSettings.php`, `MediaVersions.php` | The Media Management card's values, and the copies made with them |
 | `app/Services/Media/MediaPathGenerator.php`, `MediaFileRemover.php` | Where files are, and when they may be deleted |
 | `app/Services/Media/SiteImages.php` | Logo, favicon and default product placeholder |
 | `app/Services/Products/ProductImageResolver.php` | Which image a product shows |
@@ -57,9 +57,10 @@ in there, with a random name. Files from before 2026-12-24 stay in `{media id}/`
 The five first departments came with a drawing as their placeholder. Delete it on the department's page to use the default one.
 Emails use the same order, but leave out the drawings, because mail apps don't show SVG.
 
-## Settings page
+## Settings and Storeback pages
 
-"Logo and placeholder" holds those three images, and the "Store details" card has the store image (`store_image`, in `media/other`). "Media Management" has: make copies, WebP, keep the original, quality, largest upload and the
+On Settings, "Logo and placeholder" holds those three images, and the "Store details" card has the store image (`store_image`, in `media/other`).
+The two other cards are on Storeback's Setting page. "Media Management" has: make copies, WebP, keep the original, quality, largest upload and the
 widths. New values count for new uploads. **Update existing images** (or `php artisan media:update`, `--force` for every image) makes the copies
 of existing ones again. "Media Library" shows how many images and how much space each folder has.
 

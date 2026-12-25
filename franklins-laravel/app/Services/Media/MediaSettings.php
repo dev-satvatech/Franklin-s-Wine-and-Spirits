@@ -5,7 +5,7 @@ namespace App\Services\Media;
 use App\Services\Settings\StoreDetails;
 
 /**
- * How uploaded images are handled: the "Media Management" card on the Admin Panel's Settings page. Read together with the
+ * How uploaded images are handled: the "Media Management" card on the Admin Panel's Storeback Setting page. Read together with the
  * store details, so in the same single query per request. A value that is missing or can't be used counts as its default.
  */
 class MediaSettings

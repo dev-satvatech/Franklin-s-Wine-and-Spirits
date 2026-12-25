@@ -99,7 +99,7 @@ class TwilioProvider implements ReadsSmsBalance, SmsProvider, SmsReporter
             return SmsResult::accepted($response->json('sid'));
         }
         if ($response->status() === 401) {
-            throw new SmsException('Twilio no longer accepts the Account SID and Auth Token. Check them on the Settings page.');
+            throw new SmsException('Twilio no longer accepts the Account SID and Auth Token. Check them on the Third-Party Integrations page.');
         }
         if ($response->status() === 429) {
             throw new SmsException('Twilio asks to wait: too many texts at once. Continue in a minute.');

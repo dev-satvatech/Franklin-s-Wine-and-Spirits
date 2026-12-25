@@ -2,7 +2,7 @@
 
 namespace App\Services\Sms;
 
-/** One detail of a provider's account, as a field on the Settings page. */
+/** One detail of a provider's account, as a field on the Third-Party Integrations page. */
 final class SmsProviderField
 {
     /**

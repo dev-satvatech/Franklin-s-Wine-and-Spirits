@@ -27,7 +27,7 @@
               </span>
             </td>
             <td data-label="Link">{{ $n->site_notification_url ? Str::limit($n->site_notification_url, 28) : '—' }}</td>
-            <td data-label="Status"><span class="pill pill--dot pill--{{ $n->isPublished() ? 'success' : 'neutral' }}">{{ $n->isPublished() ? 'Published' : 'Hidden' }}</span></td>
+            <td data-label="Status"><span class="pill pill--{{ $n->isPublished() ? 'success' : 'neutral' }}">{{ $n->isPublished() ? 'Published' : 'Hidden' }}</span></td>
             <td data-label="Published">{{ $n->isPublished() ? $text->local($n->site_notification_published_at)->format('M j, Y') : '—' }}</td>
             <td class="col-action">
               <div class="actions">

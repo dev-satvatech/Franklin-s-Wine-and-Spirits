@@ -1,6 +1,6 @@
 {{--
     The existing website works this page out from the store's settings, and so does this one: pickup hours from
-    Hours & delivery, delivery areas and fees from the Delivery rules card on the Settings page, as at checkout.
+    Hours & delivery, delivery areas and fees from the Delivery rules card on the Storeback Setting page, as at checkout.
 
     $pickupHours: today's ['09:00 AM', '09:00 PM'], or null when the store is closed today. $deliveryRules: DeliveryRules.
 --}}

@@ -8,10 +8,10 @@ namespace App\Services\Sms;
  */
 interface SmsProvider
 {
-    /** Its name on the Settings page. */
+    /** Its name on the Third-Party Integrations page. */
     public static function label(): string;
 
-    /** @return list<SmsProviderField> the details an admin fills in on the Settings page */
+    /** @return list<SmsProviderField> the details an admin fills in on the Third-Party Integrations page */
     public static function fields(): array;
 
     /**

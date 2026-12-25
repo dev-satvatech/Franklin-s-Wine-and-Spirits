@@ -58,11 +58,13 @@ class SettingsTest extends TestCase
         $this->actingAs(User::factory()->shopManager()->create(), 'admin');
 
         $this->get('/portal/settings')->assertForbidden();
+        $this->get('/portal/storeback/setting')->assertForbidden();
+        $this->get('/portal/storeback/third-party-integrations')->assertForbidden();
         $this->get('/portal/hours')->assertForbidden();
         $this->save(['store_name' => 'Hacked'])->assertForbidden();
         $this->switchCache(true)->assertForbidden();
         $this->postJson('/portal/settings/cache/flush')->assertForbidden();
-        $this->get('/portal/dashboard')->assertDontSee('/portal/settings"', false)->assertDontSee('/portal/hours"', false);
+        $this->get('/portal/dashboard')->assertDontSee('/portal/settings"', false)->assertDontSee('/portal/hours"', false)->assertDontSee('Storeback');
         $this->assertSame("Franklin's Wine and Spirits", $this->stored('store_name'));
         $this->assertFalse($this->stored('cache_enabled'));
     }
@@ -72,6 +74,8 @@ class SettingsTest extends TestCase
         auth('admin')->logout();
 
         $this->get('/portal/settings')->assertRedirect('/portal/login');
+        $this->get('/portal/storeback/setting')->assertRedirect('/portal/login');
+        $this->get('/portal/storeback/third-party-integrations')->assertRedirect('/portal/login');
         $this->putJson('/portal/settings/options', ['options' => []])->assertUnauthorized();
     }
 
@@ -84,18 +88,26 @@ class SettingsTest extends TestCase
         app(OptionService::class)->set('one.off "key"', '<script>alert(1)</script>');
 
         $page = $this->get('/portal/settings')->assertOk()
-            ->assertSeeInOrder(['Store details', 'Store Settings', 'Address', 'Delivery rules', 'Links and map', 'Social links', 'Loyalty', 'Other settings'])
+            ->assertSeeInOrder(['Store details', 'Address', 'Links and map', 'Social links', 'Loyalty', 'Other settings'])
             ->assertSee('<script>alert(1)</script>')
             ->assertDontSee('<script>alert(1)</script>', false);
 
         $hours = $this->get('/portal/hours')->assertOk()->assertSee('Hours and holidays')->getContent();
         $page->assertDontSee('Hours and holidays');
+        $storeback = $this->get('/portal/storeback/setting')->assertOk()->assertSeeInOrder(['Store Settings</h2>', 'Delivery rules</h2>', 'Media Management</h2>', 'Media Library</h2>', 'Cache</h2>', 'Automatic Log Cleanup</h2>'], false)->getContent();
+        $this->get('/portal/storeback/third-party-integrations')->assertOk()->assertSee('id="sms-title"', false);
+        // Every card is on one page only.
+        foreach (['Store Settings</h2>', 'Delivery rules</h2>', 'Media Management</h2>', 'id="media-title"', 'id="cache-title"', 'id="logs-title"', 'id="sms-title"'] as $moved) {
+            $page->assertDontSee($moved, false);
+        }
         $onHours = ['store_opening_hours', 'store_delivery_hours', 'store_holiday_dates'];
 
         foreach (Option::all() as $option) {
             $this->assertSame(in_array($option->option_key, $onHours, true), str_contains($hours, 'name="options['.$option->option_id.']'), $option->option_key);
+            $onStoreback = preg_match('/^(delivery_|media_|store_(order_email|events_email|tax_rate|timezone)$)/', $option->option_key) === 1;
+            $this->assertSame($onStoreback, str_contains($storeback, 'name="options['.$option->option_id.']'), $option->option_key);
             $shown = str_contains($page->getContent(), 'name="options['.$option->option_id.']');
-            $this->assertSame(! in_array($option->option_key, [Option::SITE_IMAGES, ...CacheSettings::KEYS, ...LogCleanup::KEYS, ...$onHours], true), $shown, $option->option_key);
+            $this->assertSame(! in_array($option->option_key, [Option::SITE_IMAGES, ...CacheSettings::KEYS, ...LogCleanup::KEYS, ...$onHours], true) && ! $onStoreback, $shown, $option->option_key);
         }
     }
 
@@ -231,7 +243,10 @@ class SettingsTest extends TestCase
         $this->from('/portal/settings')->followingRedirects()->put('/portal/settings/options', ['options' => [$id => 'wrong']])
             ->assertOk()->assertSee('Enter an email address')->assertSee('value="wrong"', false);
         $this->from('/portal/hours')->put('/portal/settings/options', ['options' => [$this->id('store_holiday_dates') => '2026-12-25']])->assertRedirect('/portal/hours');
-        $this->put('/portal/settings/cache', ['enabled' => 1])->assertRedirect('/portal/settings')->assertSessionHas('status', 'Caching is on.');
+        $this->put('/portal/settings/cache', ['enabled' => 1])->assertRedirect('/portal/storeback/setting')->assertSessionHas('status', 'Caching is on.');
+        $this->post('/portal/settings/media')->assertRedirect('/portal/storeback/setting');
+        $this->put('/portal/settings/sms', ['provider' => ''])->assertRedirect('/portal/storeback/third-party-integrations')->assertSessionHas('status', 'SMS sending is off.');
+        $this->from('/portal/storeback/setting')->put('/portal/settings/options', ['options' => [$this->id('store_tax_rate') => '0.05']])->assertRedirect('/portal/storeback/setting');
     }
 
     // Cache -------------------------------------------------------------------------------------------

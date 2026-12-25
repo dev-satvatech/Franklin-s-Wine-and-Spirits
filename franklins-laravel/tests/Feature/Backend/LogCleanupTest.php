@@ -13,7 +13,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
-/** The "Automatic Log Cleanup" card on the Settings page (P371). */
+/** The "Automatic Log Cleanup" card on the Storeback Setting page (P371). */
 class LogCleanupTest extends TestCase
 {
     use RefreshDatabase;
@@ -46,8 +46,8 @@ class LogCleanupTest extends TestCase
     {
         $this->log('2026-12-01 12:00:00');
 
-        $this->get('/portal/settings')->assertOk()
-            ->assertSeeInOrder(['id="cache-title"', 'id="logs-title"', 'Automatic Log Cleanup', 'value="03:30"', 'Dec 24, 2026, 3:30 AM', 'Not yet', 'Flush Logs'], false);
+        $this->get('/portal/storeback/setting')->assertOk()
+            ->assertSeeInOrder(['id="media-title"', 'id="cache-title"', 'id="logs-title"', 'Automatic Log Cleanup', 'value="03:30"', 'Dec 24, 2026, 3:30 AM', 'Not yet', 'Flush Logs'], false);
     }
 
     public function test_only_admins_can_change_the_schedule_or_flush(): void
@@ -118,7 +118,7 @@ class LogCleanupTest extends TestCase
 
         $this->putJson('/portal/settings/logs', ['frequency' => 'daily', 'time' => '03:30', 'days' => '30'])->assertOk();
         $this->assertSame(2, LoginLog::count(), 'Saving alone deletes nothing.');
-        $this->get('/portal/settings')->assertSee('older than 30 days');
+        $this->get('/portal/storeback/setting')->assertSee('older than 30 days');
         $this->get('/portal/login-logs')->assertSee('Deleted automatically after 30 days.');
 
         $this->artisan('login-logs:clean')->assertSuccessful();
@@ -141,7 +141,7 @@ class LogCleanupTest extends TestCase
         $this->artisan('login-logs:clean')->assertSuccessful();
 
         $this->assertSame('2026-01-05', LoginLog::sole()->login_log_created_at->format('Y-m-d'));
-        $this->get('/portal/settings')->assertSee('Dec 23, 2026, 12:00 PM, 1 deleted');
+        $this->get('/portal/storeback/setting')->assertSee('Dec 23, 2026, 12:00 PM, 1 deleted');
     }
 
     public function test_flush_logs_deletes_all_of_them(): void
@@ -152,6 +152,6 @@ class LogCleanupTest extends TestCase
         $this->deleteJson('/portal/settings/logs')->assertOk()->assertJson(['message' => '2 logs deleted.']);
 
         $this->assertSame(0, LoginLog::count());
-        $this->delete('/portal/settings/logs')->assertRedirect('/portal/settings')->assertSessionHas('status', '0 logs deleted.');
+        $this->delete('/portal/settings/logs')->assertRedirect('/portal/storeback/setting')->assertSessionHas('status', '0 logs deleted.');
     }
 }

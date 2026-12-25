@@ -77,8 +77,8 @@ class StoreSettingsTest extends TestCase
 
     public function test_the_card_has_the_three_fields(): void
     {
-        $this->get('/portal/settings')->assertOk()
-            ->assertSeeInOrder(['Store Settings', 'Order Email', 'Events / Enquiry Email', 'Store Tax Rate', 'value="0.0975"', 'Address'], false);
+        $this->get('/portal/storeback/setting')->assertOk()
+            ->assertSeeInOrder(['Store Settings', 'Order Email', 'Events / Enquiry Email', 'Store Tax Rate', 'value="0.0975"', 'Delivery rules'], false);
     }
 
     public function test_without_saved_settings_the_defaults_count(): void
@@ -88,7 +88,7 @@ class StoreSettingsTest extends TestCase
         $this->assertNull($this->settings()->orderEmail());
         $this->assertSame('franklinswineandspirits@gmail.com', $this->settings()->eventsEmail());
         $this->assertSame(0.0975, $this->settings()->taxRate());
-        $this->get('/portal/settings')->assertOk();
+        $this->get('/portal/storeback/setting')->assertOk();
     }
 
     public function test_the_order_email_gets_new_orders_and_empty_means_none(): void

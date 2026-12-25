@@ -5,7 +5,7 @@ namespace App\Services\Orders;
 use App\Services\Settings\StoreSettings;
 
 /**
- * Sales tax (D049): one rate from the Settings page (StoreSettings), worked out per line and rounded to the cent (half up).
+ * Sales tax (D049): one rate from the Storeback Setting page (StoreSettings), worked out per line and rounded to the cent (half up).
  * The order's tax is the sum of the line taxes. Used by the cart, the checkout summary and order creation,
  * so all three always agree.
  */

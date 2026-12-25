@@ -8,7 +8,7 @@ use App\Services\Sms\Providers\TwilioProvider;
 |--------------------------------------------------------------------------
 |
 | The companies that can send the store's texts. An admin picks one and fills in its details on the Admin Panel's
-| Settings page; they are saved encrypted in the database, never here. How to add one: docs/sms.md.
+| Third-Party Integrations page; they are saved encrypted in the database, never here. How to add one: docs/sms.md.
 |
 */
 
