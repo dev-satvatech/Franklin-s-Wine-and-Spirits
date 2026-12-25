@@ -298,6 +298,7 @@ Do not mark a task completed until it has been implemented and tested.
 
 - [x] P290 — Loading spinner before the header Search button. Note: shows only while a suggestions request is running; hidden when the suggestions appear, the box is emptied or the request fails. Typing on cancels the running request, words already shown are not asked for again, and a failed search can be retried. Verified 2026-12-22: full suite 362/362 on SQLite; `pint --test` passed; Chromium at 360, 768 and 1280 px (typing, slow answer, emptied box, 500 and network failure, keyboard, submit).
 - [x] P291 — Fixed widths removed from `.cat-link` (84px, and 92px from 768px). Verified 2026-12-22: full suite 362/362 on SQLite; `pint --test` passed; Chromium at 360, 768 and 1280 px (no overflow).
+- [x] P480 — `.cat-link__ring` is 72px by 72px at every width (owner request 2026-12-25). Note: the 84px size from 768px is removed; nothing else changed. Verified 2026-12-25: measured in Chromium at 320/390/768/1024/1280/1440; `HomePageTest`, `FrontendPagesTest`.
 
 # Phase 10j — Our Deals Page (owner request 2026-12-22)
 
@@ -781,6 +782,7 @@ Add a new entry whenever a meaningful development task is completed.
 | 2026-12-25 | P474–P476 | Event form, seat limits, cancel page | All 953 tests on SQLite, run in groups: 950 pass (one image test failed only while groups ran side by side and passed alone); the 3 date tests of P460 fail; not run on MySQL (no database change); `pint --test` passed; Chromium 390/768/1440 |
 | 2026-12-25 | P479 | Simpler, centered 404 page | All 373 customer page tests on SQLite, run in groups: 371 pass (one image test failed only while groups ran side by side and passed alone); 2 of the date tests of P460 fail, on `main` too; not run on MySQL (no database change); `pint --test` passed; Chromium 320/390/768/1280/1440/1920 |
 | 2026-12-25 | P478 | Site Reviews and Google Reviews tabs | All 954 tests on SQLite, run in three separate copies: 951 pass; the 3 date tests of P460 fail; not run on MySQL (no database change); `pint --test` passed; Chromium 390/768/1440 |
+| 2026-12-25 | P480 | Category rings 72px at every width | `HomePageTest` and `FrontendPagesTest` on SQLite (16 pass; CSS change only, full suite not run); Chromium 320/390/768/1024/1280/1440 |
 
 # Instructions for Maintaining This Tracker
 

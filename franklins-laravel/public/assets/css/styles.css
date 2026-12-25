@@ -778,7 +778,6 @@ html:not(.js) .account-menu:focus-within .account-menu__panel { display: block; 
 
 @media (min-width: 768px) {
   .cat-link { font-size: 0.9375rem; }
-  .cat-link__ring { width: 84px; height: 84px; }
 }
 
 @media (min-width: 1280px) {
