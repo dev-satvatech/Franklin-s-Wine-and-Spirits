@@ -50,5 +50,7 @@
 .guest-count input[type="number"] { width: 72px; height: 36px; padding: 0 8px; border: 1px solid var(--border-strong); border-radius: var(--radius-sm); font: inherit; font-size: 14px; color: var(--text); background: var(--surface); }
 .guest-count input[type="number"]:focus { outline: none; border-color: var(--accent); box-shadow: var(--focus-ring); }
 .guest-list__error { flex-basis: 100%; text-align: right; }
+.guest-list__error:empty, .guest-add .edit-field__error:empty { display: none; }
+#guests:focus { outline: none; }
 .guest-add summary { padding: 10px 0; font-size: 14px; font-weight: 600; color: var(--accent); cursor: pointer; }
 .guest-add form { margin-top: 8px; }

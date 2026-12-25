@@ -194,15 +194,15 @@ class EventsTest extends TestCase
         $event = StoreEvent::factory()->rsvp(5)->create();
         $url = "/portal/events/{$event->getKey()}/rsvps";
 
-        $this->postJson($url, ['name' => 'Ann', 'phone' => '615-555-0100', 'guests' => 3])->assertRedirect();
+        $this->postJson($url, ['name' => 'Ann', 'phone' => '615-555-0100', 'guests' => 3])->assertOk();
         Mail::assertNothingSent(); // no email address
         $this->postJson($url, ['name' => 'Bo', 'phone' => '6155550101', 'email' => 'bo@example.com', 'guests' => 3])->assertJsonValidationErrors('guests');
-        $this->postJson($url, ['name' => 'Bo', 'phone' => '6155550101', 'email' => 'bo@example.com', 'guests' => 2])->assertRedirect();
+        $this->postJson($url, ['name' => 'Bo', 'phone' => '6155550101', 'email' => 'bo@example.com', 'guests' => 2])->assertOk();
         Mail::assertSent(EventRsvpConfirmed::class, 'bo@example.com');
         $this->assertSame(0, $event->placesLeft());
 
         $ann = $event->rsvps()->where('store_event_rsvp_name', 'Ann')->sole();
-        $this->postJson("{$url}/{$ann->getKey()}/cancel")->assertRedirect();
+        $this->postJson("{$url}/{$ann->getKey()}/cancel")->assertOk();
         $this->assertSame(3, $event->placesLeft());
 
         $other = StoreEvent::factory()->create();
@@ -232,6 +232,21 @@ class EventsTest extends TestCase
         $this->put($url, ['guest_count' => 1])->assertSessionHasErrors('guest_count');
         $other = StoreEvent::factory()->create();
         $this->put("/portal/events/{$other->getKey()}/rsvps/{$rsvp->getKey()}", ['guest_count' => 1])->assertNotFound();
+    }
+
+    public function test_the_guests_card_works_in_the_background(): void
+    {
+        $event = StoreEvent::factory()->rsvp(6)->create();
+        $url = "/portal/events/{$event->getKey()}/rsvps";
+
+        $this->postJson($url, ['name' => 'Ann', 'phone' => '615-555-0100', 'guests' => 2])->assertOk()
+            ->assertJsonPath('message', 'Booking added. No email was sent')->assertJsonStructure(['parts' => ['guests', 'tell'], 'delete_blocked']);
+        $this->postJson($url, ['name' => 'Bo', 'phone' => '615-555-0100', 'guests' => 9])->assertUnprocessable()->assertJsonValidationErrors('guests');
+        $ann = $event->rsvps()->sole();
+        $this->assertStringContainsString('>5</strong>', str_replace(' of 6', '', $this->putJson("{$url}/{$ann->getKey()}", ['guest_count' => 5])->assertOk()->json('parts.guests')));
+        $this->putJson("{$url}/{$ann->getKey()}", ['guest_count' => 7])->assertUnprocessable()->assertJsonValidationErrors('guest_count');
+        $this->assertStringContainsString('Cancelled', $this->postJson("{$url}/{$ann->getKey()}/cancel")->assertOk()->json('parts.guests'));
+        $this->postJson("/portal/events/{$event->getKey()}/dont-tell")->assertOk()->assertJsonPath('parts.tell', fn (string $html) => ! str_contains($html, '<form'));
     }
 
     public function test_nobody_reads_the_word_rsvp(): void

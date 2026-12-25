@@ -15,6 +15,9 @@ use Illuminate\Validation\ValidationException;
 /** Adding, changing and deleting events. */
 class StoreEvents
 {
+    /** On the event's page, instead of its delete button. */
+    public const DELETE_BLOCKED = 'It can’t be deleted because it has bookings. Set it to Cancelled instead.';
+
     /** When one of these changes, people who RSVP'd may need to hear about it. */
     private const NEWS = ['store_event_starts_at', 'store_event_ends_at', 'store_event_location', 'store_event_status'];
 

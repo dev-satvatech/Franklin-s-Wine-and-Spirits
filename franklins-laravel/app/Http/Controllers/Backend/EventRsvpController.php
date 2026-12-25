@@ -8,6 +8,8 @@ use App\Http\Requests\Backend\Events\ChangeGuestsRequest;
 use App\Models\StoreEvent;
 use App\Models\StoreEventRsvp;
 use App\Services\Events\EventRsvps;
+use App\Services\Events\EventSettings;
+use App\Services\Events\StoreEvents;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -17,9 +19,9 @@ use Illuminate\Validation\ValidationException;
 /** The guest list on an event's page. Normal forms; only the emails about a change are sent by admin-events.js, a few at a time. */
 class EventRsvpController extends Controller
 {
-    public function __construct(private readonly EventRsvps $rsvps) {}
+    public function __construct(private readonly EventRsvps $rsvps, private readonly EventSettings $settings) {}
 
-    public function store(AddRsvpRequest $request, StoreEvent $event): RedirectResponse
+    public function store(AddRsvpRequest $request, StoreEvent $event): JsonResponse|RedirectResponse
     {
         try {
             $rsvp = $this->rsvps->add($event, $request->rsvpData(), $request->user());
@@ -27,10 +29,10 @@ class EventRsvpController extends Controller
             throw $e->redirectTo(route('admin.events.show', $event).'#guests');
         }
 
-        return $this->back($event, $rsvp->store_event_rsvp_emailed_at !== null ? 'Booking added. The guest was emailed.' : 'Booking added. No email was sent.');
+        return $this->back($request, $event, $rsvp->store_event_rsvp_emailed_at !== null ? 'Booking added. The guest was emailed.' : 'Booking added. No email was sent.');
     }
 
-    public function update(ChangeGuestsRequest $request, StoreEvent $event, StoreEventRsvp $rsvp): RedirectResponse
+    public function update(ChangeGuestsRequest $request, StoreEvent $event, StoreEventRsvp $rsvp): JsonResponse|RedirectResponse
     {
         try {
             $this->rsvps->changeGuests($rsvp, $request->integer('guest_count'), $request->user());
@@ -38,14 +40,14 @@ class EventRsvpController extends Controller
             throw $e->redirectTo(route('admin.events.show', $event).'#guests');
         }
 
-        return $this->back($event, 'Guest count saved. The guest was not emailed.');
+        return $this->back($request, $event, 'Guest count saved. The guest was not emailed.');
     }
 
-    public function cancel(Request $request, StoreEvent $event, StoreEventRsvp $rsvp): RedirectResponse
+    public function cancel(Request $request, StoreEvent $event, StoreEventRsvp $rsvp): JsonResponse|RedirectResponse
     {
         $this->rsvps->cancel($rsvp, $request->user());
 
-        return $this->back($event, 'Booking cancelled. The guest was not emailed.');
+        return $this->back($request, $event, 'Booking cancelled. The guest was not emailed.');
     }
 
     /** Without JavaScript one press emails the next few guests. */
@@ -55,18 +57,31 @@ class EventRsvpController extends Controller
         $message = $result['sent'].' '.Str::plural('guest', $result['sent']).' emailed.'
             .($result['failed'] ? ' Then an email could not be sent. Try again later.' : ($result['left'] > 0 ? " {$result['left']} left." : ''));
 
-        return $request->expectsJson() ? response()->json($result + ['message' => $message]) : $this->back($event, $message);
+        return $request->expectsJson() ? response()->json($result + ['message' => $message]) : $this->back($request, $event, $message);
     }
 
-    public function dontTell(StoreEvent $event): RedirectResponse
+    public function dontTell(Request $request, StoreEvent $event): JsonResponse|RedirectResponse
     {
         $this->rsvps->dontTell($event);
 
-        return $this->back($event, 'The guests were not emailed about the change.');
+        return $this->back($request, $event, 'The guests were not emailed about the change.');
     }
 
-    private function back(StoreEvent $event, string $message): RedirectResponse
+    /** admin-events.js gets the parts of the page to draw again; without JavaScript the page itself is loaded again. */
+    private function back(Request $request, StoreEvent $event, string $message): JsonResponse|RedirectResponse
     {
-        return redirect()->to(route('admin.events.show', $event).'#guests')->with('status', $message);
+        if (! $request->expectsJson()) {
+            return redirect()->to(route('admin.events.show', $event).'#guests')->with('status', $message);
+        }
+        $rsvps = $event->guestList();
+
+        return response()->json([
+            'message' => rtrim($message, '.'),
+            'parts' => [
+                'guests' => view('backend.events.partials.guests', ['event' => $event, 'rsvps' => $rsvps, 'rsvpOn' => $this->settings->rsvpEnabled()])->render(),
+                'tell' => view('backend.events.partials.tell', ['event' => $event, 'toTell' => $this->rsvps->toTell($event)])->render(),
+            ],
+            'delete_blocked' => $rsvps->isNotEmpty() ? StoreEvents::DELETE_BLOCKED : null,
+        ]);
     }
 }

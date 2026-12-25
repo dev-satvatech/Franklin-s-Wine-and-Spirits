@@ -38,6 +38,8 @@ switch is on (off at first), the event is published and it has not started.
 - No account needed. Name, email, phone, number of people, and a tick that everyone is 21 or older. One RSVP per email address and event.
 - "Places" is optional; without it there is no limit. Places are counted while the event's row is locked, so the last one can't go twice.
   The largest group is 20 unless the event says otherwise. There is no waiting list.
+- `event-book.js` sends the form in the background and swaps the card for the thank-you; without JavaScript it is a normal form. In the
+  Admin Panel `admin-events.js` does the same for the Guests card and the email buttons.
 - The form is limited to 6 tries a minute and has a spam trap.
 - Staff can add a booking taken by phone (email optional), change its number of guests and cancel it. The last two send no email. More
   guests must fit in the places; fewer is always possible.

@@ -73,7 +73,7 @@ class EventController extends CatalogController
     {
         return view('backend.events.event', [
             'event' => $event, 'copy' => null, 'rsvpOn' => $this->settings->rsvpEnabled(),
-            'rsvps' => $event->rsvps()->orderBy('store_event_rsvp_status', 'desc')->orderBy('store_event_rsvp_name')->get(),
+            'rsvps' => $event->guestList(),
             'toTell' => $this->rsvps->toTell($event),
         ]);
     }

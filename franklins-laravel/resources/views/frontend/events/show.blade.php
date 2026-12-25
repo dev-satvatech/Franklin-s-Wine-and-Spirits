@@ -1,4 +1,4 @@
-{{-- One event (/events/{slug}). $event, $takesRsvps, $customer: signed in, or null --}}
+{{-- One event (/events/{slug}). $event, $takesRsvps, $sent: who just booked, or null, $customer: signed in, or null --}}
 @use('App\Models\StoreEvent')
 @use('App\Support\RichText')
 @extends('frontend.layouts.app')
@@ -9,8 +9,6 @@
   $url = route('events.show', $event->store_event_slug);
   $image = $event->imageUrlFor('image', ['large', 'card']);
   $share = $event->imageUrlFor('image', ['share', 'large']);
-  $sent = session('rsvp_sent');
-  $left = $event->placesLeft();
   $price = $event->priceLabel();
   $schema = array_filter([
     '@context' => 'https://schema.org',
@@ -45,6 +43,12 @@
 @push('styles')
   <link rel="stylesheet" href="{{ asset('assets/css/events.css') }}?v={{ filemtime(public_path('assets/css/events.css')) }}">
 @endpush
+
+@if ($takesRsvps)
+  @push('scripts')
+    <script src="{{ asset('assets/js/event-book.js') }}?v={{ filemtime(public_path('assets/js/event-book.js')) }}" defer></script>
+  @endpush
+@endif
 
 @push('structured-data')
   <script type="application/ld+json">{!! json_encode($schema, JSON_HEX_TAG | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) !!}</script>
@@ -90,44 +94,8 @@
       </section>
     </aside>
 
-    <div class="event-page__book">
-      @if (! $sent && ! $takesRsvps && $errors->has('event'))
-        <p class="event-note" id="rsvp" role="alert">{{ $errors->first('event') }}</p>
-      @endif
-      @if ($sent || $takesRsvps)
-        <section class="panel event-rsvp" id="rsvp" aria-labelledby="rsvp-title" tabindex="-1">
-          @if ($sent)
-            <h2 class="party-card__title" id="rsvp-title">You’re on the list</h2>
-            <p role="status">Thanks, {{ $sent['name'] }}! We’ve saved {{ $sent['guests'] }} {{ Str::plural('place', $sent['guests']) }} for you. {{ $sent['emailed'] ? 'The details are in your email, with a link to cancel if you can’t make it.' : 'We couldn’t send the confirmation email, but your booking is saved. Call the store if you need to change it.' }}</p>
-          @elseif ($left === 0)
-            <h2 class="party-card__title" id="rsvp-title">Fully booked</h2>
-            <p>All places are taken. Call us at <a href="tel:{{ $store['phone_href'] }}" class="nowrap">{{ $store['phone'] }}</a> if you have a question.</p>
-          @else
-            <h2 class="party-card__title" id="rsvp-title">Book Event</h2>
-            <p class="event-rsvp__intro">{{ $left === null ? '' : $left.' '.Str::plural('place', $left).' left. ' }}You don’t need an account{{ $event->store_event_price > 0 ? ', and you pay at the store' : '' }}.</p>
-            @if ($errors->any())
-              <div class="error-summary" role="alert">
-                <h3 class="error-summary__title">Please check these details</h3>
-                <ul class="error-summary__list" role="list">@foreach ($errors->all() as $message)<li>{{ $message }}</li>@endforeach</ul>
-              </div>
-            @endif
-            <form class="event-rsvp__form" data-book-form action="{{ route('events.rsvp', $event->store_event_slug) }}" method="post">
-              @csrf
-              {{-- Spam trap: hidden from people. EventRsvpRequest drops anything that fills it in. --}}
-              <div class="hp" aria-hidden="true"><label for="website">Leave this empty</label><input id="website" name="website" type="text" tabindex="-1" autocomplete="off"></div>
-              <x-frontend.field name="name" label="Your name" autocomplete="name" maxlength="200" required :value="$customer?->fullName()" />
-              <x-frontend.field name="email" label="Email" type="email" autocomplete="email" maxlength="255" required :value="$customer?->email" />
-              <x-frontend.field name="phone" label="Phone" type="tel" autocomplete="tel" required :value="$customer?->user_phone" hint="So we can call you if something changes." />
-              <x-frontend.field name="guests" label="How many people, with you?" type="number" inputmode="numeric" min="1" :max="$event->largestGroup()" required value="1" />
-              <label class="check">
-                <input type="checkbox" name="age_confirm" value="1" required @checked(old('age_confirm'))>
-                <span>Everyone coming is 21 or older.</span>
-              </label>
-              <button class="btn btn--primary btn--block" type="submit">Book Event</button>
-            </form>
-          @endif
-        </section>
-      @endif
+    <div class="event-page__book" data-book-area>
+      @include('frontend.events.partials.book')
     </div>
   </div>
 </main>
