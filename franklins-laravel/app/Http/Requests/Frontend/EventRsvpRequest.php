@@ -2,7 +2,6 @@
 
 namespace App\Http\Requests\Frontend;
 
-use App\Models\StoreEvent;
 use App\Services\Settings\StoreDetails;
 use Illuminate\Foundation\Http\FormRequest;
 
@@ -68,6 +67,6 @@ class EventRsvpRequest extends FormRequest
     /** The event's own limit. Places that are gone are a message of their own. */
     protected function largestGroup(): int
     {
-        return $this->route('event')->store_event_rsvp_max_guests ?? StoreEvent::MAX_GUESTS;
+        return $this->route('event')->seatsPerBooking();
     }
 }

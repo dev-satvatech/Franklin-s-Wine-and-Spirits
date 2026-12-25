@@ -1,5 +1,5 @@
 /*
- * Admin Panel, an event's page: the forms of the Guests card are sent in the background, and the guests are emailed about a change a few
+ * Admin Panel, an event's page: the forms of the Guests and Cancel cards are sent in the background, and the guests are emailed about a change a few
  * at a time until everyone has heard. The forms work without this file too. The event's own form: admin-catalog.js.
  */
 (function () {
@@ -43,7 +43,7 @@
     saving = true;
     var button = form.querySelector('[type="submit"]');
     button.disabled = true;
-    var focus = form.matches('.guest-count') ? form.elements.guest_count.id : 'guests';
+    var focus = form.matches('.guest-count') ? form.elements.guest_count.id : form.dataset.focus || 'guests';
     AdminAjax.request(form.action, { method: 'POST', body: new FormData(form) }).then(function (r) {
       saving = false;
       button.disabled = false;

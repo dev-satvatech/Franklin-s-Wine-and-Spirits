@@ -1,5 +1,4 @@
 {{-- Adding or editing an event. $event, $copy: the event a new one is copied from, $rsvpOn; not on a new event: $rsvps, $toTell --}}
-@use('App\Enums\StoreEventStatus')
 @use('App\Enums\StoreEventType')
 @use('App\Models\StoreEvent')
 @use('App\Services\Events\StoreEvents')
@@ -30,10 +29,10 @@
       <div class="settings-fields">
         <x-backend.field name="store_event_title" label="Title" wide required maxlength="255" :value="$event->store_event_title" />
         <x-backend.field name="store_event_type" label="Type" :options="StoreEventType::options()" :value="$event->store_event_type->value" />
-        <x-backend.field name="store_event_status" label="Status" :options="StoreEventStatus::options()" :value="$event->store_event_status->value" hint="A draft is hidden. A cancelled event stays on the website, marked as cancelled." />
+        <div data-part="status">@include('backend.events.partials.status')</div>
         <x-backend.field name="store_event_starts_at" label="Starts" type="datetime-local" required :value="$event->store_event_starts_at ? $event->startsLocal()->format('Y-m-d\TH:i') : null" hint="In the store’s time zone." />
-        <x-backend.field name="store_event_ends_at" label="Ends" optional type="datetime-local" :value="$event->endsLocal()?->format('Y-m-d\TH:i')" />
-        <x-backend.field name="store_event_location" label="Place" optional wide maxlength="255" :value="$event->store_event_location" hint="Empty: the store’s address." />
+        <x-backend.field name="store_event_ends_at" label="Ends" required type="datetime-local" :value="$event->endsLocal()?->format('Y-m-d\TH:i')" />
+        <x-backend.field name="store_event_location" label="Event Location" required wide maxlength="255" :value="$event->place()" />
         <x-backend.field name="store_event_price" label="Price per person ($)" optional type="number" min="0" step="0.01" inputmode="decimal" :value="$event->store_event_price" hint="Empty: no price is shown. 0: “Free”. It is paid at the store, not on the website." />
         <x-backend.field name="store_event_slug" label="Slug" :optional="$new" :required="! $new" maxlength="150" spellcheck="false" :value="$event->store_event_slug" :hint="$new ? 'The address on the website. Empty: made from the title and the date.' : 'The address on the website. Old links stop working when it changes.'" />
         <x-backend.field name="store_event_summary" label="Short summary" optional type="textarea" rows="2" maxlength="300" :value="$event->store_event_summary" hint="In the list of events, for example what is being poured." />
@@ -44,8 +43,8 @@
       @unless ($rsvpOn)<p class="settings-hint">Booking is switched off for the whole website in the Settings tab, so no event shows the form now.</p>@endunless
       <div class="settings-fields">
         <x-backend.status-switch name="store_event_rsvp_enabled" label="Take bookings" yes="Yes" no="No" wide :value="(int) $event->store_event_rsvp_enabled" hint="Shows the booking form on the event’s page until the event starts." />
-        <x-backend.field name="store_event_capacity" label="Places" optional type="number" min="1" inputmode="numeric" :value="$event->store_event_capacity" hint="Empty: no limit." />
-        <x-backend.field name="store_event_rsvp_max_guests" label="Largest group per booking" optional type="number" min="1" max="100" inputmode="numeric" :value="$event->store_event_rsvp_max_guests" :hint="'Empty: up to '.StoreEvent::MAX_GUESTS.' people.'" />
+        <x-backend.field name="store_event_capacity" label="Event Seats Count" optional type="number" min="1" :max="StoreEvent::MAX_SEATS" inputmode="numeric" :value="$event->store_event_capacity" hint="Empty: no limit." />
+        <x-backend.field name="store_event_rsvp_max_guests" label="Max Seats per Booking" optional type="number" min="1" :max="StoreEvent::MAX_SEATS" inputmode="numeric" :value="$event->store_event_rsvp_max_guests" hint="Max Event Seats Count" />
       </div>
       <div class="settings-form__actions"><button type="submit" class="btn btn--primary">{{ $new ? 'Add event' : 'Save changes' }}</button></div>
     </form>
@@ -67,6 +66,7 @@
     <p class="settings-text">Makes a new draft with the same details and image. You choose the new date.</p>
     <a class="btn btn--secondary btn--block" href="{{ route('admin.events.create', ['copy' => $event->getKey()]) }}">Duplicate event</a>
   </section>
+  <div data-part="cancel">@include('backend.events.partials.cancel')</div>
   <div data-event-delete>
   @include('backend.catalog.partials.delete-card', [
     'url' => route('admin.events.destroy', $event), 'noun' => 'event', 'name' => $event->store_event_title,

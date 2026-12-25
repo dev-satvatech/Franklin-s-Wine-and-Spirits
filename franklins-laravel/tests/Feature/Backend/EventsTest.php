@@ -36,7 +36,7 @@ class EventsTest extends TestCase
     {
         return $changes + [
             'store_event_title' => 'Bourbon Tasting', 'store_event_type' => 'tasting', 'store_event_status' => 'published',
-            'store_event_starts_at' => '2027-01-15T18:00', 'store_event_ends_at' => '2027-01-15T20:00', 'store_event_rsvp_enabled' => 0,
+            'store_event_starts_at' => '2027-01-15T18:00', 'store_event_ends_at' => '2027-01-15T20:00', 'store_event_location' => 'Test hall', 'store_event_rsvp_enabled' => 0,
         ];
     }
 
@@ -118,6 +118,10 @@ class EventsTest extends TestCase
             'unknown type' => [['store_event_type' => 'party'], 'store_event_type'],
             'no start' => [['store_event_starts_at' => ''], 'store_event_starts_at'],
             'ends before it starts' => [['store_event_ends_at' => '2027-01-15T17:00'], 'store_event_ends_at'],
+            'no end' => [['store_event_ends_at' => ''], 'store_event_ends_at'],
+            'no location' => [['store_event_location' => ' '], 'store_event_location'],
+            'cancelled in the form' => [['store_event_status' => 'cancelled'], 'store_event_status'],
+            'more seats per booking than seats' => [['store_event_capacity' => 5, 'store_event_rsvp_max_guests' => 6], 'store_event_rsvp_max_guests'],
             'negative price' => [['store_event_price' => '-1'], 'store_event_price'],
             'no places' => [['store_event_capacity' => 0], 'store_event_capacity'],
             'bad address' => [['store_event_slug' => 'Not A Slug'], 'store_event_slug'],
@@ -234,6 +238,57 @@ class EventsTest extends TestCase
         $this->put("/portal/events/{$other->getKey()}/rsvps/{$rsvp->getKey()}", ['guest_count' => 1])->assertNotFound();
     }
 
+    public function test_cancels_an_event_and_publishes_it_again(): void
+    {
+        $event = StoreEvent::factory()->rsvp(6)->create();
+        $rsvp = StoreEventRsvp::factory()->for($event, 'event')->create();
+        $url = "/portal/events/{$event->getKey()}";
+
+        $this->postJson("{$url}/cancel")->assertOk()->assertJsonStructure(['parts' => ['head', 'tell', 'status', 'cancel', 'guests']]);
+        $this->get($url)->assertOk()->assertSee('Publish again');
+        // The form leaves a cancelled event cancelled, whatever a page that was open before sends.
+        $this->putJson($url, $this->fields(['store_event_slug' => $event->store_event_slug]))->assertOk();
+        $this->assertSame(StoreEventStatus::Cancelled, $event->refresh()->store_event_status);
+
+        $this->post("{$url}/restore")->assertRedirect($url);
+        $this->assertSame(StoreEventStatus::Published, $event->refresh()->store_event_status);
+        $this->assertTrue($rsvp->refresh()->isConfirmed());
+
+        $draft = StoreEvent::factory()->create(['store_event_status' => 'draft']);
+        $this->postJson("/portal/events/{$draft->getKey()}/cancel")->assertUnprocessable();
+        $this->get("/portal/events/{$draft->getKey()}")->assertDontSee('Cancel this event');
+    }
+
+    public function test_an_older_event_without_end_or_location_can_be_completed(): void
+    {
+        $event = StoreEvent::factory()->rsvp(6)->create(['store_event_starts_at' => '2027-01-16 00:00:00', 'store_event_ends_at' => '2027-01-16 02:00:00', 'store_event_location' => null]);
+        StoreEventRsvp::factory()->for($event, 'event')->create();
+        $url = "/portal/events/{$event->getKey()}";
+        $fields = $this->fields(['store_event_slug' => $event->store_event_slug, 'store_event_rsvp_enabled' => 1]);
+
+        // The form offers the store's address, which is what the guests saw all along: nothing to email them.
+        $this->get($url)->assertOk()->assertSee('value="'.e($event->place()).'"', false);
+        $this->putJson($url, ['store_event_location' => $event->place()] + $fields)->assertOk();
+        $this->assertNull($event->refresh()->store_event_changed_at);
+        $this->putJson($url, $fields)->assertOk();
+        $this->assertNotNull($event->refresh()->store_event_changed_at);
+
+        $event->update(['store_event_ends_at' => null]);
+        $this->get($url)->assertOk();
+        $this->get("/events/{$event->store_event_slug}")->assertOk();
+    }
+
+    public function test_seats_per_booking(): void
+    {
+        $most = fn (?int $seats, ?int $perBooking) => StoreEvent::factory()->rsvp($seats)->make(['store_event_rsvp_max_guests' => $perBooking])->seatsPerBooking();
+
+        $this->assertSame(4, $most(24, 4));
+        $this->assertSame(50, $most(50, null)); // empty: all seats of the event
+        $this->assertSame(5, $most(5, 8)); // saved before the two were compared
+        $this->assertSame(30, $most(null, 30));
+        $this->assertSame(StoreEvent::MAX_GUESTS, $most(null, null));
+    }
+
     public function test_the_guests_card_works_in_the_background(): void
     {
         $event = StoreEvent::factory()->rsvp(6)->create();
@@ -266,9 +321,10 @@ class EventsTest extends TestCase
         StoreEventRsvp::factory()->for($event, 'event')->create(['store_event_rsvp_email' => null]);
         $this->travel(1)->minutes();
         $url = "/portal/events/{$event->getKey()}";
-        $fields = $this->fields(['store_event_slug' => $event->store_event_slug, 'store_event_rsvp_enabled' => 1, 'store_event_status' => 'cancelled']);
+        $fields = $this->fields(['store_event_slug' => $event->store_event_slug, 'store_event_rsvp_enabled' => 1]);
 
         $this->putJson($url, $fields)->assertOk();
+        $this->postJson("{$url}/cancel")->assertOk()->assertJsonPath('message', 'Event cancelled. The guests have not been emailed yet');
         Mail::assertNothingSent();
         $this->assertSame(12, app(EventRsvps::class)->toTell($event->refresh()));
 
