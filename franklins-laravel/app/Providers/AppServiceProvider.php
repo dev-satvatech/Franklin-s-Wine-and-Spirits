@@ -104,23 +104,19 @@ class AppServiceProvider extends ServiceProvider
             $view->with('store', app(StoreDetails::class)->all());
         });
 
-        // The top bar's "Open" badge: opening hours and holiday dates, checked in the browser in store time.
-        View::composer('frontend.partials.header', function ($view) {
-            $hours = app(StoreHours::class);
-            $view->with('storeStatus', [
-                'timezone' => $hours->timezone(),
-                'hours' => $hours->badgeHours(),
-                'holidays' => $hours->holidays(),
-            ]);
-        });
-
-        // Visit section: store and delivery hours by day, and the holidays coming up.
+        // Visit section: store and delivery hours by day, the holidays coming up, and the "Open" badge beside
+        // "Store hours" (opening hours and holiday dates, checked in the browser in store time).
         View::composer('frontend.partials.home.visit', function ($view) {
             $hours = app(StoreHours::class);
             $view->with('visit', [
                 'store' => $hours->rows('store'),
                 'delivery' => $hours->rows('delivery'),
                 'holidays' => $hours->upcomingHolidays(),
+            ]);
+            $view->with('storeStatus', [
+                'timezone' => $hours->timezone(),
+                'hours' => $hours->badgeHours(),
+                'holidays' => $hours->holidays(),
             ]);
         });
 
