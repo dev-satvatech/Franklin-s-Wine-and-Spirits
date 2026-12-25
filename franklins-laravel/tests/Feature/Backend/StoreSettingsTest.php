@@ -20,7 +20,7 @@ use Illuminate\Testing\TestResponse;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
-/** The "Store Settings" card: order email, enquiry email and tax rate, out of .env and into the options table (P388). */
+/** Tax rate on the "Store Settings" card, order and enquiry email on the "Emails to the store" card (P388, P500). */
 class StoreSettingsTest extends TestCase
 {
     use RefreshDatabase;
@@ -40,6 +40,12 @@ class StoreSettingsTest extends TestCase
     {
         return $this->putJson('/portal/settings/options', ['options' => collect($values)
             ->mapWithKeys(fn ($value, $key) => [Option::where('option_key', $key)->value('option_id') => $value])->all()]);
+    }
+
+    /** @param  array<string, string>  $values */
+    private function saveEmails(array $values): TestResponse
+    {
+        return $this->from('/portal/emails/settings')->put('/portal/emails/settings/store', $values);
     }
 
     /** The settings as the next request reads them. */
@@ -75,10 +81,21 @@ class StoreSettingsTest extends TestCase
         ]);
     }
 
-    public function test_the_card_has_the_three_fields(): void
+    public function test_the_emails_are_on_the_email_settings_tab_only(): void
     {
         $this->get('/portal/storeback/setting')->assertOk()
-            ->assertSeeInOrder(['Store Settings', 'Order Email', 'Events / Enquiry Email', 'Store Tax Rate', 'value="0.0975"', 'Delivery rules'], false);
+            ->assertSeeInOrder(['Store Settings', 'Store Tax Rate', 'value="0.0975"', 'Delivery rules'], false)
+            ->assertDontSeeText('Order Email')->assertDontSeeText('Enquiry Email');
+        $this->get('/portal/settings')->assertOk()->assertDontSeeText('Order Email')->assertDontSeeText('Enquiry Email')->assertDontSeeText('events email');
+
+        $this->saveEmails(['order_email' => 'orders@example.com', 'events_email' => 'events@example.com'])->assertRedirect('/portal/emails/settings')->assertSessionHasNoErrors();
+        $this->settings();
+        $this->get('/portal/emails/settings')->assertOk()
+            ->assertSeeInOrder(['Emails to the store', 'Order Email', 'value="orders@example.com"', 'Events / Enquiry Email', 'value="events@example.com"'], false);
+
+        $this->actingAs(User::factory()->shopManager()->create(), 'admin');
+        $this->saveEmails(['order_email' => 'mine@example.com'])->assertForbidden();
+        $this->assertSame('orders@example.com', $this->settings()->orderEmail());
     }
 
     public function test_without_saved_settings_the_defaults_count(): void
@@ -99,21 +116,23 @@ class StoreSettingsTest extends TestCase
         Mail::assertSent(OrderPlaced::class, fn ($mail) => $mail->hasTo('sam@example.com'));
         Mail::assertNotSent(OrderPlaced::class, fn ($mail) => $mail->forStore);
 
-        $this->save(['store_order_email' => 'orders@example.com'])->assertOk();
+        $this->saveEmails(['order_email' => 'orders@example.com'])->assertSessionHasNoErrors();
+        $this->settings();
         $this->fillCart();
         $this->checkout()->assertSessionHasNoErrors();
         Mail::assertSent(OrderPlaced::class, fn ($mail) => $mail->forStore && $mail->hasTo('orders@example.com'));
 
-        $this->save(['store_order_email' => ''])->assertOk();
+        $this->saveEmails(['order_email' => ''])->assertSessionHasNoErrors();
         $this->assertNull($this->settings()->orderEmail());
     }
 
     public function test_the_enquiry_email_falls_back_to_the_store_email(): void
     {
-        $this->save(['store_events_email' => 'events@example.com'])->assertOk();
+        $this->saveEmails(['events_email' => 'events@example.com'])->assertSessionHasNoErrors();
         $this->assertSame('events@example.com', $this->settings()->eventsEmail());
 
-        $this->save(['store_events_email' => '', 'store_email' => 'store@example.com'])->assertOk();
+        $this->saveEmails(['events_email' => ''])->assertSessionHasNoErrors();
+        $this->save(['store_email' => 'store@example.com'])->assertOk();
         $this->assertSame('store@example.com', $this->settings()->eventsEmail());
     }
 
@@ -165,8 +184,8 @@ class StoreSettingsTest extends TestCase
 
     public function test_a_wrong_email_is_refused(): void
     {
-        $this->save(['store_order_email' => 'orders'])->assertUnprocessable();
-        $this->save(['store_events_email' => 'a@example.com, b@example.com'])->assertUnprocessable();
+        $this->saveEmails(['order_email' => 'orders'])->assertSessionHasErrors('order_email');
+        $this->saveEmails(['events_email' => 'a@example.com, b@example.com'])->assertSessionHasErrors(['events_email' => 'Enter one valid email address.']);
     }
 
     public function test_the_update_takes_over_what_env_still_has(): void

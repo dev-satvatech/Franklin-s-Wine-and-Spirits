@@ -182,10 +182,8 @@ most 2,000 characters. Both show in the home page's About section; while one is 
 stays in its place (`docs/home-page.md`).
 
 **Store Settings** is a card on Storeback's Setting page (`app/Services/Settings/StoreSettings.php`); `config/store.php` has the defaults. These were in
-`.env` before; the migration `2026_12_23_140000_add_store_settings` takes over what is still there.
+`.env` before; the migration `2026_12_23_140000_add_store_settings` takes over what is still there. The Order Email and the Events / Enquiry Email are on the Email settings tab (`docs/emails.md`).
 
-- Order Email (`store_order_email`): new orders and delivery claims. Empty: no new-order emails; claims go to `store_email`.
-- Events / Enquiry Email (`store_events_email`): event enquiries. Empty: they go to `store_email`.
 - Store Tax Rate (`store_tax_rate`): 0 to 0.25, at most four decimals; 0.0975 is 9.75%. It can't be saved empty, and an empty or broken
   value in the database counts as 0.0975, never as 0%. Placed orders keep their rate until their items are edited. A
   shopper who is checking out while it changes is asked to look at the order again.

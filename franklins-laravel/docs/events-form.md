@@ -11,7 +11,7 @@
 4. The staff chosen on the Notification types page get a notification in the Admin Panel (`docs/notifications.md`).
 5. Staff answer it at `/portal/event-inquiries`, see `docs/inquiries.md`.
 
-**Who gets the email:** the Events / Enquiry Email on the Storeback Setting page (Store Settings), or, when that is empty, the `store_email` setting in
+**Who gets the email:** the Events / Enquiry Email on the Email settings tab, or, when that is empty, the `store_email` setting in
 the `options` table. Emails follow the normal mail settings: with `MAIL_MAILER=log` they are written to
 `storage/logs/laravel.log` and not sent.
 
