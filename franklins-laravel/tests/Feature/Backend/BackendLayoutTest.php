@@ -54,4 +54,15 @@ class BackendLayoutTest extends TestCase
         $this->assertMatchesRegularExpression('#<a class="nav-link" role="link" aria-disabled="true"[^>]*>\s*<svg.*?</svg>\s*<span class="nav-link__label">Reports</span>#s', $html);
         $this->assertStringNotContainsString('/admin/', str_replace('assets/img/admin/', '', $html));
     }
+
+    public function test_the_catalog_menu_lists_its_links_in_order(): void
+    {
+        $this->actingAs(User::factory()->admin()->create(), 'admin');
+
+        $html = $this->get('/portal/dashboard')->assertOk()->getContent();
+
+        $this->assertSame(1, preg_match('#<nav class="nav-group" aria-label="Catalog">.*?</nav>#s', $html, $menu));
+        preg_match_all('#<span class="nav-link__label">(.*?)</span>#', $menu[0], $labels);
+        $this->assertSame(['Products', 'Departments', 'Categories', 'Tags', 'Brands', 'Coupons', 'Reviews', 'POS sync'], $labels[1]);
+    }
 }
