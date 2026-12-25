@@ -49,7 +49,7 @@
   @endcan
 </nav>
 
-@canany(['manage-storefront', 'manage-settings', 'manage-login-logs'])
+@canany(['manage-storefront', 'manage-settings'])
 <nav class="nav-group" aria-label="Storefront">
   <span class="nav-group__label">Storefront</span>
   @can('manage-storefront')
@@ -59,19 +59,23 @@
     <x-backend.nav-link label="Hours & delivery" icon="clock" route="admin.hours.index" />
     <x-backend.nav-link label="Settings" icon="settings" route="admin.settings.index" active="admin.settings.*" />
   @endcan
+</nav>
+@endcanany
+
+@canany(['manage-settings', 'manage-notifications', 'manage-login-logs'])
+<nav class="nav-group" aria-label="Storeback">
+  <span class="nav-group__label">Storeback</span>
+  @can('manage-settings')
+    <x-backend.nav-link label="Setting" icon="settings" route="admin.storeback.settings" />
+  @endcan
+  @can('manage-notifications')
+    <x-backend.nav-link label="Emails" icon="mail" route="admin.emails.index" active="admin.emails.*" />
+  @endcan
+  @can('manage-settings')
+    <x-backend.nav-link label="Third-Party Integrations" icon="plug" route="admin.storeback.integrations" />
+  @endcan
   @can('manage-login-logs')
     <x-backend.nav-link label="Login logs" icon="shield" route="admin.login-logs.index" />
   @endcan
 </nav>
 @endcanany
-
-@can('manage-settings')
-<nav class="nav-group" aria-label="Storeback">
-  <span class="nav-group__label">Storeback</span>
-  <x-backend.nav-link label="Setting" icon="settings" route="admin.storeback.settings" />
-  @can('manage-notifications')
-    <x-backend.nav-link label="Emails" icon="mail" route="admin.emails.index" active="admin.emails.*" />
-  @endcan
-  <x-backend.nav-link label="Third-Party Integrations" icon="plug" route="admin.storeback.integrations" />
-</nav>
-@endcan
