@@ -148,6 +148,24 @@ class EmailTemplatesTest extends TestCase
         $this->assertEquals(EmailDefaults::for($template), app(EmailTemplates::class)->words($template));
     }
 
+    /** The page sends its forms in the background and shows the answer (P501). */
+    public function test_saving_and_resetting_in_the_background(): void
+    {
+        $template = EmailTemplate::OrderPacked;
+        $url = route('admin.emails.update', $template);
+
+        $answer = $this->putJson($url, ['subject' => ' My  subject '] + $this->defaults($template))->assertOk()
+            ->assertJsonPath('message', '“Packed for delivery” saved. The next email uses the new words.')
+            ->assertJsonPath('words.subject', 'My subject')->assertJsonPath('changed', true);
+        $this->assertStringContainsString('Changed words', $answer->json('state'));
+        $this->assertStringContainsString('by Morgan Reed', $answer->json('state'));
+
+        $this->putJson($url, ['subject' => ''] + $this->defaults($template))->assertUnprocessable()->assertJsonPath('errors.subject.0', 'Write a subject.');
+        $answer = $this->deleteJson(route('admin.emails.reset', $template))->assertOk()
+            ->assertJsonPath('words', $this->defaults($template))->assertJsonPath('changed', false);
+        $this->assertStringContainsString('Default words', $answer->json('state'));
+    }
+
     /** @return array<string, array{EmailTemplate, string, string, string}> */
     public static function wrongWords(): array
     {

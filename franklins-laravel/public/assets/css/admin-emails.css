@@ -8,6 +8,10 @@
 .email-always { font-size: 14px; color: var(--muted); }
 .email-head { align-items: center; }
 
+/* Without a notice it takes no room. */
+[data-email-notice]:not(:has(*)) { display: none; }
+.email-state { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 10px; margin: 6px 0 0; }
+
 .email-edit { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 16px; align-items: start; }
 .email-actions { flex-wrap: wrap; gap: 8px; }
 .email-edit .rich-editor .ql-editor { min-height: 280px; max-height: 560px; }

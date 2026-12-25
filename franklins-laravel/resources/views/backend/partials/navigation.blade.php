@@ -9,14 +9,6 @@
   @endcan
 </nav>
 
-@can('manage-inquiries')
-<nav class="nav-group" aria-label="Inquiries">
-  <span class="nav-group__label">Inquiries</span>
-  <x-backend.nav-link label="Weddings & Parties" icon="message" route="admin.event-inquiries.index" active="admin.event-inquiries.*" />
-  <x-backend.nav-link label="Delivery & Shipping Claims" icon="truck" route="admin.delivery-claims.index" active="admin.delivery-claims.*" />
-</nav>
-@endcan
-
 <nav class="nav-group" aria-label="Catalog">
   <span class="nav-group__label">Catalog</span>
   @can('manage-catalog')
@@ -30,6 +22,14 @@
   @endcan
   <x-backend.nav-link label="POS sync" icon="refresh" />
 </nav>
+
+@can('manage-inquiries')
+<nav class="nav-group" aria-label="Inquiries">
+  <span class="nav-group__label">Inquiries</span>
+  <x-backend.nav-link label="Weddings & Parties" icon="message" route="admin.event-inquiries.index" active="admin.event-inquiries.*" />
+  <x-backend.nav-link label="Delivery & Shipping Claims" icon="truck" route="admin.delivery-claims.index" active="admin.delivery-claims.*" />
+</nav>
+@endcan
 
 @can('manage-catalog')
 <nav class="nav-group" aria-label="Events">
@@ -45,7 +45,6 @@
     <x-backend.nav-link label="Staff announcements" icon="megaphone" route="admin.announcements.index" active="admin.announcements.*" />
     <x-backend.nav-link label="Website notifications" icon="message" route="admin.site-notifications.index" active="admin.site-notifications.*" />
     <x-backend.nav-link label="Notification types" icon="sound-on" route="admin.notification-types.index" active="admin.notification-types.*" />
-    <x-backend.nav-link label="Emails" icon="mail" route="admin.emails.index" active="admin.emails.*" />
     <x-backend.nav-link label="SMS notifications" icon="phone" route="admin.sms.index" active="admin.sms.*" />
   @endcan
 </nav>
@@ -70,6 +69,9 @@
 <nav class="nav-group" aria-label="Storeback">
   <span class="nav-group__label">Storeback</span>
   <x-backend.nav-link label="Setting" icon="settings" route="admin.storeback.settings" />
+  @can('manage-notifications')
+    <x-backend.nav-link label="Emails" icon="mail" route="admin.emails.index" active="admin.emails.*" />
+  @endcan
   <x-backend.nav-link label="Third-Party Integrations" icon="plug" route="admin.storeback.integrations" />
 </nav>
 @endcan
