@@ -19,6 +19,7 @@ class ProductReviewFactory extends Factory
             'user_id' => User::factory(),
             'product_review_rating' => fake()->numberBetween(1, 5),
             'product_review_comment' => fake()->sentence(),
+            'product_review_is_verified' => true,
         ];
     }
 

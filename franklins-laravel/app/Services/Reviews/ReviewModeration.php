@@ -3,8 +3,11 @@
 namespace App\Services\Reviews;
 
 use App\Enums\ReviewStatus;
+use App\Models\ProductFamily;
 use App\Models\ProductReview;
 use App\Models\User;
+use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
@@ -14,6 +17,8 @@ use Illuminate\Validation\ValidationException;
 class ReviewModeration
 {
     private ?int $waiting = null;
+
+    public function __construct(private readonly ProductReviews $reviews) {}
 
     /** Reviews that wait for approval, for the side menu. */
     public function waiting(): int
@@ -39,17 +44,53 @@ class ReviewModeration
         Log::info('Review status changed', ['review_id' => $review->getKey(), 'status' => $status->value, 'by_user_id' => $admin->getKey()]);
     }
 
-    /** A review a customer gave the store. @param  array<string, mixed>  $data  the checked form */
-    public function add(array $data, User $admin): ProductReview
+    /**
+     * What a customer told the store: the same review for each product. It is a verified purchase only for the products the
+     * account has ordered.
+     *
+     * @param  User|null  $customer  without an account there is only $name
+     * @param  list<int>  $productIds
+     * @param  array<string, mixed>  $data  the checked rating, comment and status
+     * @return int how many reviews were added
+     */
+    public function add(?User $customer, ?string $name, array $productIds, array $data, User $admin): int
     {
-        $review = new ProductReview(Arr::except($data, 'product_review_status'));
-        $review->product_review_status = $data['product_review_status'];
-        $review->save();
+        $families = ProductFamily::query()->whereKey($productIds)->orderBy('product_family_name')->get();
+        try {
+            $reviews = DB::transaction(function () use ($customer, $name, $families, $data) {
+                $this->refuseSecondReviews($customer, $families);
+
+                return $families->map(function (ProductFamily $family) use ($customer, $name, $data) {
+                    $review = new ProductReview([
+                        'product_family_id' => $family->getKey(), 'user_id' => $customer?->getKey(), 'product_review_author' => $name,
+                    ] + Arr::only($data, ['product_review_rating', 'product_review_comment']));
+                    $review->product_review_status = $data['product_review_status'];
+                    $review->product_review_is_verified = $customer !== null && $this->reviews->hasBought($customer, $family);
+                    $review->product_review_added_by_staff = true;
+                    $review->save();
+
+                    return $review;
+                });
+            });
+        } catch (UniqueConstraintViolationException) { // the customer wrote one at the same moment
+            $this->refuseSecondReviews($customer, $families);
+            throw ValidationException::withMessages(['product_family_ids' => 'The review was not added. Try again.']);
+        }
         $this->waiting = null;
 
-        Log::info('Review added by staff', ['review_id' => $review->getKey(), 'by_user_id' => $admin->getKey()]);
+        Log::info('Reviews added by staff', ['review_ids' => $reviews->modelKeys(), 'by_user_id' => $admin->getKey()]);
 
-        return $review;
+        return $reviews->count();
+    }
+
+    /** An account has one review per product. @param  Collection<int, ProductFamily>  $families */
+    private function refuseSecondReviews(?User $customer, Collection $families): void
+    {
+        $has = $customer?->reviews()->whereIn('product_family_id', $families->modelKeys())->pluck('product_family_id') ?? collect();
+        if ($has->isNotEmpty()) {
+            $names = $families->whereIn('product_family_id', $has)->pluck('product_family_name')->join(', ', ' and ');
+            throw ValidationException::withMessages(['product_family_ids' => $customer->fullName().' already has a review of '.$names.'. Take it off here, or edit that review.']);
+        }
     }
 
     /**

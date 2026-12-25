@@ -496,6 +496,8 @@ Do not mark a task completed until it has been implemented and tested.
 - [x] P491 — Cancelling by customers (same request): "Bookings Cancellable" switch and a deadline in days on the Settings tab of Tastings & Events, on and 2 days at first. Note: counts for customers only, staff can always cancel; one deadline for all events, counted from the start time; saved as options, no database change; the cancel page and emails say until when, or to call the store. Verified 2026-12-25: `EventsTest`, `EventsPageTest`; Chromium 390/768/1440.
 - [x] P492 — The cancellation deadline is in minutes instead of days (owner request 2026-12-25). Note: 2880 (2 days) at first, at most 525600; a deadline already saved in days still counts until the form is saved again. Verified 2026-12-25: `EventsTest`, `EventsPageTest`; Chromium 390/1440.
 - [x] P493 — Reviews page: tabs renamed to Product and Google; admins add, edit and delete reviews, and enable, disable or delete ticked ones (owner request 2026-12-25). Note: migration `2026_12_25_110000` makes `product_reviews.user_id` nullable and adds a name and an "edited by staff" mark; see D091 and `docs/reviews.md`. Verified 2026-12-25: `ReviewEditingTest`, `ReviewModerationTest`, `ProductReviewTest`; Chromium 390/768/1440.
+- [x] P494 — Add review form: existing customer or typed name in one searchable field, several products at once (owner request 2026-12-25). Note: each product gets its own review; migration `2026_12_25_120000` stores "Verified purchase" and "added by staff". Verified 2026-12-25: `ReviewEditingTest`; Chromium 390/768/1440.
+- [x] P495 — Add review form: products searched in the whole catalog or among those ordered but not reviewed (owner request 2026-12-25). Note: of the chosen account, or of every account when none is chosen; only products on the website. Verified 2026-12-25: `ReviewEditingTest`; Chromium 390/768/1440.
 - [ ] P310 — Rest of the order page: resend confirmation email, choosing a driver by name, booking couriers (D034), partial refunds.
 - [ ] P308 — New-order check with sound. Export CSV is done (P487).
 - [ ] P309 — Admin pages not designed yet (reports are done, P483–P487): products, categories, POS sync, promotions, staff and roles.
@@ -661,7 +663,7 @@ Keep this section updated as decisions are made.
 | D088 | Tastings & Events: types Tasting, Class and Special event; RSVP switch for the website and per event; no account to RSVP; phone required; 21+ confirmed for every event; shop managers add events, admins delete them and change settings; price shown only, paid at the store | Approved 2026-12-25 with the plan (P465–P468) |
 | D089 | Reports: Sales, Products, Orders, Payments & tax and Coupons first; shop managers can't open Payments & tax; only admins export; a sale counts on the day the order was placed, without cancelled and refunded orders; order lines keep their discount, department, category and brand | Approved 2026-12-25 with the plan (P481–P487) |
 | D090 | Event booking notifications: all three start switched on for admins and shop managers, like most order types | [?] Built this way (P489); owner to confirm |
-| D091 | Reviews changed by staff: only admins; a review added by staff has a typed name and no "Verified purchase" mark; other words or stars show "Edited by the store" on the website; deleting is for good | [?] Built this way (P493); owner to confirm |
+| D091 | Reviews changed by staff: only admins; a review added by staff shows "Verified purchase" only when the chosen account ordered the product (P494), never with a typed name; other words or stars show "Edited by the store" on the website; deleting is for good | [?] Built this way (P493); owner to confirm |
 
 # Implementation Notes
 
@@ -802,6 +804,8 @@ Add a new entry whenever a meaningful development task is completed.
 | 2026-12-25 | P481–P487 | Reports module and Export CSV | All 969 tests on SQLite, run in three separate copies: 966 pass; the 3 date tests of P460 fail; `ReportsTest`, `OrderItemReportDetailsTest`, `OrderEditTest`, `AdminDashboardTest`, `CartCheckoutTest` on MySQL 8.0 (60/60), migration down and up; `pint --test` passed; Chromium 390/768/1440 with 9,000 sample orders |
 | 2026-12-25 | P489 | Event booking notifications and their settings | All 976 tests on SQLite pass; not run on MySQL (no database change); `pint --test` passed; Chromium 390/768/1440 |
 | 2026-12-25 | P493 | Adding, editing, deleting and bulk actions for reviews | All 989 tests on SQLite, run in three separate copies: 987 passed, and the 2 new ones that failed pass after a fix; the 27 review tests also on MySQL 8.0, migration down and up; `pint --test` passed; Chromium 390/768/1440 |
+| 2026-12-25 | P494 | Customer search and several products in the Add review form | All 990 tests on SQLite, run in three separate copies; the 28 review tests also on MySQL 8.0, migration down and up; `pint --test` passed; Chromium 390/768/1440 |
+| 2026-12-25 | P495 | Product source in the Add review form | 991 tests on SQLite, run in three separate copies: 990 passed; `LiveListTest` failed once on a random email and passed when run again (P462); the 29 review tests also on MySQL 8.0; `pint --test` passed; Chromium 390/768/1440 |
 
 # Instructions for Maintaining This Tracker
 

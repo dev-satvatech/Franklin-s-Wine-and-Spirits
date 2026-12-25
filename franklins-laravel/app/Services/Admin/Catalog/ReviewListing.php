@@ -4,6 +4,7 @@ namespace App\Services\Admin\Catalog;
 
 use App\Enums\ProductStatus;
 use App\Enums\ReviewStatus;
+use App\Models\OrderItem;
 use App\Models\ProductFamily;
 use App\Models\ProductReview;
 use App\Models\User;
@@ -117,8 +118,9 @@ class ReviewListing extends CatalogListing
             'productUrl' => route('admin.products.show', $model->product_family_id),
             'url' => route('admin.reviews.show', $model),
             'customer' => $model->authorName(),
-            'email' => $model->user?->email ?? 'Added by staff',
+            'email' => $model->user?->email,
             'customerUrl' => $model->user === null || $model->user->isStaff() ? null : route('admin.customers.show', $model->user_id),
+            'addedByStaff' => $model->product_review_added_by_staff,
             'state' => $model->product_review_status,
             'edited' => match (true) {
                 $model->product_review_edited_by_staff => 'Edited by staff',
@@ -163,13 +165,27 @@ class ReviewListing extends CatalogListing
             ->map(fn (User $user) => ['id' => $user->getKey(), 'title' => $user->fullName(), 'note' => $user->email.' · '.$this->count($user->reviews_count)]);
     }
 
-    /** Products on the website for the form of a new review (Select2). */
-    public function products(string $search): Paginator
+    /**
+     * Products on the website for the form of a new review (Select2).
+     *
+     * @param  Builder<OrderItem>|null  $among  only these, a query of product IDs
+     */
+    public function products(string $search, ?Builder $among = null): Paginator
     {
         return ProductFamily::query()->where('product_family_status', ProductStatus::Published)
+            ->when($among, fn (Builder $q) => $q->whereIn('product_family_id', $among))
             ->where(fn (Builder $q) => $this->words($q, $search, ['product_family_name']))
             ->orderBy('product_family_name')->orderBy('product_family_id')
             ->simplePaginate(20, ['product_family_id', 'product_family_name']);
+    }
+
+    /** Customers with an account for the form of a new review (Select2). */
+    public function customers(string $search): Paginator
+    {
+        return User::query()->whereNotIn('user_role', User::STAFF_ROLES)
+            ->where(fn (Builder $q) => $this->words($q, $search, ['user_first_name', 'user_last_name', 'email']))
+            ->orderBy('user_first_name')->orderBy('user_last_name')->orderBy('id')
+            ->simplePaginate(20, ['id', 'user_first_name', 'user_last_name', 'email']);
     }
 
     /** @return array<string, string> the names of the product and customer that are filtered on, by filter */

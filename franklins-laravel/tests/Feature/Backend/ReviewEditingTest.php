@@ -3,6 +3,8 @@
 namespace Tests\Feature\Backend;
 
 use App\Enums\ReviewStatus;
+use App\Models\Order;
+use App\Models\OrderItem;
 use App\Models\PosItem;
 use App\Models\ProductFamily;
 use App\Models\ProductItem;
@@ -51,10 +53,10 @@ class ReviewEditingTest extends TestCase
     {
         $this->get('/portal/reviews')->assertSee(route('admin.reviews.create'));
         $this->get('/portal/reviews/create')->assertOk()->assertSee('Add review');
-        $this->postJson('/portal/reviews', $this->form(['product_family_id' => $this->family->getKey(), 'product_review_author' => 'Mary Ann Lopez']))
+        $this->postJson('/portal/reviews', $this->form(['product_family_ids' => [$this->family->getKey()], 'customer' => 'name: Mary Ann Lopez ']))
             ->assertCreated()->assertJson(['redirect' => route('admin.reviews.index')]);
         // Several without an account are no problem for the unique key.
-        $this->post('/portal/reviews', $this->form(['product_family_id' => $this->family->getKey(), 'product_review_author' => 'Bo', 'product_review_status' => 'hidden']))
+        $this->post('/portal/reviews', $this->form(['product_family_ids' => [$this->family->getKey()], 'customer' => 'name:Bo', 'product_review_status' => 'hidden']))
             ->assertRedirect(route('admin.reviews.index'));
 
         $this->get('/product/four-roses')->assertOk()->assertSee('Mary Ann L.')->assertDontSee('Lopez')->assertSee('Based on 1 review')
@@ -66,12 +68,71 @@ class ReviewEditingTest extends TestCase
         $this->get('/product/four-roses')->assertSee('Verified purchase');
     }
 
+    public function test_one_review_is_added_to_several_products_of_a_customer(): void
+    {
+        $maria = User::factory()->create(['user_first_name' => 'Maria', 'user_last_name' => 'Lopez', 'email' => 'maria@example.com']);
+        $other = ProductFamily::factory()->published()->create(['product_family_name' => 'Old Forester']);
+        // Only Four Roses was ordered.
+        OrderItem::factory()->create([
+            'order_id' => Order::factory()->create(['user_id' => $maria->id])->getKey(),
+            'product_item_id' => $this->family->items()->value('product_item_id'),
+        ]);
+        $this->getJson('/portal/reviews/customers?q=maria+lop')->assertExactJson(['results' => [['id' => 'account:'.$maria->id, 'text' => 'Maria Lopez · maria@example.com']], 'pagination' => ['more' => false]]);
+        $this->getJson('/portal/reviews/customers?q=')->assertOk()->assertJsonCount(1, 'results'); // no staff
+
+        $form = $this->form(['product_family_ids' => [$this->family->getKey(), $other->getKey()], 'customer' => 'account:'.$maria->id]);
+        $this->postJson('/portal/reviews', $form)->assertCreated()->assertSessionHas('status', 'Review added to 2 products.');
+        $this->assertSame([[$this->family->getKey(), true], [$other->getKey(), false]], ProductReview::query()->where('user_id', $maria->id)->where('product_review_added_by_staff', true)
+            ->orderBy('product_family_id')->get()->map(fn (ProductReview $r) => [$r->product_family_id, $r->product_review_is_verified])->all());
+        $this->get('/product/four-roses')->assertSee('Maria L.')->assertSee('Verified purchase');
+        $this->get('/portal/reviews')->assertSee('maria@example.com')->assertSee('Added by staff');
+
+        // One review per product and account: nothing is added when one of the products has one already.
+        $third = ProductFamily::factory()->published()->create();
+        $this->postJson('/portal/reviews', ['product_family_ids' => [$third->getKey(), $other->getKey()]] + $form)
+            ->assertJsonValidationErrors(['product_family_ids' => 'Maria Lopez already has a review of Old Forester.']);
+        $this->assertDatabaseCount('product_reviews', 2);
+    }
+
+    public function test_products_can_be_searched_among_ordered_ones_without_a_review(): void
+    {
+        [$maria, $james] = User::factory()->count(2)->create();
+        $products = collect(['Ale', 'Bourbon', 'Cider', 'Draft'])->mapWithKeys(fn (string $name) => [$name => ProductItem::factory()->create([
+            'product_family_id' => ProductFamily::factory()->create(['product_family_name' => $name, 'product_family_status' => $name === 'Draft' ? 'draft' : 'published'])->getKey(),
+        ])]);
+        $order = fn (?User $user, string $name, string $status = 'received') => OrderItem::factory()->create([
+            'order_id' => Order::factory()->create(['user_id' => $user?->id, 'order_status' => $status])->getKey(), 'product_item_id' => $products[$name]->getKey(),
+        ]);
+        $order($maria, 'Ale');
+        $order($maria, 'Ale'); // twice is still one choice
+        $order($maria, 'Bourbon');
+        $order($maria, 'Cider', 'cancelled');
+        $order($maria, 'Draft');
+        $order($james, 'Bourbon');
+        $order(null, 'Cider');
+        $this->review(['user_id' => $maria->id, 'product_family_id' => $products['Bourbon']->product_family_id]);
+
+        foreach ([
+            'product_source=all' => ['Ale', 'Bourbon', 'Cider', 'Four Roses'],
+            'product_source=ordered&customer=account:'.$maria->id => ['Ale'],
+            'product_source=ordered&customer=account:'.$james->id => ['Bourbon'],
+            'product_source=ordered&customer=name:Bo' => ['Ale', 'Bourbon'],
+            'product_source=ordered' => ['Ale', 'Bourbon'],
+            'product_source=ordered&q=bour' => ['Bourbon'],
+        ] as $query => $names) {
+            $this->assertSame($names, array_column($this->getJson('/portal/reviews/products?'.$query)->assertOk()->json('results'), 'text'), $query);
+        }
+    }
+
     public function test_the_form_is_checked(): void
     {
         $this->postJson('/portal/reviews', ['product_review_rating' => 6, 'product_review_status' => 'pending', 'product_review_comment' => str_repeat('a', 2001)])
-            ->assertUnprocessable()->assertJsonValidationErrors(['product_family_id', 'product_review_author', 'product_review_rating', 'product_review_status', 'product_review_comment']);
+            ->assertUnprocessable()->assertJsonValidationErrors(['product_family_ids', 'customer', 'product_review_rating', 'product_review_status', 'product_review_comment']);
         $draft = ProductFamily::factory()->create(['product_family_status' => 'draft', 'product_family_name' => 'Four Walls']);
-        $this->postJson('/portal/reviews', $this->form(['product_family_id' => $draft->getKey(), 'product_review_author' => 'Bo']))->assertJsonValidationErrors('product_family_id');
+        $this->postJson('/portal/reviews', $this->form(['product_family_ids' => [$this->family->getKey(), $draft->getKey()], 'customer' => 'name:Bo']))->assertJsonValidationErrors('product_family_ids.1');
+        foreach (['Bo', 'name: ', 'name:'.str_repeat('a', 101), 'account:999', 'account:'.User::factory()->shopManager()->create()->id, ['name:Bo']] as $customer) {
+            $this->postJson('/portal/reviews', $this->form(['product_family_ids' => [$this->family->getKey()], 'customer' => $customer]))->assertJsonValidationErrors('customer');
+        }
         $this->getJson('/portal/reviews/products?q=four')->assertExactJson(['results' => [['id' => $this->family->getKey(), 'text' => 'Four Roses']], 'pagination' => ['more' => false]]);
         $this->assertDatabaseCount('product_reviews', 0);
     }
@@ -136,6 +197,7 @@ class ReviewEditingTest extends TestCase
         $this->get('/portal/reviews')->assertOk()->assertSee('Lovely')->assertDontSee('data-review-bulk', false)->assertDontSee('row-check', false)->assertDontSee('Add review');
         $this->get('/portal/reviews/create')->assertForbidden();
         $this->getJson('/portal/reviews/products')->assertForbidden();
+        $this->getJson('/portal/reviews/customers')->assertForbidden();
         $this->postJson('/portal/reviews', [])->assertForbidden();
         $this->get("/portal/reviews/{$review->getKey()}")->assertForbidden();
         $this->putJson("/portal/reviews/{$review->getKey()}", [])->assertForbidden();

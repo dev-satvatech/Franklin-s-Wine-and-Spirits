@@ -11,5 +11,6 @@
   @if ($edited)
     <div><dt>Edited</dt><dd>{{ $review->product_review_updated_at->timezone($zone)->format('M j, Y') }}, by {{ $review->product_review_edited_by_staff ? 'staff' : 'the customer' }}</dd></div>
   @endif
-  <div><dt>Source</dt><dd>{{ $review->isVerified() ? 'Customer account, verified purchase' : 'Added by staff' }}</dd></div>
+  <div><dt>Source</dt><dd>{{ $review->product_review_added_by_staff ? 'Added by staff' : 'Written by the customer' }}</dd></div>
+  <div><dt>Verified purchase</dt><dd>{{ $review->product_review_is_verified ? 'Yes' : 'No' }}</dd></div>
 </dl>

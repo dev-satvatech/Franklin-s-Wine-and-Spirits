@@ -1,6 +1,7 @@
 /*
- * The brand of a product and the product of a review: a searchable list (Select2) that asks the server, at the address in
+ * The brand of a product and the customer of a new review: a searchable list (Select2) that asks the server, at the address in
  * data-search-select, for 20 at a time. data-noun: "brand". The first, empty option is the placeholder.
+ * With data-new-prefix something new can be typed too; its value is the prefix and the text.
  */
 jQuery(function ($) {
   'use strict';
@@ -10,7 +11,8 @@ jQuery(function ($) {
     var noun = select.data('noun');
     var label = document.querySelector('label[for="' + this.id + '"]');
     label.id = this.id + '-label';
-    select.select2({
+    var prefix = select.data('new-prefix');
+    var options = {
       width: '100%',
       placeholder: select.find('option[value=""]').text(),
       allowClear: true,
@@ -24,7 +26,17 @@ jQuery(function ($) {
         searching: function () { return 'Searching…'; },
         errorLoading: function () { return 'The ' + noun + 's could not be loaded. Try again.'; }
       }
-    });
+    };
+    if (prefix) {
+      options.tags = true;
+      options.createTag = function (params) {
+        var text = (params.term || '').trim();
+        return text === '' ? null : { id: prefix + text, text: text, isNew: true };
+      };
+      options.insertTag = function (choices, choice) { choices.push(choice); }; // below what was found
+      options.templateResult = function (choice) { return choice.isNew ? 'New name: ' + choice.text : choice.text; };
+    }
+    select.select2(options);
     var box = select.next('.select2').find('.select2-selection');
     box.attr('aria-labelledby', label.id + ' ' + box.attr('aria-labelledby'));
     label.addEventListener('click', function () { box.trigger('focus'); });
@@ -33,7 +45,7 @@ jQuery(function ($) {
     select.on('select2:open', function () {
       var search = document.querySelector('.select2-container--open .select2-search__field');
       search.setAttribute('aria-label', 'Search ' + noun + 's');
-      search.placeholder = 'Type a ' + noun;
+      search.placeholder = prefix ? 'Search or type a new name' : 'Type a ' + noun;
       search.focus();
     });
   });

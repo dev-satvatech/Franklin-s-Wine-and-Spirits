@@ -11,6 +11,7 @@ use App\Models\User;
 use App\Services\Settings\StoreSettings;
 use App\Support\Rating;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Query\JoinClause;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -90,6 +91,24 @@ class ProductReviews
             ->exists();
     }
 
+    /**
+     * The IDs of products a customer has ordered and not reviewed, as a query. Without a customer: those of every account.
+     *
+     * @return Builder<OrderItem>
+     */
+    public function orderedWithoutReview(?int $userId): Builder
+    {
+        return OrderItem::query()
+            ->join('orders', 'orders.order_id', '=', 'order_items.order_id')
+            ->join('product_items', 'product_items.product_item_id', '=', 'order_items.product_item_id')
+            ->leftJoin('product_reviews', fn (JoinClause $join) => $join->on('product_reviews.user_id', '=', 'orders.user_id')
+                ->on('product_reviews.product_family_id', '=', 'product_items.product_family_id'))
+            ->where('orders.order_status', '!=', OrderStatus::Cancelled->value)
+            ->when($userId, fn (Builder $q) => $q->where('orders.user_id', $userId), fn (Builder $q) => $q->whereNotNull('orders.user_id'))
+            ->whereNull('product_reviews.product_review_id')
+            ->select('product_items.product_family_id');
+    }
+
     /** @param  array{rating: int, comment: string|null}  $data */
     public function add(User $user, ProductFamily $family, array $data): ProductReview
     {
@@ -102,6 +121,7 @@ class ProductReviews
             return DB::transaction(function () use ($user, $family, $data) {
                 $review = $family->reviews()->make(['user_id' => $user->getKey()] + $this->columns($data));
                 $review->product_review_status = $this->statusFor($review);
+                $review->product_review_is_verified = true;
                 $review->save();
 
                 return $review;
@@ -186,7 +206,7 @@ class ProductReviews
         return [
             'id' => $review->product_review_id,
             'name' => $review->publicName(),
-            'verified' => $review->isVerified(),
+            'verified' => $review->product_review_is_verified,
             'stars' => $review->product_review_rating,
             'comment' => $review->product_review_comment,
             'date' => $created->format('F j, Y'),
