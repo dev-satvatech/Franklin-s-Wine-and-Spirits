@@ -44,6 +44,8 @@ Code: `App\Services\Reviews\ReviewModeration`. All staff read the list; only adm
 | `published` | Published | Yes |
 | `hidden` | Disabled | No |
 
+- The page has two tabs. **Site Reviews** holds the reviews of this website and everything described here. **Google Reviews**
+  (`?tab=google`) is empty: there is no Google data or connection yet.
 - The side menu shows how many reviews need approval.
 - An admin can't publish words they have not seen: if the customer changed the review after the list was loaded, the answer asks to
   refresh first.

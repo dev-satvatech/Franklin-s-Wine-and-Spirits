@@ -67,6 +67,22 @@ class ReviewModerationTest extends TestCase
         $this->get('/portal/reviews?customer='.$this->maria->id)->assertSee('Customer: Maria Lopez');
     }
 
+    public function test_site_reviews_are_the_first_tab_and_the_google_tab_is_empty(): void
+    {
+        $this->review(5, 'Lovely');
+        $site = 'aria-current="page" >Site Reviews</a>';
+        $google = 'aria-current="page" >Google Reviews</a>';
+
+        foreach (['', '?status=published', '?tab=other', '?tab[]=google'] as $query) {
+            $this->get('/portal/reviews'.$query)->assertOk()->assertSee('Lovely')->assertSee('data-catalog-filters', false)
+                ->assertSee($site, false)->assertDontSee($google, false)->assertSee(route('admin.reviews.index', ['tab' => 'google']));
+        }
+        $this->get('/portal/reviews?tab=google')->assertOk()->assertSee('Nothing here yet')
+            ->assertDontSee('Lovely')->assertDontSee('data-catalog-filters', false)
+            ->assertSee($google, false)->assertDontSee($site, false);
+        $this->get('/portal/tags')->assertOk()->assertDontSee('Site Reviews');
+    }
+
     public function test_long_reviews_are_cut_with_the_rest_behind_read_more(): void
     {
         $this->review(5, 'Short <b>words</b>');

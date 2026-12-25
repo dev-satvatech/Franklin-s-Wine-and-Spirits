@@ -13,7 +13,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
-/** Customer reviews. All staff read them; only admins approve and disable (the "moderate-reviews" gate on the route). */
+/** Customer reviews: the ones written on the website, and an empty tab for Google's. All staff read them; only admins approve and disable (the "moderate-reviews" gate on the route). */
 class ReviewController extends CatalogController
 {
     private const TABLE = 'backend.catalog.reviews-list';
@@ -31,6 +31,10 @@ class ReviewController extends CatalogController
             ])->render()]);
         }
 
+        if (! $request->wantsJson() && $request->query('tab') === 'google') {
+            return view('backend.reviews.google');
+        }
+
         $filters = CatalogFilters::fromQuery($request->query(), $this->listing);
         if ($request->wantsJson() && ! $request->boolean('suggest')) {
             return response()->json($this->parts($filters));
@@ -40,6 +44,7 @@ class ReviewController extends CatalogController
             'title' => 'Reviews',
             'intro' => 'Reviews with 3 stars or more show on the website straight away. Lower ones wait for approval.',
             'chosen' => $this->listing->chosen($filters),
+            'tabs' => 'backend.reviews.partials.tabs',
         ]);
     }
 
