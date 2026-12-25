@@ -25,7 +25,7 @@ class SampleEventSeederTest extends TestCase
         $this->assertSame(1, StoreEvent::query()->where('store_event_title', 'Changed')->count());
 
         $this->get('/events')->assertOk()->assertSee('Test Bourbon Tasting')->assertDontSee('Test Draft Class')->assertDontSee('Test Past Tasting');
-        $this->get('/events/test-bourbon-tasting')->assertOk()->assertSee('Send RSVP');
+        $this->get('/events/test-bourbon-tasting')->assertOk()->assertSee('data-book-form');
     }
 
     public function test_only_runs_by_name_and_not_in_production(): void

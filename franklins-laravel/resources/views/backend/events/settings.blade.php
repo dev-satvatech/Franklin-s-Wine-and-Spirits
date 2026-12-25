@@ -17,7 +17,7 @@
   <form method="post" action="{{ route('admin.events.settings.update') }}" class="settings-form event-settings" data-catalog-form novalidate>
     @csrf
     @method('PUT')
-    <x-backend.status-switch :name="EventSettings::RSVP" label="RSVP on the website" yes="On" no="Off" :value="(int) $settings->rsvpEnabled()" hint="Off hides every RSVP form and the RSVP filter at once. RSVPs you already have are kept. When it is on, each event still has its own switch." />
+    <x-backend.status-switch :name="EventSettings::RSVP" label="Booking on the website" yes="On" no="Off" :value="(int) $settings->rsvpEnabled()" hint="Off hides every booking form and the booking filter at once. Bookings you already have are kept. When it is on, each event still has its own switch." />
     <x-backend.field :name="EventSettings::INTRO" label="Intro text" optional type="textarea" rows="2" :maxlength="EventSettings::INTRO_MAX" :value="$settings->savedIntro()" :hint="'Under the title of the events page and in the home page’s events section. Say how often there are tastings and whether they are free. Empty: “'.EventSettings::DEFAULT_INTRO.'”'" />
     <div class="settings-form__actions"><button type="submit" class="btn btn--primary">Save changes</button></div>
   </form>

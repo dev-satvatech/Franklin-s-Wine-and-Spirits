@@ -3,7 +3,7 @@
   <div class="callout event-tell">
     <x-backend.icon name="mail" style="width:18px;height:18px;flex:none" />
     <div>
-      <p><strong>{{ $event->isCancelled() ? 'This event is cancelled.' : 'The time, place or status changed.' }}</strong> {{ $toTell }} {{ $toTell === 1 ? 'RSVP' : 'RSVPs' }} {{ $toTell === 1 ? 'has' : 'have' }} not been emailed about it.</p>
+      <p><strong>{{ $event->isCancelled() ? 'This event is cancelled.' : 'The time, place or status changed.' }}</strong> {{ $toTell }} {{ $toTell === 1 ? 'booking' : 'bookings' }} {{ $toTell === 1 ? 'has' : 'have' }} not been emailed about it.</p>
       <div class="event-tell__actions">
         <form method="post" action="{{ route('admin.events.tell', $event) }}" data-event-tell>@csrf<button type="submit" class="btn btn--sm btn--primary">Email {{ $toTell === 1 ? 'the guest' : 'the guests' }}</button></form>
         <form method="post" action="{{ route('admin.events.dont-tell', $event) }}">@csrf<button type="submit" class="btn btn--sm btn--secondary">Don’t email</button></form>

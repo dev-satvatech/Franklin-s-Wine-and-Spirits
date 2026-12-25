@@ -316,7 +316,7 @@
         @foreach ($events as $event)
           <li>
             <a class="event" href="{{ route('events.show', $event->store_event_slug) }}">
-              <span class="event__date">{{ $event->startsLocal()->format('D, M j') }}</span>
+              <span class="event__date">{{ $event->startsLocal()->format('j F') }}</span>
               <span class="event__body">
                 <span class="event__name">{{ $event->store_event_title }}</span>
                 <span class="event__time">{{ $event->timeLabel() }}@if ($event->store_event_summary) · {{ $event->store_event_summary }}@endif</span>

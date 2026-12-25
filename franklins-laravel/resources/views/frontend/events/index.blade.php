@@ -74,9 +74,9 @@
       </div>
       @if ($settings->rsvpEnabled())
         <fieldset class="chips-field">
-          <legend class="field-wrap__label">RSVP</legend>
+          <legend class="field-wrap__label">Booking</legend>
           <div class="chips-field__list">
-            <label class="check-chip"><input type="checkbox" name="rsvp" value="open" @checked($filters->rsvp)><span>Open for RSVP</span></label>
+            <label class="check-chip"><input type="checkbox" name="rsvp" value="open" @checked($filters->rsvp)><span>Open for booking</span></label>
           </div>
         </fieldset>
       @endif

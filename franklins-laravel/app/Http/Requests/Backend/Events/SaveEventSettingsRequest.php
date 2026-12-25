@@ -19,6 +19,6 @@ class SaveEventSettingsRequest extends FormRequest
     /** @return array<string, string> */
     public function attributes(): array
     {
-        return [EventSettings::RSVP => 'RSVP', EventSettings::INTRO => 'intro text'];
+        return [EventSettings::RSVP => 'booking', EventSettings::INTRO => 'intro text'];
     }
 }

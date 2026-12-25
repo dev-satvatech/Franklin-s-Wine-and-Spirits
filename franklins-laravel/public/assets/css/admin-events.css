@@ -45,5 +45,10 @@
 .guest-list .cell-stack { overflow-wrap: anywhere; min-width: 0; }
 .guest-list .is-cancelled { color: var(--subtle); text-decoration: line-through; }
 .guest-list__side { display: flex; align-items: center; gap: 8px; }
+.guest-count { display: flex; align-items: center; gap: 8px; }
+.guest-count label { font-size: 13px; color: var(--muted); }
+.guest-count input[type="number"] { width: 72px; height: 36px; padding: 0 8px; border: 1px solid var(--border-strong); border-radius: var(--radius-sm); font: inherit; font-size: 14px; color: var(--text); background: var(--surface); }
+.guest-count input[type="number"]:focus { outline: none; border-color: var(--accent); box-shadow: var(--focus-ring); }
+.guest-list__error { flex-basis: 100%; text-align: right; }
 .guest-add summary { padding: 10px 0; font-size: 14px; font-weight: 600; color: var(--accent); cursor: pointer; }
 .guest-add form { margin-top: 8px; }

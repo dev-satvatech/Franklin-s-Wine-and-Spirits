@@ -20,7 +20,7 @@ class EventRsvpConfirmed extends Mailable
 
     public function content(): Content
     {
-        return $this->message('You’re on the list', 'Thanks, '.$this->rsvp->store_event_rsvp_name.'. Your RSVP is confirmed. We look forward to seeing you.');
+        return $this->message('You’re on the list', 'Thanks, '.$this->rsvp->store_event_rsvp_name.'. Your booking is confirmed. We look forward to seeing you.');
     }
 
     protected function message(string $title, string $words): Content

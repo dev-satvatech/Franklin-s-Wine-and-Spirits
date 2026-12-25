@@ -78,7 +78,7 @@
       @endif
     </div>
 
-    <aside class="event-page__side" aria-label="Details and RSVP">
+    <aside class="event-page__side" aria-label="Details">
       <section class="panel event-facts" aria-labelledby="facts-title">
         <h2 class="party-card__title" id="facts-title">Details</h2>
         <dl>
@@ -88,7 +88,9 @@
           @if ($price)<div><dt>Price</dt><dd>{{ $price }}@if ($event->store_event_price > 0)<small>Pay at the store</small>@endif</dd></div>@endif
         </dl>
       </section>
+    </aside>
 
+    <div class="event-page__book">
       @if (! $sent && ! $takesRsvps && $errors->has('event'))
         <p class="event-note" id="rsvp" role="alert">{{ $errors->first('event') }}</p>
       @endif
@@ -96,12 +98,12 @@
         <section class="panel event-rsvp" id="rsvp" aria-labelledby="rsvp-title" tabindex="-1">
           @if ($sent)
             <h2 class="party-card__title" id="rsvp-title">You’re on the list</h2>
-            <p role="status">Thanks, {{ $sent['name'] }}! We’ve saved {{ $sent['guests'] }} {{ Str::plural('place', $sent['guests']) }} for you. {{ $sent['emailed'] ? 'The details are in your email, with a link to cancel if you can’t make it.' : 'We couldn’t send the confirmation email, but your RSVP is saved. Call the store if you need to change it.' }}</p>
+            <p role="status">Thanks, {{ $sent['name'] }}! We’ve saved {{ $sent['guests'] }} {{ Str::plural('place', $sent['guests']) }} for you. {{ $sent['emailed'] ? 'The details are in your email, with a link to cancel if you can’t make it.' : 'We couldn’t send the confirmation email, but your booking is saved. Call the store if you need to change it.' }}</p>
           @elseif ($left === 0)
             <h2 class="party-card__title" id="rsvp-title">Fully booked</h2>
             <p>All places are taken. Call us at <a href="tel:{{ $store['phone_href'] }}" class="nowrap">{{ $store['phone'] }}</a> if you have a question.</p>
           @else
-            <h2 class="party-card__title" id="rsvp-title">RSVP</h2>
+            <h2 class="party-card__title" id="rsvp-title">Book Event</h2>
             <p class="event-rsvp__intro">{{ $left === null ? '' : $left.' '.Str::plural('place', $left).' left. ' }}You don’t need an account{{ $event->store_event_price > 0 ? ', and you pay at the store' : '' }}.</p>
             @if ($errors->any())
               <div class="error-summary" role="alert">
@@ -109,7 +111,7 @@
                 <ul class="error-summary__list" role="list">@foreach ($errors->all() as $message)<li>{{ $message }}</li>@endforeach</ul>
               </div>
             @endif
-            <form class="event-rsvp__form" action="{{ route('events.rsvp', $event->store_event_slug) }}" method="post">
+            <form class="event-rsvp__form" data-book-form action="{{ route('events.rsvp', $event->store_event_slug) }}" method="post">
               @csrf
               {{-- Spam trap: hidden from people. EventRsvpRequest drops anything that fills it in. --}}
               <div class="hp" aria-hidden="true"><label for="website">Leave this empty</label><input id="website" name="website" type="text" tabindex="-1" autocomplete="off"></div>
@@ -121,12 +123,12 @@
                 <input type="checkbox" name="age_confirm" value="1" required @checked(old('age_confirm'))>
                 <span>Everyone coming is 21 or older.</span>
               </label>
-              <button class="btn btn--primary btn--block" type="submit">Send RSVP</button>
+              <button class="btn btn--primary btn--block" type="submit">Book Event</button>
             </form>
           @endif
         </section>
       @endif
-    </aside>
+    </div>
   </div>
 </main>
 @endsection

@@ -39,12 +39,12 @@
         <x-backend.field name="store_event_description" label="Description" optional type="textarea" rows="6" maxlength="20000" :value="$event->store_event_description" data-rich-text hint="On the event’s own page." />
       </div>
 
-      <h3 class="form-part">RSVP</h3>
-      @unless ($rsvpOn)<p class="settings-hint">RSVP is switched off for the whole website in the Settings tab, so no event shows the form now.</p>@endunless
+      <h3 class="form-part">Booking</h3>
+      @unless ($rsvpOn)<p class="settings-hint">Booking is switched off for the whole website in the Settings tab, so no event shows the form now.</p>@endunless
       <div class="settings-fields">
-        <x-backend.status-switch name="store_event_rsvp_enabled" label="Take RSVPs" yes="Yes" no="No" wide :value="(int) $event->store_event_rsvp_enabled" hint="Shows the RSVP form on the event’s page until the event starts." />
+        <x-backend.status-switch name="store_event_rsvp_enabled" label="Take bookings" yes="Yes" no="No" wide :value="(int) $event->store_event_rsvp_enabled" hint="Shows the booking form on the event’s page until the event starts." />
         <x-backend.field name="store_event_capacity" label="Places" optional type="number" min="1" inputmode="numeric" :value="$event->store_event_capacity" hint="Empty: no limit." />
-        <x-backend.field name="store_event_rsvp_max_guests" label="Largest group per RSVP" optional type="number" min="1" max="100" inputmode="numeric" :value="$event->store_event_rsvp_max_guests" :hint="'Empty: up to '.StoreEvent::MAX_GUESTS.' people.'" />
+        <x-backend.field name="store_event_rsvp_max_guests" label="Largest group per booking" optional type="number" min="1" max="100" inputmode="numeric" :value="$event->store_event_rsvp_max_guests" :hint="'Empty: up to '.StoreEvent::MAX_GUESTS.' people.'" />
       </div>
       <div class="settings-form__actions"><button type="submit" class="btn btn--primary">{{ $new ? 'Add event' : 'Save changes' }}</button></div>
     </form>
@@ -68,8 +68,8 @@
   </section>
   @include('backend.catalog.partials.delete-card', [
     'url' => route('admin.events.destroy', $event), 'noun' => 'event', 'name' => $event->store_event_title,
-    'blocked' => $rsvps->isNotEmpty() ? 'It can’t be deleted because it has RSVPs. Set it to Cancelled instead.' : null,
-    'note' => 'It has no RSVPs. Its image is deleted too.',
+    'blocked' => $rsvps->isNotEmpty() ? 'It can’t be deleted because it has bookings. Set it to Cancelled instead.' : null,
+    'note' => 'It has no bookings. Its image is deleted too.',
   ])
   @endunless
   </div>

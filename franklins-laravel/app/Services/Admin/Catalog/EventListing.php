@@ -63,7 +63,7 @@ class EventListing extends CatalogListing
             'type' => CatalogFilter::select('Type', 'All types', StoreEventType::options()),
             'status' => CatalogFilter::select('Status', 'All statuses', StoreEventStatus::options()),
             'price' => CatalogFilter::select('Price', 'Any price', ['free' => 'Free', 'paid' => 'With a price', 'none' => 'No price shown']),
-            'rsvp' => CatalogFilter::select('RSVP', 'With or without RSVP', ['on' => 'RSVP on', 'off' => 'RSVP off', 'full' => 'Fully booked']),
+            'rsvp' => CatalogFilter::select('Booking', 'With or without booking', ['on' => 'Booking on', 'off' => 'Booking off', 'full' => 'Fully booked']),
         ];
     }
 
@@ -159,7 +159,7 @@ class EventListing extends CatalogListing
             'rsvp' => $model->store_event_rsvp_enabled,
             'copyUrl' => route('admin.events.create', ['copy' => $model->getKey()]),
             'deleteUrl' => route('admin.events.destroy', $model),
-            'blocked' => $model->rsvps_count > 0 ? 'It has RSVPs. Set it to Cancelled instead.' : null,
+            'blocked' => $model->rsvps_count > 0 ? 'It has bookings. Set it to Cancelled instead.' : null,
         ];
     }
 
