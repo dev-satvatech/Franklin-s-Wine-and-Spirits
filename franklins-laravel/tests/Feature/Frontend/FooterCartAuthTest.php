@@ -100,7 +100,7 @@ class FooterCartAuthTest extends TestCase
         ], $links('footer-important'));
         $this->assertSame([
             'Location & Hours' => route('home').'#visit',
-            'Tastings & Events' => route('home').'#events',
+            'Tastings & Events' => url('/events'),
             'Notifications' => url('/notifications'),
             'Our Deals' => url('/deals'),
             'Weddings and Parties' => url('/weddings-and-parties'),

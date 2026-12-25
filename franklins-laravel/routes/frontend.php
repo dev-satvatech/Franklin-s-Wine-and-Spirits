@@ -32,6 +32,8 @@ use App\Http\Controllers\Frontend\CheckoutController;
 use App\Http\Controllers\Frontend\CollectionController;
 use App\Http\Controllers\Frontend\DealsController;
 use App\Http\Controllers\Frontend\DeliveryClaimController;
+use App\Http\Controllers\Frontend\EventController;
+use App\Http\Controllers\Frontend\EventRsvpController;
 use App\Http\Controllers\Frontend\HomeController;
 use App\Http\Controllers\Frontend\NotificationController;
 use App\Http\Controllers\Frontend\OrderController;
@@ -97,6 +99,18 @@ Route::delete('/cart/promo/{coupon}', [CartController::class, 'removePromo'])->w
 Route::get('/checkout', [CheckoutController::class, 'index'])->name('checkout');
 Route::post('/checkout', [CheckoutController::class, 'store'])->middleware('throttle:10,1,checkout')->name('checkout.store');
 Route::get('/order/{number}', [OrderController::class, 'confirmation'])->name('order.confirmation');
+
+/*
+| Tastings & events: the store's own events, as a list or a calendar (?view=calendar). An RSVP needs no account and is no
+| order. The cancel link comes from the confirmation email. See docs/events.md.
+*/
+Route::get('/events', [EventController::class, 'index'])->name('events');
+Route::middleware('signed')->whereNumber('rsvp')->group(function () {
+    Route::get('/events/rsvp/{rsvp}/cancel', [EventRsvpController::class, 'confirmCancel'])->name('events.rsvp.cancel');
+    Route::post('/events/rsvp/{rsvp}/cancel', [EventRsvpController::class, 'cancel'])->middleware('throttle:10,1,event-rsvp-cancel');
+});
+Route::get('/events/{slug}', [EventController::class, 'show'])->name('events.show');
+Route::post('/events/{event:store_event_slug}/rsvp', [EventRsvpController::class, 'store'])->middleware('throttle:6,1,event-rsvp')->name('events.rsvp');
 
 Route::get('/weddings-and-parties', [PartyController::class, 'show'])->name('party');
 Route::post('/weddings-and-parties/enquiry', [PartyController::class, 'store'])->middleware('throttle:6,1,party-enquiry')->name('party.enquiry');

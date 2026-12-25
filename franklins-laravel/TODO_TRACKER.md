@@ -468,6 +468,11 @@ Do not mark a task completed until it has been implemented and tested.
 - [ ] P462 — `LiveListTest` fails now and then: the header search test looks for "maria" and a factory email such as `mariano35@example.com` can match. Give its customers fixed emails. Found 2026-12-25; not caused by P461.
 - [x] P463 — Dot removed from the status pills on Staff announcements, Notifications (Announcements tab), Website notifications and SMS notifications, one message's recipients included (owner request 2026-12-25). Note: only the `pill--dot` class went; the pills elsewhere keep their dot. Verified 2026-12-25: Chromium 1440.
 - [x] P464 — "Storeback" section below Storefront in the admin side menu, with Setting (Store Settings, Delivery rules, Media Management, Media Library, Cache, Automatic Log Cleanup) and Third-Party Integrations (SMS provider), moved from the Settings page (owner request 2026-12-25). Note: admins only, like Settings; same cards, save routes and options, no database change. See `docs/admin-panel.md`, Settings. Verified 2026-12-25: `SettingsTest`, `BackendLayoutTest`, `TwilioTest`, `LogCleanupTest`; Chromium 390/1440.
+- [x] P465 — Tastings & Events in the Admin Panel (owner request and plan approval 2026-12-25). Note: tables `store_events` and `store_event_rsvps`; list and calendar with the same filters, event form with image, "Duplicate", guest list, RSVPs taken by phone, "Email the guests" after a change. All staff manage events, admins delete and change settings. See `docs/events.md`. Verified 2026-12-25: `EventsTest` on SQLite and MySQL 8.0; Chromium 390/768/1440.
+- [x] P466 — `/events` page and `/events/{slug}` pages (same request). Note: filters type, date, price and open for RSVP; switch between list and calendar; everything in the address and usable without JavaScript. The header, menu and footer links go there. Verified 2026-12-25: `EventsPageTest`; Chromium 390/768/1440, and with JavaScript off.
+- [x] P467 — Home page events section shows the next three real events instead of the placeholders, and is hidden without any. Verified 2026-12-25: `EventsPageTest`; Chromium 390/768/1440.
+- [x] P468 — RSVP (same request). Note: one switch for the website on Tastings & Events > Settings and one for each event; no account needed, 21+ tick, optional number of places; confirmation email with a cancel link, notice to the Events / Enquiry Email. No payment. Verified 2026-12-25: tests on SQLite and MySQL 8.0; Chromium. Emails were only written to the log, not sent through a real mail server.
+- [?] P469 — Owner content for Tastings & Events: the real events, and the intro text (how often there are tastings, whether they are free). Until then the text is "Come by the store and try something new."
 - [ ] P310 — Rest of the order page: resend confirmation email, choosing a driver by name, booking couriers (D034), partial refunds.
 - [ ] P308 — New-order check with sound, Export CSV.
 - [ ] P309 — Admin pages not designed yet: reports, products, categories, POS sync, promotions, staff and roles.
@@ -630,6 +635,7 @@ Keep this section updated as decisions are made.
 | D085 | Default SMS templates: the wording is a starting point without real offers, codes or dates; each names the store and says "21+ only."; a message with an unfilled [BLANK] can't be sent | [?] Built this way (P454); owner to confirm |
 | D086 | After a STOP the customer must text START to the Twilio number as well as sign up again on the website; START alone doesn't subscribe them here, because consent is given with the form | [?] Built this way (P383); owner to confirm |
 | D087 | Twilio rejects alcohol sellers without a 21+ age gate that asks for the full date of birth (or uses an age checking service) before alcohol content and the text sign-up. The website has none, so texts are likely to stay blocked until there is one | [?] Owner to decide |
+| D088 | Tastings & Events: types Tasting, Class and Special event; RSVP switch for the website and per event; no account to RSVP; phone required; 21+ confirmed for every event; shop managers add events, admins delete them and change settings; price shown only, paid at the store | Approved 2026-12-25 with the plan (P465–P468) |
 
 # Implementation Notes
 
@@ -759,6 +765,7 @@ Add a new entry whenever a meaningful development task is completed.
 | 2026-12-25 | P459 | "Open" badge beside "Store hours" | All 905 tests on SQLite, run in groups: 902 pass (6 failed only while groups ran side by side and passed alone); 3 date tests fail between midnight UTC and midnight store time, on `main` too (P460); not run on MySQL (no database change); `pint --test` passed; Chromium 320/390/768/1024/1440 |
 | 2026-12-25 | P461 | "Promotions" link removed from the admin side menu | All Backend tests on SQLite passed; `LiveListTest` failed once and passed when run again (P462); `pint --test` passed; Chromium 390/1440 |
 | 2026-12-25 | P463, P464 | Pill dots removed; Storeback section with Setting and Third-Party Integrations | All 909 tests on SQLite: 906 pass, the 3 date tests of P460 fail; not run on MySQL (no database change); `pint --test` passed; Chromium 390/1440 |
+| 2026-12-25 | P465–P468 | Tastings & Events: admin, `/events`, home page section, RSVP | All 939 tests on SQLite, run in groups: 936 pass (image tests failed only while groups ran side by side and passed alone); the 3 date tests of P460 fail; `EventsTest` and `EventsPageTest` also on MySQL 8.0; `pint --test` passed; Chromium 390/768/1440 |
 
 # Instructions for Maintaining This Tracker
 

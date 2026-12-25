@@ -28,7 +28,14 @@
     var chips = filters.querySelector('[data-chips]');
     var showChoices = function () {
       dates.hidden = filters.elements.date.value !== 'custom';
+      if (filters.elements.view) showView(filters.elements.view.value);
       matchDepartment(filters);
+    };
+    /* Events: in the calendar the dates and the order don't count, and Clear stays in the calendar. */
+    var showView = function (view) {
+      filters.classList.toggle('is-calendar', view === 'calendar');
+      var clear = filters.querySelector('[data-clear-filters]');
+      clear.search = view === 'calendar' ? '?view=calendar&month=' + encodeURIComponent(filters.elements.month.value) : '';
     };
     var draw = function (body) {
       rows.innerHTML = body.list;

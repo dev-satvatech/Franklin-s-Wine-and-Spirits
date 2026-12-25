@@ -1,0 +1,246 @@
+<?php
+
+namespace Tests\Feature\Backend;
+
+use App\Enums\EventRsvpStatus;
+use App\Enums\StoreEventStatus;
+use App\Mail\EventRsvpConfirmed;
+use App\Mail\EventRsvpUpdated;
+use App\Models\StoreEvent;
+use App\Models\StoreEventRsvp;
+use App\Models\User;
+use App\Services\Events\EventRsvps;
+use App\Services\Events\EventSettings;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Storage;
+use PHPUnit\Framework\Attributes\DataProvider;
+use Tests\TestCase;
+
+/** Tastings & Events in the Admin Panel: list, calendar, filters, the form, guests, settings and who may do what. */
+class EventsTest extends TestCase
+{
+    use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        Storage::fake('public');
+        Mail::fake();
+        $this->travelTo('2027-01-13 18:00:00'); // Wednesday noon in the store
+        $this->actingAs(User::factory()->admin()->create(), 'admin');
+    }
+
+    private function fields(array $changes = []): array
+    {
+        return $changes + [
+            'store_event_title' => 'Bourbon Tasting', 'store_event_type' => 'tasting', 'store_event_status' => 'published',
+            'store_event_starts_at' => '2027-01-15T18:00', 'store_event_ends_at' => '2027-01-15T20:00', 'store_event_rsvp_enabled' => 0,
+        ];
+    }
+
+    private function event(string $title, string $startsAt, array $more = []): StoreEvent
+    {
+        return StoreEvent::factory()->create($more + ['store_event_title' => $title, 'store_event_starts_at' => $startsAt, 'store_event_ends_at' => null]);
+    }
+
+    /** @return list<string> */
+    private function titles(string $query = ''): array
+    {
+        $html = $this->getJson('/portal/events'.$query)->assertOk()->json('list');
+        preg_match_all('/class="cell-strong"[^>]*>([^<]+)</', $html, $found);
+
+        return array_map(fn (string $title) => html_entity_decode(trim($title)), $found[1]);
+    }
+
+    public function test_who_may_do_what(): void
+    {
+        $event = StoreEvent::factory()->create();
+
+        $this->actingAs(User::factory()->shopManager()->create(), 'admin');
+        $this->get('/portal/events')->assertOk()->assertSee('Tastings &amp; Events', false);
+        $this->get('/portal/events/create')->assertOk();
+        $this->postJson('/portal/events', $this->fields())->assertSuccessful();
+        $this->get('/portal/events/settings')->assertForbidden();
+        $this->putJson('/portal/events/settings', ['events_rsvp_enabled' => 0])->assertForbidden();
+        $this->deleteJson("/portal/events/{$event->getKey()}")->assertForbidden();
+
+        $this->actingAs(User::factory()->create(), 'admin');
+        $this->get('/portal/events')->assertRedirect();
+    }
+
+    public function test_adds_an_event_without_price_or_rsvp(): void
+    {
+        $this->postJson('/portal/events', $this->fields())->assertSuccessful();
+
+        $event = StoreEvent::query()->sole();
+        $this->assertSame('bourbon-tasting-2027-01-15', $event->store_event_slug);
+        $this->assertSame('2027-01-16 00:00:00', $event->store_event_starts_at->toDateTimeString()); // 6 PM in Nashville's zone
+        $this->assertNull($event->store_event_price);
+        $this->assertNull($event->priceLabel());
+        $this->assertFalse($event->store_event_rsvp_enabled);
+
+        $this->postJson('/portal/events', $this->fields())->assertSuccessful();
+        $this->assertTrue(StoreEvent::query()->where('store_event_slug', 'bourbon-tasting-2027-01-15-2')->exists());
+    }
+
+    public function test_edits_an_event_and_cleans_its_description(): void
+    {
+        $event = StoreEvent::factory()->create(['store_event_slug' => 'my-event']);
+
+        $this->putJson("/portal/events/{$event->getKey()}", $this->fields([
+            'store_event_slug' => 'my-event', 'store_event_price' => '15.5', 'store_event_rsvp_enabled' => 1, 'store_event_capacity' => 12,
+            'store_event_description' => '<p>Good <strong>things</strong><script>alert(1)</script></p>',
+        ]))->assertOk()->assertJsonStructure(['parts' => ['head', 'tell', 'places']]);
+
+        $event->refresh();
+        $this->assertSame('$15.50 per person', $event->priceLabel());
+        $this->assertSame(12, $event->placesLeft());
+        $this->assertStringContainsString('<strong>things</strong>', $event->store_event_description);
+        $this->assertStringNotContainsString('script', $event->store_event_description);
+        $this->get("/portal/events/{$event->getKey()}")->assertOk();
+    }
+
+    /** @param  array<string, mixed>  $change */
+    #[DataProvider('wrongFields')]
+    public function test_refuses_wrong_values(array $change, string $field): void
+    {
+        $this->postJson('/portal/events', $this->fields($change))->assertUnprocessable()->assertJsonValidationErrors($field);
+        $this->assertSame(0, StoreEvent::query()->count());
+    }
+
+    /** @return array<string, array{array<string, mixed>, string}> */
+    public static function wrongFields(): array
+    {
+        return [
+            'no title' => [['store_event_title' => ''], 'store_event_title'],
+            'unknown type' => [['store_event_type' => 'party'], 'store_event_type'],
+            'no start' => [['store_event_starts_at' => ''], 'store_event_starts_at'],
+            'ends before it starts' => [['store_event_ends_at' => '2027-01-15T17:00'], 'store_event_ends_at'],
+            'negative price' => [['store_event_price' => '-1'], 'store_event_price'],
+            'no places' => [['store_event_capacity' => 0], 'store_event_capacity'],
+            'bad address' => [['store_event_slug' => 'Not A Slug'], 'store_event_slug'],
+        ];
+    }
+
+    public function test_filters_the_list(): void
+    {
+        $this->event('Past', '2027-01-10 18:00:00');
+        $this->event('Free class', '2027-01-20 18:00:00', ['store_event_type' => 'class', 'store_event_price' => 0]);
+        $this->event('Paid', '2027-01-21 18:00:00', ['store_event_price' => 20]);
+        $this->event('Hidden', '2027-03-01 18:00:00', ['store_event_status' => 'draft']);
+        $full = $this->event('Full', '2027-01-22 18:00:00', ['store_event_rsvp_enabled' => true, 'store_event_capacity' => 2]);
+        StoreEventRsvp::factory()->for($full, 'event')->create(['store_event_rsvp_guests' => 2]);
+
+        $this->assertSame(['Free class', 'Paid', 'Full', 'Hidden', 'Past'], $this->titles());
+        $this->assertSame(['Past'], $this->titles('?date=past'));
+        $this->assertSame(['Free class', 'Paid', 'Full', 'Hidden'], $this->titles('?date=upcoming'));
+        $this->assertSame(['Free class'], $this->titles('?type=class'));
+        $this->assertSame(['Free class'], $this->titles('?price=free'));
+        $this->assertSame(['Paid'], $this->titles('?price=paid'));
+        $this->assertSame(['Hidden'], $this->titles('?status=draft'));
+        $this->assertSame(['Full'], $this->titles('?rsvp=full'));
+        $this->assertSame(['Paid'], $this->titles('?date=custom&from=2027-01-21&to=2027-01-21'));
+        $this->assertSame(['Paid'], $this->titles('?q=paid'));
+    }
+
+    public function test_the_calendar_uses_the_same_filters(): void
+    {
+        $this->event('January class', '2027-01-20 18:00:00', ['store_event_type' => 'class']);
+        $this->event('January tasting', '2027-01-21 18:00:00');
+        $this->event('February draft', '2027-02-05 18:00:00', ['store_event_status' => 'draft']);
+
+        $this->get('/portal/events?view=calendar')->assertOk()->assertSee('January 2027')->assertSee('January class')->assertSee('January tasting')->assertDontSee('February draft');
+        $this->get('/portal/events?view=calendar&month=2027-02')->assertOk()->assertSee('February draft');
+        $html = $this->getJson('/portal/events?view=calendar&type=class')->assertOk()->json('list');
+        $this->assertStringContainsString('January class', $html);
+        $this->assertStringNotContainsString('January tasting', $html);
+        $this->get('/portal/events?view=calendar&month=nonsense')->assertOk()->assertSee('January 2027');
+    }
+
+    public function test_duplicates_an_event_with_its_image(): void
+    {
+        $event = StoreEvent::factory()->create(['store_event_title' => 'Rum Night', 'store_event_price' => 10]);
+        $this->postJson("/portal/images/store_event/{$event->getKey()}/image", ['images' => [UploadedFile::fake()->image('rum.jpg', 1200, 600)]])->assertOk();
+
+        $this->get("/portal/events/create?copy={$event->getKey()}")->assertOk()->assertSee('Rum Night');
+        $this->postJson('/portal/events', $this->fields(['copy_of' => $event->getKey()]))->assertSuccessful();
+
+        $copy = StoreEvent::query()->latest('store_event_id')->first();
+        $this->assertNotNull($copy->imageUrlFor('image', ['card', 'large']));
+    }
+
+    public function test_an_event_with_guests_keeps_room_for_them_and_can_not_be_hidden_or_deleted(): void
+    {
+        $event = StoreEvent::factory()->rsvp(10)->create();
+        $rsvp = StoreEventRsvp::factory()->for($event, 'event')->create(['store_event_rsvp_guests' => 4]);
+        $url = "/portal/events/{$event->getKey()}";
+        $fields = $this->fields(['store_event_slug' => $event->store_event_slug, 'store_event_rsvp_enabled' => 1]);
+
+        $this->putJson($url, ['store_event_capacity' => 3] + $fields)->assertJsonValidationErrors('store_event_capacity');
+        $this->putJson($url, ['store_event_status' => 'draft'] + $fields)->assertJsonValidationErrors('store_event_status');
+        $rsvp->update(['store_event_rsvp_status' => EventRsvpStatus::Cancelled]);
+        $this->deleteJson($url)->assertUnprocessable();
+        $this->assertModelExists($event);
+
+        $rsvp->delete();
+        $this->deleteJson($url)->assertOk();
+        $this->assertModelMissing($event);
+    }
+
+    public function test_staff_add_and_cancel_guests(): void
+    {
+        $event = StoreEvent::factory()->rsvp(5)->create();
+        $url = "/portal/events/{$event->getKey()}/rsvps";
+
+        $this->postJson($url, ['name' => 'Ann', 'phone' => '615-555-0100', 'guests' => 3])->assertRedirect();
+        Mail::assertNothingSent(); // no email address
+        $this->postJson($url, ['name' => 'Bo', 'phone' => '6155550101', 'email' => 'bo@example.com', 'guests' => 3])->assertJsonValidationErrors('guests');
+        $this->postJson($url, ['name' => 'Bo', 'phone' => '6155550101', 'email' => 'bo@example.com', 'guests' => 2])->assertRedirect();
+        Mail::assertSent(EventRsvpConfirmed::class, 'bo@example.com');
+        $this->assertSame(0, $event->placesLeft());
+
+        $ann = $event->rsvps()->where('store_event_rsvp_name', 'Ann')->sole();
+        $this->postJson("{$url}/{$ann->getKey()}/cancel")->assertRedirect();
+        $this->assertSame(3, $event->placesLeft());
+
+        $other = StoreEvent::factory()->create();
+        $this->postJson("/portal/events/{$other->getKey()}/rsvps/{$ann->getKey()}/cancel")->assertNotFound();
+    }
+
+    public function test_guests_hear_about_a_change_only_when_staff_send_it(): void
+    {
+        $event = StoreEvent::factory()->rsvp()->create();
+        StoreEventRsvp::factory()->count(EventRsvps::BATCH + 2)->for($event, 'event')->create();
+        StoreEventRsvp::factory()->for($event, 'event')->create(['store_event_rsvp_email' => null]);
+        $this->travel(1)->minutes();
+        $url = "/portal/events/{$event->getKey()}";
+        $fields = $this->fields(['store_event_slug' => $event->store_event_slug, 'store_event_rsvp_enabled' => 1, 'store_event_status' => 'cancelled']);
+
+        $this->putJson($url, $fields)->assertOk();
+        Mail::assertNothingSent();
+        $this->assertSame(12, app(EventRsvps::class)->toTell($event->refresh()));
+
+        $this->travel(1)->minutes();
+        $this->postJson("{$url}/tell")->assertOk();
+        Mail::assertSentCount(10);
+        $this->postJson("{$url}/tell")->assertOk();
+        $this->postJson("{$url}/tell");
+        Mail::assertSent(EventRsvpUpdated::class, 12);
+        $this->assertSame(StoreEventStatus::Cancelled, $event->refresh()->store_event_status);
+    }
+
+    public function test_settings_switch_rsvp_off_for_the_whole_website(): void
+    {
+        $event = StoreEvent::factory()->rsvp()->create();
+        $this->get('/portal/events/settings')->assertOk();
+        $this->get("/events/{$event->store_event_slug}")->assertSee('Send RSVP');
+
+        $this->putJson('/portal/events/settings', ['events_rsvp_enabled' => 0, 'events_intro' => 'Taste with us.'])->assertOk();
+        $this->assertFalse(app(EventSettings::class)->rsvpEnabled());
+        $this->get("/events/{$event->store_event_slug}")->assertOk()->assertDontSee('Send RSVP');
+        $this->get('/events')->assertSee('Taste with us.')->assertDontSee('Open for RSVP');
+        $this->get('/portal/settings')->assertOk()->assertDontSee('events_intro');
+    }
+}

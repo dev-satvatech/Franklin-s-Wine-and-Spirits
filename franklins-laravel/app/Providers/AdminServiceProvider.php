@@ -33,7 +33,7 @@ class AdminServiceProvider extends ServiceProvider
         // Weddings & Parties inquiries and delivery claims: all staff work on them, deleting one is for admins.
         Gate::define('manage-inquiries', fn (User $user) => $user->isStaff());
         Gate::define('delete-inquiries', fn (User $user) => $user->isAdmin());
-        // Products, departments, categories, tags, brands, coupons and reviews: all staff. Deleting one, and which reviews show, is for admins.
+        // Products, departments, categories, tags, brands, coupons, reviews and events: all staff. Deleting one, and which reviews show, is for admins.
         Gate::define('manage-catalog', fn (User $user) => $user->isStaff());
         Gate::define('delete-catalog', fn (User $user) => $user->isAdmin());
         Gate::define('moderate-reviews', fn (User $user) => $user->isAdmin());

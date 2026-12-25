@@ -54,7 +54,7 @@
         <h2 class="site-footer__title" id="footer-quick">Quick links</h2>
         <ul role="list">
           <li><a href="{{ route('home') }}#visit">Location &amp; Hours</a></li>
-          <li><a href="{{ route('home') }}#events">Tastings &amp; Events</a></li>
+          <li><a href="{{ route('events') }}">Tastings &amp; Events</a></li>
           <li><a href="{{ route('notifications') }}">Notifications</a></li>
           <li><a href="{{ route('deals') }}">Our Deals</a></li>
           <li><a href="{{ route('party') }}">Weddings and Parties</a></li>

@@ -4,6 +4,7 @@ namespace App\Services\Admin\Catalog;
 
 use App\Models\Category;
 use App\Models\Department;
+use App\Services\Admin\DateChoice;
 use App\Services\Admin\OrderText;
 use App\Services\Catalog\SearchTerms;
 use Carbon\CarbonInterface;
@@ -82,6 +83,12 @@ abstract class CatalogListing
         return 'Added';
     }
 
+    /** @return array<string, string> the choices of the date filter; the first one, '', is every date */
+    public function dateChoices(): array
+    {
+        return ['' => $this->dateLabel().' on any date'] + DateChoice::CHOICES;
+    }
+
     /** @return array<string, CatalogFilter> */
     public function filters(): array
     {
@@ -117,17 +124,25 @@ abstract class CatalogListing
         return $query->with($this->suggestionRelations())->limit(self::SUGGESTIONS)->get()->toBase()->map($this->suggestion(...));
     }
 
-    /** @return Builder<TModel> */
-    private function filtered(CatalogFilters $filters): Builder
+    /** The date filter: when it was added. @param  Builder<TModel>  $query */
+    protected function dated(Builder $query, CatalogFilters $filters): void
     {
         [$from, $until] = $filters->period();
-        $query = $this->query();
         $model = $query->getModel();
         $created = $model->qualifyColumn($model->getCreatedAtColumn());
 
-        $this->narrow($query, $filters);
         $query->when($from, fn (Builder $q) => $q->where($created, '>=', $from))
             ->when($until, fn (Builder $q) => $q->where($created, '<', $until));
+    }
+
+    /** @return Builder<TModel> */
+    protected function filtered(CatalogFilters $filters, bool $dated = true): Builder
+    {
+        $query = $this->query();
+        $this->narrow($query, $filters);
+        if ($dated) {
+            $this->dated($query, $filters);
+        }
         if ($filters->search !== '') {
             $query->where(fn (Builder $q) => $this->search($q, $filters->search));
         }

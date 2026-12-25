@@ -14,6 +14,7 @@ use App\Models\ProductFamily;
 use App\Models\ProductItem;
 use App\Models\ProductTag;
 use App\Models\SiteNotification;
+use App\Models\StoreEvent;
 use App\Models\User;
 use App\Rules\NotCommonPassword;
 use App\Services\Account\WishlistService;
@@ -70,6 +71,7 @@ class AppServiceProvider extends ServiceProvider
             'product_item' => ProductItem::class,
             'product_tag' => ProductTag::class,
             'site_notification' => SiteNotification::class,
+            'store_event' => StoreEvent::class,
             'user' => User::class,
         ]);
 
@@ -98,7 +100,7 @@ class AppServiceProvider extends ServiceProvider
         View::composer([
             'frontend.partials.header', 'frontend.partials.menu', 'frontend.partials.footer',
             'frontend.pages.home', 'frontend.partials.home.visit', 'frontend.orders.confirmation',
-            'frontend.pages.party', 'frontend.products.show', 'frontend.products.preview', 'frontend.checkout.index',
+            'frontend.pages.party', 'frontend.events.show', 'frontend.products.show', 'frontend.products.preview', 'frontend.checkout.index',
             'components.emails.header', 'components.emails.footer',
         ], function ($view) {
             $view->with('store', app(StoreDetails::class)->all());

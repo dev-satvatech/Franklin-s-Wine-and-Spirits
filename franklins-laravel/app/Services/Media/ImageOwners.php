@@ -11,6 +11,7 @@ use App\Models\Option;
 use App\Models\ProductFamily;
 use App\Models\ProductItem;
 use App\Models\ProductTag;
+use App\Models\StoreEvent;
 use Illuminate\Database\Eloquent\Model;
 use InvalidArgumentException;
 
@@ -26,6 +27,7 @@ class ImageOwners
         'product_item' => [ProductItem::class, 'manage-catalog'],
         'brand' => [Brand::class, 'manage-catalog'],
         'coupon' => [Coupon::class, 'manage-catalog'],
+        'store_event' => [StoreEvent::class, 'manage-catalog'],
         'option' => [Option::class, 'manage-settings'],
     ];
 

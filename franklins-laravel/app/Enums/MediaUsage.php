@@ -15,6 +15,7 @@ enum MediaUsage: string
     case Brand = 'brand';
     case Department = 'department';
     case Tag = 'tag';
+    case Event = 'event';
     case Logo = 'logo';
     case Other = 'other';
 
@@ -31,6 +32,7 @@ enum MediaUsage: string
             self::Brand => 'Brands',
             self::Department => 'Departments',
             self::Tag => 'Tags',
+            self::Event => 'Events',
             self::Logo => 'Logo and favicon',
             self::Other => 'Other',
         };

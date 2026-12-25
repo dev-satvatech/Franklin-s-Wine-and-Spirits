@@ -247,6 +247,7 @@ Read these files before development:
 | `docs/sms.md` | Text message sign-ups, sending from the Admin Panel, connecting an SMS provider |
 | `docs/notifications.md` | Website notifications, staff notifications about orders, staff announcements |
 | `docs/inquiries.md` | Event inquiries and delivery claims: statuses, notes, emails, who may see a claim |
+| `docs/events.md` | Tastings & Events: the events page and calendar, RSVP, managing events |
 | `docs/home-page.md` | Header search, home tabs and collections, Order again, Shop by brand, brand pages |
 | `docs/checkout.md` | Cart, tax and cash-on-delivery checkout: how it works and where the rules live |
 | `docs/shop.md` | How shop listings, filters, sorting, pagination and product pages work |
