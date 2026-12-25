@@ -4,6 +4,7 @@
 [data-catalog-list] > .tabs, .card--table > .tabs { padding: 0 20px; border-top: 1px solid var(--border); }
 .card--table > .tabs { border-top: 0; }
 .event-settings { max-width: 720px; padding: 20px; }
+.event-settings:has(#events_cancel_enabled:not(:checked)) .event-settings__deadline { display: none; }
 
 /* The month */
 .month-bar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 16px 20px; }

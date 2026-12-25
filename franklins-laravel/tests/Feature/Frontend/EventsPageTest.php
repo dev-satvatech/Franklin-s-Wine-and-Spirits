@@ -5,8 +5,10 @@ namespace Tests\Feature\Frontend;
 use App\Enums\EventRsvpStatus;
 use App\Mail\EventRsvpConfirmed;
 use App\Mail\EventRsvpReceived;
+use App\Mail\EventRsvpUpdated;
 use App\Models\StoreEvent;
 use App\Models\StoreEventRsvp;
+use App\Services\Events\EventSettings;
 use App\Services\Settings\OptionService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Mail;
@@ -259,6 +261,59 @@ class EventsPageTest extends TestCase
         // The same email address can RSVP again.
         $this->post(route('events.rsvp', $event->store_event_slug), $this->form(['guests' => 1]))->assertSessionHasNoErrors();
         $this->assertTrue($rsvp->refresh()->isConfirmed());
+    }
+
+    public function test_guests_can_cancel_until_the_deadline(): void
+    {
+        Mail::fake();
+        $event = $this->event('Tasting', '2027-01-16 00:00:00', ['store_event_rsvp_enabled' => true]); // Friday 6 PM in the store
+        $rsvp = StoreEventRsvp::factory()->for($event, 'event')->create(['store_event_rsvp_email' => 'dana@example.com']);
+        $url = URL::signedRoute('events.rsvp.cancel', $rsvp->getKey());
+        $this->get($url)->assertSee('You can cancel until Wed, Jan 13, 6:00 PM.')->assertSee('Yes, cancel my booking');
+        (new EventRsvpConfirmed($rsvp))->assertSeeInHtml('Cancel your booking</a> by Wed, Jan 13, 6:00 PM', false);
+
+        $this->travelTo('2027-01-14 00:00:00');
+        $this->get($url)->assertOk()->assertSee('could be cancelled online until Wed, Jan 13, 6:00 PM')->assertDontSee('Yes, cancel my booking');
+        $this->post($url)->assertRedirect();
+        $this->assertTrue($rsvp->refresh()->isConfirmed());
+        Mail::assertNothingSent();
+        (new EventRsvpConfirmed($rsvp))->assertDontSeeInHtml('Cancel your booking');
+        $this->post(route('events.rsvp', $event->store_event_slug), $this->form())->assertSessionHasErrors(['email' => 'There is already a booking with this email address. To change it, call the store.']);
+        $this->postJson(route('events.rsvp', $event->store_event_slug), $this->form(['email' => 'new@example.com']))->assertCreated()
+            ->assertSee('Call the store if you can')->assertDontSee('link to cancel');
+    }
+
+    public function test_with_a_deadline_of_0_days_guests_can_cancel_until_the_event_starts(): void
+    {
+        Mail::fake();
+        app(EventSettings::class)->save(true, true, 0, null);
+        $rsvp = StoreEventRsvp::factory()->for($this->event('Tasting', '2027-01-16 00:00:00'), 'event')->create();
+        $this->travelTo('2027-01-15 23:59:00');
+
+        $this->post(URL::signedRoute('events.rsvp.cancel', $rsvp->getKey()))->assertRedirect();
+        $this->assertFalse($rsvp->refresh()->isConfirmed());
+    }
+
+    public function test_guests_can_not_cancel_when_that_is_switched_off(): void
+    {
+        Mail::fake();
+        app(EventSettings::class)->save(true, false, null, null);
+        $rsvp = StoreEventRsvp::factory()->for(StoreEvent::factory()->rsvp()->create(), 'event')->create();
+        $url = URL::signedRoute('events.rsvp.cancel', $rsvp->getKey());
+
+        $this->get($url)->assertOk()->assertSee('Bookings can’t be cancelled online.')->assertDontSee('Yes, cancel my booking');
+        $this->post($url)->assertRedirect();
+        $this->assertTrue($rsvp->refresh()->isConfirmed());
+        foreach ([new EventRsvpConfirmed($rsvp), new EventRsvpUpdated($rsvp)] as $mail) {
+            $mail->assertDontSeeInHtml('Cancel your booking')->assertDontSeeInHtml('you can cancel it');
+        }
+    }
+
+    public function test_the_deadline_keeps_the_time_of_day_when_the_clocks_change(): void
+    {
+        $event = $this->event('Tasting', '2027-03-14 23:00:00'); // Sunday 6 PM, the day summer time starts
+
+        $this->assertSame('2027-03-12 18:00', app(EventSettings::class)->cancelUntil($event)->format('Y-m-d H:i'));
     }
 
     public function test_the_home_page_shows_the_next_three(): void

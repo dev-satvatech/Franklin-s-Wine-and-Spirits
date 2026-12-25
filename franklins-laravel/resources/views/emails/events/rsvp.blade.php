@@ -9,6 +9,6 @@
   @else
     <p style="margin:16px 0 0;">You must be 21 or older.</p>
     <x-emails.button :url="$eventUrl">See the event</x-emails.button>
-    <p style="margin:0;">Can’t make it? <a href="{{ $cancelUrl }}" style="color:#5a192c;">Cancel your booking</a> so someone else can come. Questions? Call us at {{ config('store.phone') }}.</p>
+    <p style="margin:0;">@if ($cancelUrl)Can’t make it? <a href="{{ $cancelUrl }}" style="color:#5a192c;">Cancel your booking</a> by {{ $cancelUntil }} so someone else can come. Questions? Call us at {{ config('store.phone') }}.@else{{ 'Can’t make it, or questions? Call us at '.config('store.phone').'.' }}@endif</p>
   @endif
 </x-emails.layout>

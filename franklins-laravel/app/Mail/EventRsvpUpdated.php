@@ -19,6 +19,6 @@ class EventRsvpUpdated extends EventRsvpConfirmed
 
         return $this->rsvp->event->isCancelled()
             ? $this->message('This event is cancelled', "Hi {$name}, we’re sorry: this event will not take place. You don’t need to do anything.")
-            : $this->message('An event you’re coming to has changed', "Hi {$name}, please check the details below. Your booking still counts. If you can’t make it, you can cancel it.");
+            : $this->message('An event you’re coming to has changed', "Hi {$name}, please check the details below. Your booking still counts.".($this->canCancel() ? ' If you can’t make it, you can cancel it.' : ''));
     }
 }

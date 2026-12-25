@@ -17,7 +17,7 @@ class NotificationTypes
     public const ROLE_LABELS = [User::ROLE_ADMIN => 'Admins', User::ROLE_SHOP_MANAGER => 'Shop managers'];
 
     /** The page's sections, each with the enum that has its events. */
-    public const GROUPS = ['Orders' => OrderNotificationType::class, 'Event bookings' => BookingNotificationType::class];
+    public const GROUPS = ['Orders' => OrderNotificationType::class, 'Tastings & Events bookings' => BookingNotificationType::class];
 
     /** The event with this key, or null. */
     public static function find(string $key): ?StaffNotificationType

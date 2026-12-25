@@ -98,7 +98,7 @@ class BookingNotificationsTest extends TestCase
     public function test_an_admin_chooses_who_gets_them(): void
     {
         $this->get('/portal/notification-types')->assertOk()->assertSeeInOrder([
-            'id="group-orders"', 'Order created', 'Order refunded', 'id="group-event-bookings"', 'Event booking created', 'Event booking updated', 'Event booking cancelled',
+            'id="group-orders"', 'Order created', 'Order refunded', 'id="group-tastings-events-bookings"', 'Tastings &amp; Events bookings', 'Event booking created', 'Event booking updated', 'Event booking cancelled',
         ], false);
 
         $url = '/portal/notification-types/event_booking_cancelled';

@@ -1,4 +1,5 @@
-{{-- Cancelling an RSVP, from the link in the email. $rsvp, $event, $action: this signed address --}}
+{{-- Cancelling an RSVP, from the link in the email. $rsvp, $event, $action: this signed address, $canCancel,
+     $until: when guests can't cancel any more, or null when they never can --}}
 @extends('frontend.layouts.app')
 
 @section('title', "Cancel your booking | Franklin's Wine and Spirits")
@@ -24,7 +25,10 @@
         <p role="status">Thanks for letting us know. Your places are free for someone else now.</p>
       @elseif ($event->hasStarted())
         <p>This event has started or is over, so there is nothing to cancel.</p>
+      @elseif (! $canCancel)
+        <p>{{ $until === null ? 'Bookings can’t be cancelled online.' : 'This booking could be cancelled online until '.$until->format('D, M j, g:i A').'.' }} If you can’t make it, call us at <a href="tel:{{ $store['phone_href'] }}" class="nowrap">{{ $store['phone'] }}</a>.</p>
       @else
+        <p>You can cancel until {{ $until->format('D, M j, g:i A') }}.</p>
         <form method="post" action="{{ $action }}">
           @csrf
           <button class="btn btn--primary" type="submit">Yes, cancel my booking</button>

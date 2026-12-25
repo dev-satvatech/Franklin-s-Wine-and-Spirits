@@ -1,5 +1,5 @@
 {{-- The Book Event card: the form, the thank-you, or why there is no form. event-book.js gets it again after a booking.
-     $event, $takesRsvps, $sent: name, guests and emailed of the booking just made, or null, $customer --}}
+     $event, $takesRsvps, $sent: name, guests, emailed and cancel (can the guest still cancel) of the booking just made, or null, $customer --}}
 @php($left = $event->placesLeft())
 @if (! $sent && ! $takesRsvps && $errors->has('event'))
   <p class="event-note" id="rsvp" role="alert">{{ $errors->first('event') }}</p>
@@ -8,7 +8,7 @@
   <section class="panel event-rsvp" id="rsvp" aria-labelledby="rsvp-title" tabindex="-1">
     @if ($sent)
       <h2 class="party-card__title" id="rsvp-title">You’re on the list</h2>
-      <p role="status">Thanks, {{ $sent['name'] }}! We’ve saved {{ $sent['guests'] }} {{ Str::plural('place', $sent['guests']) }} for you. {{ $sent['emailed'] ? 'The details are in your email, with a link to cancel if you can’t make it.' : 'We couldn’t send the confirmation email, but your booking is saved. Call the store if you need to change it.' }}</p>
+      <p role="status">Thanks, {{ $sent['name'] }}! We’ve saved {{ $sent['guests'] }} {{ Str::plural('place', $sent['guests']) }} for you. {{ $sent['emailed'] ? ($sent['cancel'] ? 'The details are in your email, with a link to cancel if you can’t make it.' : 'The details are in your email. Call the store if you can’t make it.') : 'We couldn’t send the confirmation email, but your booking is saved. Call the store if you need to change it.' }}</p>
     @elseif ($left === 0)
       <h2 class="party-card__title" id="rsvp-title">Fully booked</h2>
       <p>All places are taken. Call us at <a href="tel:{{ $store['phone_href'] }}" class="nowrap">{{ $store['phone'] }}</a> if you have a question.</p>
