@@ -9,14 +9,6 @@
   @endcan
 </nav>
 
-@can('manage-inquiries')
-<nav class="nav-group" aria-label="Inquiries">
-  <span class="nav-group__label">Inquiries</span>
-  <x-backend.nav-link label="Weddings & Parties" icon="message" route="admin.event-inquiries.index" active="admin.event-inquiries.*" />
-  <x-backend.nav-link label="Delivery & Shipping Claims" icon="truck" route="admin.delivery-claims.index" active="admin.delivery-claims.*" />
-</nav>
-@endcan
-
 <nav class="nav-group" aria-label="Catalog">
   <span class="nav-group__label">Catalog</span>
   @can('manage-catalog')
@@ -30,6 +22,14 @@
   @endcan
   <x-backend.nav-link label="POS sync" icon="refresh" />
 </nav>
+
+@can('manage-inquiries')
+<nav class="nav-group" aria-label="Inquiries">
+  <span class="nav-group__label">Inquiries</span>
+  <x-backend.nav-link label="Weddings & Parties" icon="message" route="admin.event-inquiries.index" active="admin.event-inquiries.*" />
+  <x-backend.nav-link label="Delivery & Shipping Claims" icon="truck" route="admin.delivery-claims.index" active="admin.delivery-claims.*" />
+</nav>
+@endcan
 
 @can('manage-catalog')
 <nav class="nav-group" aria-label="Events">

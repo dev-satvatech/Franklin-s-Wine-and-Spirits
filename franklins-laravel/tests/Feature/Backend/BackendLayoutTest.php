@@ -79,4 +79,12 @@ class BackendLayoutTest extends TestCase
         $this->assertSame(1, substr_count($html, 'class="nav-link is-active"'));
         $this->assertMatchesRegularExpression('#<a href="[^"]*/portal/storeback/setting" class="nav-link is-active"#', $html);
     }
+
+    public function test_the_sections_of_the_side_menu_are_in_order(): void
+    {
+        $this->actingAs(User::factory()->admin()->create(), 'admin');
+
+        preg_match_all('#<nav class="nav-group" aria-label="(.*?)">#', $this->get('/portal/dashboard')->assertOk()->getContent(), $sections);
+        $this->assertSame(['Overview', 'Catalog', 'Inquiries', 'Events', 'Notifications', 'Storefront', 'Storeback'], $sections[1]);
+    }
 }
