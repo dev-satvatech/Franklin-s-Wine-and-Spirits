@@ -3,7 +3,7 @@
 Status: **approved and built** (2026-12-21). D045: Laravel's built-in auth. Owner answers the same day:
 - D024: pages use the existing site's design.
 - D026: phone number optional, no phone verification for now; email verification required.
-- Email: SMTP through the client's business email provider, configured only in `.env` (README 2.5).
+- Email: SMTP through the client's business email provider, entered in the Admin Panel or in `.env` (README 2.5, D092).
 - No breached-password API: a local common-password list is used instead.
 
 The sections below are the plan as approved, followed by "As built".

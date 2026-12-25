@@ -42,7 +42,7 @@
       <button type="button" class="btn btn--secondary" data-dialog-open="delivery-failed-dialog">Delivery failed</button>
     @endif
     @if ($o['next'])
-      @include('backend.orders.partials.email-customer', ['form' => 'next-step'])
+      @include('backend.orders.partials.email-customer', ['form' => 'next-step', 'status' => $o['next'], 'delivery' => $o['delivery']])
       <button type="submit" form="next-step" class="btn btn--primary" data-next>{{ match ($o['nextAction']) { 'Accept' => 'Accept order', 'Delivered' => 'Mark delivered', 'Picked up' => 'Mark picked up', default => $o['nextAction'] } }}</button>
     @endif
   </div>

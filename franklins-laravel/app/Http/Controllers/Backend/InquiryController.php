@@ -2,7 +2,9 @@
 
 namespace App\Http\Controllers\Backend;
 
+use App\Enums\EmailTemplate;
 use App\Enums\InquiryActivityType;
+use App\Enums\InquiryStatus;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Backend\Inquiries\BulkDeleteRequest;
 use App\Http\Requests\Backend\Inquiries\BulkStatusRequest;
@@ -14,6 +16,8 @@ use App\Models\EventEnquiry;
 use App\Services\Admin\InquiryDetails;
 use App\Services\Admin\InquiryFilters;
 use App\Services\Admin\InquiryListing;
+use App\Services\Emails\EmailResult;
+use App\Services\Emails\EmailTemplates;
 use App\Services\Inquiries\InquiryNotes;
 use App\Services\Inquiries\InquiryWorkflow;
 use Illuminate\Contracts\View\View;
@@ -32,7 +36,16 @@ abstract class InquiryController extends Controller
         private readonly InquiryDetails $details,
         private readonly InquiryWorkflow $workflow,
         private readonly InquiryNotes $notes,
+        private readonly EmailTemplates $templates,
     ) {}
+
+    /** Resolving or rejecting a claim emails the customer, unless that email is switched off. */
+    private function emailsDecision(InquiryStatus $status): bool
+    {
+        $template = EmailTemplate::forClaimStatus($status);
+
+        return $template !== null && $this->templates->enabled($template);
+    }
 
     /**
      * Search, filters, order and pages are all in the query string. The page's scripts ask the same address for JSON: the
@@ -69,7 +82,8 @@ abstract class InquiryController extends Controller
         );
         $noun = $listing->noun();
         $changed = $inquiries->count();
-        $emails = $model === DeliveryClaim::class && $status->needsReason() ? $this->notes->emailDecisions($inquiries, $request->user()) : null;
+        $decision = $model === DeliveryClaim::class && $status->needsReason();
+        $emails = $decision && $this->emailsDecision($status) ? $this->notes->emailDecisions($inquiries, $request->user()) : null;
 
         return response()->json([
             'message' => $changed > 0
@@ -78,7 +92,8 @@ abstract class InquiryController extends Controller
             'failed' => $emails !== null && $emails < $changed,
             'details' => array_values(array_filter([
                 match (true) {
-                    $emails === null, $changed === 0 => null,
+                    $changed === 0 => null,
+                    $emails === null => $decision ? 'The customers were not emailed, because this email is switched off' : null,
                     $emails === 0 => 'No customer emails could be sent',
                     $emails === $changed => $emails.' '.Str::plural('customer email', $emails).' sent',
                     default => "{$emails} of {$changed} customer emails sent, the rest could not be sent",
@@ -127,8 +142,12 @@ abstract class InquiryController extends Controller
         $failed = false;
         // The customer hears it once, when the status changes; a better reason afterwards sends nothing.
         if ($change?->inquiry_activity_type === InquiryActivityType::Status && $inquiry instanceof DeliveryClaim && $status->needsReason()) {
-            $failed = $this->notes->emailDecisions([$inquiry], $request->user()) === 0;
-            $message .= $failed ? ', but the email could not be sent' : ', emailed to '.$inquiry->customerEmail();
+            if ($this->emailsDecision($status)) {
+                $failed = $this->notes->emailDecisions([$inquiry], $request->user()) === 0;
+                $message .= $failed ? ', but the email could not be sent' : ', emailed to '.$inquiry->customerEmail();
+            } else {
+                $message .= '. The customer was not emailed, because this email is switched off';
+            }
         }
 
         return $this->done($request, $inquiry, $message, ['head', 'outcome', 'history'], $failed);
@@ -143,18 +162,25 @@ abstract class InquiryController extends Controller
             return $this->done($request, $inquiry, 'Note added', $parts);
         }
 
-        return $this->notes->emailCustomer($note, $request->user())
-            ? $this->done($request, $inquiry, 'Note added and emailed to '.$inquiry->customerEmail(), $parts)
-            : $this->done($request, $inquiry, 'Note added, but the email could not be sent', $parts, failed: true);
+        return match ($this->notes->emailCustomer($note, $request->user())) {
+            EmailResult::Sent => $this->done($request, $inquiry, 'Note added and emailed to '.$inquiry->customerEmail(), $parts),
+            EmailResult::Failed => $this->done($request, $inquiry, 'Note added, but the email could not be sent', $parts, failed: true),
+            EmailResult::Off => $this->done($request, $inquiry, 'Note added, but not emailed, because this email is switched off', $parts, failed: true),
+        };
     }
 
     protected function emailNote(Request $request, Inquiry $inquiry, int $note): RedirectResponse|JsonResponse
     {
         // Through the inquiry, so a note of another one is a 404, and so is an admin note of a claim.
         $found = ($inquiry instanceof DeliveryClaim ? $inquiry->customerNotes() : $inquiry->notes())->findOrFail($note);
-        $sent = $this->notes->emailCustomer($found, $request->user());
+        $result = $this->notes->emailCustomer($found, $request->user());
+        $message = match ($result) {
+            EmailResult::Sent => 'Note emailed to '.$inquiry->customerEmail(),
+            EmailResult::Failed => 'The email could not be sent',
+            EmailResult::Off => 'Nothing was sent, because this email is switched off',
+        };
 
-        return $this->done($request, $inquiry, $sent ? 'Note emailed to '.$inquiry->customerEmail() : 'The email could not be sent', ['notes-'.$found->inquiry_note_type->value, 'history'], failed: ! $sent);
+        return $this->done($request, $inquiry, $message, ['notes-'.$found->inquiry_note_type->value, 'history'], failed: $result !== EmailResult::Sent);
     }
 
     protected function delete(Request $request, Inquiry $inquiry, string $index): RedirectResponse

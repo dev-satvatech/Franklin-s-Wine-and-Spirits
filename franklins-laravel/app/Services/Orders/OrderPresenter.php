@@ -130,6 +130,7 @@ class OrderPresenter
                     PaymentStatus::Voided => 'Voided',
                     PaymentStatus::Refunded => 'Refunded',
                 },
+                'due' => $payment->payment_status === PaymentStatus::Pending,
                 'amount' => Money::format(Money::toCents($payment->payment_amount)),
                 'reference' => $payment->payment_reference,
             ])->all(),

@@ -9,43 +9,83 @@ links, copyright line and website address.
 | Header, footer | `components/emails/header.blade.php`, `components/emails/footer.blade.php` |
 | Button, label and value table | `components/emails/button.blade.php`, `components/emails/rows.blade.php` |
 | The whole order: details, products, totals, addresses, customer, payment | `components/emails/order-details.blade.php` |
+| Every email: the changed or default words in that layout | `emails/template.blade.php`; without HTML `components/emails/text.blade.php` |
+| Ready-made parts | `components/emails/blocks` |
 | Laravel's notification emails in that layout | `vendor/notifications/email.blade.php`, `vendor/mail` |
+
+## The Emails page
+
+`/portal/emails` in the Admin Panel, for admins only. It lists the 25 emails; each has a subject, a title and a text that can be changed.
+
+- **Words** are in `App\Services\Emails\EmailDefaults`. A changed one is saved in the table `email_templates`; a field that is the same
+  as the default is stored as null, so "Reset to default" only empties the fields. Resetting never switches an email on or off.
+- **On/off:** a switched-off email is not sent, and staff read that where they would send it. The page asks first
+  for the order confirmation and the store's new-order email (`EmailTemplate::disableWarning`). The three account emails are always on:
+  without them nobody can confirm an address or set a password.
+- **Preview and test** use the words on the page, saved or not, with made-up data (`EmailSamples`). A test has `[Test]` in the subject.
+- The preview is in a sandboxed frame, so nothing in it can run or open.
+
+### Variables
+
+`{{first_name}}` and the like. Each email has its own list (`EmailTemplate::variables`), and every email has `{{store_name}}`,
+`{{store_phone}}`, `{{store_address}}` and `{{website_url}}`. **Ready-made parts** (`EmailTemplate::blocks`), such as `{{order_details}}`, are
+only for the text, each on a line of its own; one that doesn't apply to an email is left out.
+
+- They are filled in by name, once. Nothing an admin types is run as PHP or Blade, and `{{...}}` typed by a customer stays as typed.
+- Values are escaped. The text keeps only simple formatting (`App\Support\RichText`).
+- An unknown variable, or an account email without its button, can't be saved. If saved words can't be used any more after a
+  change in the code, the default is sent and the log says so.
+
+## Email settings
+
+The second tab (`MailSettings`, options `mail_*`):
+
+- **Sender** name and address, and the reply address. Empty: those of `.env`, and no reply address. Emails about inquiries and
+  claims keep the address that handles them.
+- **Mail server (SMTP):** the one in `.env`, or one entered here (owner decision 2026-12-25, D092). Details are stored encrypted with `APP_KEY`.
+  The password is never shown again or logged, and an empty password field keeps the saved one only for the same host and username. Saving
+  signs in to the server first; details that don't work are not saved. After `APP_KEY` changes the details can't be read: emails go
+  through `.env` until they are entered again, and the page says so.
+- Who gets the emails to the store is set on the Storeback Setting page.
+
+`AppServiceProvider` puts these settings over `config/mail.php` the first time a request uses the mailer. With `MAIL_MAILER=log` and no
+server entered, emails are only written to `storage/logs/laravel.log`; the Emails pages say that too.
 
 ## The emails
 
-| Email | To | Class | Content |
-|---|---|---|---|
-| Order confirmation | customer | `Mail\OrderPlaced` | `emails/orders/placed` |
-| New web order | store | `Mail\OrderPlaced` (`forStore`) | `emails/orders/placed` |
-| Order status changed, delivery failed | customer | `Mail\OrderStatusChanged` | `emails/orders/status` |
-| Delivery or shipping claim | store | `Mail\DeliveryClaimReceived` | `emails/orders/claim` |
-| Event enquiry | store | `Mail\EventEnquiryReceived` | `emails/events/enquiry` |
-| Note on an event inquiry or a claim; a claim was resolved or rejected, see `docs/inquiries.md` | customer | `Mail\InquiryNoteMail` | `emails/inquiries/note` |
-| Finish your account (after a guest order) | customer | `Notifications\FinishYourAccount` | the notification itself |
-| Verify your email address | customer | Laravel's `VerifyEmail` | Laravel's own words |
-| Reset your password | customer or staff | Laravel's `ResetPassword` | Laravel's own words |
+| Emails (`App\Enums\EmailTemplate`) | To | Class |
+|---|---|---|
+| Order confirmation | customer | `Mail\OrderPlaced` |
+| Being packed, Ready for pickup, Packed for delivery, Out for delivery, Picked up, Delivered, Delivery failed, Order cancelled, Order refunded | customer | `Mail\OrderStatusChanged` |
+| Booking confirmed | guest | `Mail\EventRsvpConfirmed` |
+| Event changed, Event cancelled | guest | `Mail\EventRsvpUpdated` |
+| Note on an event inquiry, Note on a claim, Claim resolved, Claim rejected, see `docs/inquiries.md` | customer | `Mail\InquiryNoteMail` |
+| Verify your email | customer | Laravel's `VerifyEmail` with `AccountEmails` |
+| Reset your password | customer or staff | Laravel's `ResetPassword` with `AccountEmails` |
+| Finish your account (after a guest order) | customer | `Notifications\FinishYourAccount` with `AccountEmails` |
+| New web order | store | `Mail\OrderPlaced` (`forStore`) |
+| New claim | store | `Mail\DeliveryClaimReceived` |
+| New event inquiry | store | `Mail\EventEnquiryReceived` |
+| New booking, Booking cancelled | store | `Mail\EventRsvpReceived` |
+
+`EmailSender` sends all but the account emails: it checks the switch and logs a failure. Its answer is `EmailResult`: sent, failed or off.
 
 ## Order emails
 
-The confirmation, the store's new-order email and every status email show the whole order with
-`<x-emails.order-details :o="$o" />`, where `$o` is `OrderPresenter::forEmail($order)`: the same words and amounts as the order
-page in My Account, read from the saved order when the email is sent. Status emails also show the new status in a box at the top.
+The confirmation, the store's new-order email and every status email show the whole order with `{{order_details}}`: the same words and
+amounts as the order page in My Account (`OrderPresenter::forEmail`), read from the saved order when the email is sent. Status emails also
+show the new status in a box at the top.
 
 Product images are small PNG copies, because Outlook doesn't show WebP. Uploaded images get one by themselves (`email`, see
 `docs/product-content.md`). A product without its own image has none in the email.
 
 ## A new email
 
-A Mailable's view holds only its title and content:
+1. A case in `EmailTemplate`, with its label, description, group, variables and parts.
+2. Its default words in `EmailDefaults` and made-up values in `EmailSamples`.
+3. A class that extends `Mail\TemplateMail` and gives the values (`EmailContent`), sent with `EmailSender`.
 
-```blade
-<x-emails.layout title="Your title">
-  <p style="margin:0 0 16px;">Your text.</p>
-  <x-emails.button :url="$url">Open it</x-emails.button>
-</x-emails.layout>
-```
-
-A notification with a `MailMessage` gets the layout by itself. Its title is the `greeting()`, or the subject when there is none.
+`EmailTemplatesTest` checks that every email has all three. A ready-made part is a view in `components/emails/blocks`.
 
 ## Good to know
 

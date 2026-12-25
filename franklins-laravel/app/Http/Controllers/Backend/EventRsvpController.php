@@ -5,8 +5,10 @@ namespace App\Http\Controllers\Backend;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Backend\Events\AddRsvpRequest;
 use App\Http\Requests\Backend\Events\ChangeGuestsRequest;
+use App\Mail\EventRsvpUpdated;
 use App\Models\StoreEvent;
 use App\Models\StoreEventRsvp;
+use App\Services\Emails\EmailTemplates;
 use App\Services\Events\EventRsvps;
 use App\Services\Events\EventSettings;
 use App\Services\Events\StoreEvents;
@@ -51,8 +53,12 @@ class EventRsvpController extends Controller
     }
 
     /** Without JavaScript one press emails the next few guests. */
-    public function tell(Request $request, StoreEvent $event): JsonResponse|RedirectResponse
+    public function tell(Request $request, StoreEvent $event, EmailTemplates $emails): JsonResponse|RedirectResponse
     {
+        $template = EventRsvpUpdated::templateFor($event);
+        if (! $emails->enabled($template)) {
+            throw ValidationException::withMessages(['tell' => "The email “{$template->label()}” is switched off. An admin can switch it on under Emails."]);
+        }
         $result = $this->rsvps->tellNext($event);
         $message = $result['sent'].' '.Str::plural('guest', $result['sent']).' emailed.'
             .($result['failed'] ? ' Then an email could not be sent. Try again later.' : ($result['left'] > 0 ? " {$result['left']} left." : ''));

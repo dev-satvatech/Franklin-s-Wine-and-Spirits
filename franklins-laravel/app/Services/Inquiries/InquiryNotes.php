@@ -10,12 +10,11 @@ use App\Models\Contracts\Inquiry;
 use App\Models\DeliveryClaim;
 use App\Models\InquiryNote;
 use App\Models\User;
+use App\Services\Emails\EmailResult;
+use App\Services\Emails\EmailSender;
 use App\Services\Orders\DeliveryClaimService;
 use App\Services\Settings\StoreSettings;
-use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Facades\Mail;
 use LogicException;
-use Throwable;
 
 /** Notes on event enquiries and delivery claims, and the emails to the customer: a note, or that a claim was resolved or rejected. */
 class InquiryNotes
@@ -23,6 +22,7 @@ class InquiryNotes
     public function __construct(
         private readonly StoreSettings $settings,
         private readonly DeliveryClaimService $claims,
+        private readonly EmailSender $emails,
     ) {}
 
     public function addFromStaff(Inquiry $inquiry, User $staff, string $body, InquiryNoteType $type = InquiryNoteType::Admin): InquiryNote
@@ -38,7 +38,7 @@ class InquiryNotes
     }
 
     /** Emails a note with the inquiry's details to the address on the inquiry. */
-    public function emailCustomer(InquiryNote $note, User $staff): bool
+    public function emailCustomer(InquiryNote $note, User $staff): EmailResult
     {
         if ($note->delivery_claim_id !== null && $note->inquiry_note_type !== InquiryNoteType::Customer) {
             throw new LogicException('An admin note of a claim is never emailed to the customer.');
@@ -60,11 +60,10 @@ class InquiryNotes
         foreach ($claims as $claim) {
             if ($failures >= 2) {
                 $this->record($claim, null, $staff, false);
-            } elseif ($this->email($claim, null, $staff)) {
-                $sent++;
-                $failures = 0;
             } else {
-                $failures++;
+                $result = $this->email($claim, null, $staff);
+                $sent += $result === EmailResult::Sent ? 1 : 0;
+                $failures = $result === EmailResult::Failed ? $failures + 1 : 0;
             }
         }
 
@@ -72,21 +71,18 @@ class InquiryNotes
     }
 
     /** What it is about is already saved, so a failed email is logged and shown in the history, and never an error page. */
-    private function email(Inquiry $inquiry, ?InquiryNote $note, User $staff): bool
+    private function email(Inquiry $inquiry, ?InquiryNote $note, User $staff): EmailResult
     {
-        $to = $inquiry->customerEmail();
-
-        try {
-            Mail::to($to)->send(new InquiryNoteMail($inquiry, $note, $this->storeEmail($inquiry)));
-            $sent = true;
-        } catch (Throwable $e) {
-            Log::error('Inquiry email failed', ['inquiry' => $inquiry->title(), 'note' => $note?->getKey(), 'error' => $e->getMessage()]);
-            $sent = false;
+        $result = $this->emails->send(
+            $inquiry->customerEmail(),
+            new InquiryNoteMail($inquiry, $note, $this->storeEmail($inquiry)),
+            ['inquiry' => $inquiry->title(), 'note' => $note?->getKey()],
+        );
+        if ($result !== EmailResult::Off) {
+            $this->record($inquiry, $note, $staff, $result === EmailResult::Sent);
         }
 
-        $this->record($inquiry, $note, $staff, $sent);
-
-        return $sent;
+        return $result;
     }
 
     private function record(Inquiry $inquiry, ?InquiryNote $note, User $staff, bool $sent): void

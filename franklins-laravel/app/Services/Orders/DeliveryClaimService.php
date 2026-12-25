@@ -5,11 +5,11 @@ namespace App\Services\Orders;
 use App\Mail\DeliveryClaimReceived;
 use App\Models\DeliveryClaim;
 use App\Models\User;
+use App\Services\Emails\EmailResult;
+use App\Services\Emails\EmailSender;
 use App\Services\Settings\StoreDetails;
 use App\Services\Settings\StoreSettings;
 use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Facades\Mail;
-use Throwable;
 
 /**
  * Saves a delivery or shipping claim and emails it to the store. It changes no order and refunds nothing.
@@ -19,7 +19,7 @@ use Throwable;
  */
 class DeliveryClaimService
 {
-    public function __construct(private readonly StoreDetails $store, private readonly StoreSettings $settings) {}
+    public function __construct(private readonly StoreDetails $store, private readonly StoreSettings $settings, private readonly EmailSender $emails) {}
 
     /** @param  array<string, mixed>  $data  DeliveryClaimRequest::claimData() */
     public function submit(array $data, ?User $customer = null): DeliveryClaim
@@ -55,11 +55,8 @@ class DeliveryClaimService
             return;
         }
 
-        try {
-            Mail::to($recipient)->send(new DeliveryClaimReceived($claim));
+        if ($this->emails->send($recipient, new DeliveryClaimReceived($claim), ['claim' => $claim->getKey()]) === EmailResult::Sent) {
             $claim->update(['delivery_claim_notified_at' => now()]);
-        } catch (Throwable $e) {
-            Log::error('Delivery claim email failed', ['claim' => $claim->getKey(), 'error' => $e->getMessage()]);
         }
     }
 }

@@ -2,35 +2,27 @@
 
 namespace App\Mail;
 
+use App\Enums\EmailTemplate;
 use App\Models\Order;
+use App\Services\Emails\EmailContent;
+use App\Services\Emails\EmailValues;
 use App\Services\Orders\OrderPresenter;
-use Illuminate\Mail\Mailable;
-use Illuminate\Mail\Mailables\Content;
-use Illuminate\Mail\Mailables\Envelope;
 
 /**
  * Order confirmation to the customer, or (forStore) the new-order email to the store. inAccount: a guest order
- * that was added to the account this email already has. Until the client's
- * SMTP details are set (P076), MAIL_MAILER=log writes these to storage/logs instead of sending them.
+ * that was added to the account this email already has.
  */
-class OrderPlaced extends Mailable
+class OrderPlaced extends TemplateMail
 {
     public function __construct(public Order $order, public bool $forStore = false, public bool $inAccount = false) {}
 
-    public function envelope(): Envelope
+    public function template(): EmailTemplate
     {
-        return new Envelope(
-            subject: $this->forStore
-                ? 'New web order #'.$this->order->order_number.' ('.$this->order->order_fulfilment->value.')'
-                : 'Your order #'.$this->order->order_number.' at '.config('store.name'),
-        );
+        return $this->forStore ? EmailTemplate::StoreNewOrder : EmailTemplate::OrderConfirmation;
     }
 
-    public function content(): Content
+    protected function values(): EmailValues
     {
-        return new Content(
-            view: 'emails.orders.placed',
-            with: ['o' => app(OrderPresenter::class)->forEmail($this->order), 'forStore' => $this->forStore, 'inAccount' => $this->inAccount],
-        );
+        return EmailContent::order(app(OrderPresenter::class)->forEmail($this->order), inAccount: $this->inAccount);
     }
 }

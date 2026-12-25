@@ -24,10 +24,16 @@ class OrderBulkController extends Controller
         $count = count($changed);
         $details = [];
         if ($count > 0 && $request->boolean('email_customer')) {
-            $sent = $bulk->email($changed);
-            $details[] = $sent === $count
-                ? $sent.' '.Str::plural('customer email', $sent).' sent'
-                : "{$sent} of {$count} customer emails sent, the rest could not be sent";
+            ['sent' => $sent, 'off' => $off] = $bulk->email($changed);
+            $due = $count - $off;
+            if ($due > 0) {
+                $details[] = $sent === $due
+                    ? $sent.' '.Str::plural('customer email', $sent).' sent'
+                    : "{$sent} of {$due} customer emails sent, the rest could not be sent";
+            }
+            if ($off > 0) {
+                $details[] = $off.' '.Str::plural('customer', $off).' not emailed, because that email is switched off';
+            }
         }
         foreach ($skipped as $reason => $numbers) {
             $details[] = 'Not changed: '.implode(', ', array_map(fn (int $number) => '#'.$number, $numbers)).' ('.$reason.')';

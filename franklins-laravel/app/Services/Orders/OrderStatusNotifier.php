@@ -5,31 +5,27 @@ namespace App\Services\Orders;
 use App\Enums\OrderStatus;
 use App\Mail\OrderStatusChanged;
 use App\Models\OrderStatusChange;
-use Illuminate\Support\Facades\Log;
-use Illuminate\Support\Facades\Mail;
-use Throwable;
+use App\Services\Emails\EmailResult;
+use App\Services\Emails\EmailSender;
 
 /** Emails the customer about a saved status change. A failed email never undoes the change. */
 class OrderStatusNotifier
 {
-    /** @return bool whether the email was handed to the mail server */
-    public function send(OrderStatusChange $change): bool
+    public function __construct(private readonly EmailSender $emails) {}
+
+    public function send(OrderStatusChange $change): EmailResult
     {
         $order = $change->order;
+        $result = $this->emails->send($order->order_email, new OrderStatusChanged(
+            $order,
+            $change->order_status_change_to,
+            deliveryFailed: $change->order_status_change_from === OrderStatus::OutForDelivery && $change->order_status_change_to === OrderStatus::ReadyForPickup,
+        ), ['order' => $order->order_number]);
 
-        try {
-            Mail::to($order->order_email)->send(new OrderStatusChanged(
-                $order,
-                $change->order_status_change_to,
-                deliveryFailed: $change->order_status_change_from === OrderStatus::OutForDelivery && $change->order_status_change_to === OrderStatus::ReadyForPickup,
-            ));
-        } catch (Throwable $e) {
-            Log::error('Order status email failed', ['order' => $order->order_number, 'error' => $e->getMessage()]);
-
-            return false;
+        if ($result === EmailResult::Sent) {
+            $change->forceFill(['order_status_change_emailed_at' => now()])->save();
         }
-        $change->forceFill(['order_status_change_emailed_at' => now()])->save();
 
-        return true;
+        return $result;
     }
 }

@@ -26,6 +26,8 @@ use App\Http\Controllers\Backend\CustomerController;
 use App\Http\Controllers\Backend\DashboardController;
 use App\Http\Controllers\Backend\DeliveryClaimController;
 use App\Http\Controllers\Backend\DepartmentController;
+use App\Http\Controllers\Backend\EmailSettingsController;
+use App\Http\Controllers\Backend\EmailTemplateController;
 use App\Http\Controllers\Backend\EventController;
 use App\Http\Controllers\Backend\EventInquiryController;
 use App\Http\Controllers\Backend\EventRsvpController;
@@ -227,6 +229,23 @@ Route::middleware(['auth:admin', 'staff', 'cache.headers:no_store;private'])->gr
         Route::resource('site-notifications', SiteNotificationController::class)->except('show')->parameters(['site-notifications' => 'notification'])->whereNumber('notification');
         Route::post('/site-notifications/{notification}/publish', [SiteNotificationController::class, 'publish'])->whereNumber('notification')->name('site-notifications.publish');
         Route::post('/site-notifications/{notification}/hide', [SiteNotificationController::class, 'hide'])->whereNumber('notification')->name('site-notifications.hide');
+
+        // The emails the website sends: their words, on or off, and who sends them. Previews and tests by admin-emails.js. See docs/emails.md.
+        Route::prefix('/emails')->name('emails.')->group(function () {
+            Route::get('/', [EmailTemplateController::class, 'index'])->name('index');
+            Route::middleware('can:manage-settings')->controller(EmailSettingsController::class)->prefix('/settings')->name('settings.')->group(function () {
+                Route::get('/', 'edit')->name('edit');
+                Route::put('/sender', 'updateSender')->name('sender');
+                Route::put('/server', 'updateServer')->middleware('throttle:20,1,email-server')->name('server');
+                Route::post('/test', 'test')->middleware('throttle:10,1,email-test')->name('test');
+            });
+            Route::get('/{template}', [EmailTemplateController::class, 'edit'])->name('edit');
+            Route::put('/{template}', [EmailTemplateController::class, 'update'])->name('update');
+            Route::put('/{template}/enabled', [EmailTemplateController::class, 'enable'])->name('enable');
+            Route::delete('/{template}/words', [EmailTemplateController::class, 'reset'])->name('reset');
+            Route::post('/{template}/preview', [EmailTemplateController::class, 'preview'])->middleware('throttle:120,1,email-preview')->name('preview');
+            Route::post('/{template}/test', [EmailTemplateController::class, 'test'])->middleware('throttle:10,1,email-test')->name('test');
+        });
 
         // Text messages: subscribers, sending and history. Sent in the background by admin-sms.js. See docs/sms.md.
         Route::prefix('/sms-notifications')->name('sms.')->group(function () {

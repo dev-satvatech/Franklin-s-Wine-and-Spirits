@@ -61,7 +61,7 @@ switch is on (off at first), the event is published and it has not started.
 | `EventRsvpReceived` | Events / Enquiry Email from Store Settings | after an RSVP on the website, and when a guest cancels |
 | `EventRsvpUpdated` | guests | only when staff press "Email the guests" after the time, place or status changed |
 
-An email that fails is logged and never undoes the RSVP. "Email the guests" sends 10 per request and the page asks for the rest.
+Their words and on/off switches are on the Emails page (`docs/emails.md`). An email that fails is logged and never undoes the RSVP. "Email the guests" sends 10 per request and the page asks for the rest.
 `store_event_changed_at` and `store_event_rsvp_emailed_at` say who still has to hear about a change.
 
 Staff also get notifications in the Admin Panel about new, changed and cancelled bookings; admins choose who on the Notification types page
