@@ -9,7 +9,7 @@
 <div class="page-head">
   <div class="page-head__text">
     <h1 class="page-head__title">Notification types</h1>
-    <p class="page-head__meta">Choose which order and event booking events notify staff, and who gets each one. Changes count from the next event on.</p>
+    <p class="page-head__meta">Choose which orders, event bookings and inquiries notify staff, and who gets each one. Changes count from the next event on.</p>
   </div>
 </div>
 

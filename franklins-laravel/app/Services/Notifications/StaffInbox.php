@@ -8,7 +8,7 @@ use App\Services\Admin\OrderText;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Notifications\DatabaseNotification;
 
-/** One staff member's notifications about orders, claims and event bookings, newest first. Always through the person, so nobody reads someone else's. */
+/** One staff member's notifications about orders, inquiries and event bookings, newest first. Always through the person, so nobody reads someone else's. */
 class StaffInbox
 {
     public const PER_PAGE = 25;
