@@ -12,7 +12,7 @@ Built 2026-12-23 (P418–P422, D079); adding, deleting and images 2026-12-24 (P4
 | Tags | `/portal/tags` | `/portal/tags/{id}` | `PUT` the same address |
 | Brands | `/portal/brands` | `/portal/brands/{id}` | `PUT` the same address |
 | Coupons | `/portal/coupons` | `/portal/coupons/{id}` | `PUT` the same address |
-| Reviews | `/portal/reviews` | (none) | `POST /portal/reviews/{id}/status` |
+| Reviews (tab Site Reviews; `?tab=google` is an empty tab) | `/portal/reviews` | (none) | `POST /portal/reviews/{id}/status` |
 
 Route names: `admin.products.*`, `admin.departments.*`, `admin.categories.*`, `admin.tags.*`, `admin.brands.*`, `admin.coupons.*`, `admin.reviews.*`.
 

@@ -1,4 +1,4 @@
-{{-- The list of products, departments, categories, tags, brands, coupons or reviews. $listing: a CatalogListing, $filters, $rows, $table: the view with the rows, $deletes: rows can be deleted. --}}
+{{-- The list of products, departments, categories, tags, brands, coupons or reviews. $listing: a CatalogListing, $filters, $rows, $table: the view with the rows, $deletes: rows can be deleted, $tabs: a view with tabs above the list. --}}
 @extends('backend.layouts.app', ['css' => ['admin-order', 'admin-catalog'], 'js' => ['admin-list', 'admin-catalog']])
 
 @section('title', $title)
@@ -17,6 +17,10 @@
   </div>
 </div>
 
+@isset($tabs)
+  @include($tabs, ['tab' => 'site'])
+
+@endisset
 <section class="card card--table" aria-label="{{ $title }} list" data-catalog-area>
   @include('backend.catalog.partials.filters')
   <div data-catalog-list>
