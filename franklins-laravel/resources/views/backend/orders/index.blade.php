@@ -16,10 +16,10 @@
     </button>
     @include('backend.partials.refresh', ['label' => 'Refresh orders'])
     @can('export-orders')
-      <button type="button" class="btn btn--secondary" disabled title="Coming later">
+      <a class="btn btn--secondary" href="{{ route('admin.orders.export', $filters->tabQuery($filters->status)) }}" data-export title="The orders in this list, on every page">
         <x-backend.icon name="download" class="icon" style="width:16px;height:16px" />
         Export CSV
-      </button>
+      </a>
     @endcan
   </div>
 </div>

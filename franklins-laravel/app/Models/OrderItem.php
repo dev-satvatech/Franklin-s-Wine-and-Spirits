@@ -10,12 +10,16 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 
 /**
- * Snapshot of one order line; never changes when the product changes.
+ * Snapshot of one order line; never changes when the product changes. Department, category and brand are the ones it was sold
+ * under, for the reports.
  */
 #[Fillable([
     'order_id',
     'pos_item_id',
     'product_item_id',
+    'department_id',
+    'category_id',
+    'brand_id',
     'order_item_bottlepos_id',
     'order_item_gtin',
     'order_item_name',
@@ -24,6 +28,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsToMany;
     'order_item_regular_price',
     'order_item_quantity',
     'order_item_line_total',
+    'order_item_discount_amount',
     'order_item_tax_rate',
     'order_item_tax_amount',
 ])]
@@ -48,6 +53,7 @@ class OrderItem extends Model
             'order_item_regular_price' => 'decimal:2',
             'order_item_quantity' => 'integer',
             'order_item_line_total' => 'decimal:2',
+            'order_item_discount_amount' => 'decimal:2',
             'order_item_tax_rate' => 'decimal:4',
             'order_item_tax_amount' => 'decimal:2',
         ];

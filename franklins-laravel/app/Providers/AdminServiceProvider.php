@@ -29,6 +29,10 @@ class AdminServiceProvider extends ServiceProvider
         // list when its page is built.
         Gate::define('refund-orders', fn (User $user) => $user->isAdmin());
         Gate::define('export-orders', fn (User $user) => $user->isAdmin());
+        // Reports: all staff, but what was collected, refunded and charged in tax is for admins, as is every CSV file.
+        Gate::define('view-reports', fn (User $user) => $user->isStaff());
+        Gate::define('view-payment-reports', fn (User $user) => $user->isAdmin());
+        Gate::define('export-reports', fn (User $user) => $user->isAdmin());
         Gate::define('manage-settings', fn (User $user) => $user->isAdmin());
         // Weddings & Parties inquiries and delivery claims: all staff work on them, deleting one is for admins.
         Gate::define('manage-inquiries', fn (User $user) => $user->isStaff());

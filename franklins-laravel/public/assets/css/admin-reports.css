@@ -1,0 +1,57 @@
+/* Admin Panel: reports only */
+.report-filters { padding: 0; border: 0; }
+.report { display: flex; flex-direction: column; gap: 16px; }
+.report__period { font-size: 16px; font-weight: 600; }
+.report h3 { margin: 0; }
+/* A long amount puts the change below it. */
+.report .kpi__row { flex-wrap: wrap; }
+.report__charts { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+.report__note { padding: 12px 20px 16px; border-top: 1px solid var(--border); line-height: 1.5; }
+
+/* Only some bars have a label, so it may be wider than its bar. */
+.report .bar { min-width: 2px; }
+.report .chart__plot, .report .chart__x { gap: clamp(1px, .5%, 8px); }
+.report__days span { display: flex; justify-content: center; min-width: 0; white-space: nowrap; }
+.report .chart__x span:nth-child(even) { visibility: visible; }
+.report .bar__d { margin-bottom: 0; }
+.report .bar__d:has(+ .bar__p) { border-bottom: 1px solid var(--surface); }
+
+.ranking { list-style: none; margin: 0; padding: 0; display: grid; gap: 14px; }
+.ranking li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 6px 16px; font-size: 14px; }
+.ranking__name { overflow-wrap: anywhere; }
+.ranking__value { font-weight: 600; font-variant-numeric: tabular-nums; }
+.ranking__bar { grid-column: 1 / -1; height: 8px; border-radius: 4px; background: var(--surface-3); overflow: hidden; }
+.ranking__bar::before { content: ""; display: block; width: var(--w); min-width: 2px; height: 100%; border-radius: 4px; background: var(--accent); }
+
+.table--report { min-width: 0; }
+.table--report .is-number { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.table--report th:last-child:not(.is-number), .table--report td:last-child:not(.is-number) { text-align: left; }
+.table--report tbody th { padding: 12px; background: var(--surface); color: var(--text); font-size: 14px; font-weight: 500; border-top: 0; }
+.table--report tbody th, .table--report tfoot th { padding-left: 20px; }
+.table--report tr > :first-child { text-align: left; }
+.table--report tbody tr:last-child > * { border-bottom: 0; }
+.table--report tbody tr:hover th { background: var(--surface-2); }
+.table--report .is-zero { color: var(--subtle); }
+.table--report tbody a { color: var(--accent-hover); }
+.table--report tbody a:hover { text-decoration: underline; }
+.table--report thead a { display: inline-flex; align-items: center; position: relative; min-height: 24px; color: inherit; }
+/* Beside the heading, so it stays in line with the figures below. */
+.sort-mark { position: absolute; right: 100%; margin-right: 4px; }
+.table--report th:not(.is-number) .sort-mark { right: auto; left: 100%; margin: 0 0 0 4px; }
+.table--report thead a:hover { color: var(--accent); }
+.table--report tfoot th, .table--report tfoot td { padding-top: 12px; padding-bottom: 12px; border-top: 1px solid var(--border-strong); border-bottom: 0; background: var(--surface-2); color: var(--text); font-size: 14px; font-weight: 600; }
+.table-wrap:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+
+@media (min-width: 1181px) {
+  .report__charts--two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+/* The table scrolls sideways; the first column stays. */
+@media (max-width: 1024px) {
+  .table--report tr > :first-child { position: sticky; left: 0; z-index: 1; min-width: 150px; max-width: 45vw; box-shadow: 1px 0 0 var(--border); }
+}
+@media (max-width: 640px) {
+  .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+  .kpi { padding: 14px; }
+  .kpi__value { font-size: 20px; }
+  .report-filters .select { flex: 1 1 140px; }
+}

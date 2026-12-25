@@ -14,6 +14,8 @@ The staff area at `/portal`, converted from `html templates/Admin-panel/`. The d
 | Change an order | `POST /portal/orders/{order_number}/status`, `/cancel`, `/refund`, `/delivery-failed` | `admin.orders.advance`, `.cancel`, `.refund`, `.delivery-failed` | `Backend\OrderStatusController` |
 | Edit order | `PUT /portal/orders/{order_number}/edit`, `POST .../edit/preview`, `GET /portal/products/search` | `admin.orders.edit.update`, `.edit.preview`, `admin.products.search` | `Backend\OrderEditController`, `ProductSearchController` |
 | Delivery method, notes | `POST /portal/orders/{order_number}/delivery-method`, `/notes` | `admin.orders.delivery-method`, `.notes.store` | `Backend\OrderStatusController`, `OrderNoteController` |
+| Orders as a CSV file | `GET /portal/orders/export` | `admin.orders.export` | `Backend\OrderController@export` |
+| Reports | `GET /portal/reports/{report}`, `.../export` | `admin.reports.show`, `.export` | `Backend\ReportController`, see `docs/reports.md` |
 | Order details | `GET /portal/orders/{order_number}` | `admin.orders.show` | `Backend\OrderController@show` |
 | Next Status for several orders | `POST /portal/orders/bulk/next-status` | `admin.orders.bulk.next` | `Backend\OrderBulkController` |
 | Customers | `GET /portal/customers` | `admin.customers.index` | `Backend\CustomerController@index` |
@@ -37,7 +39,7 @@ Routes are in `routes/backend.php`. The number in the order address is `orders.o
 
 - Accounts in the `users` table with `user_role` = `admin` or `shop_manager`. Everyone else gets the same "incorrect"
   message as a wrong password.
-- Shop managers can't refund or export orders, can't change customer accounts, can't delete inquiries or claims, can't approve or disable reviews, can't open Pages & Banners, Settings, Hours & delivery, Storeback or Login logs, can't manage notifications, and won't manage staff accounts when that page is built. These limits
+- Shop managers can't refund or export orders, can't export reports or open the Payments & tax report, can't change customer accounts, can't delete inquiries or claims, can't approve or disable reviews, can't open Pages & Banners, Settings, Hours & delivery, Storeback or Login logs, can't manage notifications, and won't manage staff accounts when that page is built. These limits
   are gates in `AdminServiceProvider`, checked on the route as well as on the page.
 - The Admin Panel has its own guard (`admin` in `config/auth.php`) on the same table. Signing in to the shop never
   opens the Admin Panel, and signing out of one leaves the other signed in.
@@ -289,8 +291,8 @@ These are in the design and show on the pages, switched off:
 
 - Resend confirmation email, partial refunds.
 - Choosing a driver by name, and booking Uber or DoorDash couriers.
-- New-order check with sound, Export CSV, Sync now.
-- The menu pages other than Dashboard, Orders, Customers, Inquiries, Notifications, Hours & delivery, Settings and Login logs.
+- New-order check with sound, Sync now.
+- The menu pages other than Dashboard, Orders, Customers, Reports, Inquiries, Notifications, Hours & delivery, Settings and Login logs.
 
 Two parts of the design have nothing behind them in this shop: tips and store credit. Tips are left out and store
 credit shows a dash. "Paid online" is left out of the payment filter, because the shop only takes payment at the door

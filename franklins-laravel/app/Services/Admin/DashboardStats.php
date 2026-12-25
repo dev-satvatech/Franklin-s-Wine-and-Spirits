@@ -126,10 +126,10 @@ class DashboardStats
             $placed = $byDay->get($date->format('Y-m-d'), collect());
             $days[] = [$date, $placed->where('delivery', false)->sum('total'), $placed->where('delivery', true)->sum('total')];
         }
-        $max = $this->axisMax(max(array_map(fn ($d) => $d[1] + $d[2], $days)));
+        $max = ChartAxis::money(max(array_map(fn ($d) => $d[1] + $d[2], $days)));
 
         return [
-            'axis' => array_map(fn (int $quarter) => $this->axisLabel($max * $quarter / 4), [4, 3, 2, 1, 0]),
+            'axis' => ChartAxis::labels($max, money: true),
             'days' => array_map(fn ($d) => [
                 'day' => $d[0]->format('j'),
                 'title' => $d[0]->format('M j').' · '.Money::format($d[1] + $d[2]).' (pickup '.Money::format($d[1]).', delivery '.Money::format($d[2]).')',
@@ -137,25 +137,6 @@ class DashboardStats
                 'delivery' => round($d[2] / $max * 100, 2),
             ], $days),
         ];
-    }
-
-    /** The first round amount (in cents) at or above the busiest day, at least $100. */
-    private function axisMax(int $cents): int
-    {
-        for ($unit = 10000; ; $unit *= 10) {
-            foreach ([1, 2, 4, 6, 8] as $step) {
-                if ($unit * $step >= $cents) {
-                    return $unit * $step;
-                }
-            }
-        }
-    }
-
-    private function axisLabel(int|float $cents): string
-    {
-        $dollars = $cents / 100;
-
-        return $dollars >= 1000 ? '$'.($dollars / 1000).'k' : '$'.$dollars;
     }
 
     /** @return array{state: string, pill: string, last: string, live: int, updated: string} */

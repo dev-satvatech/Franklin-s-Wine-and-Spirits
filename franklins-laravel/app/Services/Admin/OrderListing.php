@@ -9,6 +9,7 @@ use App\Services\Catalog\SearchTerms;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
+use Illuminate\Support\LazyCollection;
 
 /** The orders for the Admin Panel's list and the dashboard, as rows ready to show. */
 class OrderListing
@@ -33,6 +34,12 @@ class OrderListing
 
         // The list is also drawn for the bulk button, whose own address must not end up in the page links.
         return $page->setCollection($this->rows($page->getCollection()))->withPath(route('admin.orders.index'))->withQueryString();
+    }
+
+    /** @return LazyCollection<int, Order> every order of the list, a few hundred at a time */
+    public function all(OrderFilters $filters): LazyCollection
+    {
+        return $this->query($filters)->lazy(300);
     }
 
     /** @return Collection<int, array<string, mixed>> the first orders the list would show for this search */

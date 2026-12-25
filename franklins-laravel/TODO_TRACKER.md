@@ -483,9 +483,17 @@ Do not mark a task completed until it has been implemented and tested.
 - [x] P475 — Event Seats Count and Max Seats per Booking (same request). Note: the limit per booking can't be above the seats count; empty means all seats of the event instead of 20 (20 stays when there is no seats count either). Verified 2026-12-25: `EventsTest`, `EventsPageTest`.
 - [x] P476 — 20px below the title of the cancel booking page (same request). Verified 2026-12-25: measured in Chromium at 390/1280.
 - [x] P478 — Site Reviews and Google Reviews tabs on the Reviews page of the Admin Panel (owner request 2026-12-25). Note: the existing list is the first tab and works as before; Google Reviews (`?tab=google`) is empty, without data or connection; no database change. Verified 2026-12-25: `ReviewModerationTest`; Chromium 390/768/1440.
+- [x] P481 — Reports plan (owner request 2026-12-25). Note: approved the same day (D089); described in `docs/reports.md`.
+- [x] P482 — Order lines keep their promo code discount and the department, category and brand they were sold under. Note: migration `2026_12_25_100000_add_report_details_to_order_items`, also three indexes; old lines are filled in. Verified 2026-12-25: `OrderItemReportDetailsTest`, `ReportsTest` on SQLite and MySQL 8.0.
+- [x] P483 — Reports page and Sales report: periods, comparison, chart, table, access rules. Verified 2026-12-25: `ReportsTest` (same figures as the dashboard, store days, clock change); Chromium 390/768/1440.
+- [x] P484 — Products and Orders reports. Verified 2026-12-25: `ReportsTest`; Chromium 390/768/1440.
+- [x] P485 — Payments & tax and Coupons reports. Verified 2026-12-25: `ReportsTest`; Chromium 390/768/1440.
+- [x] P486 — Export CSV for every report. Verified 2026-12-25: `ReportsTest`; files downloaded in Chromium.
+- [x] P487 — Export CSV on the Orders page, with its tab and filters. Verified 2026-12-25: `ReportsTest`; file downloaded in Chromium.
+- [ ] P488 — Second round of reports: Customers and Activity (events, claims, texts), then Stock once BottlePOS is connected.
 - [ ] P310 — Rest of the order page: resend confirmation email, choosing a driver by name, booking couriers (D034), partial refunds.
-- [ ] P308 — New-order check with sound, Export CSV.
-- [ ] P309 — Admin pages not designed yet: reports, products, categories, POS sync, promotions, staff and roles.
+- [ ] P308 — New-order check with sound. Export CSV is done (P487).
+- [ ] P309 — Admin pages not designed yet (reports are done, P483–P487): products, categories, POS sync, promotions, staff and roles.
 
 # Phase 12 — Tax and Future Payment Methods
 
@@ -646,6 +654,7 @@ Keep this section updated as decisions are made.
 | D086 | After a STOP the customer must text START to the Twilio number as well as sign up again on the website; START alone doesn't subscribe them here, because consent is given with the form | [?] Built this way (P383); owner to confirm |
 | D087 | Twilio rejects alcohol sellers without a 21+ age gate that asks for the full date of birth (or uses an age checking service) before alcohol content and the text sign-up. The website has none, so texts are likely to stay blocked until there is one | [?] Owner to decide |
 | D088 | Tastings & Events: types Tasting, Class and Special event; RSVP switch for the website and per event; no account to RSVP; phone required; 21+ confirmed for every event; shop managers add events, admins delete them and change settings; price shown only, paid at the store | Approved 2026-12-25 with the plan (P465–P468) |
+| D089 | Reports: Sales, Products, Orders, Payments & tax and Coupons first; shop managers can't open Payments & tax; only admins export; a sale counts on the day the order was placed, without cancelled and refunded orders; order lines keep their discount, department, category and brand | Approved 2026-12-25 with the plan (P481–P487) |
 
 # Implementation Notes
 
@@ -783,6 +792,7 @@ Add a new entry whenever a meaningful development task is completed.
 | 2026-12-25 | P479 | Simpler, centered 404 page | All 373 customer page tests on SQLite, run in groups: 371 pass (one image test failed only while groups ran side by side and passed alone); 2 of the date tests of P460 fail, on `main` too; not run on MySQL (no database change); `pint --test` passed; Chromium 320/390/768/1280/1440/1920 |
 | 2026-12-25 | P478 | Site Reviews and Google Reviews tabs | All 954 tests on SQLite, run in three separate copies: 951 pass; the 3 date tests of P460 fail; not run on MySQL (no database change); `pint --test` passed; Chromium 390/768/1440 |
 | 2026-12-25 | P480 | Category rings 72px at every width | `HomePageTest` and `FrontendPagesTest` on SQLite (16 pass; CSS change only, full suite not run); Chromium 320/390/768/1024/1280/1440 |
+| 2026-12-25 | P481–P487 | Reports module and Export CSV | All 969 tests on SQLite, run in three separate copies: 966 pass; the 3 date tests of P460 fail; `ReportsTest`, `OrderItemReportDetailsTest`, `OrderEditTest`, `AdminDashboardTest`, `CartCheckoutTest` on MySQL 8.0 (60/60), migration down and up; `pint --test` passed; Chromium 390/768/1440 with 9,000 sample orders |
 
 # Instructions for Maintaining This Tracker
 
