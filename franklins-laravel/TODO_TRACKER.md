@@ -506,6 +506,7 @@ Do not mark a task completed until it has been implemented and tested.
 - [x] P501 — Every form of the Emails pages is sent in the background, with a message for success and for errors (owner request 2026-12-25). Note: save and reset of an email, sender, mail server, store addresses and test; `AdminAjax.send` holds what the settings pages already did. Verified 2026-12-25: `EmailTemplatesTest`, `EmailSettingsTest`; Chromium 390/768/1440, every form with a right and a wrong value, a lost connection, and the Storeback and Hours pages that share the code.
 - [x] P502 — Emails is in the Storeback section of the side menu, and the "Default" and "Changed" pills have no dot (owner request 2026-12-25). Verified 2026-12-25: `BackendLayoutTest`; Chromium 390/1440.
 - [x] P503 — Catalog comes before Inquiries in the side menu (owner request 2026-12-25). Verified 2026-12-25: `BackendLayoutTest`; Chromium 1440.
+- [x] P504 — Login logs is in the Storeback section of the side menu instead of Storefront (owner request 2026-12-25). Verified 2026-12-25: `BackendLayoutTest`, `LoginLogsPageTest`; Chromium 1440.
 - [ ] P310 — Rest of the order page: resend confirmation email, choosing a driver by name, booking couriers (D034), partial refunds.
 - [ ] P308 — New-order check with sound. Export CSV is done (P487).
 - [ ] P309 — Admin pages not designed yet (reports are done, P483–P487): products, categories, POS sync, promotions, staff and roles.
@@ -822,6 +823,7 @@ Add a new entry whenever a meaningful development task is completed.
 | 2026-12-25 | P501 | Emails forms in the background | All 1,052 tests on SQLite pass, run in four separate copies; not run on MySQL (no database change); `pint --test` passed; Chromium 390/768/1440 |
 | 2026-12-25 | P502 | Emails in the Storeback menu, pills without a dot | All Backend tests on SQLite pass; not run on MySQL (no database change); `pint --test` passed; Chromium 390/1440 |
 | 2026-12-25 | P503 | Catalog and Inquiries swapped in the side menu | `BackendLayoutTest`, `InquiriesTest`, `AdminDashboardTest` and `SettingsTest` on SQLite pass (order of the menu only, full suite not run); `pint --test` passed; Chromium 1440 |
+| 2026-12-25 | P504 | Login logs in the Storeback menu | `BackendLayoutTest`, `LoginLogsPageTest`, `AdminDashboardTest` and `SettingsTest` on SQLite pass (menu only, full suite not run); `pint --test` passed; Chromium 1440 |
 
 # Instructions for Maintaining This Tracker
 
