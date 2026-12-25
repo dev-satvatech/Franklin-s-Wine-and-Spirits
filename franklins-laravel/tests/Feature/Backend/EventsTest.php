@@ -11,6 +11,7 @@ use App\Models\StoreEventRsvp;
 use App\Models\User;
 use App\Services\Events\EventRsvps;
 use App\Services\Events\EventSettings;
+use App\Services\Settings\OptionService;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Mail;
@@ -343,7 +344,7 @@ class EventsTest extends TestCase
         $this->get('/portal/events/settings')->assertOk();
         $this->get("/events/{$event->store_event_slug}")->assertSee('data-book-form');
 
-        $this->putJson('/portal/events/settings', ['events_rsvp_enabled' => 0, 'events_cancel_enabled' => 1, 'events_cancel_days' => 2, 'events_intro' => 'Taste with us.'])->assertOk();
+        $this->putJson('/portal/events/settings', ['events_rsvp_enabled' => 0, 'events_cancel_enabled' => 1, 'events_cancel_minutes' => 2880, 'events_intro' => 'Taste with us.'])->assertOk();
         $this->assertFalse(app(EventSettings::class)->rsvpEnabled());
         $this->get("/events/{$event->store_event_slug}")->assertOk()->assertDontSee('data-book-form');
         $this->get('/events')->assertSee('Taste with us.')->assertDontSee('Open for booking');
@@ -353,21 +354,30 @@ class EventsTest extends TestCase
     public function test_settings_for_cancelling_by_guests(): void
     {
         $url = '/portal/events/settings';
-        $this->get($url)->assertOk()->assertSee('Bookings Cancellable')->assertSee('name="events_cancel_days" type="number" value="2"', false);
-        $settings = fn (): array => [app(EventSettings::class)->cancelEnabled(), app(EventSettings::class)->cancelDays()];
-        $this->assertSame([true, 2], $settings());
+        $this->get($url)->assertOk()->assertSee('Bookings Cancellable')->assertSee('name="events_cancel_minutes" type="number" value="2880"', false);
+        $settings = fn (): array => [app(EventSettings::class)->cancelEnabled(), app(EventSettings::class)->cancelMinutes()];
+        $this->assertSame([true, 2880], $settings());
 
         $form = ['events_rsvp_enabled' => 1, 'events_cancel_enabled' => 1, 'events_intro' => ''];
-        foreach (['', '-1', '1.5', '366', 'two'] as $days) {
-            $this->putJson($url, $form + ['events_cancel_days' => $days])->assertJsonValidationErrors('events_cancel_days');
+        foreach (['', '-1', '1.5', '525601', 'two'] as $days) {
+            $this->putJson($url, $form + ['events_cancel_minutes' => $days])->assertJsonValidationErrors('events_cancel_minutes');
         }
-        $this->putJson($url, $form + ['events_cancel_days' => '5'])->assertOk();
-        $this->assertSame([true, 5], $settings());
+        $this->putJson($url, $form + ['events_cancel_minutes' => '90'])->assertOk();
+        $this->assertSame([true, 90], $settings());
 
         // Switched off, the deadline doesn't count and the saved one is kept.
-        $this->putJson($url, ['events_cancel_enabled' => 0, 'events_cancel_days' => ''] + $form)->assertOk();
-        $this->assertSame([false, 5], $settings());
+        $this->putJson($url, ['events_cancel_enabled' => 0, 'events_cancel_minutes' => ''] + $form)->assertOk();
+        $this->assertSame([false, 90], $settings());
         $this->get('/portal/settings')->assertOk()->assertDontSee('events_cancel');
+    }
+
+    public function test_a_deadline_saved_in_days_still_counts_until_minutes_are_saved(): void
+    {
+        app(OptionService::class)->set('events_cancel_days', 3);
+        $this->assertSame(4320, app(EventSettings::class)->cancelMinutes());
+
+        app(EventSettings::class)->save(true, true, 0, null);
+        $this->assertSame(0, app(EventSettings::class)->cancelMinutes());
     }
 
     public function test_staff_can_cancel_a_booking_when_guests_can_not(): void

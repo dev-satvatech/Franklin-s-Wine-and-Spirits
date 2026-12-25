@@ -47,7 +47,7 @@ switch is on (off at first), the event is published and it has not started.
 - `event-book.js` sends the form in the background and swaps the card for the thank-you; without JavaScript it is a normal form. In the
   Admin Panel `admin-events.js` does the same for the Guests card and the email buttons.
 - Guests cancel with the link in their email while "Bookings Cancellable" on the Settings tab is on (it is until an admin turns it off) and
-  the deadline has not passed: so many days before the event's start time, 2 at first, 0 means until it starts. After that the page and the
+  the deadline has not passed: so many minutes before the event's start time, 2880 (2 days) at first, 0 means until it starts. After that the page and the
   emails say to call the store. The rule is `EventRsvps::guestCanCancel`; staff can always cancel. One deadline counts for all events.
 - The form is limited to 6 tries a minute and has a spam trap.
 - Staff can add a booking taken by phone (email optional), change its number of guests and cancel it. The last two send no email. More
