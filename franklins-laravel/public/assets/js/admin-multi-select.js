@@ -1,6 +1,6 @@
 /*
  * Fields with several choices (<x-backend.multi-select>): Select2 with search. With data-url the choices come from the server,
- * 20 at a time, while typing. Without this file it is the browser's own list.
+ * 20 at a time, while typing; the fields named in data-send go along. Without this file it is the browser's own list.
  */
 jQuery(function ($) {
   'use strict';
@@ -23,7 +23,11 @@ jQuery(function ($) {
         url: field.dataset.url,
         delay: 250,
         dataType: 'json',
-        data: function (params) { return { q: params.term || '', page: params.page || 1 }; }
+        data: function (params) {
+          var query = { q: params.term || '', page: params.page || 1 };
+          (field.dataset.send || '').split(' ').filter(Boolean).forEach(function (name) { query[name] = field.form.elements[name].value; });
+          return query;
+        }
       };
     }
     select.select2(options);

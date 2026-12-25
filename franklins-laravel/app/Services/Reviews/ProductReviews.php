@@ -11,6 +11,7 @@ use App\Models\User;
 use App\Services\Settings\StoreSettings;
 use App\Support\Rating;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Query\JoinClause;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -88,6 +89,24 @@ class ProductReviews
             ->whereHas('order', fn ($order) => $order->where('user_id', $user->getKey())->where('order_status', '!=', OrderStatus::Cancelled->value))
             ->whereHas('productItem', fn ($item) => $item->where('product_family_id', $family->getKey()))
             ->exists();
+    }
+
+    /**
+     * The IDs of products a customer has ordered and not reviewed, as a query. Without a customer: those of every account.
+     *
+     * @return Builder<OrderItem>
+     */
+    public function orderedWithoutReview(?int $userId): Builder
+    {
+        return OrderItem::query()
+            ->join('orders', 'orders.order_id', '=', 'order_items.order_id')
+            ->join('product_items', 'product_items.product_item_id', '=', 'order_items.product_item_id')
+            ->leftJoin('product_reviews', fn (JoinClause $join) => $join->on('product_reviews.user_id', '=', 'orders.user_id')
+                ->on('product_reviews.product_family_id', '=', 'product_items.product_family_id'))
+            ->where('orders.order_status', '!=', OrderStatus::Cancelled->value)
+            ->when($userId, fn (Builder $q) => $q->where('orders.user_id', $userId), fn (Builder $q) => $q->whereNotNull('orders.user_id'))
+            ->whereNull('product_reviews.product_review_id')
+            ->select('product_items.product_family_id');
     }
 
     /** @param  array{rating: int, comment: string|null}  $data */

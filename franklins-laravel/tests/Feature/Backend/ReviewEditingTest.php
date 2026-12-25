@@ -94,6 +94,36 @@ class ReviewEditingTest extends TestCase
         $this->assertDatabaseCount('product_reviews', 2);
     }
 
+    public function test_products_can_be_searched_among_ordered_ones_without_a_review(): void
+    {
+        [$maria, $james] = User::factory()->count(2)->create();
+        $products = collect(['Ale', 'Bourbon', 'Cider', 'Draft'])->mapWithKeys(fn (string $name) => [$name => ProductItem::factory()->create([
+            'product_family_id' => ProductFamily::factory()->create(['product_family_name' => $name, 'product_family_status' => $name === 'Draft' ? 'draft' : 'published'])->getKey(),
+        ])]);
+        $order = fn (?User $user, string $name, string $status = 'received') => OrderItem::factory()->create([
+            'order_id' => Order::factory()->create(['user_id' => $user?->id, 'order_status' => $status])->getKey(), 'product_item_id' => $products[$name]->getKey(),
+        ]);
+        $order($maria, 'Ale');
+        $order($maria, 'Ale'); // twice is still one choice
+        $order($maria, 'Bourbon');
+        $order($maria, 'Cider', 'cancelled');
+        $order($maria, 'Draft');
+        $order($james, 'Bourbon');
+        $order(null, 'Cider');
+        $this->review(['user_id' => $maria->id, 'product_family_id' => $products['Bourbon']->product_family_id]);
+
+        foreach ([
+            'product_source=all' => ['Ale', 'Bourbon', 'Cider', 'Four Roses'],
+            'product_source=ordered&customer=account:'.$maria->id => ['Ale'],
+            'product_source=ordered&customer=account:'.$james->id => ['Bourbon'],
+            'product_source=ordered&customer=name:Bo' => ['Ale', 'Bourbon'],
+            'product_source=ordered' => ['Ale', 'Bourbon'],
+            'product_source=ordered&q=bour' => ['Bourbon'],
+        ] as $query => $names) {
+            $this->assertSame($names, array_column($this->getJson('/portal/reviews/products?'.$query)->assertOk()->json('results'), 'text'), $query);
+        }
+    }
+
     public function test_the_form_is_checked(): void
     {
         $this->postJson('/portal/reviews', ['product_review_rating' => 6, 'product_review_status' => 'pending', 'product_review_comment' => str_repeat('a', 2001)])

@@ -12,6 +12,7 @@ use App\Models\ProductReview;
 use App\Models\User;
 use App\Services\Admin\Catalog\CatalogFilters;
 use App\Services\Admin\Catalog\ReviewListing;
+use App\Services\Reviews\ProductReviews;
 use App\Services\Reviews\ReviewModeration;
 use Closure;
 use Illuminate\Contracts\Pagination\Paginator;
@@ -74,10 +75,17 @@ class ReviewController extends CatalogController
         return view('backend.reviews.review', ['review' => new ProductReview]);
     }
 
-    /** The products field of a new review, in the form Select2 reads. */
-    public function products(Request $request): JsonResponse
+    /**
+     * The products field of a new review, in the form Select2 reads. With product_source=ordered only what the chosen customer
+     * ordered and didn't review; without an account, what any customer did.
+     */
+    public function products(Request $request, ProductReviews $reviews): JsonResponse
     {
-        return $this->options($this->listing->products($request->string('q')->toString()),
+        $among = $request->query('product_source') === 'ordered'
+            ? $reviews->orderedWithoutReview(AddReviewRequest::accountId($request->string('customer')->toString()))
+            : null;
+
+        return $this->options($this->listing->products($request->string('q')->toString(), $among),
             fn (ProductFamily $family) => ['id' => $family->getKey(), 'text' => $family->product_family_name]);
     }
 
@@ -85,7 +93,7 @@ class ReviewController extends CatalogController
     public function customers(Request $request): JsonResponse
     {
         return $this->options($this->listing->customers($request->string('q')->toString()),
-            fn (User $user) => ['id' => 'account:'.$user->getKey(), 'text' => implode(' · ', array_unique([$user->fullName(), $user->email]))]);
+            fn (User $user) => ['id' => AddReviewRequest::ACCOUNT.$user->getKey(), 'text' => implode(' · ', array_unique([$user->fullName(), $user->email]))]);
     }
 
     public function store(AddReviewRequest $request): JsonResponse|RedirectResponse

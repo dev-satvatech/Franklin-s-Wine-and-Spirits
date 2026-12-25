@@ -31,7 +31,13 @@
       <div class="settings-fields">
         @if ($new)
           <x-backend.field name="customer" label="Customer’s name" wide required :options="['' => 'Choose a customer or type a new name']" :data-search-select="route('admin.reviews.customers')" data-noun="customer" data-new-prefix="name:" hint="Search customers with an account by name or email, or type a new name. The website shows the first name and last initial." />
-          <x-backend.multi-select name="product_family_ids" label="Products" :optional="false" :options="[]" :url="route('admin.reviews.products')" placeholder="Choose one or more products" search="Search products" hint="Each product gets its own copy of the review, which you can edit or delete separately." />
+          <fieldset class="tag-choices edit-field--wide" aria-describedby="product-source-hint">
+            <legend>Search products from</legend>
+            <label class="email-check"><input type="radio" name="product_source" value="all" checked>All catalog products</label>
+            <label class="email-check"><input type="radio" name="product_source" value="ordered">Unreviewed ordered products</label>
+            <span class="settings-hint tag-choices__off" id="product-source-hint">Unreviewed ordered products are those the chosen customer has ordered but not reviewed yet. Without a customer from the list, they are those of all customers.</span>
+          </fieldset>
+          <x-backend.multi-select name="product_family_ids" label="Products" :optional="false" :options="[]" :url="route('admin.reviews.products')" send="product_source customer" placeholder="Choose one or more products" search="Search products" hint="Each product gets its own copy of the review, which you can edit or delete separately." />
         @elseif ($review->user_id === null)
           <x-backend.field name="product_review_author" label="Customer’s name" required maxlength="100" :value="$review->product_review_author" hint="The website shows the first name and last initial." />
         @endif

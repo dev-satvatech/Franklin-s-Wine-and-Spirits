@@ -6,6 +6,7 @@ use App\Enums\ProductStatus;
 use App\Enums\ReviewStatus;
 use App\Models\User;
 use Closure;
+use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 
 /**
@@ -14,7 +15,7 @@ use Illuminate\Validation\Rule;
  */
 class AddReviewRequest extends SaveReviewRequest
 {
-    private const ACCOUNT = 'account:';
+    public const ACCOUNT = 'account:';
 
     private const NAME = 'name:';
 
@@ -44,6 +45,14 @@ class AddReviewRequest extends SaveReviewRequest
         ] + parent::messages();
     }
 
+    /** The ID in "account:12", or null. */
+    public static function accountId(string $customer): ?int
+    {
+        $id = Str::after($customer, self::ACCOUNT);
+
+        return str_starts_with($customer, self::ACCOUNT) && ctype_digit($id) ? (int) $id : null;
+    }
+
     public function account(): ?User
     {
         return $this->account;
@@ -64,8 +73,7 @@ class AddReviewRequest extends SaveReviewRequest
     private function checkCustomer(string $attribute, string $value, Closure $fail): void
     {
         if (str_starts_with($value, self::ACCOUNT)) {
-            $id = substr($value, strlen(self::ACCOUNT));
-            $this->account = ctype_digit($id) ? User::query()->whereNotIn('user_role', User::STAFF_ROLES)->find($id) : null;
+            $this->account = User::query()->whereNotIn('user_role', User::STAFF_ROLES)->find(self::accountId($value));
             if ($this->account === null) {
                 $fail('This customer’s account was not found.');
             }

@@ -53,6 +53,8 @@ Code: `App\Services\Reviews\ReviewModeration`. All staff read the list; only adm
 - **Add review** is for reviews customers gave the store in person. The customer is an existing account, found by name or email, or a
   typed name (`product_review_author`, with `user_id` null). One form can add the review to up to 20 products: each product gets its own
   row, edited and deleted separately. An account keeps one review per product, so nothing is added when one of the products has one.
+- **Products** are searched in the whole catalog (what is on the website), or only among those ordered but not reviewed: by the chosen
+  account, or by any account when none is chosen. Cancelled orders don't count (`ProductReviews::orderedWithoutReview()`).
 - **"Verified purchase"** (`product_review_is_verified`) shows for reviews customers wrote themselves, and for added ones when the account
   had ordered that product. A typed name never gets it. `product_review_added_by_staff` tells staff which ones were added.
 - **Editing** changes stars, words and status, and the name when there is no account; never the product or the account. Other stars or

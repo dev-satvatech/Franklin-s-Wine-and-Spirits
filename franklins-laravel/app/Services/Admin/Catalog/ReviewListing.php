@@ -4,6 +4,7 @@ namespace App\Services\Admin\Catalog;
 
 use App\Enums\ProductStatus;
 use App\Enums\ReviewStatus;
+use App\Models\OrderItem;
 use App\Models\ProductFamily;
 use App\Models\ProductReview;
 use App\Models\User;
@@ -164,10 +165,15 @@ class ReviewListing extends CatalogListing
             ->map(fn (User $user) => ['id' => $user->getKey(), 'title' => $user->fullName(), 'note' => $user->email.' · '.$this->count($user->reviews_count)]);
     }
 
-    /** Products on the website for the form of a new review (Select2). */
-    public function products(string $search): Paginator
+    /**
+     * Products on the website for the form of a new review (Select2).
+     *
+     * @param  Builder<OrderItem>|null  $among  only these, a query of product IDs
+     */
+    public function products(string $search, ?Builder $among = null): Paginator
     {
         return ProductFamily::query()->where('product_family_status', ProductStatus::Published)
+            ->when($among, fn (Builder $q) => $q->whereIn('product_family_id', $among))
             ->where(fn (Builder $q) => $this->words($q, $search, ['product_family_name']))
             ->orderBy('product_family_name')->orderBy('product_family_id')
             ->simplePaginate(20, ['product_family_id', 'product_family_name']);
