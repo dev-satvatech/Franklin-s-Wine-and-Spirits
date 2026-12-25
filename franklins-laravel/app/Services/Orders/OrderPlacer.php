@@ -132,7 +132,7 @@ class OrderPlacer
                 ]);
             }
 
-            $positems = PosItem::with('productItem')->whereIn('pos_item_id', array_map(fn ($l) => $l->posItemId, $summary->lines))->get()->keyBy('pos_item_id');
+            $positems = PosItem::with('productItem.family')->whereIn('pos_item_id', array_map(fn ($l) => $l->posItemId, $summary->lines))->get()->keyBy('pos_item_id');
             foreach ($summary->lines as $line) {
                 $order->items()->create(self::itemAttributes($line, $positems[$line->posItemId]));
             }
@@ -162,6 +162,9 @@ class OrderPlacer
         return [
             'pos_item_id' => $line->posItemId,
             'product_item_id' => $line->productItemId,
+            'department_id' => $pos->productItem?->family?->department_id,
+            'category_id' => $pos->productItem?->family?->category_id,
+            'brand_id' => $pos->productItem?->family?->brand_id,
             'order_item_bottlepos_id' => $pos->pos_item_bottlepos_id,
             'order_item_gtin' => $pos->productItem?->product_item_gtin,
             'order_item_name' => $line->name,
@@ -170,6 +173,7 @@ class OrderPlacer
             'order_item_regular_price' => Money::toDecimal($line->regularCents),
             'order_item_quantity' => $line->quantity,
             'order_item_line_total' => Money::toDecimal($line->lineCents),
+            'order_item_discount_amount' => Money::toDecimal($line->discountCents),
             'order_item_tax_rate' => number_format($line->taxRate, 4, '.', ''),
             'order_item_tax_amount' => Money::toDecimal($line->taxCents),
         ];

@@ -42,6 +42,7 @@ use App\Http\Controllers\Backend\OrderStatusController;
 use App\Http\Controllers\Backend\PagesController;
 use App\Http\Controllers\Backend\ProductController;
 use App\Http\Controllers\Backend\ProductSearchController;
+use App\Http\Controllers\Backend\ReportController;
 use App\Http\Controllers\Backend\ReviewController;
 use App\Http\Controllers\Backend\SearchController;
 use App\Http\Controllers\Backend\SettingsController;
@@ -68,6 +69,8 @@ Route::middleware(['auth:admin', 'staff', 'cache.headers:no_store;private'])->gr
     Route::get('/search', SearchController::class)->name('search');
 
     Route::get('/orders', [OrderController::class, 'index'])->name('orders.index');
+    // The list as a CSV file, with its own query string. Only admins.
+    Route::get('/orders/export', [OrderController::class, 'export'])->middleware(['can:export-orders', 'throttle:20,1,export'])->name('orders.export');
     // "Next Status" for the ticked orders, sent in the background by admin-orders.js.
     Route::post('/orders/bulk/next-status', OrderBulkController::class)->name('orders.bulk.next');
     // {order} is the order number customers see (100001, 100002, ...), not the internal order_id.
@@ -86,6 +89,13 @@ Route::middleware(['auth:admin', 'staff', 'cache.headers:no_store;private'])->gr
         Route::post('/verification-email', [CustomerAccountController::class, 'emailVerification'])->name('verification-email');
         Route::post('/block', [CustomerAccountController::class, 'block'])->name('block');
         Route::post('/unblock', [CustomerAccountController::class, 'unblock'])->name('unblock');
+    });
+
+    // {report}: App\Enums\ReportType, which also says who may open it. CSV files are for admins only. See docs/reports.md.
+    Route::prefix('/reports')->name('reports.')->middleware('can:view-reports')->group(function () {
+        Route::redirect('/', '/portal/reports/sales')->name('index');
+        Route::get('/{report}', [ReportController::class, 'show'])->name('show');
+        Route::get('/{report}/export', [ReportController::class, 'export'])->middleware(['can:export-reports', 'throttle:20,1,export'])->name('export');
     });
 
     // Weddings & Parties Inquiries and Delivery & Shipping Claims, for all staff; only admins may delete. See docs/inquiries.md.

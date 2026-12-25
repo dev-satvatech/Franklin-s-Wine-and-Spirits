@@ -269,11 +269,12 @@ class OrderEditor
             $item->update([
                 'order_item_quantity' => $line->quantity,
                 'order_item_line_total' => Money::toDecimal($line->lineCents),
+                'order_item_discount_amount' => Money::toDecimal($line->discountCents),
                 'order_item_tax_rate' => number_format($line->taxRate, 4, '.', ''),
                 'order_item_tax_amount' => Money::toDecimal($line->taxCents),
             ]);
         }
-        $records = PosItem::with('productItem')->findMany($lines->pluck('posItemId'))->keyBy('pos_item_id');
+        $records = PosItem::with('productItem.family')->findMany($lines->pluck('posItemId'))->keyBy('pos_item_id');
         foreach ($lines as $line) {
             $order->items()->create(OrderPlacer::itemAttributes($line, $records[$line->posItemId]));
             $changes[] = "Added {$line->quantity} × {$line->name}";

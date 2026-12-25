@@ -4,7 +4,9 @@
   <x-backend.nav-link label="Dashboard" icon="dashboard" route="admin.dashboard" />
   <x-backend.nav-link label="Orders" icon="bag" route="admin.orders.index" active="admin.orders.*" :count="$queue->open()" count-label="open orders" />
   <x-backend.nav-link label="Customers" icon="customers" route="admin.customers.index" active="admin.customers.*" />
-  <x-backend.nav-link label="Reports" icon="reports" />
+  @can('view-reports')
+    <x-backend.nav-link label="Reports" icon="reports" route="admin.reports.index" active="admin.reports.*" />
+  @endcan
 </nav>
 
 @can('manage-inquiries')

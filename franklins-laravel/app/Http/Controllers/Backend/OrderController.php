@@ -6,16 +6,28 @@ use App\Http\Controllers\Controller;
 use App\Models\Order;
 use App\Models\User;
 use App\Services\Admin\OrderDetails;
+use App\Services\Admin\OrderExport;
 use App\Services\Admin\OrderFilters;
 use App\Services\Admin\OrderListing;
 use App\Services\Admin\OrderQueue;
 use App\Services\Settings\StoreSettings;
+use App\Support\CsvFile;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Log;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class OrderController extends Controller
 {
+    /** The list of index() as a CSV file, on one page. Only admins (the route's can: check). */
+    public function export(Request $request, OrderExport $export): StreamedResponse
+    {
+        Log::info('Orders exported', ['by_user_id' => $request->user()->getKey()]);
+
+        return CsvFile::download('orders-'.now(StoreSettings::timezone())->format('Y-m-d').'.csv', OrderExport::HEADINGS, $export->rows(OrderFilters::fromQuery($request->query())));
+    }
+
     /**
      * /portal/orders: opens on All orders. Tabs, filters, sorting and pages are all in the query string. The page's
      * scripts ask the same address for JSON: the parts to draw again, or with ?suggest=1 the search suggestions.

@@ -63,7 +63,7 @@ window.AdminList = function (options) {
       setBusy(false);
       if (r.response.ok && typeof r.body.list === 'string') {
         options.draw(r.body);
-        var summary = list.querySelector('.pager > span');
+        var summary = list.querySelector('[data-list-summary], .pager > span');
         status.textContent = summary ? summary.textContent.trim() : '';
       } else {
         status.textContent = '';
@@ -99,7 +99,7 @@ window.AdminList = function (options) {
 
   // Emptying the search box shows everything again, without pressing Enter.
   var search = form.querySelector('input[type="search"]');
-  search.addEventListener('input', function () {
+  if (search) search.addEventListener('input', function () {
     if (search.value === '' && new URLSearchParams(current).get(search.name)) openForm(form);
   });
 
@@ -113,6 +113,13 @@ window.AdminList = function (options) {
     sync();
   });
 
+  // "Export CSV" is outside the list: it takes the filters from the address when it is pressed.
+  document.querySelectorAll('[data-export]').forEach(function (link) {
+    ['click', 'contextmenu', 'auxclick'].forEach(function (type) {
+      link.addEventListener(type, function () { link.search = current; });
+    });
+  });
+
   function focusTab() {
     var tab = options.area.querySelector('.tabs [aria-current]');
     if (tab) tab.focus({ preventScroll: true });
@@ -120,7 +127,7 @@ window.AdminList = function (options) {
   function focusList() {
     list.focus({ preventScroll: true });
     // After "Next" at the bottom, start at the top of the new page.
-    var card = list.closest('.card');
+    var card = list.closest('.card') || list;
     if (card.getBoundingClientRect().top < 0) card.scrollIntoView({ block: 'start' });
   }
 

@@ -248,6 +248,7 @@ Read these files before development:
 | `docs/notifications.md` | Website notifications, staff notifications about orders, staff announcements |
 | `docs/inquiries.md` | Event inquiries and delivery claims: statuses, notes, emails, who may see a claim |
 | `docs/events.md` | Tastings & Events: the events page and calendar, RSVP, managing events |
+| `docs/reports.md` | Reports: what the figures mean, who may see them, CSV files, adding a report |
 | `docs/home-page.md` | Header search, home tabs and collections, Order again, Shop by brand, brand pages |
 | `docs/checkout.md` | Cart, tax and cash-on-delivery checkout: how it works and where the rules live |
 | `docs/shop.md` | How shop listings, filters, sorting, pagination and product pages work |
