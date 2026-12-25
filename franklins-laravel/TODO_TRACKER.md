@@ -339,7 +339,7 @@ Do not mark a task completed until it has been implemented and tested.
 # Phase 10o — 404 Page (owner request 2026-12-23)
 
 - [x] P400 — Custom 404 page for unknown addresses and missing products, categories and orders. Note: `resources/views/errors/404.blade.php` on the global layout, status 404, `noindex, follow`; the header search box is now `<x-frontend.search>` and is used on both; `App\Support\UnknownAddressPage` starts the session so the header keeps the customer's account and cart; the Admin Panel keeps Laravel's plain 404 page. Verified 2026-12-23: `NotFoundPageTest`; Chromium 320/390/768/1280/1440.
-- [x] P478 — Simpler 404 page: no pictures, no Shop Now button, no card; the 404, message and search box stand directly on the page, centered both ways between the category strip and the footer (owner request 2026-12-25). Note: only `errors/404.blade.php` and `error.css`; the page area is at least 60% of the screen height (420 to 640px). Verified 2026-12-25: `NotFoundPageTest` 4/4; Chromium 320/390/768/1280/1440/1920: equal space above and below, no sideways scrolling, suggestions and search work.
+- [x] P479 — Simpler 404 page: no pictures, no Shop Now button, no card; the 404, message and search box stand directly on the page, centered both ways between the category strip and the footer (owner request 2026-12-25). Note: only `errors/404.blade.php` and `error.css`; the page area is at least 60% of the screen height (420 to 640px). Verified 2026-12-25: `NotFoundPageTest` 4/4; Chromium 320/390/768/1280/1440/1920: equal space above and below, no sideways scrolling, suggestions and search work.
 
 # Phase 11 — Admin Panel Planning
 
@@ -481,6 +481,7 @@ Do not mark a task completed until it has been implemented and tested.
 - [x] P474 — Event form (owner request 2026-12-25): Ends and Event Location required, Status as a Published/Draft switch, cancelling as an action of its own. Note: no database change; older events without an end or location keep working, and the form offers the store's address. Verified 2026-12-25: `EventsTest`; Chromium 390/768/1440.
 - [x] P475 — Event Seats Count and Max Seats per Booking (same request). Note: the limit per booking can't be above the seats count; empty means all seats of the event instead of 20 (20 stays when there is no seats count either). Verified 2026-12-25: `EventsTest`, `EventsPageTest`.
 - [x] P476 — 20px below the title of the cancel booking page (same request). Verified 2026-12-25: measured in Chromium at 390/1280.
+- [x] P478 — Site Reviews and Google Reviews tabs on the Reviews page of the Admin Panel (owner request 2026-12-25). Note: the existing list is the first tab and works as before; Google Reviews (`?tab=google`) is empty, without data or connection; no database change. Verified 2026-12-25: `ReviewModerationTest`; Chromium 390/768/1440.
 - [ ] P310 — Rest of the order page: resend confirmation email, choosing a driver by name, booking couriers (D034), partial refunds.
 - [ ] P308 — New-order check with sound, Export CSV.
 - [ ] P309 — Admin pages not designed yet: reports, products, categories, POS sync, promotions, staff and roles.
@@ -778,7 +779,8 @@ Add a new entry whenever a meaningful development task is completed.
 | 2026-12-25 | P471, P472 | Booking wording, Book Event card, date format, guest count | All 943 tests on SQLite, run in groups: 940 pass (two image tests failed only while groups ran side by side and passed alone); the 3 date tests of P460 fail; not run on MySQL (no database change); `pint --test` passed; Chromium 390/768/1440 |
 | 2026-12-25 | P473 | Event forms in the background | All 945 tests on SQLite, run in groups: 942 pass; the 3 date tests of P460 fail; not run on MySQL (no database change); `pint --test` passed; Chromium |
 | 2026-12-25 | P474–P476 | Event form, seat limits, cancel page | All 953 tests on SQLite, run in groups: 950 pass (one image test failed only while groups ran side by side and passed alone); the 3 date tests of P460 fail; not run on MySQL (no database change); `pint --test` passed; Chromium 390/768/1440 |
-| 2026-12-25 | P478 | Simpler, centered 404 page | All 373 customer page tests on SQLite, run in groups: 371 pass (one image test failed only while groups ran side by side and passed alone); 2 of the date tests of P460 fail, on `main` too; not run on MySQL (no database change); `pint --test` passed; Chromium 320/390/768/1280/1440/1920 |
+| 2026-12-25 | P479 | Simpler, centered 404 page | All 373 customer page tests on SQLite, run in groups: 371 pass (one image test failed only while groups ran side by side and passed alone); 2 of the date tests of P460 fail, on `main` too; not run on MySQL (no database change); `pint --test` passed; Chromium 320/390/768/1280/1440/1920 |
+| 2026-12-25 | P478 | Site Reviews and Google Reviews tabs | All 954 tests on SQLite, run in three separate copies: 951 pass; the 3 date tests of P460 fail; not run on MySQL (no database change); `pint --test` passed; Chromium 390/768/1440 |
 
 # Instructions for Maintaining This Tracker
 
