@@ -2,12 +2,11 @@
 
 namespace App\Models;
 
-use App\Enums\OrderNotificationType;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 
-/** Whether an order event notifies staff, and whom. Read and saved through App\Services\Notifications\NotificationTypes. */
+/** Whether an event (App\Enums\StaffNotificationType, by its key) notifies staff, and whom. Read and saved through App\Services\Notifications\NotificationTypes. */
 #[Fillable(['notification_type_key', 'notification_type_enabled', 'notification_type_roles'])]
 class NotificationType extends Model
 {
@@ -21,7 +20,6 @@ class NotificationType extends Model
     protected function casts(): array
     {
         return [
-            'notification_type_key' => OrderNotificationType::class,
             'notification_type_enabled' => 'boolean',
             'notification_type_roles' => 'array',
         ];

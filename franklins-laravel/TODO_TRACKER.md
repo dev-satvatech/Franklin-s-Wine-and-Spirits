@@ -491,6 +491,7 @@ Do not mark a task completed until it has been implemented and tested.
 - [x] P486 — Export CSV for every report. Verified 2026-12-25: `ReportsTest`; files downloaded in Chromium.
 - [x] P487 — Export CSV on the Orders page, with its tab and filters. Verified 2026-12-25: `ReportsTest`; file downloaded in Chromium.
 - [ ] P488 — Second round of reports: Customers and Activity (events, claims, texts), then Stock once BottlePOS is connected.
+- [x] P489 — Event booking notifications (owner request 2026-12-25): created, updated and cancelled, on the Notification types page in a section of their own, with the same switch, roles and people as the order types. Note: event `EventBookingActivity` from `EventRsvps`; no database change; the notification opens the event's guest list; the store's booking email is unchanged. See `docs/notifications.md`. Verified 2026-12-25: `BookingNotificationsTest`; Chromium 390/768/1440.
 - [ ] P310 — Rest of the order page: resend confirmation email, choosing a driver by name, booking couriers (D034), partial refunds.
 - [ ] P308 — New-order check with sound. Export CSV is done (P487).
 - [ ] P309 — Admin pages not designed yet (reports are done, P483–P487): products, categories, POS sync, promotions, staff and roles.
@@ -655,6 +656,7 @@ Keep this section updated as decisions are made.
 | D087 | Twilio rejects alcohol sellers without a 21+ age gate that asks for the full date of birth (or uses an age checking service) before alcohol content and the text sign-up. The website has none, so texts are likely to stay blocked until there is one | [?] Owner to decide |
 | D088 | Tastings & Events: types Tasting, Class and Special event; RSVP switch for the website and per event; no account to RSVP; phone required; 21+ confirmed for every event; shop managers add events, admins delete them and change settings; price shown only, paid at the store | Approved 2026-12-25 with the plan (P465–P468) |
 | D089 | Reports: Sales, Products, Orders, Payments & tax and Coupons first; shop managers can't open Payments & tax; only admins export; a sale counts on the day the order was placed, without cancelled and refunded orders; order lines keep their discount, department, category and brand | Approved 2026-12-25 with the plan (P481–P487) |
+| D090 | Event booking notifications: all three start switched on for admins and shop managers, like most order types | [?] Built this way (P489); owner to confirm |
 
 # Implementation Notes
 
@@ -793,6 +795,7 @@ Add a new entry whenever a meaningful development task is completed.
 | 2026-12-25 | P478 | Site Reviews and Google Reviews tabs | All 954 tests on SQLite, run in three separate copies: 951 pass; the 3 date tests of P460 fail; not run on MySQL (no database change); `pint --test` passed; Chromium 390/768/1440 |
 | 2026-12-25 | P480 | Category rings 72px at every width | `HomePageTest` and `FrontendPagesTest` on SQLite (16 pass; CSS change only, full suite not run); Chromium 320/390/768/1024/1280/1440 |
 | 2026-12-25 | P481–P487 | Reports module and Export CSV | All 969 tests on SQLite, run in three separate copies: 966 pass; the 3 date tests of P460 fail; `ReportsTest`, `OrderItemReportDetailsTest`, `OrderEditTest`, `AdminDashboardTest`, `CartCheckoutTest` on MySQL 8.0 (60/60), migration down and up; `pint --test` passed; Chromium 390/768/1440 with 9,000 sample orders |
+| 2026-12-25 | P489 | Event booking notifications and their settings | All 976 tests on SQLite pass; not run on MySQL (no database change); `pint --test` passed; Chromium 390/768/1440 |
 
 # Instructions for Maintaining This Tracker
 
