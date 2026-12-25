@@ -209,6 +209,41 @@ class EventsTest extends TestCase
         $this->postJson("/portal/events/{$other->getKey()}/rsvps/{$ann->getKey()}/cancel")->assertNotFound();
     }
 
+    public function test_staff_change_the_guest_count(): void
+    {
+        $event = StoreEvent::factory()->rsvp(6)->create();
+        $rsvp = StoreEventRsvp::factory()->for($event, 'event')->create(['store_event_rsvp_guests' => 2]);
+        StoreEventRsvp::factory()->for($event, 'event')->create(['store_event_rsvp_guests' => 1]);
+        $url = "/portal/events/{$event->getKey()}/rsvps/{$rsvp->getKey()}";
+
+        $this->put($url, ['guest_count' => 5])->assertRedirect(route('admin.events.show', $event).'#guests')->assertSessionHasNoErrors();
+        $this->assertSame(0, $event->placesLeft());
+        $this->put($url, ['guest_count' => 6])->assertSessionHasErrors(['guest_count' => 'There is only room for 5 here.']);
+        $this->put($url, ['guest_count' => 0])->assertSessionHasErrors('guest_count');
+        $this->assertSame(5, $rsvp->refresh()->store_event_rsvp_guests);
+
+        // Fewer is fine even when the event holds more than its places.
+        $event->update(['store_event_capacity' => 3]);
+        $this->put($url, ['guest_count' => 4])->assertSessionHasNoErrors();
+        $this->assertSame(4, $rsvp->refresh()->store_event_rsvp_guests);
+        Mail::assertNothingSent();
+
+        $rsvp->update(['store_event_rsvp_status' => EventRsvpStatus::Cancelled]);
+        $this->put($url, ['guest_count' => 1])->assertSessionHasErrors('guest_count');
+        $other = StoreEvent::factory()->create();
+        $this->put("/portal/events/{$other->getKey()}/rsvps/{$rsvp->getKey()}", ['guest_count' => 1])->assertNotFound();
+    }
+
+    public function test_nobody_reads_the_word_rsvp(): void
+    {
+        $event = StoreEvent::factory()->rsvp(6)->create();
+        StoreEventRsvp::factory()->for($event, 'event')->create();
+        foreach (['/', '/events', '/events?view=calendar', "/events/{$event->store_event_slug}", '/portal/events', '/portal/events/create', "/portal/events/{$event->getKey()}", '/portal/events/settings'] as $page) {
+            $text = strip_tags(preg_replace('#<(script|style)\b.*?</\1>#s', '', $this->get($page)->assertOk()->getContent()));
+            $this->assertStringNotContainsStringIgnoringCase('rsvp', $text, $page);
+        }
+    }
+
     public function test_guests_hear_about_a_change_only_when_staff_send_it(): void
     {
         $event = StoreEvent::factory()->rsvp()->create();
@@ -235,12 +270,12 @@ class EventsTest extends TestCase
     {
         $event = StoreEvent::factory()->rsvp()->create();
         $this->get('/portal/events/settings')->assertOk();
-        $this->get("/events/{$event->store_event_slug}")->assertSee('Send RSVP');
+        $this->get("/events/{$event->store_event_slug}")->assertSee('data-book-form');
 
         $this->putJson('/portal/events/settings', ['events_rsvp_enabled' => 0, 'events_intro' => 'Taste with us.'])->assertOk();
         $this->assertFalse(app(EventSettings::class)->rsvpEnabled());
-        $this->get("/events/{$event->store_event_slug}")->assertOk()->assertDontSee('Send RSVP');
-        $this->get('/events')->assertSee('Taste with us.')->assertDontSee('Open for RSVP');
+        $this->get("/events/{$event->store_event_slug}")->assertOk()->assertDontSee('data-book-form');
+        $this->get('/events')->assertSee('Taste with us.')->assertDontSee('Open for booking');
         $this->get('/portal/settings')->assertOk()->assertDontSee('events_intro');
     }
 }

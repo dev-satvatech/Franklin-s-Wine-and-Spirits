@@ -47,13 +47,13 @@ class SampleEventSeeder extends Seeder
         $rsvp = fn (?int $places, ?int $group = null) => ['store_event_rsvp_enabled' => true, 'store_event_capacity' => $places, 'store_event_rsvp_max_guests' => $group];
 
         return [
-            'bourbon-tasting' => ['Test Bourbon Tasting', StoreEventType::Tasting, 3, '18:00', '20:00', 'A price, RSVP and 24 places, up to 4 people each.', ['store_event_price' => 15] + $rsvp(24, 4)],
-            'wine-friday' => ['Test Wine Friday', StoreEventType::Tasting, 7, '17:00', '19:00', 'Free, without RSVP.', ['store_event_price' => 0]],
+            'bourbon-tasting' => ['Test Bourbon Tasting', StoreEventType::Tasting, 3, '18:00', '20:00', 'A price, booking and 24 places, up to 4 people each.', ['store_event_price' => 15] + $rsvp(24, 4)],
+            'wine-friday' => ['Test Wine Friday', StoreEventType::Tasting, 7, '17:00', '19:00', 'Free, without booking.', ['store_event_price' => 0]],
             'cocktail-class' => ['Test Cocktail Class', StoreEventType::ClassEvent, 7, '19:30', null, 'Same day as another event, only 2 places and no end time.', ['store_event_price' => 35] + $rsvp(2)],
-            'open-house' => ['Test Open House', StoreEventType::Special, 10, '12:00', '16:00', 'No price shown, RSVP without a limit.', $rsvp(null)],
-            'beer-tasting' => ['Test Beer Tasting', StoreEventType::Tasting, 14, '16:00', '18:00', 'No price and no RSVP.', []],
+            'open-house' => ['Test Open House', StoreEventType::Special, 10, '12:00', '16:00', 'No price shown, booking without a limit.', $rsvp(null)],
+            'beer-tasting' => ['Test Beer Tasting', StoreEventType::Tasting, 14, '16:00', '18:00', 'No price and no booking.', []],
             'cancelled-tasting' => ['Test Cancelled Tasting', StoreEventType::Tasting, 17, '18:00', '20:00', 'Stays on the website, marked as cancelled.', ['store_event_status' => StoreEventStatus::Cancelled, 'store_event_price' => 10]],
-            'wine-class' => ['Test Wine Class', StoreEventType::ClassEvent, 24, '18:30', '20:30', 'Free, with RSVP and 12 places.', ['store_event_price' => 0] + $rsvp(12, 2)],
+            'wine-class' => ['Test Wine Class', StoreEventType::ClassEvent, 24, '18:30', '20:30', 'Free, with booking and 12 places.', ['store_event_price' => 0] + $rsvp(12, 2)],
             'anniversary-party' => ['Test Anniversary Party', StoreEventType::Special, 38, '14:00', '18:00', 'More than a month away, at a place of its own.', ['store_event_price' => 20, 'store_event_location' => 'Test location'] + $rsvp(60)],
             'draft-class' => ['Test Draft Class', StoreEventType::ClassEvent, 30, '18:00', '20:00', 'Only in the Admin Panel, because it is a draft.', ['store_event_status' => StoreEventStatus::Draft, 'store_event_price' => 25]],
             'past-tasting' => ['Test Past Tasting', StoreEventType::Tasting, -6, '18:00', '20:00', 'Over: only in the calendar.', ['store_event_price' => 12]],

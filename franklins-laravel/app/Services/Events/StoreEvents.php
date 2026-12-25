@@ -64,7 +64,7 @@ class StoreEvents
         DB::transaction(function () use ($event) {
             StoreEvent::query()->lockForUpdate()->findOrFail($event->getKey());
             if ($event->rsvps()->exists()) {
-                throw ValidationException::withMessages(['delete' => 'It has RSVPs. Set it to Cancelled instead.']);
+                throw ValidationException::withMessages(['delete' => 'It has bookings. Set it to Cancelled instead.']);
             }
             $event->delete();
         });

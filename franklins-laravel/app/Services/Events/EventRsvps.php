@@ -47,7 +47,7 @@ class EventRsvps
         $rsvp = DB::transaction(function () use ($event, $data, $customer) {
             $event = $this->locked($event);
             if (! $this->takes($event)) {
-                throw ValidationException::withMessages(['event' => 'This event doesn’t take RSVPs any more.']);
+                throw ValidationException::withMessages(['event' => 'This event doesn’t take bookings any more.']);
             }
 
             return $this->put($event, $data, ['user_id' => $customer?->getKey(), 'store_event_rsvp_age_confirmed_at' => now()]);
@@ -71,7 +71,7 @@ class EventRsvps
         $rsvp = DB::transaction(function () use ($event, $data) {
             $event = $this->locked($event);
             if (! $event->isPublished() || $event->isOver()) {
-                throw ValidationException::withMessages(['event' => 'RSVPs can only be added to a published event that is not over.']);
+                throw ValidationException::withMessages(['event' => 'Bookings can only be added to a published event that is not over.']);
             }
 
             return $this->put($event, $data);
@@ -80,6 +80,30 @@ class EventRsvps
         $this->confirm($rsvp);
 
         return $rsvp;
+    }
+
+    /**
+     * Staff change how many people a guest brings. No email is sent.
+     *
+     * @throws ValidationException
+     */
+    public function changeGuests(StoreEventRsvp $rsvp, int $guests, User $staff): void
+    {
+        DB::transaction(function () use ($rsvp, $guests) {
+            $event = $this->locked($rsvp->event);
+            $rsvp->refresh();
+            if (! $rsvp->isConfirmed()) {
+                throw ValidationException::withMessages(['guest_count' => 'This booking is cancelled.']);
+            }
+            $left = $event->placesLeft();
+            $most = $left === null ? null : $left + $rsvp->store_event_rsvp_guests;
+            // Fewer is always fine, also when the event has more guests than places.
+            if ($most !== null && $guests > $most && $guests > $rsvp->store_event_rsvp_guests) {
+                throw ValidationException::withMessages(['guest_count' => "There is only room for {$most} here."]);
+            }
+            $rsvp->update(['store_event_rsvp_guests' => $guests]);
+        });
+        Log::info('Event RSVP guests changed by staff', ['rsvp' => $rsvp->getKey(), 'guests' => $guests, 'by_user_id' => $staff->getKey()]);
     }
 
     /** Gives the places back. Returns false when it was cancelled already. */
@@ -156,7 +180,7 @@ class EventRsvps
     {
         $rsvp = $data['email'] === null ? null : $event->rsvps()->where('store_event_rsvp_email', $data['email'])->first();
         if ($rsvp?->isConfirmed()) {
-            throw ValidationException::withMessages(['email' => 'There is already an RSVP with this email address. To change it, cancel it with the link in the confirmation email first, or call the store.']);
+            throw ValidationException::withMessages(['email' => 'There is already a booking with this email address. To change it, cancel it with the link in the confirmation email first, or call the store.']);
         }
         $left = $event->placesLeft();
         if ($left !== null && $data['guests'] > $left) {

@@ -17,7 +17,7 @@ class EventRsvpReceived extends Mailable
     {
         return new Envelope(
             replyTo: [new Address($this->rsvp->store_event_rsvp_email, $this->rsvp->store_event_rsvp_name)],
-            subject: ($this->rsvp->isConfirmed() ? 'New RSVP: ' : 'RSVP cancelled: ').$this->rsvp->event->store_event_title.', '.$this->rsvp->event->dateLabel(),
+            subject: ($this->rsvp->isConfirmed() ? 'New booking: ' : 'Booking cancelled: ').$this->rsvp->event->store_event_title.', '.$this->rsvp->event->dateLabel(),
         );
     }
 
@@ -27,7 +27,7 @@ class EventRsvpReceived extends Mailable
         $places = $event->store_event_capacity;
 
         return new Content(view: 'emails.events.rsvp-received', with: [
-            'title' => $this->rsvp->isConfirmed() ? 'New RSVP' : 'RSVP cancelled',
+            'title' => $this->rsvp->isConfirmed() ? 'New booking' : 'Booking cancelled',
             'rows' => [
                 'Event' => $event->store_event_title,
                 'Date' => $event->dateLabel().', '.$event->timeLabel(),

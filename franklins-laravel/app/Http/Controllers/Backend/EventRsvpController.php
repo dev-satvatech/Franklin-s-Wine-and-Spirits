@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Backend;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Backend\Events\AddRsvpRequest;
+use App\Http\Requests\Backend\Events\ChangeGuestsRequest;
 use App\Models\StoreEvent;
 use App\Models\StoreEventRsvp;
 use App\Services\Events\EventRsvps;
@@ -26,14 +27,25 @@ class EventRsvpController extends Controller
             throw $e->redirectTo(route('admin.events.show', $event).'#guests');
         }
 
-        return $this->back($event, $rsvp->store_event_rsvp_emailed_at !== null ? 'RSVP added. The guest was emailed.' : 'RSVP added. No email was sent.');
+        return $this->back($event, $rsvp->store_event_rsvp_emailed_at !== null ? 'Booking added. The guest was emailed.' : 'Booking added. No email was sent.');
+    }
+
+    public function update(ChangeGuestsRequest $request, StoreEvent $event, StoreEventRsvp $rsvp): RedirectResponse
+    {
+        try {
+            $this->rsvps->changeGuests($rsvp, $request->integer('guest_count'), $request->user());
+        } catch (ValidationException $e) {
+            throw $e->redirectTo(route('admin.events.show', $event).'#guests');
+        }
+
+        return $this->back($event, 'Guest count saved. The guest was not emailed.');
     }
 
     public function cancel(Request $request, StoreEvent $event, StoreEventRsvp $rsvp): RedirectResponse
     {
         $this->rsvps->cancel($rsvp, $request->user());
 
-        return $this->back($event, 'RSVP cancelled. The guest was not emailed.');
+        return $this->back($event, 'Booking cancelled. The guest was not emailed.');
     }
 
     /** Without JavaScript one press emails the next few guests. */

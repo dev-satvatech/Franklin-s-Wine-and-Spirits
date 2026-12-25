@@ -1,17 +1,19 @@
 # Tastings & Events
 
 The store's own events (tracker P465 to P468). Not to be confused with the Weddings, Parties & Events enquiry form (`docs/events-form.md`).
-Nothing is paid on the website: a price is only shown, and an RSVP is not an order.
+Nothing is paid on the website: a price is only shown, and a booking is not an order.
+
+People read "booking" everywhere (owner request 2026-12-25, P471). In code, the database and addresses the same thing is called RSVP.
 
 ## On the website
 
 | Address | What |
 |---|---|
 | `/events` | Upcoming events as a list, 10 per page, or as a calendar with `?view=calendar&month=2027-01` |
-| `/events/{slug}` | One event, with the RSVP form while it takes RSVPs |
+| `/events/{slug}` | One event, with the "Book Event" card below its content while it takes bookings |
 | `/events/rsvp/{id}/cancel` | Signed link from the confirmation email. The page asks first; only its button cancels |
 
-- Filters (`App\Services\Events\EventFilters`): type (several), when (list only), price, and "Open for RSVP" (only while the main switch is
+- Filters (`App\Services\Events\EventFilters`): type (several), when (list only), price, and "Open for booking" (only while the main switch is
   on). They are all in the address. `events.js` applies them without reloading; without JavaScript there is a "Show events" button.
 - Drafts are never shown. A cancelled event stays, marked as cancelled. A past event leaves the list but stays in its month of the
   calendar. An event without an end is over when its day is.
@@ -37,7 +39,8 @@ switch is on (off at first), the event is published and it has not started.
 - "Places" is optional; without it there is no limit. Places are counted while the event's row is locked, so the last one can't go twice.
   The largest group is 20 unless the event says otherwise. There is no waiting list.
 - The form is limited to 6 tries a minute and has a spam trap.
-- Staff can add an RSVP taken by phone (email optional), and cancel one. Cancelling as staff sends no email.
+- Staff can add a booking taken by phone (email optional), change its number of guests and cancel it. The last two send no email. More
+  guests must fit in the places; fewer is always possible.
 
 ## Emails
 

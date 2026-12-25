@@ -23,7 +23,7 @@
             <td class="col-wide"><span class="cell-stack"><a class="cell-strong" href="{{ $row['url'] }}">{{ $row['title'] }}</a>@if ($row['summary'])<small>{{ Str::limit($row['summary'], 90) }}</small>@endif</span></td>
             <td data-label="Type">{{ $row['type'] }}</td>
             <td data-label="Price">{{ $row['price'] }}</td>
-            <td data-label="Guests"><span class="cell-stack"><span>{{ $row['places'] ?? '—' }}</span><small>{{ $row['full'] ? 'Fully booked' : ($row['rsvp'] ? 'RSVP on' : 'RSVP off') }}</small></span></td>
+            <td data-label="Guests"><span class="cell-stack"><span>{{ $row['places'] ?? '—' }}</span><small>{{ $row['full'] ? 'Fully booked' : ($row['rsvp'] ? 'Booking on' : 'Booking off') }}</small></span></td>
             <td data-label="Status"><span class="cell-stack"><span><span class="status status--{{ $row['css'] }}">{{ $row['status'] }}</span></span>@if ($row['over'])<small>Over</small>@endif</span></td>
             <td class="col-action">
               <div class="row-actions">

@@ -54,7 +54,7 @@ class EventsPageTest extends TestCase
         $this->event('Draft', '2027-01-30 18:00:00', ['store_event_status' => 'draft']);
 
         $this->assertSame(['This morning', 'Off', 'Later'], $this->titles());
-        $this->get('/events')->assertSee('Cancelled')->assertSee('<link rel="canonical" href="'.route('events').'">', false);
+        $this->get('/events')->assertSee('<strong>20</strong> <span>February</span>', false)->assertSee('Cancelled')->assertSee('<link rel="canonical" href="'.route('events').'">', false);
     }
 
     public function test_filters_work_alone_and_together(): void
@@ -106,7 +106,7 @@ class EventsPageTest extends TestCase
         $url = "/events/{$event->store_event_slug}";
 
         $response = $this->get($url)->assertOk()->assertSee('Wine &amp; Cheese', false)->assertSee('Fri, Jan 15, 2027')->assertSee('6:00 PM to 8:00 PM')
-            ->assertSee('$15.00 per person')->assertSee('Pay at the store')->assertDontSee('Send RSVP');
+            ->assertSee('$15.00 per person')->assertSee('Pay at the store')->assertDontSee('data-book-form');
         preg_match('/<script type="application\/ld\+json">(\{"@context":"https:\/\/schema.org","@type":"Event".*?)<\/script>/s', $response->getContent(), $json);
         $this->assertSame('2027-01-15T18:00:00-06:00', json_decode($json[1], true)['startDate']);
 
@@ -177,14 +177,14 @@ class EventsPageTest extends TestCase
     {
         $full = StoreEvent::factory()->rsvp(2)->create();
         StoreEventRsvp::factory()->for($full, 'event')->create(['store_event_rsvp_guests' => 2]);
-        $this->get("/events/{$full->store_event_slug}")->assertSee('Fully booked')->assertDontSee('Send RSVP');
+        $this->get("/events/{$full->store_event_slug}")->assertSee('Fully booked')->assertDontSee('data-book-form');
         $this->post(route('events.rsvp', $full->store_event_slug), $this->form())->assertSessionHasErrors(['guests' => 'This event is fully booked.']);
 
         $off = StoreEvent::factory()->create();
         $started = StoreEvent::factory()->rsvp()->create(['store_event_starts_at' => now()->subHour()]);
         foreach ([$off, $started] as $event) {
             $this->post(route('events.rsvp', $event->store_event_slug), $this->form())->assertSessionHasErrors('event');
-            $this->get("/events/{$event->store_event_slug}")->assertDontSee('Send RSVP');
+            $this->get("/events/{$event->store_event_slug}")->assertDontSee('data-book-form');
         }
         $cancelled = StoreEvent::factory()->rsvp()->create(['store_event_status' => 'cancelled']);
         $this->post(route('events.rsvp', $cancelled->store_event_slug), $this->form())->assertNotFound();
@@ -209,7 +209,7 @@ class EventsPageTest extends TestCase
         $url = URL::signedRoute('events.rsvp.cancel', ['rsvp' => $rsvp->getKey()]);
 
         $this->get(route('events.rsvp.cancel', $rsvp->getKey()))->assertForbidden();
-        $this->get($url)->assertOk()->assertSee('Yes, cancel my RSVP')->assertSee('noindex');
+        $this->get($url)->assertOk()->assertSee('Yes, cancel my booking')->assertSee('noindex');
         $this->assertTrue($rsvp->refresh()->isConfirmed());
 
         $this->post($url)->assertRedirect();
@@ -218,7 +218,7 @@ class EventsPageTest extends TestCase
         Mail::assertSent(EventRsvpReceived::class, 1);
         $this->post($url)->assertRedirect();
         Mail::assertSent(EventRsvpReceived::class, 1);
-        $this->get($url)->assertSee('Your RSVP is cancelled');
+        $this->get($url)->assertSee('Your booking is cancelled');
 
         // The same email address can RSVP again.
         $this->post(route('events.rsvp', $event->store_event_slug), $this->form(['guests' => 1]))->assertSessionHasNoErrors();
@@ -233,6 +233,6 @@ class EventsPageTest extends TestCase
         }
         $this->event('Called off', '2027-01-20 18:00:00', ['store_event_status' => 'cancelled']);
 
-        $this->get('/')->assertSeeInOrder(['One tasting', 'Two tasting', 'Three tasting'])->assertDontSee('Five tasting')->assertDontSee('Called off');
+        $this->get('/')->assertSee('21 January')->assertSeeInOrder(['One tasting', 'Two tasting', 'Three tasting'])->assertDontSee('Five tasting')->assertDontSee('Called off');
     }
 }

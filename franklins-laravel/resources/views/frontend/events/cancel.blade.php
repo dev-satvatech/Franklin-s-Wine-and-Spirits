@@ -1,7 +1,7 @@
 {{-- Cancelling an RSVP, from the link in the email. $rsvp, $event, $action: this signed address --}}
 @extends('frontend.layouts.app')
 
-@section('title', "Cancel your RSVP | Franklin's Wine and Spirits")
+@section('title', "Cancel your booking | Franklin's Wine and Spirits")
 
 @push('meta')
   <meta name="robots" content="noindex, nofollow">
@@ -15,7 +15,7 @@
 @section('content')
 <main id="main">
   <div class="container page-head">
-    <h1 class="page-title">{{ $rsvp->isConfirmed() ? 'Cancel your RSVP' : 'Your RSVP is cancelled' }}</h1>
+    <h1 class="page-title">{{ $rsvp->isConfirmed() ? 'Cancel your booking' : 'Your booking is cancelled' }}</h1>
   </div>
   <div class="container">
     <div class="panel event-cancel">
@@ -27,7 +27,7 @@
       @else
         <form method="post" action="{{ $action }}">
           @csrf
-          <button class="btn btn--primary" type="submit">Yes, cancel my RSVP</button>
+          <button class="btn btn--primary" type="submit">Yes, cancel my booking</button>
         </form>
       @endif
       <p><a href="{{ route('events') }}">See all events</a></p>

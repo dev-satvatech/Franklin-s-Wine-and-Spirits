@@ -474,6 +474,8 @@ Do not mark a task completed until it has been implemented and tested.
 - [x] P468 — RSVP (same request). Note: one switch for the website on Tastings & Events > Settings and one for each event; no account needed, 21+ tick, optional number of places; confirmation email with a cancel link, notice to the Events / Enquiry Email. No payment. Verified 2026-12-25: tests on SQLite and MySQL 8.0; Chromium. Emails were only written to the log, not sent through a real mail server.
 - [?] P469 — Owner content for Tastings & Events: the real events, and the intro text (how often there are tastings, whether they are free). Until then the text is "Come by the store and try something new."
 - [x] P470 — Ten test events (owner request 2026-12-25). Note: `SampleEventSeeder`, run by name only and skipped in production like the other test data; see `docs/events.md`. Verified 2026-12-25: `SampleEventSeederTest` on SQLite.
+- [x] P471 — Tastings & Events wording (owner request 2026-12-25). Note: "RSVP" is "Booking" on the website, in the Admin Panel and in the emails; code, columns and addresses keep the old name. The card and button on an event's page say "Book Event" and the card is below the content. Dates in the home page section and the events list are "27 December". Verified 2026-12-25: `EventsTest`, `EventsPageTest`; Chromium 390/768/1440.
+- [x] P472 — Guest count of a booking can be changed in the Guests card (same request). Note: checks the places left, sends no email. Verified 2026-12-25: `EventsTest`; Chromium.
 - [ ] P310 — Rest of the order page: resend confirmation email, choosing a driver by name, booking couriers (D034), partial refunds.
 - [ ] P308 — New-order check with sound, Export CSV.
 - [ ] P309 — Admin pages not designed yet: reports, products, categories, POS sync, promotions, staff and roles.
@@ -768,6 +770,7 @@ Add a new entry whenever a meaningful development task is completed.
 | 2026-12-25 | P463, P464 | Pill dots removed; Storeback section with Setting and Third-Party Integrations | All 909 tests on SQLite: 906 pass, the 3 date tests of P460 fail; not run on MySQL (no database change); `pint --test` passed; Chromium 390/1440 |
 | 2026-12-25 | P465–P468 | Tastings & Events: admin, `/events`, home page section, RSVP | All 939 tests on SQLite, run in groups: 936 pass (image tests failed only while groups ran side by side and passed alone); the 3 date tests of P460 fail; `EventsTest` and `EventsPageTest` also on MySQL 8.0; `pint --test` passed; Chromium 390/768/1440 |
 | 2026-12-25 | P470 | Ten test events | `SampleEventSeederTest`, `SeederTest` and the event tests on SQLite; `pint --test` passed |
+| 2026-12-25 | P471, P472 | Booking wording, Book Event card, date format, guest count | All 943 tests on SQLite, run in groups: 940 pass (two image tests failed only while groups ran side by side and passed alone); the 3 date tests of P460 fail; not run on MySQL (no database change); `pint --test` passed; Chromium 390/768/1440 |
 
 # Instructions for Maintaining This Tracker
 
