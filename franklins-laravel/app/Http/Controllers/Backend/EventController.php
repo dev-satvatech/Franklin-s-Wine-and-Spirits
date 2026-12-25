@@ -111,8 +111,9 @@ class EventController extends CatalogController
 
     public function updateSettings(SaveEventSettingsRequest $request): JsonResponse|RedirectResponse
     {
-        $this->settings->save($request->boolean(EventSettings::RSVP), $request->validated(EventSettings::INTRO));
-        Log::info('Event settings changed', ['rsvp' => $this->settings->rsvpEnabled(), 'staff' => $request->user()->getKey()]);
+        $days = $request->validated(EventSettings::CANCEL_DAYS);
+        $this->settings->save($request->boolean(EventSettings::RSVP), $request->boolean(EventSettings::CANCEL), $days === null ? null : (int) $days, $request->validated(EventSettings::INTRO));
+        Log::info('Event settings changed', ['rsvp' => $this->settings->rsvpEnabled(), 'cancel' => $this->settings->cancelEnabled(), 'cancel_days' => $this->settings->cancelDays(), 'staff' => $request->user()->getKey()]);
 
         return $this->saved($request, 'Event settings saved', [], route('admin.events.settings'));
     }

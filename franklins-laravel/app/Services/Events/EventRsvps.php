@@ -37,6 +37,12 @@ class EventRsvps
         return $this->settings->rsvpEnabled() && $event->store_event_rsvp_enabled && $event->isPublished() && ! $event->hasStarted();
     }
 
+    /** Whether a guest may still cancel on the website. Staff can always cancel. */
+    public function guestCanCancel(StoreEvent $event): bool
+    {
+        return ! $event->hasStarted() && $this->settings->cancelUntil($event)?->isFuture() === true;
+    }
+
     /**
      * A customer's RSVP. Both emails go out after it is saved; one that fails is logged and never undoes the RSVP.
      *
@@ -193,7 +199,8 @@ class EventRsvps
     {
         $rsvp = $data['email'] === null ? null : $event->rsvps()->where('store_event_rsvp_email', $data['email'])->first();
         if ($rsvp?->isConfirmed()) {
-            throw ValidationException::withMessages(['email' => 'There is already a booking with this email address. To change it, cancel it with the link in the confirmation email first, or call the store.']);
+            throw ValidationException::withMessages(['email' => 'There is already a booking with this email address. To change it, '
+                .($this->guestCanCancel($event) ? 'cancel it with the link in the confirmation email first, or call the store.' : 'call the store.')]);
         }
         $left = $event->placesLeft();
         if ($left !== null && $data['guests'] > $left) {

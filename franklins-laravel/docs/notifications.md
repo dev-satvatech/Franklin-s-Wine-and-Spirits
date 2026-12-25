@@ -47,6 +47,8 @@ table `notifications`). A failure is logged and never stops the order. Nothing i
 
 ## Event booking activity
 
+On the Notification types page these are under "Tastings & Events bookings".
+
 `EventRsvps` fires `App\Events\EventBookingActivity` after a booking (`docs/events.md`) is saved, and
 `App\Listeners\NotifyStaffAboutBooking` sends it. Settings, bell and failures work as for orders. The notification opens the event's guest
 list. It has the guest's name, number of guests and the event's date, not their email or phone. The email to the Events / Enquiry Email is

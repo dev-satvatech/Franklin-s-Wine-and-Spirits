@@ -343,10 +343,40 @@ class EventsTest extends TestCase
         $this->get('/portal/events/settings')->assertOk();
         $this->get("/events/{$event->store_event_slug}")->assertSee('data-book-form');
 
-        $this->putJson('/portal/events/settings', ['events_rsvp_enabled' => 0, 'events_intro' => 'Taste with us.'])->assertOk();
+        $this->putJson('/portal/events/settings', ['events_rsvp_enabled' => 0, 'events_cancel_enabled' => 1, 'events_cancel_days' => 2, 'events_intro' => 'Taste with us.'])->assertOk();
         $this->assertFalse(app(EventSettings::class)->rsvpEnabled());
         $this->get("/events/{$event->store_event_slug}")->assertOk()->assertDontSee('data-book-form');
         $this->get('/events')->assertSee('Taste with us.')->assertDontSee('Open for booking');
         $this->get('/portal/settings')->assertOk()->assertDontSee('events_intro');
+    }
+
+    public function test_settings_for_cancelling_by_guests(): void
+    {
+        $url = '/portal/events/settings';
+        $this->get($url)->assertOk()->assertSee('Bookings Cancellable')->assertSee('name="events_cancel_days" type="number" value="2"', false);
+        $settings = fn (): array => [app(EventSettings::class)->cancelEnabled(), app(EventSettings::class)->cancelDays()];
+        $this->assertSame([true, 2], $settings());
+
+        $form = ['events_rsvp_enabled' => 1, 'events_cancel_enabled' => 1, 'events_intro' => ''];
+        foreach (['', '-1', '1.5', '366', 'two'] as $days) {
+            $this->putJson($url, $form + ['events_cancel_days' => $days])->assertJsonValidationErrors('events_cancel_days');
+        }
+        $this->putJson($url, $form + ['events_cancel_days' => '5'])->assertOk();
+        $this->assertSame([true, 5], $settings());
+
+        // Switched off, the deadline doesn't count and the saved one is kept.
+        $this->putJson($url, ['events_cancel_enabled' => 0, 'events_cancel_days' => ''] + $form)->assertOk();
+        $this->assertSame([false, 5], $settings());
+        $this->get('/portal/settings')->assertOk()->assertDontSee('events_cancel');
+    }
+
+    public function test_staff_can_cancel_a_booking_when_guests_can_not(): void
+    {
+        app(EventSettings::class)->save(true, false, null, null);
+        $event = StoreEvent::factory()->rsvp()->create();
+        $rsvp = StoreEventRsvp::factory()->for($event, 'event')->create();
+
+        $this->postJson("/portal/events/{$event->getKey()}/rsvps/{$rsvp->getKey()}/cancel")->assertOk();
+        $this->assertFalse($rsvp->refresh()->isConfirmed());
     }
 }

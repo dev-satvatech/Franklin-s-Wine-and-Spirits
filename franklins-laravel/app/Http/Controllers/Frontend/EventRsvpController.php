@@ -7,6 +7,7 @@ use App\Http\Requests\Frontend\EventRsvpRequest;
 use App\Models\StoreEvent;
 use App\Models\StoreEventRsvp;
 use App\Services\Events\EventRsvps;
+use App\Services\Events\EventSettings;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -16,7 +17,7 @@ use Illuminate\Validation\ValidationException;
 /** RSVP to an event, without an account, and cancelling it with the signed link from the email. */
 class EventRsvpController extends Controller
 {
-    public function __construct(private readonly EventRsvps $rsvps) {}
+    public function __construct(private readonly EventRsvps $rsvps, private readonly EventSettings $settings) {}
 
     /** JSON with the card's new HTML for event-book.js, a redirect without JavaScript. Spam gets the same answer but nothing is saved or sent. */
     public function store(EventRsvpRequest $request, StoreEvent $event): JsonResponse|RedirectResponse
@@ -41,6 +42,8 @@ class EventRsvpController extends Controller
     /** @param  array{name: string, guests: int, emailed: bool}  $sent */
     private function sent(Request $request, StoreEvent $event, array $sent): JsonResponse|RedirectResponse
     {
+        $sent['cancel'] = $this->rsvps->guestCanCancel($event);
+
         return $request->expectsJson()
             ? response()->json(['html' => view('frontend.events.partials.book', ['event' => $event, 'takesRsvps' => true, 'sent' => $sent, 'customer' => null])->render()], 201)
             : redirect()->to(route('events.show', $event->store_event_slug).'#rsvp')->with('rsvp_sent', $sent);
@@ -49,12 +52,16 @@ class EventRsvpController extends Controller
     /** Only shows the button: mail scanners open links, and that must not cancel anything. */
     public function confirmCancel(Request $request, StoreEventRsvp $rsvp): View
     {
-        return view('frontend.events.cancel', ['rsvp' => $rsvp, 'event' => $rsvp->event, 'action' => $request->fullUrl()]);
+        return view('frontend.events.cancel', [
+            'rsvp' => $rsvp, 'event' => $rsvp->event, 'action' => $request->fullUrl(),
+            'canCancel' => $this->rsvps->guestCanCancel($rsvp->event), 'until' => $this->settings->cancelUntil($rsvp->event),
+        ]);
     }
 
+    /** When it is too late, the page it leads to says why. */
     public function cancel(Request $request, StoreEventRsvp $rsvp): RedirectResponse
     {
-        if (! $rsvp->event->hasStarted()) {
+        if ($this->rsvps->guestCanCancel($rsvp->event)) {
             $this->rsvps->cancel($rsvp);
         }
 
