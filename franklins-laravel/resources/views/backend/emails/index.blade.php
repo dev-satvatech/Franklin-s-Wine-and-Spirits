@@ -63,7 +63,7 @@
             <tr data-email-row data-search="{{ mb_strtolower($template->label().' '.$template->description()) }}" data-enabled="{{ $row['enabled'] ? 'on' : 'off' }}" @if ($row['changed']) data-changed @endif>
               <td class="col-wide"><span class="cell-stack"><a class="cell-strong" href="{{ route('admin.emails.edit', $template) }}">{{ $template->label() }}</a><small>{{ $template->description() }}</small></span></td>
               <td data-label="Goes to">{{ $template->recipient() }}</td>
-              <td data-label="Words"><span class="pill pill--dot {{ $row['changed'] ? 'pill--success' : 'pill--neutral' }}">{{ $row['changed'] ? 'Changed' : 'Default' }}</span></td>
+              <td data-label="Words"><span class="pill {{ $row['changed'] ? 'pill--success' : 'pill--neutral' }}">{{ $row['changed'] ? 'Changed' : 'Default' }}</span></td>
               <td data-label="Last changed">@if ($row['when'])<span class="cell-stack"><span>{{ $row['when'] }}</span>@if ($row['by'])<small>{{ $row['by'] }}</small>@endif</span>@else<span aria-label="Never">—</span>@endif</td>
               <td data-label="Sent">@include('backend.emails.partials.toggle', $row)</td>
               <td class="col-action"><div class="actions"><a class="btn btn--sm btn--secondary" href="{{ route('admin.emails.edit', $template) }}">Edit<span class="sr-only"> {{ $template->label() }}</span></a></div></td>

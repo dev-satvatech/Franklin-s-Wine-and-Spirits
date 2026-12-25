@@ -504,6 +504,7 @@ Do not mark a task completed until it has been implemented and tested.
 - [x] P499 — Email settings: sender, reply address, mail server (SMTP) stored encrypted with a sign-in check, test email. Note: saved as options `mail_*`, not on the general Settings page. Verified 2026-12-25: `EmailSettingsTest` on SQLite and MySQL 8.0; Chromium with a local test mail server (right and wrong password, no answer, test email arrived). A real provider is still to be tried (P076).
 - [x] P500 — Order Email and Events / Enquiry Email moved from the Store Settings card to the "Emails to the store" card on the Email settings tab (owner request 2026-12-25). Note: same options, so saved addresses stay; no database change. Verified 2026-12-25: `StoreSettingsTest`, `SettingsTest`; Chromium 390/768/1440.
 - [x] P501 — Every form of the Emails pages is sent in the background, with a message for success and for errors (owner request 2026-12-25). Note: save and reset of an email, sender, mail server, store addresses and test; `AdminAjax.send` holds what the settings pages already did. Verified 2026-12-25: `EmailTemplatesTest`, `EmailSettingsTest`; Chromium 390/768/1440, every form with a right and a wrong value, a lost connection, and the Storeback and Hours pages that share the code.
+- [x] P502 — Emails is in the Storeback section of the side menu, and the "Default" and "Changed" pills have no dot (owner request 2026-12-25). Verified 2026-12-25: `BackendLayoutTest`; Chromium 390/1440.
 - [ ] P310 — Rest of the order page: resend confirmation email, choosing a driver by name, booking couriers (D034), partial refunds.
 - [ ] P308 — New-order check with sound. Export CSV is done (P487).
 - [ ] P309 — Admin pages not designed yet (reports are done, P483–P487): products, categories, POS sync, promotions, staff and roles.
@@ -818,6 +819,7 @@ Add a new entry whenever a meaningful development task is completed.
 | 2026-12-25 | P497–P499 | Email Management: Emails page and Email settings | All 1,050 tests on SQLite pass, run in four separate copies; the email, inquiry and bulk order tests also on MySQL 8.0 (109/109), migration down and up; `pint --test` passed; Chromium 390/768/1440 with a local test mail server |
 | 2026-12-25 | P500 | Store email addresses on the Email settings tab | 1,050 tests on SQLite, run in four separate copies: 1,049 passed, and the one that listed the old place passes after it was updated; not run on MySQL (no database change); `pint --test` passed; Chromium 390/768/1440 |
 | 2026-12-25 | P501 | Emails forms in the background | All 1,052 tests on SQLite pass, run in four separate copies; not run on MySQL (no database change); `pint --test` passed; Chromium 390/768/1440 |
+| 2026-12-25 | P502 | Emails in the Storeback menu, pills without a dot | All Backend tests on SQLite pass; not run on MySQL (no database change); `pint --test` passed; Chromium 390/1440 |
 
 # Instructions for Maintaining This Tracker
 

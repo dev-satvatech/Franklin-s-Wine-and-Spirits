@@ -66,7 +66,7 @@ class BackendLayoutTest extends TestCase
         $this->assertSame(['Products', 'Departments', 'Categories', 'Tags', 'Brands', 'Coupons', 'Reviews', 'POS sync'], $labels[1]);
     }
 
-    public function test_storeback_is_below_storefront_with_its_two_pages(): void
+    public function test_storeback_is_below_storefront_with_its_pages(): void
     {
         $this->actingAs(User::factory()->admin()->create(), 'admin');
 
@@ -74,7 +74,7 @@ class BackendLayoutTest extends TestCase
 
         $this->assertSame(1, preg_match('#<nav class="nav-group" aria-label="Storefront">.*?</nav>\s*(<nav class="nav-group" aria-label="Storeback">.*?</nav>)#s', $html, $menu));
         preg_match_all('#<span class="nav-link__label">(.*?)</span>#', $menu[1], $labels);
-        $this->assertSame(['Setting', 'Third-Party Integrations'], $labels[1]);
+        $this->assertSame(['Setting', 'Emails', 'Third-Party Integrations'], $labels[1]);
         // Only this page is marked, not the older Settings page.
         $this->assertSame(1, substr_count($html, 'class="nav-link is-active"'));
         $this->assertMatchesRegularExpression('#<a href="[^"]*/portal/storeback/setting" class="nav-link is-active"#', $html);
