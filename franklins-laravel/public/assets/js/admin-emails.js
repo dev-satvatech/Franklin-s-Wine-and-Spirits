@@ -1,4 +1,5 @@
-/* Admin Panel, Emails: the filters and on/off switches of the list, the variables, preview and test of one email, and the mail server's fields. */
+/* Admin Panel, Emails: the filters and on/off switches of the list, saving, variables, preview and test of one email, and the
+   Email settings tab. Every form is sent in the background. */
 (function () {
   'use strict';
 
@@ -76,6 +77,24 @@
     });
   }
 
+  /* Email settings: each card is saved in the background. What the page says about the mail server follows. */
+  document.addEventListener('submit', function (e) {
+    var form = e.target;
+    if (!form.matches('[data-email-settings]')) return;
+    e.preventDefault();
+    AdminAjax.send(form, form.dataset.failed, function (body) {
+      document.querySelector('[data-email-notice]').innerHTML = body.notice;
+      var pill = document.querySelector('[data-server-pill]');
+      pill.textContent = body.server.ready ? 'Set up' : 'Not set up';
+      pill.classList.toggle('pill--success', body.server.ready);
+      pill.classList.toggle('pill--neutral', !body.server.ready);
+      server.querySelector('[data-server-kept]').hidden = !body.server.saved;
+      if (form !== server) return;
+      server.elements.password.value = '';
+      server.elements.password.placeholder = body.server.password ? 'Saved. Leave empty to keep it' : '';
+    });
+  });
+
   /* One email */
   var form = document.querySelector('[data-email-form]');
   if (!form) return;
@@ -84,7 +103,6 @@
   var frame = document.querySelector('[data-email-preview]');
   var problem = document.querySelector('[data-preview-problem]');
   var saved = JSON.stringify(words());
-  var leaving = false;
 
   function words() {
     return ['subject', 'title', 'body'].map(function (name) { return form.elements[name].value; });
@@ -201,11 +219,38 @@
     });
   });
 
-  /* Unsaved words */
-  document.addEventListener('submit', function (e) {
-    if (e.target === form || e.target.matches('[data-email-leave]')) leaving = true;
+  /* Save and reset */
+  function showState(body) {
+    document.querySelector('[data-words-state]').innerHTML = body.state;
+    form.querySelector('[data-reset-open]').hidden = !body.changed;
+  }
+  form.addEventListener('submit', function (e) {
+    e.preventDefault();
+    var sent = JSON.stringify(words()); // typing can go on while it is saved
+    AdminAjax.send(form, 'The email was not saved', function (body) {
+      saved = sent;
+      showState(body);
+    });
   });
+  var reset = document.querySelector('[data-email-reset]');
+  reset.addEventListener('submit', function (e) {
+    e.preventDefault();
+    AdminAjax.send(reset, 'The email was not reset', function (body) {
+      reset.closest('dialog').close();
+      form.elements.subject.value = body.words.subject;
+      form.elements.title.value = body.words.title;
+      if (quill) quill.setContents(quill.clipboard.convert({ html: body.words.body }), 'silent');
+      form.elements.body.value = body.words.body;
+      saved = JSON.stringify(words());
+      showState(body);
+      clearTimeout(timer);
+      preview();
+      form.elements.subject.focus();
+    });
+  });
+
+  /* Unsaved words */
   window.addEventListener('beforeunload', function (e) {
-    if (!leaving && JSON.stringify(words()) !== saved) e.preventDefault();
+    if (JSON.stringify(words()) !== saved) e.preventDefault();
   });
 })();

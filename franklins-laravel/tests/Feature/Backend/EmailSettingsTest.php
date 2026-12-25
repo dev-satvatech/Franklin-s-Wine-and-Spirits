@@ -140,4 +140,25 @@ class EmailSettingsTest extends TestCase
         app(MailSettings::class)->saveServer(['host' => '127.0.0.1', 'port' => '1', 'encryption' => 'none', 'username' => '', 'password' => '']);
         $this->post('/portal/emails/settings/test', ['to' => 'me@example.com'])->assertSessionHasErrors('to');
     }
+
+    /** The page sends its forms in the background and shows the answer (P501). */
+    public function test_every_form_answers_in_the_background(): void
+    {
+        $this->putJson('/portal/emails/settings/sender', ['from_name' => 'The Shop'])->assertOk()->assertJsonPath('message', 'Sender saved.')
+            ->assertJsonPath('server', ['ready' => false, 'saved' => false, 'password' => false])
+            ->assertJsonPath('notice', fn (string $html) => str_contains($html, 'No mail server is set up'));
+        $this->putJson('/portal/emails/settings/sender', ['from_address' => 'x'])->assertUnprocessable()->assertJsonValidationErrors('from_address');
+
+        $this->putJson('/portal/emails/settings/store', ['order_email' => 'orders@example.com'])->assertOk()->assertJsonPath('message', 'Emails to the store saved.');
+        $this->putJson('/portal/emails/settings/store', ['order_email' => 'x'])->assertUnprocessable()->assertJsonValidationErrors('order_email');
+
+        $this->postJson('/portal/emails/settings/test', ['to' => 'me@example.com'])->assertOk();
+        $this->postJson('/portal/emails/settings/test', ['to' => 'x'])->assertUnprocessable()->assertJsonValidationErrors('to');
+
+        $this->putJson('/portal/emails/settings/server', ['own' => '1', 'port' => '1', 'host' => '127.0.0.1'] + self::SERVER)->assertUnprocessable()->assertJsonValidationErrors('host');
+        app(MailSettings::class)->saveServer(self::SERVER);
+        $answer = $this->putJson('/portal/emails/settings/sender', [])->assertOk()->assertJsonPath('notice', '')
+            ->assertJsonPath('server', ['ready' => true, 'saved' => true, 'password' => true]);
+        $this->assertStringNotContainsString(self::SERVER['password'], $answer->getContent());
+    }
 }

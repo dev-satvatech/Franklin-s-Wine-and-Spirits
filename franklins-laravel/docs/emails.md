@@ -24,6 +24,8 @@ links, copyright line and website address.
   without them nobody can confirm an address or set a password.
 - **Preview and test** use the words on the page, saved or not, with made-up data (`EmailSamples`). A test has `[Test]` in the subject.
 - The preview is in a sandboxed frame, so nothing in it can run or open.
+- Every form of the Emails pages is sent in the background by `admin-emails.js` (`AdminAjax.send`): a message in the corner says how it went,
+  and a wrong field says why. Without JavaScript they are normal forms with a redirect.
 
 ### Variables
 

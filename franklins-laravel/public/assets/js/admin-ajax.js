@@ -37,6 +37,62 @@ window.AdminAjax = (function () {
     });
   }
 
+  /** Laravel names a problem "options.12" or, for opening hours, "options.12.monday.close". */
+  function showErrors(form, errors) {
+    form.querySelectorAll('[data-error]').forEach(function (el) { el.textContent = ''; });
+    form.querySelectorAll('[aria-invalid]').forEach(function (el) { el.removeAttribute('aria-invalid'); });
+
+    var shown = false;
+    Object.keys(errors).forEach(function (key) {
+      var parts = key.split('.');
+      var el = null;
+      while (parts.length && !(el = form.querySelector('[data-error="' + CSS.escape(parts.join('.')) + '"]'))) parts.pop();
+      if (!el) return;
+      shown = true;
+      if (!el.textContent) el.textContent = errors[key][0];
+      var name = key.split('.').reduce(function (all, part) { return all + '[' + part + ']'; });
+      form.querySelectorAll('[name="' + CSS.escape(name) + '"]:not([type="hidden"])').forEach(function (input) { input.setAttribute('aria-invalid', 'true'); });
+    });
+    var first = form.querySelector('[aria-invalid="true"]');
+    // The visual editor hides its field: go to the editor.
+    if (first) ((first.hidden && first.parentNode.querySelector('.ql-editor')) || first).focus();
+    return shown;
+  }
+
+  /** Sends a form once, with a message for how it went. Its button is off until the answer is there and reads data-busy, if it has one. */
+  function send(form, title, done) {
+    var dialog = form.closest('dialog');
+    var button = form.querySelector('[type="submit"]');
+    if (button.disabled) return;
+    var data = new FormData(form);
+    var text = button.textContent;
+    if (button.dataset.busy) button.textContent = button.dataset.busy;
+    button.disabled = true;
+    form.setAttribute('aria-busy', 'true');
+    var free = function () {
+      button.disabled = false;
+      button.textContent = text;
+      form.removeAttribute('aria-busy');
+    };
+    request(form.action, { method: 'POST', body: data }).then(function (r) {
+      free();
+      if (r.response.ok) {
+        showErrors(form, {});
+        done(r.body);
+        toast(r.body.message);
+        return;
+      }
+      if (dialog) dialog.close(); // messages go behind an open box
+      var shown = showErrors(form, r.body.errors || {});
+      toast(title, [shown ? 'Check the fields marked in red.' : problem(r.response, r.body)], true);
+    }).catch(function () {
+      free();
+      if (dialog) dialog.close();
+      // The answer got lost, so it may have been done after all.
+      toast('No answer from the server', ['Check your connection, then refresh the page.'], true);
+    });
+  }
+
   /** A filter form as a query string, without empty fields, first choices of a list and fields that are not showing. */
   function query(form) {
     var params = new URLSearchParams();
@@ -58,5 +114,5 @@ window.AdminAjax = (function () {
     }
   }
 
-  return { toast: toast, problem: problem, request: request, query: query, setCounts: setCounts };
+  return { toast: toast, problem: problem, request: request, send: send, query: query, setCounts: setCounts };
 })();

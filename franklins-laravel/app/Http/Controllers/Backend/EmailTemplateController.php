@@ -49,18 +49,18 @@ class EmailTemplateController extends Controller
         ]);
     }
 
-    public function update(EmailWordsRequest $request, EmailTemplate $template): RedirectResponse
+    public function update(EmailWordsRequest $request, EmailTemplate $template): RedirectResponse|JsonResponse
     {
         $this->templates->save($template, $request->words(), $request->user());
 
-        return redirect()->route('admin.emails.edit', $template)->with('status', "“{$template->label()}” saved. The next email uses the new words.");
+        return $this->saved($request, $template, "“{$template->label()}” saved. The next email uses the new words.");
     }
 
-    public function reset(Request $request, EmailTemplate $template): RedirectResponse
+    public function reset(Request $request, EmailTemplate $template): RedirectResponse|JsonResponse
     {
         $this->templates->reset($template, $request->user());
 
-        return redirect()->route('admin.emails.edit', $template)->with('status', "“{$template->label()}” has its default words again.");
+        return $this->saved($request, $template, "“{$template->label()}” has its default words again.");
     }
 
     public function enable(Request $request, EmailTemplate $template): RedirectResponse|JsonResponse
@@ -87,6 +87,21 @@ class EmailTemplateController extends Controller
     public function test(TestEmailRequest $request, EmailTemplate $template, TestEmails $tests): JsonResponse
     {
         return response()->json(['message' => $tests->send($request->validated('to'), $this->templates->compose($request->words(), $this->samples->for($template)))]);
+    }
+
+    /** admin-emails.js gets the words and what the page says about them; without JavaScript the page is loaded again. */
+    private function saved(Request $request, EmailTemplate $template, string $message): RedirectResponse|JsonResponse
+    {
+        if (! $request->expectsJson()) {
+            return redirect()->route('admin.emails.edit', $template)->with('status', $message);
+        }
+
+        return response()->json([
+            'message' => $message,
+            'words' => (array) $this->templates->words($template),
+            'state' => view('backend.emails.partials.words-state', $this->row($template))->render(),
+            'changed' => $this->row($template)['changed'],
+        ]);
     }
 
     /** @return array{template: EmailTemplate, enabled: bool, changed: bool, when: string|null, by: string|null} */
