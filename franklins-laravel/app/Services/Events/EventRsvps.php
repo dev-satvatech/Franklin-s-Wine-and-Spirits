@@ -2,7 +2,9 @@
 
 namespace App\Services\Events;
 
+use App\Enums\BookingNotificationType;
 use App\Enums\EventRsvpStatus;
+use App\Events\EventBookingActivity;
 use App\Mail\EventRsvpConfirmed;
 use App\Mail\EventRsvpReceived;
 use App\Mail\EventRsvpUpdated;
@@ -55,6 +57,7 @@ class EventRsvps
 
         $this->confirm($rsvp);
         $this->tellStore($rsvp);
+        event(new EventBookingActivity(BookingNotificationType::Created, $rsvp));
 
         return $rsvp;
     }
@@ -78,18 +81,19 @@ class EventRsvps
         });
         Log::info('Event RSVP added by staff', ['rsvp' => $rsvp->getKey(), 'by_user_id' => $staff->getKey()]);
         $this->confirm($rsvp);
+        event(new EventBookingActivity(BookingNotificationType::Created, $rsvp, $staff));
 
         return $rsvp;
     }
 
     /**
-     * Staff change how many people a guest brings. No email is sent.
+     * Staff change how many people a guest brings. The guest gets no email.
      *
      * @throws ValidationException
      */
     public function changeGuests(StoreEventRsvp $rsvp, int $guests, User $staff): void
     {
-        DB::transaction(function () use ($rsvp, $guests) {
+        $before = DB::transaction(function () use ($rsvp, $guests) {
             $event = $this->locked($rsvp->event);
             $rsvp->refresh();
             if (! $rsvp->isConfirmed()) {
@@ -101,9 +105,15 @@ class EventRsvps
             if ($most !== null && $guests > $most && $guests > $rsvp->store_event_rsvp_guests) {
                 throw ValidationException::withMessages(['guest_count' => "There is only room for {$most} here."]);
             }
+            $before = $rsvp->store_event_rsvp_guests;
             $rsvp->update(['store_event_rsvp_guests' => $guests]);
+
+            return $before;
         });
         Log::info('Event RSVP guests changed by staff', ['rsvp' => $rsvp->getKey(), 'guests' => $guests, 'by_user_id' => $staff->getKey()]);
+        if ($before !== $guests) {
+            event(new EventBookingActivity(BookingNotificationType::Updated, $rsvp, $staff, $before));
+        }
     }
 
     /** Gives the places back. Returns false when it was cancelled already. */
@@ -120,6 +130,9 @@ class EventRsvps
             Log::info('Event RSVP cancelled by staff', ['rsvp' => $rsvp->getKey(), 'by_user_id' => $staff->getKey()]);
         } elseif ($cancelled) {
             $this->tellStore($rsvp);
+        }
+        if ($cancelled) {
+            event(new EventBookingActivity(BookingNotificationType::Cancelled, $rsvp, $staff));
         }
 
         return $cancelled;

@@ -5,7 +5,7 @@ Text messages to customers are in `docs/sms.md`. Here: three separate things. On
 | What | For | Page | Managed at |
 |---|---|---|---|
 | Website notifications | everyone | `/notifications` | `/portal/site-notifications` |
-| Order activity | staff | `/portal/notifications` and the bell | `/portal/notification-types` |
+| Order and event booking activity | staff | `/portal/notifications` and the bell | `/portal/notification-types` |
 | Announcements | staff | top of every Admin Panel page, history at `/portal/notifications?tab=announcements` | `/portal/announcements` |
 
 "Staff" are the accounts that can sign in to the Admin Panel: admins and shop managers. There is no separate "staff" role; if one
@@ -38,16 +38,32 @@ table `notifications`). A failure is logged and never stops the order. Nothing i
 | Order cancelled | staff cancel an order | admins, shop managers |
 | Order refunded | an admin records a refund | admins |
 
-- The types are in `App\Enums\OrderNotificationType`. A type without a row in `notification_types` uses the values above, so there is
+- The types are in `App\Enums\OrderNotificationType` and, for bookings, `App\Enums\BookingNotificationType`;
+  `NotificationTypes::GROUPS` lists both as the sections of the page. A type without a row in `notification_types` uses the values above, so there is
   nothing to seed.
 - A type goes to everyone with a chosen role, plus people chosen by name, once each. Someone who is no longer staff gets nothing.
 - The person who made the change is notified too. Cancel reasons and the changed fields are not in the text; they are on the order page.
 - The bell counts unread ones when a page is opened. It does not check by itself (see P308).
 
+## Event booking activity
+
+`EventRsvps` fires `App\Events\EventBookingActivity` after a booking (`docs/events.md`) is saved, and
+`App\Listeners\NotifyStaffAboutBooking` sends it. Settings, bell and failures work as for orders. The notification opens the event's guest
+list. It has the guest's name, number of guests and the event's date, not their email or phone. The email to the Events / Enquiry Email is
+separate and doesn't depend on these settings.
+
+| Type | Fired when | At first sent to |
+|---|---|---|
+| Event booking created | a guest books on the website, or staff add a booking | admins, shop managers |
+| Event booking updated | staff change the number of guests | admins, shop managers |
+| Event booking cancelled | a guest or staff cancel a booking | admins, shop managers |
+
+Cancelling a whole event sends none of these: its bookings stay as they are.
+
 ## Claims that need action
 
 Notify admin on a delivery claim (`docs/inquiries.md`) sends `Notifications\ClaimActionRequested` to the chosen admins. It shows in the same
-list and bell as order activity, on the tab Orders and claims, and is not on the Notification types page: staff choose the admins each time.
+list and bell as order activity, on the tab Orders, claims and bookings, and is not on the Notification types page: staff choose the admins each time.
 
 ## Announcements
 

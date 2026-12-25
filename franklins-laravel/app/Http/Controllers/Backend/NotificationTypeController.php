@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers\Backend;
 
-use App\Enums\OrderNotificationType;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Backend\Notifications\NotificationTypeRequest;
 use App\Services\Notifications\NotificationTypes;
@@ -10,20 +9,21 @@ use Illuminate\Contracts\View\View;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 
-/** Which order events notify staff, and whom. For admins only. Each card is saved by admin-settings.js. */
+/** Which order and booking events notify staff, and whom. For admins only. Each card is saved by admin-settings.js. */
 class NotificationTypeController extends Controller
 {
     public function __construct(private readonly NotificationTypes $types) {}
 
     public function index(): View
     {
-        return view('backend.notification-types.index', ['types' => $this->types->all(), 'staff' => $this->types->staff()]);
+        return view('backend.notification-types.index', ['groups' => $this->types->all(), 'staff' => $this->types->staff()]);
     }
 
-    public function update(NotificationTypeRequest $request, OrderNotificationType $type): RedirectResponse|JsonResponse
+    public function update(NotificationTypeRequest $request, string $type): RedirectResponse|JsonResponse
     {
-        $this->types->save($type, $request->boolean('enabled'), $request->validated('roles', []), $request->validated('users', []));
-        $message = "{$type->label()} saved.";
+        $event = NotificationTypes::find($type) ?? abort(404);
+        $this->types->save($event, $request->boolean('enabled'), $request->validated('roles', []), $request->validated('users', []));
+        $message = "{$event->label()} saved.";
 
         return $request->expectsJson()
             ? response()->json(['message' => $message])

@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Backend;
 
 use App\Http\Controllers\Controller;
 use App\Models\DeliveryClaim;
+use App\Models\StoreEvent;
 use App\Services\Notifications\StaffAnnouncements;
 use App\Services\Notifications\StaffInbox;
 use Illuminate\Contracts\View\View;
@@ -12,19 +13,19 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * A staff member's own notifications: orders and claims, and the history of announcements. admin-notifications.js sends the
+ * A staff member's own notifications: orders, claims and event bookings, and the history of announcements. admin-notifications.js sends the
  * buttons in the background and then asks the same address for JSON, to draw the list again.
  */
 class NotificationController extends Controller
 {
-    public const TABS = ['orders' => 'Orders and claims', 'announcements' => 'Announcements'];
+    public const TABS = ['orders' => 'Orders, claims and bookings', 'announcements' => 'Announcements'];
 
     public function __construct(
         private readonly StaffInbox $inbox,
         private readonly StaffAnnouncements $announcements,
     ) {}
 
-    /** ?tab=announcements, ?unread=1 (orders and claims only) */
+    /** ?tab=announcements, ?unread=1 (not for announcements) */
     public function index(Request $request): View|JsonResponse
     {
         $user = $request->user();
@@ -38,7 +39,7 @@ class NotificationController extends Controller
             : view('backend.notifications.index', $data);
     }
 
-    /** The link of a notification: marks it as read and goes to the order or the claim. */
+    /** The link of a notification: marks it as read and goes to the order, the claim or the event. */
     public function open(Request $request, string $notification): RedirectResponse
     {
         $found = $this->inbox->find($request->user(), $notification);
@@ -48,6 +49,11 @@ class NotificationController extends Controller
             return DeliveryClaim::whereKey($claim)->exists()
                 ? redirect()->route('admin.delivery-claims.show', $claim)
                 : redirect()->route('admin.notifications.index')->with('status', "Claim #{$claim} was deleted.");
+        }
+        if ($event = $found->data['store_event_id'] ?? null) {
+            return StoreEvent::whereKey($event)->exists()
+                ? redirect()->to(route('admin.events.show', $event).'#guests')
+                : redirect()->route('admin.notifications.index')->with('status', 'That event was deleted.');
         }
 
         return redirect()->route('admin.orders.show', $found->data['order_number']);

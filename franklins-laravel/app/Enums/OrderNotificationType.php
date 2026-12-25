@@ -8,7 +8,7 @@ use App\Models\User;
  * The order events staff can be notified about. Who gets each one is set in the Admin Panel (NotificationTypes); the
  * values here apply until then. A new case shows up on that page by itself; it needs an OrderActivity event to fire it.
  */
-enum OrderNotificationType: string
+enum OrderNotificationType: string implements StaffNotificationType
 {
     case Created = 'order_created';
     case Updated = 'order_updated';

@@ -15,7 +15,7 @@
 @if ($notifications->isEmpty())
   <div class="empty">
     <strong>{{ $unreadOnly ? 'Nothing unread' : 'No notifications yet' }}</strong>
-    <span>{{ $unreadOnly ? 'You have read everything.' : 'New and changed orders, and claims that need your action, will show up here.' }}</span>
+    <span>{{ $unreadOnly ? 'You have read everything.' : 'New and changed orders and event bookings, and claims that need your action, will show up here.' }}</span>
   </div>
 @else
   <ul class="feed" role="list">

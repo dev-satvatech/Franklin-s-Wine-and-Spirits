@@ -31,7 +31,7 @@ My Account, where they can only read.
 - **Resolved or rejected:** when a claim's status changes to one of these, the customer gets the same email without a new note: status, reason,
   claim details and the Customer Notes (`InquiryNotes::emailDecisions`). Saving another reason for the same status sends nothing. If the email
   fails the status stays, staff see it at once and in the history; a note with the email checkbox sends the reason again.
-- **Notify admin** (claims) lists the other admins. They get a notification under Orders and claims at `/portal/notifications`, not an email.
+- **Notify admin** (claims) lists the other admins. They get a notification under Orders, claims and bookings at `/portal/notifications`, not an email.
 - **Customers** can't add notes, send emails or change anything on their claim page (owner request 2026-12-23). To add something they
   reply to an email or call the store.
 - **History** holds the status changes, reasons, emails and notified admins, with who and when. Deleting an inquiry deletes its notes and history.

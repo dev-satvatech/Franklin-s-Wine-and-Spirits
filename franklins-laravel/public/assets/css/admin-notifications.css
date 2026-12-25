@@ -38,7 +38,10 @@
 .choice input { flex: none; width: 18px; height: 18px; margin: 1px 0 0; accent-color: var(--accent); }
 .choice span { display: flex; flex-direction: column; gap: 2px; }
 
+.type-group { margin: 0; font-size: 18px; font-weight: 600; }
+.type-grid + .type-group { margin-top: 12px; }
 .type-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); gap: 16px; }
+.type-grid .card__title { margin: 0; }
 .type-grid .card { justify-content: space-between; }
 
 @media (max-width: 760px) {

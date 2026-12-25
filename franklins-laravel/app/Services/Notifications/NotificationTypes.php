@@ -2,26 +2,44 @@
 
 namespace App\Services\Notifications;
 
+use App\Enums\BookingNotificationType;
 use App\Enums\OrderNotificationType;
+use App\Enums\StaffNotificationType;
 use App\Models\NotificationType;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\DB;
 
-/** Which order events notify staff, and whom: everyone with a chosen role, plus the people chosen by name. */
+/** Which order and booking events notify staff, and whom: everyone with a chosen role, plus the people chosen by name. */
 class NotificationTypes
 {
     public const ROLE_LABELS = [User::ROLE_ADMIN => 'Admins', User::ROLE_SHOP_MANAGER => 'Shop managers'];
 
-    /** @return array<string, NotificationType> every event by its key; one that was never saved has its starting values */
+    /** The page's sections, each with the enum that has its events. */
+    public const GROUPS = ['Orders' => OrderNotificationType::class, 'Event bookings' => BookingNotificationType::class];
+
+    /** The event with this key, or null. */
+    public static function find(string $key): ?StaffNotificationType
+    {
+        foreach (self::GROUPS as $events) {
+            if ($event = $events::tryFrom($key)) {
+                return $event;
+            }
+        }
+
+        return null;
+    }
+
+    /** @return array<string, list<array{event: StaffNotificationType, type: NotificationType}>> by section; an event that was never saved has its starting values */
     public function all(): array
     {
-        $saved = NotificationType::with('users')->get()->keyBy(fn (NotificationType $type) => $type->notification_type_key->value);
+        $saved = NotificationType::with('users')->get()->keyBy('notification_type_key');
 
-        return collect(OrderNotificationType::cases())
-            ->mapWithKeys(fn (OrderNotificationType $event) => [$event->value => $saved->get($event->value) ?? $this->starting($event)])
-            ->all();
+        return array_map(fn (string $events) => array_map(
+            fn (StaffNotificationType $event) => ['event' => $event, 'type' => $saved->get($event->value) ?? $this->starting($event)],
+            $events::cases(),
+        ), self::GROUPS);
     }
 
     /**
@@ -29,7 +47,7 @@ class NotificationTypes
      *
      * @return Collection<int, User>
      */
-    public function recipients(OrderNotificationType $event): Collection
+    public function recipients(StaffNotificationType $event): Collection
     {
         $type = NotificationType::with('users')->firstWhere('notification_type_key', $event->value) ?? $this->starting($event);
 
@@ -48,7 +66,7 @@ class NotificationTypes
      * @param  list<string>  $roles
      * @param  list<int>  $userIds
      */
-    public function save(OrderNotificationType $event, bool $enabled, array $roles, array $userIds): NotificationType
+    public function save(StaffNotificationType $event, bool $enabled, array $roles, array $userIds): NotificationType
     {
         return DB::transaction(function () use ($event, $enabled, $roles, $userIds) {
             $type = NotificationType::updateOrCreate(
@@ -73,7 +91,7 @@ class NotificationTypes
         return User::query()->whereIn('user_role', User::STAFF_ROLES);
     }
 
-    private function starting(OrderNotificationType $event): NotificationType
+    private function starting(StaffNotificationType $event): NotificationType
     {
         return (new NotificationType([
             'notification_type_key' => $event->value,
