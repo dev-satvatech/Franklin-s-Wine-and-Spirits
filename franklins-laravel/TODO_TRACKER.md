@@ -464,6 +464,8 @@ Do not mark a task completed until it has been implemented and tested.
 - [x] P457 — Low balance warning: a balance below $5 is orange with "Low balance", in both places (owner request 2026-12-24). Note: `SmsBalance::LOW`; an account in another currency warns below 5 of that currency. Verified 2026-12-24 with stand-in answers only: `TwilioTest`; Chromium 390/1440.
 - [x] P459 — "Open" badge moved from the top bar to the right of the "Store hours" title in the home page's Visit section (owner request 2026-12-25). Note: replaces the badge part of P264; same script, hours, holidays and time zone. It shows on the home page only. Its white background is now light green, because the card is white. Verified 2026-12-25: `StoreInfoShopPagesTest`; Chromium 320/390/768/1024/1440, with closing time and a holiday.
 - [ ] P460 — Three tests fail when run between midnight UTC and midnight store time, because they use the UTC date and the code uses the store's: `RegistrationTest` (exactly 21 today), `DealsPageTest` (coupons usable today), `PromoCodeTest` (expired codes). Found 2026-12-25; not caused by P459.
+- [x] P461 — "Promotions" link removed from the Catalog section of the admin side menu (owner request 2026-12-25). Note: it was a switched-off placeholder with no page behind it; the other links and their order are unchanged. Verified 2026-12-25: `BackendLayoutTest`; Chromium 390/1440.
+- [ ] P462 — `LiveListTest` fails now and then: the header search test looks for "maria" and a factory email such as `mariano35@example.com` can match. Give its customers fixed emails. Found 2026-12-25; not caused by P461.
 - [ ] P310 — Rest of the order page: resend confirmation email, choosing a driver by name, booking couriers (D034), partial refunds.
 - [ ] P308 — New-order check with sound, Export CSV.
 - [ ] P309 — Admin pages not designed yet: reports, products, categories, POS sync, promotions, staff and roles.
@@ -753,6 +755,7 @@ Add a new entry whenever a meaningful development task is completed.
 | 2026-12-24 | P457 | Warning when the SMS balance is below $5 | All 894 tests on SQLite passed, run in groups; not run on MySQL (no database change); `pint --test` passed; Chromium 390/1440 |
 | 2026-12-24 | P458 | Store address built from its separate options | All 904 tests on SQLite and on MySQL 8.0; `pint --test` passed; Chromium 390/1440 |
 | 2026-12-25 | P459 | "Open" badge beside "Store hours" | All 905 tests on SQLite, run in groups: 902 pass (6 failed only while groups ran side by side and passed alone); 3 date tests fail between midnight UTC and midnight store time, on `main` too (P460); not run on MySQL (no database change); `pint --test` passed; Chromium 320/390/768/1024/1440 |
+| 2026-12-25 | P461 | "Promotions" link removed from the admin side menu | All Backend tests on SQLite passed; `LiveListTest` failed once and passed when run again (P462); `pint --test` passed; Chromium 390/1440 |
 
 # Instructions for Maintaining This Tracker
 

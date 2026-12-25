@@ -27,7 +27,6 @@
     <x-backend.nav-link label="Reviews" icon="message" route="admin.reviews.index" active="admin.reviews.*" :count="$waitingReviews" count-label="reviews to approve" />
   @endcan
   <x-backend.nav-link label="POS sync" icon="refresh" />
-  <x-backend.nav-link label="Promotions" icon="megaphone" />
 </nav>
 
 <nav class="nav-group" aria-label="Notifications">
