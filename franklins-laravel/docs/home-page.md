@@ -82,13 +82,13 @@ Everything comes from the `options` table:
 | `store_directions_url` | Directions link | "Get directions" (http/https only) |
 
 Missing hours fall back to `config/store.php`. Holidays also close the checkout's pickup and delivery times and
-keep the top bar's "Open" badge hidden. `App\Services\Settings\StoreHours` does the hours and holidays;
+keep the "Open" badge beside the "Store hours" title hidden. `App\Services\Settings\StoreHours` does the hours and holidays;
 `StoreDetails::raw()` reads every store option once per request (one query, none when caching is on).
 
 ## Top bar (P264)
 
-The promo line ("Get discounts by text. Sign up") is fixed text in `partials/header`. Phone, address and the
-"Open" badge's hours and holidays come from the same options through a View composer on it. The phone menu's contact links use them too.
+The promo line ("Get discounts by text. Sign up") is fixed text in `partials/header`. Phone and
+address come from the same options through a View composer on it. The phone menu's contact links use them too.
 The links themselves (Our Deals, Tasting & Events, Store Info) are routes.
 
 ## Tests

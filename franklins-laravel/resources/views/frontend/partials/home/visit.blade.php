@@ -1,14 +1,22 @@
 {{--
   Home page "Visit us or get it delivered". Everything comes from the options table through the view composer
   in AppServiceProvider: $store (StoreDetails: address, phone, map, directions) and $visit (StoreHours: store
-  and delivery hours by day, upcoming holidays). A missing setting hides its part instead of showing a gap.
+  and delivery hours by day, upcoming holidays) and $storeStatus (the "Open" badge). A missing setting hides its part instead of showing a gap.
 --}}
 <section class="section section--last" id="visit" aria-labelledby="visit-title">
   <div class="container">
     <h2 class="section-title" id="visit-title">Visit us or get it delivered</h2>
     <div class="visit-grid">
       <div class="info-card">
-        <h3 class="info-card__title">Store hours</h3>
+        <div class="info-card__head">
+          <h3 class="info-card__title">Store hours</h3>
+          {{-- "Open" badge: main.js shows it only during store hours, in the store's time zone, and never on a holiday. --}}
+          <p class="store-status" data-store-status data-timezone="{{ $storeStatus['timezone'] }}"
+             data-hours="{{ json_encode((object) $storeStatus['hours']) }}" data-holidays="{{ json_encode($storeStatus['holidays']) }}" hidden>
+            <span class="store-status__dot" aria-hidden="true"></span>
+            <span>Open<span class="visually-hidden" data-store-status-detail> now</span></span>
+          </p>
+        </div>
         <dl class="hours">
           @foreach ($visit['store'] as $row)
             <dt>{{ $row['days'] }}</dt><dd>{{ $row['hours'] }}</dd>

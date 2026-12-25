@@ -174,7 +174,7 @@ class StoreInfoShopPagesTest extends TestCase
         $this->assertStringContainsString('<dt>Monday</dt><dd>11:00 AM to 8:00 PM</dd>', $visit);
         $this->assertStringContainsString('<dt>Tue to Sun</dt><dd>Closed</dd>', $visit);
         $this->assertStringContainsString('<time datetime="2026-12-25">Fri, Dec 25, 2026</time>', $visit);
-        $this->assertStringNotContainsString('2026-12-20', Str::before($visit, 'id="sms"'));
+        $this->assertStringNotContainsString('datetime="2026-12-20"', Str::before($visit, 'id="sms"'));
         $this->assertStringContainsString('<iframe class="map-embed" src="https://www.google.com/maps?q=3961+Lebanon+Road,+Lebanon,+TN+37087&amp;output=embed"', $visit);
         $this->assertStringContainsString('href="https://www.google.com/maps/dir/?api=1&amp;destination=Test+Store"', $visit);
         $this->assertStringContainsString('3961 Lebanon Road<br>Lebanon, TN 37087', $visit);
@@ -216,6 +216,25 @@ class StoreInfoShopPagesTest extends TestCase
         $this->assertCount(1, $optionQueries);
     }
 
+    public function test_the_open_badge_is_beside_the_store_hours_title_and_not_in_the_top_bar(): void
+    {
+        $this->seed(OptionSeeder::class);
+        $this->settings()->set('store_holiday_dates', ['2026-12-25']);
+        $this->settings()->set('store_opening_hours', ['monday' => ['open' => '08:00', 'close' => '20:00']]);
+
+        $html = $this->get('/')->assertOk()->getContent();
+        $this->assertSame(1, substr_count($html, 'data-store-status '));
+
+        $head = Str::before(Str::after($html, 'class="info-card__head"'), '</div>');
+        $this->assertStringContainsString('>Store hours</h3>', $head);
+        $this->assertStringContainsString('data-store-status ', $head);
+        $this->assertStringContainsString('data-timezone="America/Chicago"', $head);
+        $this->assertStringContainsString('data-hours="{&quot;mon&quot;:[&quot;08:00&quot;,&quot;20:00&quot;]}"', $head);
+        $this->assertStringContainsString('data-holidays="[&quot;2026-12-25&quot;]"', $head);
+
+        $this->get('/shop')->assertOk()->assertDontSee('data-store-status', false);
+    }
+
     // Top bar --------------------------------------------------------------------------------------------------
 
     public function test_topbar_uses_the_options_table(): void
@@ -223,8 +242,6 @@ class StoreInfoShopPagesTest extends TestCase
         $this->seed(OptionSeeder::class);
         $this->settings()->set('store_phone', '615-555-0199');
         $this->settings()->set('store_address_line_1', '12 Test Avenue');
-        $this->settings()->set('store_holiday_dates', ['2026-12-25']);
-        $this->settings()->set('store_opening_hours', ['monday' => ['open' => '08:00', 'close' => '20:00']]);
 
         $html = $this->get('/shop')->assertOk()->getContent();
         $topbar = Str::before(Str::after($html, 'class="topbar"'), 'site-header__main');
@@ -232,8 +249,6 @@ class StoreInfoShopPagesTest extends TestCase
         $this->assertStringContainsString('href="tel:+16155550199"', $topbar);
         $this->assertStringContainsString('(615) 555-0199', $topbar);
         $this->assertStringContainsString('12 Test Avenue, Lebanon, TN', $topbar);
-        $this->assertStringContainsString('data-hours="{&quot;mon&quot;:[&quot;08:00&quot;,&quot;20:00&quot;]}"', $topbar);
-        $this->assertStringContainsString('data-holidays="[&quot;2026-12-25&quot;]"', $topbar);
         $this->assertStringNotContainsString('3961 Lebanon Road', $topbar);
 
         // The phone menu shows the same details.

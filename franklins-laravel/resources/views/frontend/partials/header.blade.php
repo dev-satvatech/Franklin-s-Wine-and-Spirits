@@ -4,13 +4,6 @@
 <div class="topbar">
   <div class="container topbar__inner">
     <div class="topbar__left">
-      {{-- "Open" badge: main.js shows it only during store hours, in the store's time zone, and never on a
-           holiday. Hours and holidays come from the options table (StoreHours), like the Visit section. --}}
-      <p class="store-status" data-store-status data-timezone="{{ $storeStatus['timezone'] }}"
-         data-hours="{{ json_encode((object) $storeStatus['hours']) }}" data-holidays="{{ json_encode($storeStatus['holidays']) }}" hidden>
-        <span class="store-status__dot" aria-hidden="true"></span>
-        <span>Open<span class="visually-hidden" data-store-status-detail> now</span></span>
-      </p>
       <a class="topbar__promo" href="{{ route('home') }}#sms">
         <svg class="icon" aria-hidden="true" focusable="false"><use href="#i-chat"></use></svg>
         <span>Get discounts by text. <span class="topbar__promo-cta">Sign up</span></span>

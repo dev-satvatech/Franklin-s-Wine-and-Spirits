@@ -301,36 +301,6 @@ main { padding-block: var(--page-space); }
   gap: 0 14px;
 }
 
-/* "Open" badge, shown only during store hours */
-.store-status {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  padding: 3px 10px 3px 8px;
-  font-size: 0.8125rem;
-  font-weight: 700;
-  line-height: 1.4;
-  color: #166534;
-  background: #fff;
-  border-radius: var(--radius-pill);
-}
-
-.store-status__dot {
-  width: 8px;
-  height: 8px;
-  background: #16a34a;
-  border-radius: 50%;
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  .store-status__dot { animation: status-pulse 2s ease-out infinite; }
-}
-
-@keyframes status-pulse {
-  0% { box-shadow: 0 0 0 0 rgb(22 163 74 / 55%); }
-  70%, 100% { box-shadow: 0 0 0 6px rgb(22 163 74 / 0%); }
-}
-
 .topbar__promo {
   display: inline-flex;
   align-items: center;
@@ -1352,6 +1322,39 @@ html:not(.js) .account-menu:focus-within .account-menu__panel { display: block; 
 }
 
 .info-card__title { font-size: var(--title-3); font-weight: 700; line-height: 1.3; }
+
+/* Card title with the "Open" badge beside it */
+.info-card__head { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; }
+
+/* "Open" badge, shown only during store hours */
+.store-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 10px 3px 8px;
+  font-size: 0.8125rem;
+  font-weight: 700;
+  line-height: 1.4;
+  color: #166534;
+  background: #dcfce7;
+  border-radius: var(--radius-pill);
+}
+
+.store-status__dot {
+  width: 8px;
+  height: 8px;
+  background: #16a34a;
+  border-radius: 50%;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .store-status__dot { animation: status-pulse 2s ease-out infinite; }
+}
+
+@keyframes status-pulse {
+  0% { box-shadow: 0 0 0 0 rgb(22 163 74 / 55%); }
+  70%, 100% { box-shadow: 0 0 0 6px rgb(22 163 74 / 0%); }
+}
 
 .info-card__note { color: var(--text); }
 
