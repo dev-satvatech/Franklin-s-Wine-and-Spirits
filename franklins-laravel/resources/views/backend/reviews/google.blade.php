@@ -1,7 +1,7 @@
-{{-- The Google Reviews tab. Empty until Google reviews are connected. --}}
+{{-- The Google tab. Empty until Google reviews are connected. --}}
 @extends('backend.layouts.app')
 
-@section('title', 'Google Reviews')
+@section('title', 'Google reviews')
 
 @section('content')
 <div class="page-head">
@@ -13,7 +13,7 @@
 
 @include('backend.reviews.partials.tabs', ['tab' => 'google'])
 
-<section class="card" aria-label="Google Reviews">
+<section class="card" aria-label="Google reviews">
   <div class="empty">
     <strong>Nothing here yet</strong>
     <span>Google reviews will be shown here later.</span>

@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests\Frontend\Product;
 
+use App\Models\ProductReview;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -19,7 +20,7 @@ class ReviewRequest extends FormRequest
     {
         return [
             'rating' => ['required', Rule::in(['1', '2', '3', '4', '5'])],
-            'comment' => ['nullable', 'string', 'max:2000'],
+            'comment' => ['nullable', 'string', 'max:'.ProductReview::MAX_COMMENT],
         ];
     }
 

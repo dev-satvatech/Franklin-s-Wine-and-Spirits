@@ -20,7 +20,7 @@ abstract class CatalogRequest extends FormRequest
     {
         $names = [];
         foreach (array_keys($this->rules()) as $field) {
-            $name = preg_replace(['/_id$/', '/^(product_family|product_item|product_tag|department|category|brand|coupon)_(?=.)/'], '', $field);
+            $name = preg_replace(['/_id$/', '/^(product_family|product_item|product_tag|product_review|department|category|brand|coupon)_(?=.)/'], '', $field);
             $names[$field] = str_replace('_', ' ', $name === 'is_active' ? 'status' : $name);
         }
 

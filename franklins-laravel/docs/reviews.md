@@ -36,7 +36,7 @@ Built 2026-12-22 (P298). Table: `product_reviews`. Code: `App\Services\Reviews\P
 
 ## Approving and disabling (Admin Panel, `/portal/reviews`)
 
-Code: `App\Services\Reviews\ReviewModeration`. All staff read the list; only admins change a status.
+Code: `App\Services\Reviews\ReviewModeration`. All staff read the list; only admins add, edit, delete, approve and disable (gate `moderate-reviews`).
 
 | Status | Shown as | On the website |
 |---|---|---|
@@ -44,14 +44,22 @@ Code: `App\Services\Reviews\ReviewModeration`. All staff read the list; only adm
 | `published` | Published | Yes |
 | `hidden` | Disabled | No |
 
-- The page has two tabs. **Site Reviews** holds the reviews of this website and everything described here. **Google Reviews**
+- The page has two tabs. **Product** holds the reviews of this website and everything described here. **Google**
   (`?tab=google`) is empty: there is no Google data or connection yet.
 - The side menu shows how many reviews need approval.
 - An admin can't publish words they have not seen: if the customer changed the review after the list was loaded, the answer asks to
   refresh first.
 - Approving doesn't mark the review as "Edited".
+- **Add review** is for reviews customers gave the store in person. They have a name (`product_review_author`) and no account
+  (`user_id` is null), so they never get the "Verified purchase" mark. They count in the product's rating. A customer can have several.
+- **Editing** changes stars, words and status, and the name when there is no account; never the product or the account. Other stars or
+  words set `product_review_edited_by_staff`: shoppers see "Edited by the store". It is cleared when the customer edits the review.
+  An edit is refused when the review was changed after the page was opened.
+- **Ticked reviews** of the page can be enabled, disabled or deleted together. Reviews the customer changed after the list was loaded
+  are not enabled. Changing the filters or the page unticks everything.
+- **Deleting** is for good; the customer can then write a new review. Every change is in the Laravel log with the staff member's ID.
 - Reviews of 1 or 2 stars from before 2026-12-23 stay published. Filter on "Below 3 stars" to check them.
 
 ## Tests
 
-`tests/Feature/Frontend/ProductReviewTest.php`, `tests/Feature/Backend/ReviewModerationTest.php`.
+`tests/Feature/Frontend/ProductReviewTest.php`, `tests/Feature/Backend/ReviewModerationTest.php`, `tests/Feature/Backend/ReviewEditingTest.php`.

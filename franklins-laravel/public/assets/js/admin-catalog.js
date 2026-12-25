@@ -72,7 +72,7 @@
         if (!r.response.ok) { AdminAjax.toast(failed, [AdminAjax.problem(r.response, r.body)], true); return; }
         if (moved) list.reload();
         else { draw(r.body); rows.focus({ preventScroll: true }); }
-        AdminAjax.toast(r.body.message);
+        AdminAjax.toast(r.body.message, r.body.details, r.body.failed);
       }).catch(function () {
         free();
         AdminAjax.toast('No answer from the server', ['Check your connection, then refresh the page to see if it was changed.'], true);
@@ -85,11 +85,39 @@
         var data = new FormData(form);
         data.set('status', e.submitter.value);
         change(form, data, 'The review was not changed');
+      } else if (form.matches('[data-review-bulk]')) { // the ticked reviews
+        e.preventDefault();
+        var ticked = new FormData(form); // now: the rows can't change what is asked about
+        var action = e.submitter.value;
+        ticked.set('bulk_action', action);
+        var send = function () { change(form, ticked, 'The reviews were not changed'); };
+        var count = rows.querySelectorAll('.row-check:checked').length;
+        if (action === 'delete') AdminConfirm('Delete ' + count + (count === 1 ? ' review?' : ' reviews?'), send);
+        else send();
       } else if (form.matches('[data-row-delete]')) {
         e.preventDefault();
         AdminConfirm(form.dataset.confirm, function () { change(form, new FormData(form), 'It was not deleted'); });
       }
     });
+  }
+
+  /* Ticking reviews. The boxes belong to the form of the bulk actions, which is drawn again with the list, so nothing stays ticked. */
+  function showTicked() {
+    var boxes = Array.from(rows.querySelectorAll('.row-check'));
+    var ticked = boxes.filter(function (box) { return box.checked; }).length;
+    boxes.forEach(function (box) { box.closest('tr').classList.toggle('is-selected', box.checked); });
+    rows.querySelector('[data-selected-count]').textContent = ticked;
+    var all = rows.querySelector('[data-check-all]');
+    all.checked = ticked === boxes.length;
+    all.indeterminate = ticked > 0 && ticked < boxes.length;
+  }
+  if (rows) {
+    rows.addEventListener('change', function (e) {
+      if (e.target.matches('[data-check-all]')) rows.querySelectorAll('.row-check').forEach(function (box) { box.checked = e.target.checked; });
+      if (e.target.matches('[data-check-all], .row-check')) showTicked();
+    });
+    rows.addEventListener('reset', function () { setTimeout(function () { showTicked(); rows.focus({ preventScroll: true }); }); }); // "Clear": the boxes change after this event
+    if (rows.querySelector('.row-check:checked')) showTicked(); // kept by the browser after a refresh
   }
 
   /** The number of reviews to approve in the side menu. */

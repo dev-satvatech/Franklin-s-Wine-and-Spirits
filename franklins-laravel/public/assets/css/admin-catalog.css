@@ -30,6 +30,8 @@
 .table--reviews th:last-child, .table--reviews td:last-child { text-align: left; }
 .table--reviews .col-review { width: 32%; }
 .table--reviews .col-name { min-width: 150px; }
+.table--reviews .actions { gap: 8px; }
+[data-catalog-list]:not(:has(.row-check:checked)) .bulk { display: none; }
 .stars { color: #B54708; font-size: 15px; letter-spacing: 1px; white-space: nowrap; }
 .stars--low { color: var(--danger); }
 .stars > span { color: var(--border-strong); }
@@ -107,6 +109,8 @@
   .table--catalog .is-child { padding-left: 16px !important; }
   .table--reviews .col-review { width: auto; }
   .table--reviews .col-name { min-width: 0; }
+  .table--reviews .row-actions > * { flex: 1; }
+  .table--reviews .row-actions > form { flex: 2; }
   .filters__search--pick { flex-basis: 100%; max-width: none; }
   .filters__money { flex: 1 1 140px; flex-wrap: wrap; }
   .filters__money input { flex: 1; min-width: 80px; }
