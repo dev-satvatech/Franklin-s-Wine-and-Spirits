@@ -13,6 +13,7 @@ use App\Models\Order;
 use App\Models\PosItem;
 use App\Models\ProductFamily;
 use App\Models\ProductItem;
+use App\Models\Role;
 use App\Models\User;
 use App\Services\Notifications\NotificationTypes;
 use App\Services\Orders\OrderEditor;
@@ -111,7 +112,7 @@ class OrderNotificationsTest extends TestCase
         $this->post(route('admin.orders.advance', $order), ['status' => 'being_packed'])->assertSessionHasNoErrors();
         $this->assertSame([], $this->titles($this->admin));
 
-        $this->setType(OrderNotificationType::StatusChanged, true, [User::ROLE_SHOP_MANAGER]);
+        $this->setType(OrderNotificationType::StatusChanged, true, [Role::SHOP_MANAGER]);
         $this->post(route('admin.orders.advance', $order), ['status' => 'ready_for_pickup'])->assertSessionHasNoErrors();
 
         $this->assertSame([], $this->titles($this->admin));
@@ -159,13 +160,13 @@ class OrderNotificationsTest extends TestCase
     {
         $other = User::factory()->shopManager()->create();
         $former = User::factory()->shopManager()->create();
-        $this->setType(OrderNotificationType::Cancelled, true, [User::ROLE_ADMIN], [$this->admin->id, $other->id, $former->id]);
-        $former->forceFill(['user_role' => 'customer'])->save();
+        $this->setType(OrderNotificationType::Cancelled, true, [Role::ADMIN], [$this->admin->id, $other->id, $former->id]);
+        $former->removeRole(Role::SHOP_MANAGER);
 
         $ids = app(NotificationTypes::class)->recipients(OrderNotificationType::Cancelled)->modelKeys();
         $this->assertEqualsCanonicalizing([$this->admin->id, $other->id], $ids);
 
-        $this->setType(OrderNotificationType::Cancelled, false, [User::ROLE_ADMIN]);
+        $this->setType(OrderNotificationType::Cancelled, false, [Role::ADMIN]);
         $this->assertCount(0, app(NotificationTypes::class)->recipients(OrderNotificationType::Cancelled));
     }
 

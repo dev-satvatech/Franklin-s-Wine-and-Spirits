@@ -5,6 +5,7 @@ namespace App\Services\Authentication;
 use App\Models\User;
 use Carbon\CarbonInterface;
 use Illuminate\Auth\Events\Registered;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
 /**
@@ -51,9 +52,8 @@ class CustomerRegistrar
             'user_agree_promotions' => $promotions,
             'user_agree_promotions_at' => $promotions ? now() : null,
         ]);
-        // New sign-ups are always customers; roles are never taken from the form.
-        $user->user_role = 'customer';
-        $user->save();
+        // New accounts are always customers (User::booted()); roles are never taken from the form.
+        DB::transaction(fn () => $user->save());
 
         return $user;
     }

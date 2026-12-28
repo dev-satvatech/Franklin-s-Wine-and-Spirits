@@ -37,7 +37,7 @@
           </div>
           <fieldset class="choices">
             <legend>Everyone with this role</legend>
-            @foreach (NotificationTypes::ROLE_LABELS as $role => $label)
+            @foreach ($roles as $role => $label)
               <label class="email-check"><input type="checkbox" name="roles[]" value="{{ $role }}" @checked(in_array($role, $type->notification_type_roles, true))>{{ $label }}</label>
             @endforeach
             <span class="edit-field__error" data-error="roles"></span>
@@ -46,7 +46,7 @@
             <legend>Also these people</legend>
             <div class="choices__scroll">
               @foreach ($staff as $person)
-                <label class="email-check"><input type="checkbox" name="users[]" value="{{ $person->getKey() }}" @checked($type->users->contains($person))><span>{{ $person->fullName() }} <small>{{ $person->isAdmin() ? 'Admin' : 'Shop manager' }}</small></span></label>
+                <label class="email-check"><input type="checkbox" name="users[]" value="{{ $person->getKey() }}" @checked($type->users->contains($person))><span>{{ $person->fullName() }} <small>{{ $person->staffRoleLabel() }}</small></span></label>
               @endforeach
             </div>
             <span class="edit-field__error" data-error="users"></span>

@@ -2,6 +2,7 @@
 
 namespace Database\Seeders;
 
+use App\Models\Role;
 use App\Models\User;
 use Database\Seeders\Concerns\SeedsDummyData;
 use Illuminate\Database\Seeder;
@@ -9,10 +10,10 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 
 /**
- * Test accounts for each role (admin, shop_manager, customer). Names are made up, emails use the
+ * Test accounts for each role (super_admin, admin, shop_manager, staff, customer). Names are made up, emails use the
  * reserved example.com domain and phone numbers use the 555-01xx range kept for fiction, so none
  * of them reach a real person. Every account gets the password from SEED_DUMMY_PASSWORD
- * (default "password"), hashed. Roles are stored as text until D040/D013 decide the permission model.
+ * (default "password"), hashed.
  */
 class UserSeeder extends Seeder
 {
@@ -20,8 +21,10 @@ class UserSeeder extends Seeder
 
     /** email => [first name, last name, role, phone, date of birth, agrees to promotions] */
     public const USERS = [
+        'superadmin@example.com' => ['Taylor', 'Brooks', 'super_admin', '+16155550107', '1982-06-15', false],
         'admin@example.com' => ['Morgan', 'Reed', 'admin', '+16155550101', '1984-03-12', false],
         'manager@example.com' => ['Jordan', 'Hayes', 'shop_manager', '+16155550102', '1990-07-25', false],
+        'staff@example.com' => ['Casey', 'Morgan', 'staff', '+16155550108', '1998-02-20', false],
         'emily.carter@example.com' => ['Emily', 'Carter', 'customer', '+16155550103', '1992-11-02', true],
         'james.walker@example.com' => ['James', 'Walker', 'customer', '+16155550104', '1987-05-18', false],
         'olivia.brooks@example.com' => ['Olivia', 'Brooks', 'customer', '+16155550105', '1995-01-30', true],
@@ -50,14 +53,17 @@ class UserSeeder extends Seeder
                     'user_agree_promotions' => $promotions,
                     'user_agree_promotions_at' => $promotions ? ($user->user_agree_promotions_at ?? now()) : null,
                 ]);
-                // user_role is not mass assignable on purpose, so it is set directly.
-                $user->user_role = $role;
                 $user->email_verified_at ??= now();
-                // Only set the password for new accounts, so a rerun doesn't undo a changed password.
-                if (! $user->exists) {
+                // Password and roles only for new accounts, so a rerun doesn't undo a change.
+                $new = ! $user->exists;
+                if ($new) {
                     $user->password = Hash::make($password);
                 }
                 $user->save();
+                if ($new) {
+                    // Customer too: DatabaseSeeder runs without the model event that gives it.
+                    $user->assignRole(array_unique([Role::CUSTOMER, $role]));
+                }
             }
         });
     }

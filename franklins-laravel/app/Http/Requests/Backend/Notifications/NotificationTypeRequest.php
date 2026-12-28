@@ -2,7 +2,7 @@
 
 namespace App\Http\Requests\Backend\Notifications;
 
-use App\Models\User;
+use App\Services\Notifications\NotificationTypes;
 use Closure;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -11,7 +11,7 @@ use Illuminate\Validation\Rule;
 class NotificationTypeRequest extends FormRequest
 {
     /** @return array<string, mixed> */
-    public function rules(): array
+    public function rules(NotificationTypes $types): array
     {
         return [
             'enabled' => ['required', 'boolean', function (string $attribute, mixed $value, Closure $fail) {
@@ -20,15 +20,15 @@ class NotificationTypeRequest extends FormRequest
                 }
             }],
             'roles' => ['array'],
-            'roles.*' => ['string', 'distinct', Rule::in(User::STAFF_ROLES)],
+            'roles.*' => ['string', 'distinct', Rule::in(array_keys($types->roles()))],
             'users' => ['array'],
-            'users.*' => ['integer', 'distinct', Rule::exists('users', 'id')->where(fn ($q) => $q->whereIn('user_role', User::STAFF_ROLES))],
+            'users.*' => ['integer', 'distinct', Rule::in($types->staff()->modelKeys())],
         ];
     }
 
     /** @return array<string, string> */
     public function messages(): array
     {
-        return ['users.*.exists' => 'Someone you chose is not staff any more. Refresh the page and try again.'];
+        return ['users.*.in' => 'Someone you chose is not staff any more. Refresh the page and try again.'];
     }
 }

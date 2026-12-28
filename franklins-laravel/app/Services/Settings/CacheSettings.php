@@ -5,6 +5,7 @@ namespace App\Services\Settings;
 use App\Models\Option;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\Cache;
+use Spatie\Permission\PermissionRegistrar;
 use Throwable;
 
 /**
@@ -46,6 +47,18 @@ class CacheSettings
         if ($seconds !== false && $seconds >= self::MIN_SECONDS && $seconds <= self::MAX_SECONDS) {
             config(['features.cache_duration' => $seconds]);
         }
+        $this->applyToPermissions();
+    }
+
+    /** Roles and permissions are read from the database on every request, or cached when the switch is on. */
+    private function applyToPermissions(): void
+    {
+        $use = ['permission.cache.store' => $this->enabled() ? 'default' : 'array', 'permission.cache.expiration_time' => $this->duration()];
+        if ($use === config()->getMany(array_keys($use))) {
+            return;
+        }
+        config($use);
+        app(PermissionRegistrar::class)->initializeCache();
     }
 
     public function enabled(): bool
@@ -104,5 +117,6 @@ class CacheSettings
     {
         $this->options->set($key, $value);
         config([$config => $value]);
+        $this->applyToPermissions();
     }
 }

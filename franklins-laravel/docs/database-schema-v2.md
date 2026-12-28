@@ -130,7 +130,7 @@ gains `metaValues('award')`, which returns all of them; `metaValue()` returns th
 | `wishlists` (`wishlist_`) **new** | id, user_id, product_item_id | unique(user_id, product_item_id); product_item_id |
 | `product_reviews` (`product_review_`) **added 2026-12-22** | id, product_family_id, user_id (null when staff added it), author (name without an account), rating (1 to 5), comment, status (pending, published, hidden), is_verified, added_by_staff, edited_by_staff | unique(user_id, product_family_id): one review per customer per product |
 
-- **`user_role` (D040):** stored as a short string, default `customer`. Values in use: `customer`, `admin`,
+- **`user_role` (D040), replaced 2026-12-28 by the tables in `docs/roles-and-permissions.md`:** was stored as a short string, default `customer`. Values in use: `customer`, `admin`,
   `shop_manager` (from the seeders request, 2026-12-21). What each role may do waits for D013; this changes nothing
   about permissions yet.
 - **`user_dob`:** this replaces the v1 choice of not storing a birth date (D021), because you asked for it. A birth

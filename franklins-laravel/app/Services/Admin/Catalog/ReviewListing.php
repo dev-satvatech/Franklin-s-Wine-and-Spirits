@@ -101,7 +101,7 @@ class ReviewListing extends CatalogListing
 
     protected function suggestionRelations(): array
     {
-        return ['family', 'user'];
+        return ['family', 'user.roles', 'user.permissions'];
     }
 
     /** @param  ProductReview  $model */
@@ -182,7 +182,7 @@ class ReviewListing extends CatalogListing
     /** Customers with an account for the form of a new review (Select2). */
     public function customers(string $search): Paginator
     {
-        return User::query()->whereNotIn('user_role', User::STAFF_ROLES)
+        return User::query()->notStaff()
             ->where(fn (Builder $q) => $this->words($q, $search, ['user_first_name', 'user_last_name', 'email']))
             ->orderBy('user_first_name')->orderBy('user_last_name')->orderBy('id')
             ->simplePaginate(20, ['id', 'user_first_name', 'user_last_name', 'email']);

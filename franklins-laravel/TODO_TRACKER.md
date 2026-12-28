@@ -354,7 +354,7 @@ Do not mark a task completed until it has been implemented and tested.
 - [x] P179 — Decide image management requirements. Decided with the request of 2026-12-24 (D080); `docs/media-management.md`.
 - [x] P180 — Decide customer management requirements. Note: decided by the owner 2026-12-22 (D061). Verified: owner's request and approval in the project thread.
 - [ ] P181 — Decide order management requirements.
-- [ ] P182 — Decide admin roles and permissions.
+- [x] P182 — Decide admin roles and permissions. Note: plan approved by the owner 2026-12-28 (D094). Verified: owner's approval in the project thread.
 - [ ] P183 — Evaluate Filament or an alternative.
 - [ ] P184 — Obtain approval for admin implementation.
 - [/] P185 — Implement approved admin functionality. Note: started 2026-12-22 with P303–P306 (owner request); the rest is listed in P307–P309.
@@ -507,6 +507,11 @@ Do not mark a task completed until it has been implemented and tested.
 - [x] P502 — Emails is in the Storeback section of the side menu, and the "Default" and "Changed" pills have no dot (owner request 2026-12-25). Verified 2026-12-25: `BackendLayoutTest`; Chromium 390/1440.
 - [x] P503 — Catalog comes before Inquiries in the side menu (owner request 2026-12-25). Verified 2026-12-25: `BackendLayoutTest`; Chromium 1440.
 - [x] P504 — Login logs is in the Storeback section of the side menu instead of Storefront (owner request 2026-12-25). Verified 2026-12-25: `BackendLayoutTest`, `LoginLogsPageTest`; Chromium 1440.
+- [x] P505 — Roles and permissions, step 1 of 5: package `spatie/laravel-permission`, its five tables, five built-in roles, 73 permissions by module, existing accounts moved to roles, command `staff:super-admin` (owner request 2026-12-28, plan D094). Note: migrations `2026_12_28_090000` and `2026_12_28_090100`; `users.user_role` is not used any more; admins and shop managers can do what they could before. See `docs/roles-and-permissions.md`. Verified 2026-12-28: `RolesAndPermissionsTest` on SQLite and MySQL 8.0; migrations up, down and up on MySQL with existing accounts.
+- [ ] P506 — Roles and permissions, step 2: every Admin Panel route, menu link, button, search result and dashboard card asks for its own permission; notifications only to people who may open them.
+- [ ] P507 — Roles and permissions, step 3: Roles and Permissions tabs.
+- [ ] P508 — Roles and permissions, step 4: Staff tab to give and remove roles, with protection against raising one's own access.
+- [ ] P509 — Roles and permissions, step 5: customer permissions on the website's account pages; remove `users.user_role`.
 - [ ] P310 — Rest of the order page: resend confirmation email, choosing a driver by name, booking couriers (D034), partial refunds.
 - [ ] P308 — New-order check with sound. Export CSV is done (P487).
 - [ ] P309 — Admin pages not designed yet (reports are done, P483–P487): products, categories, POS sync, promotions, staff and roles.
@@ -625,7 +630,7 @@ Keep this section updated as decisions are made.
 | D037 | Prefix scope: project tables prefixed; Laravel framework tables and the auth columns of `users` kept standard (recommended), or prefix `users` fully. Approved 2026-12-21: framework tables and `users` auth columns stay standard | [x] |
 | D038 | SEO fields: add `og_image` and `canonical_url` to departments, categories and product families too (recommended); meaning of `brands.license`. Approved 2026-12-21: `og_image` and `canonical_url` on departments, categories, brands and product families; `brand_license` stored as text (meaning still to confirm) | [x] |
 | D039 | Product item volume: meaning of volume vs single_volume (whole item vs one unit), unit list (ml, l, oz), and keep a `pack_count` column for the Pack filter (recommended). Approved 2026-12-21: volume = whole item, single_volume = one unit in a pack, units ml/l/oz, `product_item_pack_count` kept | [x] |
-| D040 | `users.user_role` values beyond `customer` (ties to D013). Partly answered 2026-12-21: values `customer`, `admin`, `shop_manager` are used by the seeders; what each role may do still waits for D013 | [?] |
+| D040 | `users.user_role` values beyond `customer` (ties to D013). Replaced by roles and permissions | [x] Answered by D094 (2026-12-28) |
 | D041 | Wishlists link to product items (recommended) or product families. Approved 2026-12-21: wishlists link to product items | [x] |
 | D042 | Order number: sequential from 100001 shown as #100001 (recommended), or a prefix such as FWS-. Approved 2026-12-21: sequential from 100001, shown as #100001 | [x] |
 | D043 | Delivery partners: separate `delivery_partners` + `deliveries` tables (recommended) vs partner fields on `orders`; Uber Direct and DoorDash Drive integrations need separate approval (extends D034). Approved 2026-12-21: `delivery_partners` + `deliveries` tables; partner APIs still need approval | [x] |
@@ -652,7 +657,7 @@ Keep this section updated as decisions are made.
 | D064 | Policy texts copied from the existing website still name City Hive (site powered by, data stored with, privacy and copyright contact emails) and features this website does not have (Facebook sign-in, Google Pay, Apple Pay). Also its Fulfillment Policy shows three map areas with other fees ($5.99 plus per mile; $4.99, free above $50; $10, free above $75); ours shows the checkout's own rules (D048, D063) | [?] Owner to confirm or send new text before launch |
 | D066 | Login logs are for admins only, not shop managers, and are kept for 1 year. The year is the owner's (2026-12-23); admins only was chosen while building, because the logs hold IP addresses | [x] Implemented (P360) |
 | D070 | Notifications: only admins manage website notifications, notification types and announcements; order status changes start switched off, refunds start with admins only | [?] Built this way as a starting point; owner to confirm |
-| D071 | The request names "admin, staff and shop manager", but only the roles admin and shop_manager exist. "Staff" is taken as both of them; what a separate staff role may do is not decided | [?] Owner to decide |
+| D071 | The request names "admin, staff and shop manager", but only the roles admin and shop_manager exist. "Staff" is taken as both of them; what a separate staff role may do is not decided | [x] Answered by D094 (2026-12-28) |
 | D072 | Automatic Log Cleanup: "logs" is taken as the login logs, not the files in `storage/logs`; the choices are daily, every Sunday or the 1st of the month; Flush Logs deletes all login logs, not only old ones | [?] Built this way (P371); owner to confirm |
 | D073 | SMS consent wording on the home page: the Privacy Policy's Text Messaging terms plus "Consent is not a condition of purchase", with a box to tick. Owner and SMS provider to confirm the wording | [?] Built this way (P380) |
 | D074 | `APP_FEATURE_CACHE`, `STORE_ORDER_EMAIL`, `STORE_EVENTS_EMAIL` and `STORE_TAX_RATE` leave `.env`; admins change them on the Settings page (replaces the switch of D062 and the settings named in D048, D049 and D051). The tax rate is never empty; the highest accepted, 0.25, was chosen while building to catch typing mistakes | [x] Implemented (P387, P388) |
@@ -675,6 +680,7 @@ Keep this section updated as decisions are made.
 | D091 | Reviews changed by staff: only admins; a review added by staff shows "Verified purchase" only when the chosen account ordered the product (P494), never with a typed name; other words or stars show "Edited by the store" on the website; deleting is for good | [?] Built this way (P493); owner to confirm |
 | D092 | Mail server details: entered in the Admin Panel by admins, encrypted, `.env` when none is entered there. Replaces "only in `.env`" (P075) | Approved 2026-12-25 with the plan (P497–P499) |
 | D093 | Account emails (confirm email, reset password, finish account) can be reworded but not switched off, because customers would be locked out | Approved 2026-12-25 with the plan (P498) |
+| D094 | Roles and permissions: Super Admin, Admin, Shop manager, Staff, Customer, managed in the Admin Panel. Nobody becomes Super Admin by the update; existing admins stay Admin. Permissions made on the page are only labels until code uses them. Staff: view and advance orders, notes, view products, inquiries, event guests. Shop managers can't give roles at first (keeps D013) | Approved 2026-12-28 with the plan (P505–P509); answers D040 and D071 |
 
 # Implementation Notes
 
@@ -824,6 +830,7 @@ Add a new entry whenever a meaningful development task is completed.
 | 2026-12-25 | P502 | Emails in the Storeback menu, pills without a dot | All Backend tests on SQLite pass; not run on MySQL (no database change); `pint --test` passed; Chromium 390/1440 |
 | 2026-12-25 | P503 | Catalog and Inquiries swapped in the side menu | `BackendLayoutTest`, `InquiriesTest`, `AdminDashboardTest` and `SettingsTest` on SQLite pass (order of the menu only, full suite not run); `pint --test` passed; Chromium 1440 |
 | 2026-12-25 | P504 | Login logs in the Storeback menu | `BackendLayoutTest`, `LoginLogsPageTest`, `AdminDashboardTest` and `SettingsTest` on SQLite pass (menu only, full suite not run); `pint --test` passed; Chromium 1440 |
+| 2026-12-28 | P505 | Roles and permissions: package, tables, built-in roles, accounts moved | All 1,063 tests on SQLite, run in four separate copies: 1,060 pass; the 3 date tests of P460 fail, before this work too; the role, notification, customer, inquiry, SMS, sign-in and review tests on MySQL 8.0, migrations up, down and up; `pint --test` passed |
 
 # Instructions for Maintaining This Tracker
 

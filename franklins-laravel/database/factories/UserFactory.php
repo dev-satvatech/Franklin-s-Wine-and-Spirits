@@ -2,6 +2,7 @@
 
 namespace Database\Factories;
 
+use App\Models\Role;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Factories\Factory;
 use Illuminate\Support\Facades\Hash;
@@ -46,11 +47,22 @@ class UserFactory extends Factory
 
     public function shopManager(): static
     {
-        return $this->state(['user_role' => User::ROLE_SHOP_MANAGER]);
+        return $this->withRole(Role::SHOP_MANAGER);
     }
 
     public function admin(): static
     {
-        return $this->state(['user_role' => User::ROLE_ADMIN]);
+        return $this->withRole(Role::ADMIN);
+    }
+
+    public function superAdmin(): static
+    {
+        return $this->withRole(Role::SUPER_ADMIN);
+    }
+
+    /** On top of Customer, which every account has. */
+    public function withRole(string $role): static
+    {
+        return $this->afterCreating(fn (User $user) => $user->assignRole($role));
     }
 }

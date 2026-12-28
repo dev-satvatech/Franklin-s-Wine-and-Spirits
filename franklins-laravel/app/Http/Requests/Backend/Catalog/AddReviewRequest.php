@@ -73,7 +73,7 @@ class AddReviewRequest extends SaveReviewRequest
     private function checkCustomer(string $attribute, string $value, Closure $fail): void
     {
         if (str_starts_with($value, self::ACCOUNT)) {
-            $this->account = User::query()->whereNotIn('user_role', User::STAFF_ROLES)->find(self::accountId($value));
+            $this->account = User::query()->notStaff()->find(self::accountId($value));
             if ($this->account === null) {
                 $fail('This customer’s account was not found.');
             }

@@ -25,7 +25,7 @@ class SmsSubscriberListing
     /** @return LengthAwarePaginator<int, array<string, mixed>> */
     public function paginate(SmsSubscriberFilters $filters): LengthAwarePaginator
     {
-        $query = $this->query($filters)->with('user');
+        $query = $this->query($filters)->with(['user.roles', 'user.permissions']);
 
         $page = (clone $query)->paginate(self::PER_PAGE);
         // A page past the end (its rows no longer match the filter, say) shows the last page.

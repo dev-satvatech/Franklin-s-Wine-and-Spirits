@@ -2,7 +2,7 @@
 
 namespace App\Enums;
 
-use App\Models\User;
+use App\Models\Role;
 
 /**
  * The order events staff can be notified about. Who gets each one is set in the Admin Panel (NotificationTypes); the
@@ -71,6 +71,6 @@ enum OrderNotificationType: string implements StaffNotificationType
     /** @return list<string> only admins can refund, so only they are told about it at first */
     public function defaultRoles(): array
     {
-        return $this === self::Refunded ? [User::ROLE_ADMIN] : User::STAFF_ROLES;
+        return $this === self::Refunded ? [Role::SUPER_ADMIN, Role::ADMIN] : [Role::SUPER_ADMIN, Role::ADMIN, Role::SHOP_MANAGER];
     }
 }

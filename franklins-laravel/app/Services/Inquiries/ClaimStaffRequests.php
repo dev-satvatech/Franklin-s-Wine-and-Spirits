@@ -4,6 +4,7 @@ namespace App\Services\Inquiries;
 
 use App\Enums\InquiryActivityType;
 use App\Models\DeliveryClaim;
+use App\Models\Role;
 use App\Models\User;
 use App\Notifications\ClaimActionRequested;
 use Illuminate\Database\Eloquent\Collection;
@@ -15,7 +16,7 @@ class ClaimStaffRequests
     /** @return Collection<int, User> every admin but the person asking, by name */
     public function admins(User $asking): Collection
     {
-        return User::query()->where('user_role', User::ROLE_ADMIN)->whereKeyNot($asking->getKey())
+        return User::query()->role([Role::SUPER_ADMIN, Role::ADMIN])->whereKeyNot($asking->getKey())
             ->orderBy('user_first_name')->orderBy('user_last_name')->get();
     }
 

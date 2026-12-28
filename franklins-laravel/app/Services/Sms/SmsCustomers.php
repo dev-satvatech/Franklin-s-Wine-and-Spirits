@@ -56,7 +56,7 @@ class SmsCustomers
     {
         $digits = array_reduce([' ', '(', ')', '-', '.', '+'], fn (string $sql, string $mark) => "REPLACE({$sql}, '{$mark}', '')", 'user_phone');
 
-        return [$digits, User::query()->whereNotIn('user_role', User::STAFF_ROLES)->whereNotNull('user_phone')
+        return [$digits, User::query()->notStaff()->whereNotNull('user_phone')
             ->whereRaw("(LENGTH({$digits}) = 10 OR (LENGTH({$digits}) = 11 AND {$digits} LIKE '1%'))")];
     }
 }

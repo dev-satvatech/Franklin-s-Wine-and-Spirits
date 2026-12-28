@@ -2,17 +2,20 @@
 
 namespace App\Models;
 
+use App\Services\Access\PermissionCatalog;
 use Database\Factories\UserFactory;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
+use Spatie\Permission\Traits\HasRoles;
 
 /**
- * A customer (or, later, staff) account. Customers must verify their email address before they can
+ * A customer or staff account; what it may do follows from its roles (docs/roles-and-permissions.md). Customers must verify their email address before they can
  * open their account pages (MustVerifyEmail); guest checkout does not need an account.
  *
  * The columns Laravel's login, password reset and email verification use keep their standard
@@ -33,14 +36,24 @@ use Illuminate\Notifications\Notifiable;
 class User extends Authenticatable implements MustVerifyEmail
 {
     /** @use HasFactory<UserFactory> */
-    use HasFactory, Notifiable;
+    use HasFactory, HasRoles, Notifiable;
 
-    public const ROLE_ADMIN = 'admin';
+    /** Relations that isStaff() reads. */
+    public const STAFF_CHECK = ['roles', 'permissions'];
 
-    public const ROLE_SHOP_MANAGER = 'shop_manager';
+    /** One set of roles for the website's and the Admin Panel's sign-in. */
+    protected string $guard_name = Role::GUARD;
 
-    /** Roles that may sign in to the Admin Panel (D013). */
-    public const STAFF_ROLES = [self::ROLE_ADMIN, self::ROLE_SHOP_MANAGER];
+    /** Every account is a customer's, staff included. More roles are given by staff only, never from a form on the website. */
+    protected static function booted(): void
+    {
+        static::created(fn (User $user) => $user->assignRole(Role::CUSTOMER));
+    }
+
+    protected function getDefaultGuardName(): string
+    {
+        return $this->guard_name;
+    }
 
     /**
      * Get the attributes that should be cast.
@@ -60,15 +73,34 @@ class User extends Authenticatable implements MustVerifyEmail
         ];
     }
 
-    /** May this account sign in to the Admin Panel? What only admins may do there is in AdminServiceProvider's gates. */
+    /** May this account sign in to the Admin Panel? For many accounts at once, load STAFF_CHECK with them. */
     public function isStaff(): bool
     {
-        return in_array($this->user_role, self::STAFF_ROLES, true);
+        return $this->hasPermissionTo(PermissionCatalog::PORTAL);
     }
 
-    public function isAdmin(): bool
+    /** Allowed everything, in AdminServiceProvider. Elsewhere, ask for a permission with can(). */
+    public function isSuperAdmin(): bool
     {
-        return $this->user_role === self::ROLE_ADMIN;
+        return $this->hasRole(Role::SUPER_ADMIN);
+    }
+
+    /** The role shown with a staff member's name: the strongest one. */
+    public function staffRoleLabel(): string
+    {
+        return $this->roles->where('name', '!=', Role::CUSTOMER)->sortBy('id')->first()?->label ?? 'Staff';
+    }
+
+    /** Accounts that may sign in to the Admin Panel. @param  Builder<User>  $query */
+    public function scopeStaff(Builder $query): void
+    {
+        $query->permission(PermissionCatalog::PORTAL);
+    }
+
+    /** Accounts that may not. @param  Builder<User>  $query */
+    public function scopeNotStaff(Builder $query): void
+    {
+        $query->withoutPermission(PermissionCatalog::PORTAL);
     }
 
     /** A blocked customer can't sign in (D061). Set only in the Admin Panel, so it is not mass assignable. */

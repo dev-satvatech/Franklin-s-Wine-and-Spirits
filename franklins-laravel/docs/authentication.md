@@ -66,7 +66,7 @@ is chosen. Codes will be stored hashed and expire (CLAUDE.md §8).
   form, login limited to 5 tries per minute per email and IP, password rules min 8 characters and not in known
   data breaches (`Password::uncompromised()` needs an outbound call to the Have I Been Pwned range API; if that
   is not allowed, we leave it off).
-- Admin and shop_manager accounts will use the same login, but the admin area stays closed until D012/D013.
+- Staff sign in to the Admin Panel separately (`docs/admin-panel.md`); their accounts also work on the website.
 - Tests: a feature test for every flow (success, wrong password, rate limit, reset link, expired link,
   verification link, under-21 sign-up rejected).
 
