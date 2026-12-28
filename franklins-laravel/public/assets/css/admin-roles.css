@@ -24,9 +24,9 @@ html:has(.role-form) { scroll-padding-bottom: 90px; }
 .table .role-pills a { color: var(--accent-hover); }
 .table--roles { min-width: 900px; }
 
-/* Permissions tab: permissions down, roles across. The grid scrolls by itself, so both the roles and the names stay in sight. */
+/* Permissions tab: permissions down, roles across. The names stay in sight when the grid scrolls sideways. */
 .permission-hint { padding: 0 20px 14px; }
-.role-grid { overflow: auto; max-height: calc(100vh - 110px); max-height: calc(100dvh - 110px); border-top: 1px solid var(--border); scroll-padding: 50px 0 0 320px; }
+.role-grid { overflow-x: auto; border-top: 1px solid var(--border); scroll-padding-left: 320px; }
 .role-grid:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
 .role-grid table { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 14px; }
 .role-grid th { font-weight: 400; text-align: left; }
@@ -40,14 +40,19 @@ html:has(.role-form) { scroll-padding-bottom: 90px; }
 .role-grid tr > th:first-child:has(.info-tip__text) { z-index: 4; }
 .role-grid__name { display: flex; align-items: center; gap: 4px; line-height: 1.4; }
 .role-grid__name a { color: var(--text); font-weight: 500; }
-.role-grid tbody tr[data-permission]:nth-child(odd) > * { background: var(--surface-2); }
 .role-grid tbody tr[data-permission]:hover > * { background: var(--accent-soft); }
-.role-grid .role-grid__module > * { padding: 14px 20px 6px; background: var(--surface); font-size: 13px; font-weight: 600; color: var(--muted); }
+.role-grid tbody .role-grid__module > * { padding: 4px 12px 4px 20px; background: #f4f6fd; font-size: 13px; font-weight: 600; line-height: 24px; color: var(--accent-hover); }
 .role-grid td { padding: 0; }
 .role-grid td label { display: flex; align-items: center; justify-content: center; min-height: 44px; cursor: pointer; } /* the whole cell */
 .role-grid input { width: 18px; height: 18px; margin: 0; accent-color: var(--accent); cursor: inherit; }
 .role-grid label:has(input:disabled) { cursor: not-allowed; }
 .role-grid label:has([aria-busy]) { opacity: .5; cursor: progress; }
+@media (min-width: 1280px) {
+  /* Few enough roles to fit without scrolling sideways: then the roles stay in sight under the top bar. */
+  .card--table:has(.role-grid--fits), .role-grid--fits { overflow: visible; }
+  .role-grid--fits thead th { top: 73px; }
+  html:has(.role-grid--fits) { scroll-padding-top: 130px; }
+}
 
 /* The "i" with a description. admin-roles.js says where the text goes. */
 .info-tip { flex: none; display: inline-flex; }
@@ -63,7 +68,7 @@ html:has(.role-form) { scroll-padding-bottom: 90px; }
   .table--roles .row-actions > *, .table--roles .row-actions .btn { flex: 1; width: 100%; }
   .permission-search .filters__search { flex-basis: 100%; }
   .permission-hint { padding: 0 16px 14px; }
-  .role-grid { max-height: calc(100vh - 150px); max-height: calc(100dvh - 150px); scroll-padding-left: 176px; }
+  .role-grid { scroll-padding-left: 176px; }
   .role-grid thead th { min-width: 84px; }
   .role-grid tr > th:first-child { min-width: 176px; width: 176px; padding: 4px 0 4px 14px; border-right: 1px solid var(--border); }
   .role-grid__name { justify-content: space-between; gap: 0; font-size: 13px; }

@@ -25,7 +25,7 @@
   @else
     <p class="settings-hint permission-hint">You can see what each role may do, but not change it.</p>
   @endcan
-  <div class="role-grid" role="region" aria-label="Permissions and roles" tabindex="0">
+  <div @class(['role-grid', 'role-grid--fits' => $roles->count() <= 6]) role="region" aria-label="Permissions and roles" tabindex="0">
     <table>
       <thead>
         <tr>
