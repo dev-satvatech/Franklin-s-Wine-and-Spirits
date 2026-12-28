@@ -63,7 +63,8 @@ look at the other two (`access.view-roles`); changing roles and permissions need
 
 **Staff** (`RoleAssigner`): everyone with a role besides Customer. `access.view-staff` shows them; `access.assign-roles` gives and removes roles.
 
-- Someone new first makes an ordinary account on the website and confirms the email address; then they are found here by name, email or phone.
+- Someone new first makes an ordinary account on the website and confirms the email address; then they are found here by name, email or phone,
+  with suggestions while typing.
   An account that is not confirmed or is blocked can't get a role.
 - Nobody changes their own roles. Nobody gives or takes a role that has a permission they don't have themselves, so an admin can't give a role
   with a custom permission until Admin has that one too.

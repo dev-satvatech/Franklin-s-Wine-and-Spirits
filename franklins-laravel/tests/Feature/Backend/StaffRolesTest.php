@@ -45,6 +45,28 @@ class StaffRolesTest extends TestCase
         $this->actingAs($new->fresh(), 'admin')->get('/portal/orders')->assertOk();
     }
 
+    public function test_accounts_are_suggested_while_typing(): void
+    {
+        $this->signIn(Role::ADMIN);
+        $customer = User::factory()->create(['user_first_name' => 'Nadia', 'user_last_name' => 'Frost', 'email' => 'nadia@example.com']);
+        User::factory()->shopManager()->create(['user_first_name' => 'Nadine', 'email' => 'nadine@example.com']);
+        User::factory()->count(6)->create(['user_first_name' => 'Nadja']);
+
+        $html = $this->getJson('/portal/staff?q=nad&suggest=1')->assertOk()->json('html');
+        $this->assertStringContainsString(route('admin.staff.show', $customer), $html);
+        $this->assertStringContainsString('Shop manager', $html);
+        $this->assertSame(7, substr_count($html, 'role="option"')); // six accounts and "Show all results"
+        foreach (['na', 'nobody'] as $search) {
+            $this->assertSame('', trim($this->getJson("/portal/staff?q={$search}&suggest=1")->assertOk()->json('html')), $search);
+        }
+
+        // Enter: everything it found, without the page around it.
+        $list = $this->getJson('/portal/staff?q=nad')->assertOk()->json('list');
+        $this->assertSame(8, substr_count($list, '<td data-label="Roles">'));
+        $this->assertStringNotContainsString('<html', $list);
+        $this->assertSame('', trim($this->getJson('/portal/staff')->assertOk()->json('list')));
+    }
+
     public function test_changing_and_removing_roles_counts_from_the_next_click(): void
     {
         $admin = $this->signIn(Role::ADMIN);
@@ -147,6 +169,9 @@ class StaffRolesTest extends TestCase
         $manager = User::factory()->shopManager()->create();
 
         $this->get('/portal/staff?q=nadia')->assertOk()->assertDontSee('nadia@example.com')->assertDontSee('Give someone a role');
+        foreach (['/portal/staff?q=nadia&suggest=1', '/portal/staff?q=nadia'] as $address) {
+            $this->assertStringNotContainsString('nadia@example.com', $this->getJson($address)->assertOk()->getContent());
+        }
         $this->get("/portal/staff/{$customer->id}")->assertNotFound();
         $this->get("/portal/staff/{$manager->id}")->assertOk()->assertDontSee('Save roles');
         $this->put("/portal/staff/{$manager->id}", ['roles' => []])->assertForbidden();
