@@ -113,7 +113,7 @@ class AppServiceProvider extends ServiceProvider
         // About and Visit sections, the pages that say where to pick up, and the header and footer of every email. StoreDetails reads every store option once
         // per request (one query, or none when the cache switch is on), however many of these views a page uses.
         View::composer([
-            'frontend.partials.header', 'frontend.partials.menu', 'frontend.partials.footer',
+            'frontend.partials.age-gate', 'frontend.partials.header', 'frontend.partials.menu', 'frontend.partials.footer',
             'frontend.pages.home', 'frontend.partials.home.visit', 'frontend.orders.confirmation',
             'frontend.pages.party', 'frontend.events.show', 'frontend.events.cancel', 'frontend.events.partials.book', 'frontend.products.show', 'frontend.products.preview', 'frontend.checkout.index',
             'components.emails.header', 'components.emails.footer',
@@ -183,7 +183,7 @@ class AppServiceProvider extends ServiceProvider
 
         // Logo and favicon from the Settings page, everywhere they show.
         View::composer([
-            'frontend.partials.header', 'frontend.layouts.app', 'frontend.pages.home', 'components.emails.header',
+            'frontend.partials.age-gate', 'frontend.partials.header', 'frontend.layouts.app', 'frontend.pages.home', 'components.emails.header',
             'backend.partials.head', 'backend.partials.sidebar', 'backend.layouts.auth',
         ], function ($view) {
             $view->with('siteImages', app(SiteImages::class));

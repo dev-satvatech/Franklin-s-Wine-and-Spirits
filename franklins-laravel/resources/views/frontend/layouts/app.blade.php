@@ -21,6 +21,8 @@
   @stack('structured-data')
 </head>
 <body @hasSection('body_class') class="@yield('body_class')" @endif>
+  @include('frontend.partials.age-gate')
+
   @include('frontend.partials.sprite')
 
   <a class="skip-link" href="#main">Skip to main content</a>

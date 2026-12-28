@@ -3715,3 +3715,50 @@ div.site-footer__contact .icon { margin-top: 3px; }
 .faq__item[open] .faq__chev { transform: rotate(180deg); }
 
 .faq__a { padding: 0 0 18px; max-width: 46em; color: var(--text); }
+
+/* ==========================================================================
+   Age question (21+), on every page: partials/age-gate.blade.php and age-gate.js
+   ========================================================================== */
+.age-locked { overflow: hidden; }
+
+.age-gate {
+  width: min(480px, calc(100vw - 32px));
+  max-width: none;
+  max-height: calc(100dvh - 32px);
+  padding: 32px 20px;
+  overflow-y: auto;
+  text-align: center;
+  color: var(--ink);
+  background: var(--surface);
+  border: 0;
+  border-radius: var(--radius-lg);
+}
+
+.age-gate::backdrop {
+  background: rgb(33 22 27 / 85%);
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+}
+
+/* After "No", nothing of the website shows. */
+.age-gate--denied::backdrop { background: var(--brand-dark); }
+
+.age-gate__logo {
+  width: auto;
+  max-width: min(220px, 100%);
+  max-height: 110px;
+  margin: 0 auto 24px;
+}
+
+.age-gate__title { font-size: var(--title-2); font-weight: var(--weight-heading); line-height: 1.2; }
+
+.age-gate__title:focus { outline: none; } /* focused by script for screen readers, not a control */
+
+.age-gate__text { margin-top: 10px; color: var(--text); text-wrap: balance; }
+
+.age-gate__actions { display: grid; gap: 12px; margin-top: 24px; }
+
+@media (min-width: 640px) {
+  .age-gate { padding: 40px; }
+  .age-gate__actions { grid-template-columns: 1fr 1fr; }
+}
