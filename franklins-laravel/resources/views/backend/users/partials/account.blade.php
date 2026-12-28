@@ -1,5 +1,5 @@
 {{-- $a: CustomerProfile::accountCard(). Drawn again when the details are saved. --}}
-<div><dt>Status</dt><dd><span class="pill pill--dot pill--{{ $a['blockedSince'] ? 'danger' : 'success' }}">{{ $a['blockedSince'] ? 'Blocked' : 'Active' }}</span></dd></div>
+<div><dt>Status</dt><dd><span class="pill pill--{{ $a['blockedSince'] ? 'danger' : 'success' }}">{{ $a['blockedSince'] ? 'Blocked' : 'Active' }}</span></dd></div>
 @if ($a['blockedSince'])
   <div><dt>Blocked on</dt><dd>{{ $a['blockedSince'] }}</dd></div>
 @endif

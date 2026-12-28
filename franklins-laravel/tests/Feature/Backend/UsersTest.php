@@ -47,7 +47,7 @@ class UsersTest extends TestCase
                 $this->assertSame(in_array($email, $emails, true), str_contains($list, $email), "{$query} {$email}");
             }
         }
-        $this->get('/portal/users')->assertOk()->assertSee('(615) 555-0142')->assertSee('Shop manager')->assertSee('Not confirmed')->assertSee('>You</span>', false)
+        $this->get('/portal/users')->assertOk()->assertSee('(615) 555-0142')->assertSee('Shop manager')->assertSee('Not confirmed')->assertSee('>You</span>', false)->assertDontSee('pill--dot', false)
             ->assertSee('<option value="shop_manager"', false)->assertDontSee('<option value="customer"', false);
 
         $html = $this->getJson('/portal/users?q=cleo&role=shop_manager&suggest=1')->assertOk()->json('html');
@@ -162,6 +162,49 @@ class UsersTest extends TestCase
         $this->putJson('/portal/users/'.User::factory()->create()->id, self::DETAILS)->assertOk();
 
         $this->actingAs($super->fresh(), 'admin')->putJson("/portal/users/{$admin->id}", ['email' => 'three@example.com'] + self::DETAILS)->assertOk();
+    }
+
+    public function test_a_password_is_reset_without_the_current_one(): void
+    {
+        Log::spy();
+        $me = $this->signIn(Role::ADMIN);
+        $person = User::factory()->shopManager()->create(['user_first_name' => 'Nadia', 'user_last_name' => 'Frost', 'remember_token' => 'before']);
+        Password::broker()->createToken($person);
+        $new = ['new_password' => 'copper-lantern-42', 'new_password_confirmation' => 'copper-lantern-42'];
+        $address = "/portal/users/{$person->id}/password";
+
+        $this->get("/portal/users/{$person->id}")->assertOk()->assertSee('action="'.url($address).'"', false);
+        foreach ([[], ['new_password' => 'short', 'new_password_confirmation' => 'short'], ['new_password' => 'password1', 'new_password_confirmation' => 'password1'], ['new_password_confirmation' => 'other'] + $new] as $wrong) {
+            $this->putJson($address, $wrong)->assertJsonValidationErrors('new_password');
+        }
+        $this->assertTrue(password_verify('password', $person->refresh()->password));
+
+        $this->putJson($address, $new)->assertOk()->assertJsonPath('message', 'The new password is saved. Nadia Frost has been signed out on every device');
+        $this->assertTrue(password_verify('copper-lantern-42', $person->refresh()->password));
+        $this->assertNotSame('before', $person->remember_token);
+        $this->assertDatabaseCount('password_reset_tokens', 0);
+        $this->assertAuthenticatedAs($me, 'admin');
+        Log::shouldHaveReceived('info')->withArgs(fn ($what, $context = []) => $what === 'User password reset' && $context === ['user' => $person->id, 'by_user_id' => $me->id])->once();
+
+        $this->put($address, $new)->assertRedirect("/portal/users/{$person->id}")->assertSessionHas('status');
+    }
+
+    public function test_nobody_resets_the_password_of_an_account_that_may_do_more_or_their_own(): void
+    {
+        $new = ['new_password' => 'copper-lantern-42', 'new_password_confirmation' => 'copper-lantern-42'];
+        $super = User::factory()->superAdmin()->create();
+        $admin = $this->signIn(Role::ADMIN);
+        foreach ([$super, $admin] as $person) {
+            $this->putJson("/portal/users/{$person->id}/password", $new)->assertForbidden();
+            $this->get("/portal/users/{$person->id}")->assertOk()->assertDontSee('Reset password');
+        }
+        $manager = $this->signIn(Role::SHOP_MANAGER, 'manager@example.com');
+        $this->putJson('/portal/users/'.User::factory()->withRole(Role::STAFF)->create()->id.'/password', $new)->assertForbidden();
+
+        $this->actingAs($super->fresh(), 'admin')->putJson("/portal/users/{$admin->id}/password", $new)->assertOk();
+        $this->assertTrue(password_verify('copper-lantern-42', $admin->refresh()->password));
+        $this->assertTrue(password_verify('password', $super->refresh()->password));
+        $this->assertTrue(password_verify('password', $manager->refresh()->password));
     }
 
     public function test_your_own_account_is_changed_on_my_profile(): void

@@ -40,6 +40,22 @@
       </{{ $canEdit ? 'form' : 'div' }}>
     </section>
 
+    @if ($canEdit)
+      <section class="card" aria-labelledby="password-title">
+        <h2 class="card__title" id="password-title">Reset password</h2>
+        <form class="settings-form" method="post" action="{{ route('admin.users.password', $person) }}" data-catalog-form data-clear-after novalidate>
+          @csrf
+          @method('PUT')
+          <div class="settings-fields">
+            <x-backend.field bag="password" name="new_password" label="New password" type="password" autocomplete="new-password" maxlength="255" required hint="At least 8 characters, and not a common password." />
+            <x-backend.field bag="password" name="new_password_confirmation" label="New password again" type="password" autocomplete="new-password" maxlength="255" required />
+          </div>
+          <p class="settings-text">{{ $person->fullName() }} will be signed out on every device. Nothing is emailed, so give them the new password yourself.</p>
+          <div class="settings-form__actions"><button type="submit" class="btn btn--primary">Reset password</button></div>
+        </form>
+      </section>
+    @endif
+
     <section class="card" aria-labelledby="roles-title">
       <h2 class="card__title" id="roles-title">Roles</h2>
       @isset($rolesForm)
@@ -57,7 +73,7 @@
         @include('backend.users.partials.account', ['a' => $account])
       </dl>
       @if ($isCustomer && Gate::allows('customers.view'))
-        <p class="settings-text">{{ Gate::allows('manage-customer', $person) ? 'Orders, password and blocking are on the customer page.' : 'Orders are on the customer page.' }}</p>
+        <p class="settings-text">{{ Gate::allows('manage-customer', $person) ? 'Orders and blocking are on the customer page.' : 'Orders are on the customer page.' }}</p>
         <a class="btn btn--secondary btn--block" href="{{ route('admin.customers.show', $person) }}">Open customer page</a>
       @endif
     </section>

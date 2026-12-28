@@ -167,7 +167,7 @@ class PermissionCatalog
         'storeback.login-logs' => 'See who signed in, or tried to, on the website and the Admin Panel.',
         'storeback.delete-login-logs' => 'Delete login logs and set their automatic cleanup.',
         'users.view' => 'Open the list of everyone with a role in the store, and the details of each account.',
-        'users.edit' => 'Change the name, email address, phone and date of birth of an account. Never of someone who may do more than they may themselves.',
+        'users.edit' => 'Change the name, email address, phone and date of birth of an account, and reset its password. Never of someone who may do more than they may themselves.',
         'access.view-staff' => 'See who works in the store and which roles they have.',
         'access.assign-roles' => 'Give roles to people and take them away. Only roles that may do no more than they may themselves.',
         'access.view-roles' => 'Open the Roles and Permissions tabs, without changing anything.',
