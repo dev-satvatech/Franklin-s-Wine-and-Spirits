@@ -27,7 +27,6 @@ class CustomerProfile
                 'Last name' => $user->user_last_name,
                 'Date of birth' => $user->user_dob?->format('M j, Y') ?? '—',
             ],
-            'ordersUrl' => route('admin.orders.index', ['status' => OrderFilters::ALL, 'customer' => $user->getKey()]),
             'addresses' => $user->addresses()->orderByDesc('user_address_is_default')->orderBy('user_address_id')->get()->map(fn (UserAddress $a) => [
                 'label' => ($a->user_address_type === AddressType::Shipping ? 'Delivery' : 'Billing').($a->user_address_is_default ? ' (default)' : ''),
                 'lines' => $this->lines($a, 'user_address_'),
@@ -55,7 +54,6 @@ class CustomerProfile
         return $this->page(null, $order->order_first_name, $order->order_last_name, $order->order_email, $order->order_phone) + [
             'account' => null,
             'personal' => null,
-            'ordersUrl' => null,
             'addresses' => $order->addresses->map(fn (OrderAddress $a) => [
                 'label' => ($a->order_address_type === AddressType::Shipping ? 'Delivery' : 'Billing')." (order #{$order->order_number})",
                 'lines' => $this->lines($a, 'order_address_'),

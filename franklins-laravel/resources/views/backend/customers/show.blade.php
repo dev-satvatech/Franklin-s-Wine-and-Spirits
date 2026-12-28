@@ -14,52 +14,8 @@
   </span>
 </div>
 
-<div class="detail-grid">
-  @can('orders.view')
-  <div class="stack">
-    <section class="card card--table" aria-labelledby="orders-title">
-      <div class="card__head">
-        <h2 class="card__title" id="orders-title">Orders</h2>
-        @if ($c['ordersUrl'])
-          <a class="card__link" href="{{ $c['ordersUrl'] }}">View all orders</a>
-        @endif
-      </div>
-      @if ($c['orders']->isEmpty())
-        <div class="empty">
-          <strong>No orders yet</strong>
-          <span>This customer has an account but has not ordered.</span>
-        </div>
-      @else
-        <div class="table-wrap">
-          <table class="table">
-            <thead>
-              <tr>
-                <th scope="col">Order</th>
-                <th scope="col">Type</th>
-                <th scope="col">Payment</th>
-                <th scope="col">Status</th>
-                <th scope="col">Total</th>
-              </tr>
-            </thead>
-            <tbody>
-              @foreach ($c['orders'] as $order)
-                <tr>
-                  <td><span class="cell-stack"><a class="cell-strong" href="{{ $order['url'] }}">#{{ $order['number'] }}</a><small>{{ $order['placed'] }}</small></span></td>
-                  <td>{{ $order['delivery'] ? 'Delivery' : 'Pickup' }}</td>
-                  <td><span class="pay pay--{{ $order['payment']['css'] }}">{{ $order['payment']['label'] }}</span></td>
-                  <td><x-backend.status :status="$order['status']" /></td>
-                  <td><span class="cell-stack"><span class="cell-num">{{ $order['total'] }}</span><small>{{ $order['units'] }} {{ Str::plural('item', $order['units']) }}</small></span></td>
-                </tr>
-              @endforeach
-            </tbody>
-          </table>
-        </div>
-        @include('backend.partials.pager', ['orders' => $c['orders']])
-      @endif
-    </section>
-  </div>
-  @endcan
-
+{{-- Without the orders card the other cards keep the width of a main column. --}}
+<div @class(['detail-grid', 'detail-grid--customer' => Gate::allows('orders.view')])>
   <div class="stack">
     <section class="card card--first" aria-labelledby="contact-title">
       <h2 class="card__title" id="contact-title">Contact</h2>
@@ -98,7 +54,7 @@
     <section class="card" aria-labelledby="addresses-title">
       <h2 class="card__title" id="addresses-title">Addresses</h2>
       @forelse ($c['addresses'] as $address)
-        <div class="info">
+        <div class="info info--card">
           <span class="info__label">{{ $address['label'] }}</span>
           @foreach ($address['lines'] as $line)
             <span class="{{ $loop->first ? 'info__strong' : 'info__text' }}">{{ $line }}</span>
@@ -109,6 +65,48 @@
       @endforelse
     </section>
   </div>
+
+  @can('orders.view')
+  <div class="stack">
+    <section class="card card--table" aria-labelledby="orders-title">
+      <div class="card__head">
+        <h2 class="card__title" id="orders-title">Orders</h2>
+      </div>
+      @if ($c['orders']->isEmpty())
+        <div class="empty">
+          <strong>No orders yet</strong>
+          <span>This customer has an account but has not ordered.</span>
+        </div>
+      @else
+        <div class="table-wrap">
+          <table class="table">
+            <thead>
+              <tr>
+                <th scope="col">Order</th>
+                <th scope="col">Type</th>
+                <th scope="col">Payment</th>
+                <th scope="col">Status</th>
+                <th scope="col">Total</th>
+              </tr>
+            </thead>
+            <tbody>
+              @foreach ($c['orders'] as $order)
+                <tr>
+                  <td><span class="cell-stack"><a class="cell-strong" href="{{ $order['url'] }}">#{{ $order['number'] }}</a><small>{{ $order['placed'] }}</small></span></td>
+                  <td>{{ $order['delivery'] ? 'Delivery' : 'Pickup' }}</td>
+                  <td><span class="pay pay--{{ $order['payment']['css'] }}">{{ $order['payment']['label'] }}</span></td>
+                  <td><x-backend.status :status="$order['status']" /></td>
+                  <td><span class="cell-stack"><span class="cell-num">{{ $order['total'] }}</span><small>{{ $order['units'] }} {{ Str::plural('item', $order['units']) }}</small></span></td>
+                </tr>
+              @endforeach
+            </tbody>
+          </table>
+        </div>
+        @include('backend.partials.pager', ['orders' => $c['orders']])
+      @endif
+    </section>
+  </div>
+  @endcan
 </div>
 
 @if ($user)
