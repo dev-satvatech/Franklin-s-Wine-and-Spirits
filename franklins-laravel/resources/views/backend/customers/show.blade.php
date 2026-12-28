@@ -15,6 +15,7 @@
 </div>
 
 <div class="detail-grid">
+  @can('orders.view')
   <div class="stack">
     <section class="card card--table" aria-labelledby="orders-title">
       <div class="card__head">
@@ -57,6 +58,7 @@
       @endif
     </section>
   </div>
+  @endcan
 
   <div class="stack">
     <section class="card card--first" aria-labelledby="contact-title">

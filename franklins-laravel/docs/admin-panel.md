@@ -108,7 +108,7 @@ through `OrderWorkflow`, so mixed statuses are fine. The list, tabs and counts a
 
 ## Edit order
 
-New and Preparing orders can be edited, by admins and shop managers. The page saves in the background
+New and Preparing orders can be edited, with the permission `orders.edit`. The page saves in the background
 (`PUT /portal/orders/{order_number}/edit`, `Backend\OrderEditController`) and shows the result without reloading.
 The rules are in `app/Services/Orders/OrderEditor.php`; the total comes from `OrderPricer`, never from the browser.
 
@@ -136,7 +136,7 @@ any format) and a status filter. A customer's page shows personal and contact de
 "View all orders" opens the orders list with `?customer={user id}`. A customer without an account is found by the order's
 email address. Staff accounts have no page unless they placed an order.
 
-Admins and shop managers can look. Only admins can use the account buttons, and never on a staff account (gate
+`customers.view` opens the pages. The account buttons need `customers.manage` and never work on a staff account (gate
 `manage-customer`). The rules are in `app/Services/Admin/CustomerAccounts.php`, and each action is written to the Laravel log
 with who did it, never the password or link.
 
@@ -150,7 +150,7 @@ with who did it, never the password or link.
 
 ## Settings
 
-Only admins (gate `manage-settings`). `admin-settings.js` saves in the background; without JavaScript the forms still work.
+Each page has its own permission (`storefront.*`, `storeback.*`), and so has every option saved from it. `admin-settings.js` saves in the background; without JavaScript the forms still work.
 
 The cards are on four pages, each card on one of them. All of them save to the `admin.settings.*` routes.
 
@@ -225,14 +225,14 @@ month, at a time in the store's time zone. Saved in `log_cleanup_frequency` and 
 
 ## Login logs
 
-Only admins (gate `manage-login-logs`). Every sign-in and failed sign-in on the website and the staff portal, in `login_logs`,
+Needs `storeback.login-logs`; deleting needs `storeback.delete-login-logs`. Every sign-in and failed sign-in on the website and the staff portal, in `login_logs`,
 with the account, email, IP address, browser, device, time and, for a failed one, the reason. `LoginRecorder`
 (`app/Services/Authentication`) writes them; the sign-in requests, sign-up and the "Keep me signed in" cookie call it.
 
 - **Never logged:** passwords, cookies and tokens. The recorder is only given the email address. A form sent without a valid
   email address or without a password is not a try.
 - A paused sign-in (after 5 wrong passwords) is logged once a minute per email and IP address, not on every press.
-- The reason ("No account with this email", "Not a staff account") is only for admins. The sign-in pages still don't tell.
+- The reason ("No account with this email", "Not a staff account") is only shown here. The sign-in pages still don't tell.
 - A log that can't be saved is reported in the Laravel log and never stops the sign-in.
 - Browser and device are worked out from what the browser says about itself (`App\Support\BrowserName`), so they can be faked.
 - Behind a proxy or CDN such as Cloudflare the IP address is the proxy's until `trustProxies` is set in `bootstrap/app.php`.
@@ -266,7 +266,7 @@ Notes can't be edited or deleted. What the customer wrote at checkout (`orders.o
 | CSS and JavaScript | `public/assets/css/admin*.css`, `public/assets/js/admin*.js`. `admin`, `admin-ajax` (background requests and messages) and `admin-search` (suggestions) are shared, `admin-list` is for the lists, the rest are per page |
 | Figures and lists | `app/Services/Admin/` |
 
-To switch a menu link on when its page is built, add its `route` in `backend/partials/navigation.blade.php`.
+To switch a menu link on when its page is built, add its `route` in `backend/partials/navigation.blade.php`, inside the `@can` of its permission.
 
 ## What the figures mean
 

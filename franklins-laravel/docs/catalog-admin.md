@@ -16,10 +16,10 @@ Built 2026-12-23 (P418–P422, D079); adding, deleting and images 2026-12-24 (P4
 
 Route names: `admin.products.*`, `admin.departments.*`, `admin.categories.*`, `admin.tags.*`, `admin.brands.*`, `admin.coupons.*`, `admin.reviews.*`.
 
-- **Who:** all staff can see and edit the catalog and read reviews (gate `manage-catalog`). Only admins add, edit, delete,
-  approve and disable reviews (gate `moderate-reviews`).
+- **Who:** every part has its own `view`, `create`, `edit` and `delete` permission (`brands.edit`); products have `view` and `edit`,
+  reviews `view` and `manage`. Without `edit` a record can be read but not changed.
 - **Adding:** `/portal/{departments,categories,tags,brands,coupons}/create`. Images are added after the first save.
-- **Deleting:** admins only (gate `delete-catalog`). A department or category must have no products and nothing below it; a tag comes off its
+- **Deleting:** only admins start with this permission. A department or category must have no products and nothing below it; a tag comes off its
   products, but the ones the home page tabs use can't be deleted. A brand must have no products. Brands and coupons can also be deleted from the list.
 - **Lists** show 25 rows. Search, filters, order and page are in the address, so Back, refresh and a copied link work. The same
   address answers with JSON for `admin-list.js`. Suggestions start at 3 characters (`CatalogListing::SUGGEST_FROM`).

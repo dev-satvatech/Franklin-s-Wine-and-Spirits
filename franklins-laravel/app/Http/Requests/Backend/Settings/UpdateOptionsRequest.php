@@ -20,6 +20,12 @@ class UpdateOptionsRequest extends FormRequest
         return $this->fields ??= app(OptionForm::class)->fields(array_values(array_filter($this->ids(), is_int(...))));
     }
 
+    /** Three pages save here, each with a permission of its own, so every option that is sent needs the one of its page. */
+    public function authorize(): bool
+    {
+        return $this->fields()->every(fn (OptionField $field) => $this->user()->can(OptionForm::permission($field->key)));
+    }
+
     /** @return array<string, mixed> */
     public function rules(): array
     {

@@ -22,7 +22,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 
-/** Reviews of products, and an empty tab for Google's. All staff read the list; only admins change something (the "moderate-reviews" gate on the routes). */
+/** Reviews of products, and an empty tab for Google's. Reading the list needs reviews.view, changing something reviews.manage. */
 class ReviewController extends CatalogController
 {
     private const TABLE = 'backend.catalog.reviews-list';
@@ -54,8 +54,8 @@ class ReviewController extends CatalogController
             'intro' => 'Reviews with 3 stars or more show on the website straight away. Lower ones wait for approval.',
             'chosen' => $this->listing->chosen($filters),
             'tabs' => 'backend.reviews.partials.tabs',
-            'deletes' => true,
-        ] + ($request->user()->can('moderate-reviews') ? ['add' => ['url' => route('admin.reviews.create'), 'label' => 'Add review']] : []));
+            'add' => ['url' => route('admin.reviews.create'), 'label' => 'Add review', 'can' => 'reviews.manage'], 'deletes' => 'reviews.manage',
+        ]);
     }
 
     /** The list's own query string comes along in the address, so the answer holds the same list after the change. */

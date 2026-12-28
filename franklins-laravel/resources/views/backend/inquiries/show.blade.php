@@ -48,7 +48,7 @@
         <section class="card" id="admin-notes" aria-labelledby="admin-notes-title">
           <div>
             <h2 class="card__title" id="admin-notes-title">Admin Notes <span class="pill pill--neutral">Internal</span></h2>
-            <p class="card__sub">Only admins and shop managers see these. They are never shown or emailed to the customer.</p>
+            <p class="card__sub">Only staff see these. They are never shown or emailed to the customer.</p>
           </div>
           @include('backend.inquiries.partials.note-form', ['type' => InquiryNoteType::Admin, 'placeholder' => 'Write an internal note', 'button' => 'Add admin note', 'email' => null])
           <div data-part="notes-admin">
@@ -68,7 +68,7 @@
         </section>
       @endif
 
-      @if ($i['claim'])
+      @if ($i['claim'] && (Gate::allows('delivery-claims.manage') || $i['outcome']))
         <section class="card" id="outcome" aria-labelledby="outcome-title" data-part="outcome">
           @include('backend.inquiries.partials.outcome')
         </section>
@@ -113,13 +113,15 @@
       @endif
 
       @if ($i['claim'])
-        @include('backend.inquiries.partials.notify')
+        @can('delivery-claims.manage')
+          @include('backend.inquiries.partials.notify')
+        @endcan
       @endif
     </div>
   </div>
 </div>
 
-@can('delete-inquiries')
+@can($i['module'].'.delete')
   <dialog class="dialog" id="delete-dialog" aria-labelledby="delete-title">
     <form method="post" action="{{ $i['routes']['destroy'] }}" class="dialog__form" data-once>
       @csrf

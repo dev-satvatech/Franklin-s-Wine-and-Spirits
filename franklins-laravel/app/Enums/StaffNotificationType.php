@@ -17,6 +17,9 @@ interface StaffNotificationType extends BackedEnum
     /** The colour of its label in the Admin Panel. */
     public function pill(): string;
 
+    /** The permission for the page it opens. Nobody is told about something they may not see. */
+    public function permission(): string;
+
     /** Whether it is sent until an admin saves it on the page. */
     public function enabledByDefault(): bool;
 

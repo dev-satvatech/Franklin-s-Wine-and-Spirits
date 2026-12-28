@@ -1,4 +1,4 @@
-{{-- The list of products, departments, categories, tags, brands, coupons or reviews. $listing: a CatalogListing, $filters, $rows, $table: the view with the rows, $deletes: rows can be deleted, $tabs: a view with tabs above the list. --}}
+{{-- The list of products, departments, categories, tags, brands, coupons or reviews. $listing: a CatalogListing, $filters, $rows, $table: the view with the rows, $add: url, label and can, $deletes: the permission to delete rows, $tabs: a view with tabs above the list. --}}
 @extends('backend.layouts.app', ['css' => ['admin-order', 'admin-catalog'], 'js' => ['admin-list', 'admin-catalog']])
 
 @section('title', $title)
@@ -12,7 +12,7 @@
   <div class="page-head__actions">
     @include('backend.partials.refresh', ['label' => 'Refresh the list'])
     @isset($add)
-      <a class="btn btn--primary" href="{{ $add['url'] }}">{{ $add['label'] }}</a>
+      @can($add['can'])<a class="btn btn--primary" href="{{ $add['url'] }}">{{ $add['label'] }}</a>@endcan
     @endisset
   </div>
 </div>
@@ -27,9 +27,9 @@
     @include($table)
   </div>
 </section>
-@if ($deletes ?? false)
-  @can('delete-catalog')
+@isset($deletes)
+  @can($deletes)
     @include('backend.partials.confirm-dialog')
   @endcan
-@endif
+@endisset
 @endsection

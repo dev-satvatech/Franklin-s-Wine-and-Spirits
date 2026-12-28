@@ -11,7 +11,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
-/** Admins manage what the website's /notifications page shows (the "manage-notifications" gate on the routes). */
+/** Managing what the website's /notifications page shows (notifications.website). */
 class SiteNotificationController extends Controller
 {
     public function __construct(private readonly SiteNotifications $notifications) {}

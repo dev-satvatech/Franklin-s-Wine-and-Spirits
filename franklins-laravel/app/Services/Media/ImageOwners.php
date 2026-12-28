@@ -18,17 +18,17 @@ use InvalidArgumentException;
 /** The things whose images are managed with the image cards of the Admin Panel, by the names in their addresses. */
 class ImageOwners
 {
-    /** Name (the model's morph alias) => [model, who may change its images]. */
+    /** Name (the model's morph alias) => [model, the permission to change its images]. */
     private const OWNERS = [
-        'department' => [Department::class, 'manage-catalog'],
-        'category' => [Category::class, 'manage-catalog'],
-        'product_tag' => [ProductTag::class, 'manage-catalog'],
-        'product_family' => [ProductFamily::class, 'manage-catalog'],
-        'product_item' => [ProductItem::class, 'manage-catalog'],
-        'brand' => [Brand::class, 'manage-catalog'],
-        'coupon' => [Coupon::class, 'manage-catalog'],
-        'store_event' => [StoreEvent::class, 'manage-catalog'],
-        'option' => [Option::class, 'manage-settings'],
+        'department' => [Department::class, 'departments.edit'],
+        'category' => [Category::class, 'categories.edit'],
+        'product_tag' => [ProductTag::class, 'tags.edit'],
+        'product_family' => [ProductFamily::class, 'products.edit'],
+        'product_item' => [ProductItem::class, 'products.edit'],
+        'brand' => [Brand::class, 'brands.edit'],
+        'coupon' => [Coupon::class, 'coupons.edit'],
+        'store_event' => [StoreEvent::class, 'events.edit'],
+        'option' => [Option::class, 'storefront.settings'],
     ];
 
     /** For the route. */
@@ -37,8 +37,10 @@ class ImageOwners
         return implode('|', array_keys(self::OWNERS));
     }
 
-    public static function gate(string $owner): string
+    public static function permission(string $owner): string
     {
+        abort_unless(isset(self::OWNERS[$owner]), 404);
+
         return self::OWNERS[$owner][1];
     }
 

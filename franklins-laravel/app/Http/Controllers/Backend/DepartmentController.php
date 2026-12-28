@@ -16,7 +16,7 @@ class DepartmentController extends CatalogController
     public function index(Request $request, DepartmentListing $listing): View|JsonResponse
     {
         return $this->list($request, $listing, 'backend.catalog.departments-list', [
-            'title' => 'Departments', 'add' => ['url' => route('admin.departments.create'), 'label' => 'Add department'], 'intro' => 'The top level of the shop. Every product and category belongs to one.',
+            'title' => 'Departments', 'add' => ['url' => route('admin.departments.create'), 'label' => 'Add department', 'can' => 'departments.create'], 'intro' => 'The top level of the shop. Every product and category belongs to one.',
         ]);
     }
 

@@ -29,7 +29,7 @@
             <td data-label="Registered">{{ $customer['registered'] }}</td>
             <td data-label="Orders">
               @if ($customer['orders'] > 0)
-                <a class="cell-num" href="{{ $customer['ordersUrl'] }}" aria-label="{{ $customer['orders'] }} {{ Str::plural('order', $customer['orders']) }} from {{ $customer['name'] }}">{{ $customer['orders'] }}</a>
+                <x-backend.link can="orders.view" :href="$customer['ordersUrl']" class="cell-num" :aria-label="$customer['orders'].' '.Str::plural('order', $customer['orders']).' from '.$customer['name']">{{ $customer['orders'] }}</x-backend.link>
               @else
                 0
               @endif

@@ -16,7 +16,7 @@ class TagController extends CatalogController
     public function index(Request $request, TagListing $listing): View|JsonResponse
     {
         return $this->list($request, $listing, 'backend.catalog.tags-list', [
-            'title' => 'Tags', 'add' => ['url' => route('admin.tags.create'), 'label' => 'Add tag'], 'intro' => 'Labels such as Featured and New Arrival. They fill the tabs and collections of the website.',
+            'title' => 'Tags', 'add' => ['url' => route('admin.tags.create'), 'label' => 'Add tag', 'can' => 'tags.create'], 'intro' => 'Labels such as Featured and New Arrival. They fill the tabs and collections of the website.',
         ]);
     }
 

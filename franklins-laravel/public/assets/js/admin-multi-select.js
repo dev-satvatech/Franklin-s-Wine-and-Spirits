@@ -11,6 +11,7 @@ jQuery(function ($) {
     var label = document.querySelector('label[for="' + field.id + '"]');
     var options = {
       width: '100%',
+      disabled: field.matches(':disabled'), // also in a form that can only be read
       placeholder: field.dataset.placeholder,
       closeOnSelect: false,
       language: {

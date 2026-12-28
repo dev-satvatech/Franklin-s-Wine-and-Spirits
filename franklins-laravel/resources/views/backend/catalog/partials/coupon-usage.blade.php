@@ -10,7 +10,7 @@
   <h3 class="scope-title">Latest orders</h3>
   <ul class="plain-list plain-list--rows">
     @foreach ($usage['latest'] as $use)
-      <li><span class="cell-stack"><a href="{{ $use['url'] }}">Order {{ $use['number'] }}</a><small>{{ $use['customer'] }} · {{ $use['placed'] }}</small></span><span>−{{ $use['discount'] }}</span></li>
+      <li><span class="cell-stack"><x-backend.link can="orders.view" :href="$use['url']">Order {{ $use['number'] }}</x-backend.link><small>{{ $use['customer'] }} · {{ $use['placed'] }}</small></span><span>−{{ $use['discount'] }}</span></li>
     @endforeach
   </ul>
 @endif

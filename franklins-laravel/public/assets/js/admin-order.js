@@ -8,11 +8,13 @@
 
   /** Put new content in the page. A note that is still being written stays. */
   function replace(html) {
-    var note = root.querySelector('#note').value;
-    var type = root.querySelector('#note-type').value;
+    var note = root.querySelector('#note'); // only for who may write notes
+    var type = root.querySelector('#note-type');
     root.innerHTML = html;
-    root.querySelector('#note').value = note;
-    root.querySelector('#note-type').value = type;
+    if (note && root.querySelector('#note')) {
+      root.querySelector('#note').value = note.value;
+      root.querySelector('#note-type').value = type.value;
+    }
     start();
   }
 

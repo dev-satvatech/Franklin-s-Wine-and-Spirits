@@ -1,4 +1,5 @@
 {{-- Who is coming, and adding someone by hand. $event, $rsvps, $rsvpOn --}}
+@can('events.guests')
 <section class="card" id="guests" aria-labelledby="guests-title" tabindex="-1">
   <h2 class="card__title" id="guests-title">Guests</h2>
   <div data-part="places">@include('backend.events.partials.places')</div>
@@ -50,3 +51,4 @@
     </details>
   @endif
 </section>
+@endcan

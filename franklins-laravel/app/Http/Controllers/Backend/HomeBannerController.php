@@ -12,7 +12,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
-/** Admins manage the home page's slider (the "manage-storefront" gate on the routes). The list is in PagesController. */
+/** The home page's slider (storefront.pages). The list is in PagesController. */
 class HomeBannerController extends Controller
 {
     public function __construct(private readonly HomeBanners $banners) {}

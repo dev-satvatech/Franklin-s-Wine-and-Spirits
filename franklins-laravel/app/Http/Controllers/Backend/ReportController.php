@@ -20,7 +20,7 @@ class ReportController extends Controller
 {
     public function show(Request $request, ReportType $report): View|JsonResponse
     {
-        Gate::authorize($report->gate());
+        Gate::authorize($report->permission());
         $filters = ReportFilters::fromQuery($report, $request->query());
         $data = ['type' => $report, 'filters' => $filters, 'report' => $this->source($report)->report($filters)];
 
@@ -32,10 +32,10 @@ class ReportController extends Controller
             : view('backend.reports.show', $data + ['choices' => $report === ReportType::Products ? ProductReport::choices() : []]);
     }
 
-    /** The main table as a CSV file, with the same period and filters. Only admins (the route's can: check). */
+    /** The main table as a CSV file, with the same period and filters. Needs reports.export too (the route's can: check). */
     public function export(Request $request, ReportType $report): StreamedResponse
     {
-        Gate::authorize($report->gate());
+        Gate::authorize($report->permission());
         $filters = ReportFilters::fromQuery($report, $request->query());
         $table = $this->source($report)->export($filters);
         Log::info('Report exported', ['by_user_id' => $request->user()->getKey(), 'report' => $report->value, 'period' => $filters->period->fileLabel()]);

@@ -13,7 +13,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 
-/** The login logs, for admins only. App\Services\Authentication\LoginRecorder writes them. */
+/** The login logs (storeback.login-logs, and storeback.delete-login-logs to delete them). App\Services\Authentication\LoginRecorder writes them. */
 class LoginLogController extends Controller
 {
     public function __construct(private readonly LoginLogListing $listing) {}

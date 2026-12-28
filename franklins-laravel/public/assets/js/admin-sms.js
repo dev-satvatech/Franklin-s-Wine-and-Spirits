@@ -94,6 +94,7 @@
   function checks() { return Array.from(list.querySelectorAll('.row-check:not(:disabled)')); }
 
   function update() {
+    if (!form) return;
     var rows = checks();
     rows.forEach(function (c) {
       c.checked = selected.has(c.value);
@@ -108,6 +109,13 @@
     all.checked = n > 0 && n === rows.length;
     all.indeterminate = n > 0 && n < rows.length;
   }
+
+  function draw(body) {
+    list.innerHTML = body.list;
+    update();
+  }
+  var subscribers = AdminList({ form: filters, area: filters.closest('.card'), list: list, synced: showDates, draw: draw });
+  if (!form) return; // someone who may only look
 
   function choose(ids, on) {
     ids.forEach(function (id) { if (on) selected.add(id); else selected.delete(id); });
@@ -127,12 +135,6 @@
     document.getElementById('send').scrollIntoView({ block: 'center' });
     form.elements.body.focus({ preventScroll: true });
   });
-
-  function draw(body) {
-    list.innerHTML = body.list;
-    update();
-  }
-  var subscribers = AdminList({ form: filters, area: filters.closest('.card'), list: list, synced: showDates, draw: draw });
 
   document.querySelectorAll('[data-dialog-close]').forEach(function (button) {
     button.addEventListener('click', function () { button.closest('dialog').close(); });

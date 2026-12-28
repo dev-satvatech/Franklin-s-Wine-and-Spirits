@@ -46,7 +46,7 @@ in there, with a random name. Files from before 2026-12-24 stay in `{media id}/`
 - **Deleting:** files go after the database change is final, and only when no other row uses them. Images in `public/assets` that came
   with the website are never deleted; Delete only takes them off the record.
 - **Columns** such as `department_thumbnail` and `product_family_og_image` always hold the path of the current (first) image. `media` is the source.
-- **Who:** all staff change catalog images; the logo, favicon, placeholder, store image and media settings are for admins.
+- **Who:** whoever may edit the record may change its images (`ImageOwners::permission()`).
 
 ## Which image a product shows
 

@@ -10,7 +10,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
-/** The SMS templates card on the SMS notifications page, which admin-sms-templates.js fills in. For admins only. */
+/** The SMS templates card on the SMS notifications page, which admin-sms-templates.js fills in. Changing them needs sms.send. */
 class SmsTemplateController extends Controller
 {
     public function __construct(private readonly SmsTemplateListing $listing) {}

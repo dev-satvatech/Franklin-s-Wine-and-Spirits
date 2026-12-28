@@ -40,10 +40,10 @@ enum ReportType: string
         };
     }
 
-    /** Who may open it (AdminServiceProvider). */
-    public function gate(): string
+    /** The permission to open it, besides the one for all reports. */
+    public function permission(): string
     {
-        return $this === self::Payments ? 'view-payment-reports' : 'view-reports';
+        return $this === self::Payments ? 'reports.payments' : 'reports.view';
     }
 
     /** @return class-string<ReportSource> */

@@ -7,8 +7,8 @@
       <p class="notice__body">{!! nl2br(e($announcement->staff_announcement_body)) !!}</p>
     </div>
     @if ($announcement->isSticky())
-      {{-- Stays on every page for all staff. Only an admin can end it, for everyone at once. --}}
-      @can('manage-notifications')
+      {{-- Stays on every page for all staff. Only who manages announcements can end it, for everyone at once. --}}
+      @can('notifications.announcements')
         <form method="post" action="{{ route('admin.announcements.resolve', $announcement) }}" data-notice-resolve>
           @csrf
           <button type="submit" class="btn btn--sm btn--secondary" aria-label="Resolve for all staff: {{ $announcement->staff_announcement_title }}">Resolve</button>

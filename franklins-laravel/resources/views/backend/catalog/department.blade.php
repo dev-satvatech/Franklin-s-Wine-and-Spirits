@@ -17,30 +17,31 @@
     <form method="post" action="{{ $new ? route('admin.departments.store') : route('admin.departments.update', $department) }}" class="settings-form" @if ($new) data-once @else data-catalog-form @endif novalidate>
       @csrf
       @unless ($new) @method('PUT') @endunless
-      <div class="settings-fields">
-        <x-backend.field name="department_name" label="Name" required maxlength="255" :value="$department->department_name" />
-        <x-backend.field name="department_sort_order" label="Sort order" type="number" min="0" max="65535" required :value="$department->department_sort_order" hint="Lower numbers come first." />
-        <x-backend.status-switch name="department_is_active" wide :value="(int) $department->department_is_active" hint="An inactive department has no shop page and leaves the menus." />
-      </div>
-      @include('backend.catalog.partials.page-fields', ['model' => $department, 'prefix' => 'department'])
-      <div class="settings-form__actions"><button type="submit" class="btn btn--primary">{{ $new ? 'Add department' : 'Save changes' }}</button></div>
+      <x-backend.editable :can="$new ? 'departments.create' : 'departments.edit'" :button="$new ? 'Add department' : 'Save changes'">
+        <div class="settings-fields">
+          <x-backend.field name="department_name" label="Name" required maxlength="255" :value="$department->department_name" />
+          <x-backend.field name="department_sort_order" label="Sort order" type="number" min="0" max="65535" required :value="$department->department_sort_order" hint="Lower numbers come first." />
+          <x-backend.status-switch name="department_is_active" wide :value="(int) $department->department_is_active" hint="An inactive department has no shop page and leaves the menus." />
+        </div>
+        @include('backend.catalog.partials.page-fields', ['model' => $department, 'prefix' => 'department'])
+      </x-backend.editable>
     </form>
   </section>
 
   <div class="stack">
-  @include('backend.catalog.partials.images-card', ['model' => $department])
+  @include('backend.catalog.partials.images-card', ['module' => 'departments', 'model' => $department])
   @unless ($new)
   <section class="card" aria-labelledby="about-title">
     <h2 class="card__title" id="about-title">In this department</h2>
     <dl class="kv kv--rows">
-      <div><dt>Categories</dt><dd><a href="{{ route('admin.categories.index', ['department' => $department->department_id]) }}">{{ $department->categories_count }}</a></dd></div>
-      <div><dt>Products</dt><dd><a href="{{ route('admin.products.index', ['department' => $department->department_id]) }}">{{ $department->product_families_count }}</a></dd></div>
+      <div><dt>Categories</dt><dd><x-backend.link can="categories.view" :href="route('admin.categories.index', ['department' => $department->department_id])">{{ $department->categories_count }}</x-backend.link></dd></div>
+      <div><dt>Products</dt><dd><x-backend.link can="products.view" :href="route('admin.products.index', ['department' => $department->department_id])">{{ $department->product_families_count }}</x-backend.link></dd></div>
       <div><dt>Fixed key</dt><dd>{{ $department->department_key }}</dd></div>
     </dl>
     <p class="settings-hint">Coupons and the menus find the department by its key, so they keep working when you change the slug.</p>
   </section>
   @include('backend.catalog.partials.delete-card', [
-    'url' => route('admin.departments.destroy', $department), 'noun' => 'department', 'name' => $department->department_name,
+    'can' => 'departments.delete', 'url' => route('admin.departments.destroy', $department), 'noun' => 'department', 'name' => $department->department_name,
     'blocked' => $department->categories_count + $department->product_families_count > 0 ? 'It can’t be deleted while it has products or categories. Set it to Inactive to hide it.' : null,
     'note' => 'It has no products or categories. Its images are deleted too.',
   ])

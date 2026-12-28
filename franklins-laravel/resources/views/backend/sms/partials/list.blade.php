@@ -9,7 +9,7 @@
     <table class="table table--orders table--sms table--subscribers">
       <thead>
         <tr>
-          <th scope="col" class="col-check"><input type="checkbox" id="check-all" aria-label="Select all subscribed numbers on this page"></th>
+          @can('sms.send')<th scope="col" class="col-check"><input type="checkbox" id="check-all" aria-label="Select all subscribed numbers on this page"></th>@endcan
           <th scope="col">Mobile number</th>
           <th scope="col">Subscribed on</th>
           <th scope="col">Customer</th>
@@ -23,7 +23,7 @@
       <tbody>
         @foreach ($subscribers as $subscriber)
           <tr>
-            <td class="col-check"><input type="checkbox" class="row-check" value="{{ $subscriber['id'] }}" aria-label="Select {{ $subscriber['phone'] }}" @unless ($subscriber['subscribed']) disabled title="Unsubscribed: can’t get messages" @endunless></td>
+            @can('sms.send')<td class="col-check"><input type="checkbox" class="row-check" value="{{ $subscriber['id'] }}" aria-label="Select {{ $subscriber['phone'] }}" @unless ($subscriber['subscribed']) disabled title="Unsubscribed: can’t get messages" @endunless></td>@endcan
             <td data-label="Mobile number"><span class="cell-num">{{ $subscriber['phone'] }}</span></td>
             <td data-label="Subscribed on">
               @if ($subscriber['date'])
@@ -40,7 +40,7 @@
               @elseif ($subscriber['resubscribeUrl'])
                 <span class="cell-stack cell-stack--start">
                   <span class="pill pill--neutral">{{ $subscriber['unsubscribedBy'] }}</span>
-                  <button type="button" class="btn btn--sm btn--link sms-resubscribe" data-resubscribe="{{ $subscriber['resubscribeUrl'] }}" data-phone="{{ $subscriber['phone'] }}" aria-label="Resubscribe {{ $subscriber['phone'] }}">Resubscribe</button>
+                  @can('sms.send')<button type="button" class="btn btn--sm btn--link sms-resubscribe" data-resubscribe="{{ $subscriber['resubscribeUrl'] }}" data-phone="{{ $subscriber['phone'] }}" aria-label="Resubscribe {{ $subscriber['phone'] }}">Resubscribe</button>@endcan
                 </span>
               @else
                 <span class="sms-none">—</span>
@@ -57,12 +57,12 @@
               <span class="cell-stack">
                 <span>{{ $subscriber['byCustomer'] ? 'Yes' : 'No' }}</span>
                 {{-- Signed in, but with a number that is not in the account. --}}
-                @if ($subscriber['signedIn'])<small>Signed in as <a href="{{ $subscriber['signedIn']['url'] }}">{{ $subscriber['signedIn']['name'] }}</a></small>@endif
+                @if ($subscriber['signedIn'])<small>Signed in as <x-backend.link can="customers.view" :href="$subscriber['signedIn']['url']">{{ $subscriber['signedIn']['name'] }}</x-backend.link></small>@endif
               </span>
             </td>
             <td data-label="Matching customer account" class="col-customer">
               @forelse ($subscriber['accounts'] as $account)
-                <span class="cell-stack"><a class="cell-strong" href="{{ $account['url'] }}">{{ $account['name'] }}</a><small>{{ $account['email'] }}</small></span>
+                <span class="cell-stack"><x-backend.link can="customers.view" :href="$account['url']" class="cell-strong">{{ $account['name'] }}</x-backend.link><small>{{ $account['email'] }}</small></span>
               @empty
                 <span class="sms-none">—</span>
               @endforelse

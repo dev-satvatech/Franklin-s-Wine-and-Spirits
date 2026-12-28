@@ -25,7 +25,10 @@
     });
     var add = document.querySelector('.guest-add');
     var open = add && add.open && !add.contains(sent);
-    Object.keys(parts).forEach(function (name) { document.querySelector('[data-part="' + name + '"]').innerHTML = parts[name]; });
+    Object.keys(parts).forEach(function (name) { 
+      var part = document.querySelector('[data-part="' + name + '"]');
+      if (part) part.innerHTML = parts[name];
+    });
     typed.forEach(function (item) {
       var input = document.getElementById(item[0]);
       if (input) input.value = item[1];
@@ -55,7 +58,7 @@
       draw(r.body.parts, form);
       document.getElementById(focus).focus({ preventScroll: true });
       var card = document.querySelector('[data-event-delete]');
-      if (r.body.delete_blocked && card.querySelector('form')) { // only admins have the card
+      if (r.body.delete_blocked && card.querySelector('form')) { // only who may delete events has the card
         card.querySelector('.settings-text').textContent = r.body.delete_blocked;
         card.querySelector('form [type="submit"]').disabled = true;
       }

@@ -62,6 +62,11 @@ enum OrderNotificationType: string implements StaffNotificationType
         };
     }
 
+    public function permission(): string
+    {
+        return 'orders.view';
+    }
+
     /** Status changes start off: every order has several, made by staff themselves. */
     public function enabledByDefault(): bool
     {

@@ -11,7 +11,7 @@
   </div>
   <div class="page-head__actions">
     @include('backend.partials.refresh', ['label' => 'Refresh the events'])
-    <a class="btn btn--primary" href="{{ route('admin.events.create') }}">Add event</a>
+    @can('events.create')<a class="btn btn--primary" href="{{ route('admin.events.create') }}">Add event</a>@endcan
   </div>
 </div>
 
@@ -21,7 +21,7 @@
     @include($content)
   </div>
 </section>
-@can('delete-catalog')
+@can('events.delete')
   @include('backend.partials.confirm-dialog')
 @endcan
 @endsection

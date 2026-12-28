@@ -13,8 +13,8 @@ A new report needs a class that implements `ReportSource` and a line in each `ma
 
 ## Who may see what
 
-- All staff open Sales, Products, Orders and Coupons (`view-reports`). Payments & tax is for admins (`view-payment-reports`).
-- CSV files are for admins (`export-reports`, `export-orders`). Every export is written to the Laravel log with who made it.
+- `reports.view` opens Sales, Products, Orders and Coupons. Payments & tax needs `reports.payments`.
+- CSV files need `reports.export` or `orders.export`. Every export is written to the Laravel log with who made it.
 
 ## What the figures mean
 

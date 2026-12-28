@@ -14,6 +14,7 @@ jQuery(function ($) {
     var prefix = select.data('new-prefix');
     var options = {
       width: '100%',
+      disabled: this.matches(':disabled'), // also in a form that can only be read
       placeholder: select.find('option[value=""]').text(),
       allowClear: true,
       ajax: {

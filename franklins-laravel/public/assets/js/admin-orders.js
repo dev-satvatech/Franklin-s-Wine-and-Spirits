@@ -17,12 +17,13 @@
   // The list is replaced when it changes, so everything below looks its elements up each time.
   var list = document.querySelector('[data-order-list]');
   var tabs = document.querySelector('[data-order-tabs]');
-  var bulk = document.querySelector('[data-bulk]');
-  var button = bulk.querySelector('[type="submit"]');
+  var bulk = document.querySelector('[data-bulk]'); // only for who may move orders along
+  var button = bulk && bulk.querySelector('[type="submit"]');
   var sending = false;
 
   function checks() { return Array.from(list.querySelectorAll('.row-check')); }
   function update() {
+    if (!bulk) return;
     var rows = checks();
     var n = 0;
     rows.forEach(function (c) {
@@ -46,7 +47,7 @@
   });
   // While the ticked orders are being saved, no row can be changed on its own.
   list.addEventListener('submit', function (e) { if (sending) { e.preventDefault(); e.stopPropagation(); } });
-  bulk.querySelector('[data-clear-selection]').addEventListener('click', function () { setAll(false); });
+  if (bulk) bulk.querySelector('[data-clear-selection]').addEventListener('click', function () { setAll(false); });
 
   var customer = document.querySelector('[data-order-customer]');
   var orders = AdminList({
@@ -73,7 +74,7 @@
     top.reset();
   });
 
-  bulk.addEventListener('submit', function (e) {
+  if (bulk) bulk.addEventListener('submit', function (e) {
     e.preventDefault();
     if (sending || orders.busy()) return;
     var shown = window.location.search;

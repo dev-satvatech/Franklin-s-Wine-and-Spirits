@@ -2,6 +2,7 @@
 @use('App\Enums\InquiryStatus')
 <div>
   <h2 class="card__title" id="outcome-title">Resolution or rejection reason</h2>
+  @can('delivery-claims.manage')
   <p class="card__sub">Resolving or rejecting emails it to the customer with the claim details and the customer notes. Changing only the reason later sends no email.</p>
   @foreach ([InquiryStatus::Resolved, InquiryStatus::Rejected] as $status)
     @php($template = \App\Enums\EmailTemplate::forClaimStatus($status))
@@ -9,7 +10,9 @@
       <p class="card__sub"><strong>The email “{{ $template->label() }}” is switched off, so it is not sent.</strong></p>
     @endunless
   @endforeach
+  @endcan
 </div>
+@can('delivery-claims.manage')
 <form method="post" action="{{ $i['routes']['status'] }}" class="note-form note-form--last" data-ajax="outcome" novalidate>
   @csrf
   <label for="suggestion" class="sr-only">Suggested response</label>
@@ -31,3 +34,6 @@
     @endforeach
   </div>
 </form>
+@else
+<p class="info__text inquiry-words">{{ $i['outcome'] }}</p>
+@endcan

@@ -4,6 +4,7 @@ namespace App\Services\Admin\Reports;
 
 use App\Support\Money;
 use Illuminate\Database\Query\Builder;
+use Illuminate\Support\Facades\Gate;
 
 /** Which promo codes bring orders, from the copy of each code on the order. */
 class CouponReport implements ReportSource
@@ -54,7 +55,7 @@ class CouponReport implements ReportSource
                 'discount' => Money::toCents($row->discount),
                 'free' => (int) $row->free,
                 'sales' => Money::toCents($row->sales),
-                'urls' => $row->id ? ['code' => route('admin.coupons.show', $row->id)] : [],
+                'urls' => $row->id && Gate::allows('coupons.view') ? ['code' => route('admin.coupons.show', $row->id)] : [],
             ])->all();
 
         return new ReportTable(

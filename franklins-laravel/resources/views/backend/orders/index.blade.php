@@ -15,7 +15,7 @@
       <span class="sound-toggle__label">Sound off</span>
     </button>
     @include('backend.partials.refresh', ['label' => 'Refresh orders'])
-    @can('export-orders')
+    @can('orders.export')
       <a class="btn btn--secondary" href="{{ route('admin.orders.export', $filters->tabQuery($filters->status)) }}" data-export title="The orders in this list, on every page">
         <x-backend.icon name="download" class="icon" style="width:16px;height:16px" />
         Export CSV
@@ -31,6 +31,7 @@
 <section class="card card--table" aria-label="Orders list">
   @include('backend.orders.partials.filters')
 
+  @can('orders.process')
   <form class="bulk" method="post" action="{{ route('admin.orders.bulk.next') }}" data-bulk hidden>
     @csrf
     <span class="bulk__count"><strong data-selected-count>0</strong> selected</span>
@@ -38,6 +39,7 @@
     <label class="email-check"><input type="checkbox" name="email_customer" value="1" checked> Email customers</label>
     <button type="button" class="btn btn--sm btn--link" data-clear-selection>Clear</button>
   </form>
+  @endcan
 
   <div data-order-list>
     @include('backend.orders.partials.list')

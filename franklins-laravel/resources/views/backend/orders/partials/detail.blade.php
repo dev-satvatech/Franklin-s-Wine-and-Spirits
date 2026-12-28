@@ -31,11 +31,13 @@
         <x-backend.icon name="more" class="icon" />
       </button>
       <div class="menu__list" role="menu" hidden>
-        @can('refund-orders')
+        @can('orders.refund')
           <button type="button" role="menuitem" @if ($o['canRefund']) data-dialog-open="refund-dialog" @else disabled title="Only a paid order that is completed or cancelled can be refunded" @endif>Refund</button>
         @endcan
         <button type="button" role="menuitem" disabled title="Coming later">Resend confirmation email</button>
-        <button type="button" role="menuitem" class="is-danger" @if ($o['canCancel']) data-dialog-open="cancel-dialog" @else disabled title="Only New, Preparing and Ready for pickup orders can be cancelled" @endif>Cancel order</button>
+        @can('orders.cancel')
+          <button type="button" role="menuitem" class="is-danger" @if ($o['canCancel']) data-dialog-open="cancel-dialog" @else disabled title="Only New, Preparing and Ready for pickup orders can be cancelled" @endif>Cancel order</button>
+        @endcan
       </div>
     </div>
     @if ($o['canReturn'])
@@ -100,7 +102,9 @@
 </div>
 
 @includeWhen($o['canReturn'], 'backend.orders.partials.delivery-failed-dialog')
-@includeWhen($o['canCancel'], 'backend.orders.partials.cancel-dialog')
-@can('refund-orders')
+@can('orders.cancel')
+  @includeWhen($o['canCancel'], 'backend.orders.partials.cancel-dialog')
+@endcan
+@can('orders.refund')
   @includeWhen($o['canRefund'], 'backend.orders.partials.refund-dialog')
 @endcan

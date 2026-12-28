@@ -30,11 +30,15 @@ class DashboardStats
         private readonly OrderText $text,
     ) {}
 
-    /** @return array<string, mixed> */
-    public function all(): array
+    /**
+     * @param  bool  $sales  with the sales figures and their chart
+     * @param  bool  $products  with the BottlePOS and product cards
+     * @return array<string, mixed>
+     */
+    public function all(bool $sales, bool $products): array
     {
         $now = CarbonImmutable::now($this->hours->timezone());
-        $orders = $this->orders($now->startOfDay()->subDays(59));
+        $orders = $sales ? $this->orders($now->startOfDay()->subDays(59)) : null;
 
         return [
             'now' => $now,
@@ -44,14 +48,14 @@ class DashboardStats
                 default => 'Good evening',
             },
             'storeOpen' => $this->storeOpen($now),
-            'ranges' => [
+            'ranges' => $orders === null ? null : [
                 'today' => $this->range($orders, $now, 1, 'vs. this time last '.$now->format('l')),
                 'week' => $this->range($orders, $now, 7, 'vs. previous 7 days'),
                 'month' => $this->range($orders, $now, 30, 'vs. previous 30 days'),
             ],
-            'chart' => $this->chart($orders, $now),
-            'sync' => $this->sync(),
-            'attention' => $this->attention(),
+            'chart' => $orders === null ? null : $this->chart($orders, $now),
+            'sync' => $products ? $this->sync() : null,
+            'attention' => $products ? $this->attention() : null,
         ];
     }
 

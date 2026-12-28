@@ -13,6 +13,12 @@ class UploadImageRequest extends FormRequest
     /** At once. Making the copies takes a moment for each. */
     public const MAX_FILES = 10;
 
+    /** Before the image is looked at. MediaController asks again, as it does for its other actions. */
+    public function authorize(): bool
+    {
+        return $this->user()->can(ImageOwners::permission($this->route('owner')));
+    }
+
     /** @return array<string, mixed> */
     public function rules(MediaSettings $settings): array
     {

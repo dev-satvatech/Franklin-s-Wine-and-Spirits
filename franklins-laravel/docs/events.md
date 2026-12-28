@@ -23,8 +23,8 @@ People read "booking" everywhere (owner request 2026-12-25, P471). In code, the 
 
 ## In the Admin Panel
 
-Events > Tastings & Events (`/portal/events`): list, calendar and settings. All staff can add and change events; only admins delete them and
-change the settings. Filters: search, type, status, price, RSVP, and in the list also dates and sorting. "Duplicate" fills in a new draft with
+Events > Tastings & Events (`/portal/events`): list, calendar and settings. Permissions: `events.view`, `.create`,
+`.edit`, `.delete`, `.guests` and `.settings`; without `.edit` an event can be read but not changed. Filters: search, type, status, price, RSVP, and in the list also dates and sorting. "Duplicate" fills in a new draft with
 the same details and image.
 
 - A new event's slug is made from its title and date.

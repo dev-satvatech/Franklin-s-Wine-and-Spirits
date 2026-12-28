@@ -26,8 +26,8 @@ use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
 /**
- * The Settings and Hours & delivery pages, and Storeback's Setting and Third-Party Integrations pages, for admins only (the
- * "manage-settings" gate on the routes). admin-settings.js sends the forms in the background and gets JSON back; without JavaScript they are
+ * The Settings and Hours & delivery pages, and Storeback's Setting and Third-Party Integrations pages, each with a
+ * permission of its own on the routes. admin-settings.js sends the forms in the background and gets JSON back; without JavaScript they are
  * normal forms with a redirect.
  */
 class SettingsController extends Controller

@@ -15,7 +15,7 @@
   @if ($heading['subject'])<h2 class="card__title">{{ $heading['subject'] }}</h2>@endif
   <p class="note-box sms-preview">{{ $heading['body'] }}</p>
   @include('backend.sms.partials.progress')
-  @if ($progress['waiting'] + $progress['sending'] > 0)
+  @if ($progress['waiting'] + $progress['sending'] > 0 && Gate::allows('sms.send'))
     <form method="post" action="{{ route('admin.sms.messages.send', $message) }}" class="settings-form__actions" data-sms-continue>
       @csrf
       <button type="submit" class="btn btn--primary">Continue sending</button>

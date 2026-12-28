@@ -32,6 +32,7 @@
     Object.keys(names).forEach(function (selector) { box.querySelector(selector).setAttribute('aria-label', names[selector]); });
     box.querySelectorAll('.ql-toolbar button').forEach(function (button) { button.title = button.getAttribute('aria-label').replace(/^./, function (c) { return c.toUpperCase(); }); });
 
+    if (field.matches(':disabled')) quill.enable(false);
     if (field.value.trim()) quill.setContents(quill.clipboard.convert({ html: field.value }), 'silent');
     quill.on('text-change', function () {
       field.value = quill.getText().trim() ? quill.getSemanticHTML() : '';

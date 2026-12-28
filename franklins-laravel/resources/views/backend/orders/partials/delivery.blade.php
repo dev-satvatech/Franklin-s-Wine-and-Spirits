@@ -44,7 +44,7 @@
         <button type="submit" form="next-step" formaction="{{ route('admin.orders.delivery-method', $o['number']) }}" class="btn btn--sm btn--secondary">Save method</button>
         <span class="info__muted">Book Uber or DoorDash in their own app. This page only saves your choice.</span>
       </div>
-    @elseif (in_array($o['status'], [\App\Enums\OrderStatus::Received, \App\Enums\OrderStatus::BeingPacked], true))
+    @elseif (Gate::allows('orders.process') && in_array($o['status'], [\App\Enums\OrderStatus::Received, \App\Enums\OrderStatus::BeingPacked], true))
       <span class="info__muted">You can choose this once the order is Ready for pickup.</span>
     @endif
   </div>

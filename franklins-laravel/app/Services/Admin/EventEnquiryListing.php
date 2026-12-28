@@ -75,6 +75,11 @@ class EventEnquiryListing extends InquiryListing
         return 'admin.event-inquiries.index';
     }
 
+    public function module(): string
+    {
+        return 'event-inquiries';
+    }
+
     public function noun(): string
     {
         return 'inquiry';

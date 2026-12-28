@@ -24,11 +24,11 @@
             <td data-label="Department">{{ $row['department'] }}</td>
             <td data-label="Parent category">{{ $row['parent'] ?? '—' }}</td>
             <td data-label="Subcategories">@if ($row['children'] > 0)<a class="cell-link" href="{{ $row['childrenUrl'] }}">{{ $row['children'] }}<span class="sr-only"> subcategories of {{ $row['title'] }}</span></a>@else 0 @endif</td>
-            <td data-label="Products"><a class="cell-link" href="{{ $row['productsUrl'] }}">{{ $row['products'] }}<span class="sr-only"> products in {{ $row['title'] }}</span></a></td>
+            <td data-label="Products"><x-backend.link can="products.view" :href="$row['productsUrl']" class="cell-link">{{ $row['products'] }}<span class="sr-only"> products in {{ $row['title'] }}</span></x-backend.link></td>
             <td data-label="Sort order">{{ $row['position'] }}</td>
             <td data-label="Status"><span class="status status--{{ $row['css'] }}">{{ $row['status'] }}</span></td>
             <td data-label="Added" class="col-date">{{ $row['added'] }}</td>
-            <td class="col-action"><a class="btn btn--sm btn--secondary" href="{{ $row['url'] }}">Edit<span class="sr-only"> {{ $row['title'] }}</span></a></td>
+            <td class="col-action"><a class="btn btn--sm btn--secondary" href="{{ $row['url'] }}">@can('categories.edit') Edit @else View @endcan<span class="sr-only"> {{ $row['title'] }}</span></a></td>
           </tr>
         @endforeach
       </tbody>

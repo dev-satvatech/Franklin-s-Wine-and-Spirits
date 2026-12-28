@@ -9,12 +9,13 @@
   </div>
   <div class="detail-head__actions">
     @include('backend.partials.refresh', ['label' => 'Refresh this page'])
-    @can('delete-inquiries')
+    @can($i['module'].'.delete')
       <button type="button" class="btn btn--danger-outline" data-dialog-open="delete-dialog"><x-backend.icon name="trash" class="icon" style="width:16px;height:16px" />Delete</button>
     @endcan
   </div>
 </div>
 
+@can($i['module'].'.manage')
 <form method="post" action="{{ $i['routes']['status'] }}" class="card inquiry-status" data-ajax="status" aria-label="Change the status">
   @csrf
   <span class="inquiry-status__label" aria-hidden="true">Set status</span>
@@ -29,3 +30,4 @@
     @endif
   @endforeach
 </form>
+@endcan

@@ -16,11 +16,12 @@
 
   // The list is replaced when it changes, so its rows are looked up each time.
   var list = document.querySelector('[data-login-log-list]');
-  var bulk = document.querySelector('[data-bulk]');
+  var bulk = document.querySelector('[data-bulk]'); // only for who may delete logs
 
   function checks() { return Array.from(list.querySelectorAll('.row-check')); }
   function ticked() { return checks().filter(function (c) { return c.checked; }); }
   function update() {
+    if (!bulk) return;
     var rows = checks();
     rows.forEach(function (c) { c.closest('tr').classList.toggle('is-selected', c.checked); });
     var n = ticked().length;
@@ -39,7 +40,7 @@
     if (e.target.id === 'check-all') setAll(e.target.checked);
     else if (e.target.matches('.row-check')) update();
   });
-  bulk.querySelector('[data-clear-selection]').addEventListener('click', function () { setAll(false); });
+  if (bulk) bulk.querySelector('[data-clear-selection]').addEventListener('click', function () { setAll(false); });
 
   function draw(body) {
     list.innerHTML = body.list;
@@ -54,6 +55,7 @@
     draw: draw
   });
 
+  if (!bulk) return;
   var dialog = document.getElementById('delete-dialog');
   var remove = dialog.querySelector('[data-delete-form]');
   var button = remove.querySelector('[type="submit"]');

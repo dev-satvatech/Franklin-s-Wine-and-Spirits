@@ -11,7 +11,6 @@ use App\Services\Settings\CacheSettings;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Gate;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
@@ -37,20 +36,27 @@ class RolesAndPermissionsTest extends TestCase
     /** What each role could do before there were permissions (D013, D061 and later decisions). */
     public function test_admins_and_shop_managers_keep_the_access_they_had(): void
     {
-        $managers = ['view-reports', 'manage-inquiries', 'manage-catalog'];
+        $managers = [
+            'orders.view', 'orders.process', 'orders.edit', 'orders.cancel', 'orders.notes', 'customers.view', 'reports.view',
+            'event-inquiries.view', 'event-inquiries.manage', 'delivery-claims.view', 'delivery-claims.manage',
+            'products.view', 'products.edit', 'departments.create', 'categories.edit', 'tags.create', 'brands.edit', 'coupons.create',
+            'events.create', 'events.edit', 'events.guests', 'reviews.view',
+        ];
         $adminsOnly = [
-            'refund-orders', 'export-orders', 'view-payment-reports', 'export-reports', 'manage-settings', 'delete-inquiries',
-            'delete-catalog', 'moderate-reviews', 'manage-storefront', 'manage-notifications', 'manage-login-logs',
+            'orders.refund', 'orders.export', 'reports.payments', 'reports.export', 'customers.manage', 'reviews.manage',
+            'event-inquiries.delete', 'delivery-claims.delete', 'departments.delete', 'categories.delete', 'tags.delete', 'brands.delete', 'coupons.delete', 'events.delete',
+            'events.settings', 'storefront.pages', 'storefront.hours', 'storefront.settings', 'storeback.settings', 'storeback.integrations', 'storeback.email-settings',
+            'notifications.announcements', 'notifications.website', 'notifications.types', 'sms.view', 'sms.send', 'storeback.emails',
+            'storeback.login-logs', 'storeback.delete-login-logs',
         ];
         $admin = User::factory()->admin()->create();
         $manager = User::factory()->shopManager()->create();
         $customer = User::factory()->create();
 
-        foreach ([...$managers, ...$adminsOnly] as $gate) {
-            $this->assertTrue(Gate::has($gate));
-            $this->assertTrue($admin->can($gate), $gate);
-            $this->assertSame(in_array($gate, $managers, true), $manager->can($gate), $gate);
-            $this->assertFalse($customer->can($gate), $gate);
+        foreach ([...$managers, ...$adminsOnly] as $permission) {
+            $this->assertTrue($admin->can($permission), $permission);
+            $this->assertSame(in_array($permission, $managers, true), $manager->can($permission), $permission);
+            $this->assertFalse($customer->can($permission), $permission);
         }
         $this->assertTrue($admin->can('manage-customer', $customer));
         $this->assertFalse($manager->can('manage-customer', $customer));
@@ -62,7 +68,7 @@ class RolesAndPermissionsTest extends TestCase
     {
         $super = User::factory()->superAdmin()->create();
 
-        foreach ([...array_keys(PermissionCatalog::permissions()), 'refund-orders', 'manage-settings', 'something.added-later'] as $ability) {
+        foreach ([...array_keys(PermissionCatalog::permissions()), 'something.added-later'] as $ability) {
             $this->assertTrue($super->can($ability), $ability);
         }
         $this->assertTrue($super->can('manage-customer', User::factory()->create()));

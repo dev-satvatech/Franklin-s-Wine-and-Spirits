@@ -13,6 +13,7 @@ use Illuminate\Contracts\Pagination\Paginator;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Str;
 
 /** @extends CatalogListing<ProductReview> */
@@ -119,7 +120,7 @@ class ReviewListing extends CatalogListing
             'url' => route('admin.reviews.show', $model),
             'customer' => $model->authorName(),
             'email' => $model->user?->email,
-            'customerUrl' => $model->user === null || $model->user->isStaff() ? null : route('admin.customers.show', $model->user_id),
+            'customerUrl' => $model->user === null || $model->user->isStaff() || Gate::denies('customers.view') ? null : route('admin.customers.show', $model->user_id),
             'addedByStaff' => $model->product_review_added_by_staff,
             'state' => $model->product_review_status,
             'edited' => match (true) {

@@ -7,6 +7,7 @@ use App\Services\Catalog\SearchTerms;
 use App\Support\BrowserName;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Facades\Gate;
 
 /** Sign-ins and failed sign-ins, newest first, as rows ready to show. */
 class LoginLogListing
@@ -74,7 +75,7 @@ class LoginLogListing
             'userId' => $log->user_id,
             'name' => $log->user?->fullName(),
             // Staff accounts have no customer page.
-            'url' => $log->user && ! $log->user->isStaff() ? route('admin.customers.show', $log->user) : null,
+            'url' => $log->user && ! $log->user->isStaff() && Gate::allows('customers.view') ? route('admin.customers.show', $log->user) : null,
             'email' => $log->login_log_email,
             'portal' => $log->login_log_portal->label(),
             'method' => $log->login_log_method->label(),

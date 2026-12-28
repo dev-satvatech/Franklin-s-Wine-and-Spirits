@@ -17,7 +17,7 @@
   </div>
   <div class="page-head__actions" data-sms-pane="send-sms">
     @include('backend.partials.refresh', ['label' => 'Refresh subscribers'])
-    <a class="btn btn--primary" href="#send">Write SMS</a>
+    @can('sms.send')<a class="btn btn--primary" href="#send">Write SMS</a>@endcan
   </div>
 </div>
 
@@ -56,18 +56,21 @@
     <noscript><button type="submit" class="btn btn--secondary">Apply</button></noscript>
   </form>
 
+  @can('sms.send')
   <div class="bulk" data-bulk hidden>
     <span class="bulk__count"><strong data-selected-count>0</strong> selected</span>
     <button type="button" class="btn btn--sm btn--primary" data-write>Write SMS</button>
     <button type="button" class="btn btn--sm btn--danger-outline" data-unsubscribe-open>Mark as unsubscribed</button>
     <button type="button" class="btn btn--sm btn--link" data-clear-selection>Clear</button>
   </div>
+  @endcan
 
   <div data-sms-list>
     @include('backend.sms.partials.list')
   </div>
 </section>
 
+@can('sms.send')
 <section class="card news-form" id="send" aria-labelledby="send-title">
   <div class="sms-send__head">
     <h2 class="card__title" id="send-title">Send SMS</h2>
@@ -76,7 +79,7 @@
   @unless ($provider)
     <div class="callout">
       <x-backend.icon name="message" class="icon" />
-      <span><strong>No SMS provider is set up yet, so messages can’t be sent.</strong> Sign-ups are saved in the meantime. Choose a provider and enter its details on the <a href="{{ route('admin.storeback.integrations') }}#sms-provider-card">Third-Party Integrations page</a>.</span>
+      <span><strong>No SMS provider is set up yet, so messages can’t be sent.</strong> Sign-ups are saved in the meantime. Choose a provider and enter its details on the <x-backend.link can="storeback.integrations" :href="route('admin.storeback.integrations').'#sms-provider-card'">Third-Party Integrations page</x-backend.link>.</span>
     </div>
   @endunless
 
@@ -136,6 +139,7 @@
   @include('backend.sms.partials.progress', ['progress' => null])
   <p data-sms-result hidden><a class="card__link" href="">See the result for each number</a></p>
 </section>
+@endcan
 
 </div>
 
@@ -146,7 +150,7 @@
       <h2 class="card__title" id="templates-title">SMS templates</h2>
       <p class="card__sub">Ready-made messages for the Send SMS tab. The title is only for staff.</p>
     </div>
-    <button type="button" class="btn btn--primary" data-template-new>New template</button>
+    @can('sms.send')<button type="button" class="btn btn--primary" data-template-new>New template</button>@endcan
   </div>
   <form class="filters" method="get" autocomplete="off" action="{{ route('admin.sms.templates.index') }}" data-template-filters>
     <div class="filters__search">
@@ -172,6 +176,7 @@
 </section>
 </div>
 
+@can('sms.send')
 <dialog class="dialog sms-template-dialog" id="template-dialog" aria-labelledby="template-dialog-title">
   <form method="post" action="{{ route('admin.sms.templates.store') }}" class="dialog__form" novalidate>
     @csrf
@@ -254,4 +259,5 @@
     </div>
   </form>
 </dialog>
+@endcan
 @endsection

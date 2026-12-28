@@ -1,16 +1,20 @@
-{{-- Top bar. The search suggests orders and customers; Enter opens the orders list, or the customers list when only customers match. --}}
+{{-- Top bar. The search suggests orders and customers; Enter opens the orders list, or the customers list when only customers match.
+    It looks only where the signed-in person may. --}}
+@php($searches = array_filter(['orders' => 'orders', 'customers' => 'customers'], fn (string $module) => Gate::allows($module.'.view')))
 <header class="topbar">
   <button type="button" class="btn btn--secondary btn--icon menu-toggle" aria-label="Open menu" aria-controls="sidebar" aria-expanded="false" data-nav-toggle>
     <x-backend.icon name="menu" class="icon" />
   </button>
 
-  <form class="search" role="search" action="{{ route('admin.orders.index') }}" autocomplete="off" data-live-search data-header-search data-suggest-url="{{ route('admin.search') }}">
+  @if ($searches !== [])
+  <form class="search" role="search" action="{{ route(isset($searches['orders']) ? 'admin.orders.index' : 'admin.customers.index') }}" autocomplete="off" data-live-search data-header-search data-suggest-url="{{ route('admin.search') }}">
     <x-backend.icon name="search" />
-    <input type="hidden" name="status" value="all">
-    <label for="q" class="sr-only">Search orders and customers</label>
-    <input id="q" name="q" type="search" placeholder="Search orders and customers">
-    @include('backend.partials.suggestions', ['id' => 'header-suggestions', 'label' => 'Orders and customers found'])
+    @isset($searches['orders'])<input type="hidden" name="status" value="all">@endisset
+    <label for="q" class="sr-only">Search {{ implode(' and ', $searches) }}</label>
+    <input id="q" name="q" type="search" placeholder="Search {{ implode(' and ', $searches) }}">
+    @include('backend.partials.suggestions', ['id' => 'header-suggestions', 'label' => ucfirst(implode(' and ', $searches)).' found'])
   </form>
+  @endif
 
   <div class="topbar__actions">
     <a href="{{ route('home') }}" target="_blank" rel="noopener" class="btn btn--secondary btn--view-store" aria-label="View store">
