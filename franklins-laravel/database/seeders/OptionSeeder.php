@@ -5,6 +5,7 @@ namespace Database\Seeders;
 use App\Services\Media\MediaSettings;
 use App\Services\Settings\DeliveryRules;
 use App\Services\Settings\LogCleanup;
+use App\Services\Settings\MaintenanceMode;
 use App\Services\Settings\OptionService;
 use App\Services\Settings\StoreDetails;
 use App\Services\Settings\StoreSettings;
@@ -73,6 +74,8 @@ class OptionSeeder extends Seeder
             ...DeliveryRules::defaults(),
             // The "Media Management" card on the Settings page.
             ...MediaSettings::defaults(),
+            // The "Maintenance Mode" card on the Settings page, with the store's own email and phone.
+            ...MaintenanceMode::defaults('franklinswineandspirits@gmail.com', '+1-615-784-4023'),
             'social_facebook' => '',
             'social_instagram' => '',
             'social_tiktok' => '',

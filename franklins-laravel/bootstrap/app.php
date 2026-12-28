@@ -2,6 +2,7 @@
 
 use App\Http\Middleware\ApplyCacheSettings;
 use App\Http\Middleware\EnsureUserIsStaff;
+use App\Http\Middleware\ShowMaintenancePage;
 use App\Support\UnknownAddressPage;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
@@ -30,8 +31,8 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->alias(['staff' => EnsureUserIsStaff::class]);
 
-        // The cache switch from the Admin Panel's Settings page, before anything on the page reads settings.
-        $middleware->web(prepend: [ApplyCacheSettings::class]);
+        // The cache switch from the Admin Panel's Settings page, before anything on the page reads settings. Then maintenance mode.
+        $middleware->web(prepend: [ApplyCacheSettings::class, ShowMaintenancePage::class]);
 
         // Every session holds a fingerprint of the password it was signed in with. Once the password has changed, the
         // session is refused on its next request, on the shop and in the Admin Panel (docs/authentication.md).
