@@ -57,14 +57,7 @@ class StaffController extends Controller
     {
         abort_if(Gate::denies('access.assign-roles') && $user->staffRoles()->isEmpty(), 404); // a customer
 
-        return view('backend.access.staff-member', [
-            'person' => $user,
-            'roles' => Role::query()->where('name', '!=', Role::CUSTOMER)->withCount('permissions')->orderBy('id')->get(),
-            'has' => $user->staffRoles()->pluck('name')->all(),
-            'givable' => Gate::allows('access.assign-roles') ? $assigner->givable($user, $request->user())->pluck('name')->all() : [],
-            'refusal' => $assigner->refusal($user, $request->user()),
-            'notReady' => $assigner->notReady($user),
-        ]);
+        return view('backend.access.staff-member', ['person' => $user] + $assigner->form($user, $request->user()));
     }
 
     public function update(SaveStaffRolesRequest $request, User $user, RoleAssigner $assigner): JsonResponse|RedirectResponse

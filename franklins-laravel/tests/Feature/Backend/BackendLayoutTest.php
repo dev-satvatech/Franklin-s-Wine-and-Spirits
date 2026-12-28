@@ -15,7 +15,7 @@ class BackendLayoutTest extends TestCase
     /** @return array<string, array{0: string}> */
     public static function pages(): array
     {
-        return ['login' => ['/portal/login'], 'dashboard' => ['/portal/dashboard'], 'my profile' => ['/portal/profile'], 'orders' => ['/portal/orders'], 'order' => ['/portal/orders/100001'], 'settings' => ['/portal/settings'], 'storeback setting' => ['/portal/storeback/setting'], 'integrations' => ['/portal/storeback/third-party-integrations'], 'hours' => ['/portal/hours'], 'banners' => ['/portal/pages'], 'banner form' => ['/portal/pages/banners/create'], 'pages' => ['/portal/pages?tab=pages'],
+        return ['login' => ['/portal/login'], 'dashboard' => ['/portal/dashboard'], 'my profile' => ['/portal/profile'], 'users' => ['/portal/users'], 'orders' => ['/portal/orders'], 'order' => ['/portal/orders/100001'], 'settings' => ['/portal/settings'], 'storeback setting' => ['/portal/storeback/setting'], 'integrations' => ['/portal/storeback/third-party-integrations'], 'hours' => ['/portal/hours'], 'banners' => ['/portal/pages'], 'banner form' => ['/portal/pages/banners/create'], 'pages' => ['/portal/pages?tab=pages'],
             'event inquiries' => ['/portal/event-inquiries'], 'claims' => ['/portal/delivery-claims']];
     }
 

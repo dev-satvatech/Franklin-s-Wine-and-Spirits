@@ -10,6 +10,7 @@ The staff area at `/portal`, converted from `html templates/Admin-panel/`. The d
 | Sign in | `GET` and `POST /portal/login` | `admin.login`, `admin.login.store` | `Backend\AuthController` |
 | Sign out | `POST /portal/logout` | `admin.logout` | `Backend\AuthController` |
 | My Profile | `GET` and `PUT /portal/profile`, `PUT /portal/profile/password` | `admin.profile.show`, `.update`, `.password` | `Backend\ProfileController` |
+| Users | `GET /portal/users`, `GET` and `PUT /portal/users/{user id}` | `admin.users.index`, `.show`, `.update` | `Backend\UserController` |
 | Dashboard | `GET /portal/dashboard` (`/portal` goes there) | `admin.dashboard` | `Backend\DashboardController` |
 | Orders | `GET /portal/orders` | `admin.orders.index` | `Backend\OrderController@index` |
 | Change an order | `POST /portal/orders/{order_number}/status`, `/cancel`, `/refund`, `/delivery-failed` | `admin.orders.advance`, `.cancel`, `.refund`, `.delivery-failed` | `Backend\OrderStatusController` |
@@ -232,6 +233,18 @@ the initials show, and the name and role are in the menu.
 My Profile is for everyone who may sign in to the Admin Panel, and only ever about their own account. Name, phone and date of birth follow the rules
 of the website's sign-up and are saved by `Services\Account\CustomerProfile`, like in My Account. An account without a date of birth can be saved without one. The email address and roles are
 shown but not changed here. A new password needs the current one and signs out every device (`docs/authentication.md`, "After a password change").
+
+## Users
+
+Every account, customers and staff, with search and filters for role and status (`UserListing`, `UserFilters`). The filter Customer shows accounts without another
+role, because every account has that one. `users.view` opens the pages and `users.edit` changes details; roles are saved by the Staff tab's route with its rules.
+
+- **Who may change whom** (`UserEditor`, gate `edit-user`): never an account that may do more than the person who changes it, and only a Super Admin changes a Super Admin.
+  Otherwise someone could give a higher account their own email address and reset its password. Your own details are on My Profile.
+- **A new email address** counts as not confirmed until the link sent to it is opened, and a reset link sent to the old one stops working. The person stays signed in, and
+  signs in with the new address from then on. Staff can still open the Admin Panel meanwhile.
+- Changes are in the Laravel log with who made them and which fields, without what is in them.
+- Orders, password and blocking stay on the customer page. Accounts can't be added or deleted here.
 
 ## Staff & Roles
 

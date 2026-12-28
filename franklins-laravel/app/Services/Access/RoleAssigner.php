@@ -16,6 +16,18 @@ use Illuminate\Validation\ValidationException;
  */
 class RoleAssigner
 {
+    /** What partials/roles-form shows. @return array<string, mixed> */
+    public function form(User $person, User $staff): array
+    {
+        return [
+            'roles' => Role::query()->where('name', '!=', Role::CUSTOMER)->withCount('permissions')->orderBy('id')->get(),
+            'has' => $person->staffRoles()->pluck('name')->all(),
+            'givable' => $staff->can('access.assign-roles') ? $this->givable($person, $staff)->pluck('name')->all() : [],
+            'refusal' => $this->refusal($person, $staff),
+            'notReady' => $this->notReady($person),
+        ];
+    }
+
     /** The roles this person may give to, or take from, the account. @return Collection<int, Role> */
     public function givable(User $person, User $staff): Collection
     {

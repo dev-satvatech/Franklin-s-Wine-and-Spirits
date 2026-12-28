@@ -35,7 +35,7 @@ Who counts as staff is a permission too: `portal.access` opens the Admin Panel (
   the notification types page.
 - Everyone with `portal.access` has the dashboard, My Profile and their own notifications.
 - Rules of the store are not permissions and bind a Super Admin too: the order of statuses, the 21+ ID check, no account buttons
-  on a staff account (gate `manage-customer`).
+  on a staff account (gate `manage-customer`), no changes to the details of someone who may do more (gate `edit-user`).
 
 `PortalPermissionsTest` fails when a portal route has no permission, when a role can open an address it shouldn't, and when a page offers
 a link or button the person may not use.

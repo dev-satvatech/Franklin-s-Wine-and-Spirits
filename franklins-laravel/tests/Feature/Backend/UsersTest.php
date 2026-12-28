@@ -1,0 +1,206 @@
+<?php
+
+namespace Tests\Feature\Backend;
+
+use App\Models\Order;
+use App\Models\Role;
+use App\Models\User;
+use Illuminate\Auth\Notifications\VerifyEmail;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\Password;
+use PHPUnit\Framework\Attributes\DataProvider;
+use RuntimeException;
+use Tests\TestCase;
+
+/** The Users list and a user's page: finding accounts, and that nobody changes an account that may do more than theirs. */
+class UsersTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private const DETAILS = ['first_name' => 'Nadia', 'last_name' => 'Frost', 'email' => 'nadia@example.com', 'phone' => '615-555-0142', 'dob' => '1990-04-09'];
+
+    public function test_the_list_shows_every_account_and_filters_it(): void
+    {
+        $this->signIn(Role::ADMIN);
+        User::factory()->create(['user_first_name' => 'Cleo', 'email' => 'customer@example.com', 'user_phone' => '+16155550142']);
+        User::factory()->unverified()->create(['email' => 'blocked@example.com'])->forceFill(['user_blocked_at' => now()])->save();
+        User::factory()->shopManager()->create(['user_first_name' => 'Cleo', 'email' => 'manager@example.com']);
+
+        $everyone = ['me@example.com', 'customer@example.com', 'blocked@example.com', 'manager@example.com'];
+        foreach ([
+            '' => $everyone,
+            '?role=customer' => ['customer@example.com', 'blocked@example.com'],
+            '?role=shop_manager' => ['manager@example.com'],
+            '?role=staff' => [],
+            '?role=no_such_role&status=nonsense' => $everyone,
+            '?status=blocked' => ['blocked@example.com'],
+            '?status=active&role=customer' => ['customer@example.com'],
+            '?q=cleo' => ['customer@example.com', 'manager@example.com'],
+            '?q=cleo&role=customer' => ['customer@example.com'],
+            '?q=(615)+555-0142' => ['customer@example.com'],
+        ] as $query => $emails) {
+            $list = $this->getJson('/portal/users'.$query)->assertOk()->json('list');
+            foreach ($everyone as $email) {
+                $this->assertSame(in_array($email, $emails, true), str_contains($list, $email), "{$query} {$email}");
+            }
+        }
+        $this->get('/portal/users')->assertOk()->assertSee('(615) 555-0142')->assertSee('Shop manager')->assertSee('Not confirmed')->assertSee('>You</span>', false);
+
+        $html = $this->getJson('/portal/users?q=cleo&role=shop_manager&suggest=1')->assertOk()->json('html');
+        $this->assertStringContainsString('manager@example.com', $html);
+        $this->assertStringNotContainsString('customer@example.com', $html);
+        $this->assertStringContainsString('role=shop_manager', $html);
+    }
+
+    public function test_pages_keep_the_filters_and_the_number_of_queries_does_not_grow(): void
+    {
+        $this->signIn(Role::ADMIN);
+        User::factory()->shopManager()->count(3)->create();
+        $count = function () {
+            DB::flushQueryLog();
+            DB::enableQueryLog();
+            $this->getJson('/portal/users?role=shop_manager')->assertOk();
+
+            return count(DB::getQueryLog());
+        };
+        $count(); // warm
+        $few = $count();
+        User::factory()->shopManager()->count(27)->create();
+        $this->assertSame($few, $count());
+        $this->assertStringContainsString('/portal/users?role=shop_manager&amp;page=2', $this->getJson('/portal/users?role=shop_manager')->json('list'));
+        $this->assertStringContainsString('Showing 26–30 of 30 users', $this->getJson('/portal/users?role=shop_manager&page=99')->json('list'));
+    }
+
+    public function test_an_admin_changes_the_details_of_a_customer(): void
+    {
+        Notification::fake();
+        $this->signIn(Role::ADMIN);
+        $person = User::factory()->create(['email' => 'nadia@example.com', 'user_dob' => '1984-03-12']);
+
+        $this->get("/portal/users/{$person->id}")->assertOk()->assertSee('Save details')->assertSee('Save roles')->assertSee('Open customer page');
+        $response = $this->putJson("/portal/users/{$person->id}", self::DETAILS + ['password' => 'something-else', 'user_blocked_at' => now()])->assertOk()->assertJsonPath('message', 'The details are saved');
+
+        $this->assertStringContainsString('Nadia Frost', $response->json('parts.head'));
+        $person->refresh();
+        $this->assertSame(['Nadia', 'Frost', '615-555-0142', '1990-04-09'], [$person->user_first_name, $person->user_last_name, $person->user_phone, $person->user_dob->format('Y-m-d')]);
+        $this->assertTrue($person->hasVerifiedEmail()); // the address is the same
+        $this->assertFalse($person->isBlocked());
+        $this->assertTrue(password_verify('password', $person->password));
+        Notification::assertNothingSent();
+    }
+
+    public function test_a_new_email_address_has_to_be_confirmed_and_old_reset_links_stop(): void
+    {
+        Notification::fake();
+        Log::spy();
+        $me = $this->signIn(Role::ADMIN);
+        $person = User::factory()->create(['email' => 'old@example.com']);
+        Password::broker()->createToken($person);
+
+        $this->putJson("/portal/users/{$person->id}", ['email' => ' Nadia@Example.com '] + self::DETAILS)->assertOk()
+            ->assertJsonPath('message', 'The details are saved. A confirmation link was sent to nadia@example.com');
+
+        $person->refresh();
+        $this->assertSame('nadia@example.com', $person->email);
+        $this->assertFalse($person->hasVerifiedEmail());
+        $this->assertDatabaseCount('password_reset_tokens', 0);
+        Notification::assertSentTo($person, VerifyEmail::class);
+        Log::shouldHaveReceived('info')->withArgs(fn ($what, $context = []) => $what === 'User details changed'
+            && $context['by_user_id'] === $me->id && in_array('email', $context['fields'], true) && ! str_contains(json_encode($context), 'example.com'))->once();
+    }
+
+    public function test_the_details_are_saved_when_the_email_can_not_be_sent(): void
+    {
+        $this->signIn(Role::ADMIN);
+        $person = User::factory()->create();
+        Notification::shouldReceive('send')->andThrow(new RuntimeException('No mail server'));
+
+        $this->putJson("/portal/users/{$person->id}", self::DETAILS)->assertOk()->assertJsonPath('message', 'The details are saved, but the confirmation email could not be sent. Check the email settings.');
+        $this->assertSame('nadia@example.com', $person->refresh()->email);
+    }
+
+    /** @return array<string, array{string, mixed}> */
+    public static function mistakes(): array
+    {
+        return ['taken' => ['email', 'Me@example.com'], 'no email' => ['email', ''], 'not an email' => ['email', 'nadia'], 'no name' => ['first_name', ''], 'under 21' => ['dob', '2015-01-01']];
+    }
+
+    #[DataProvider('mistakes')]
+    public function test_mistakes_are_refused(string $field, mixed $value): void
+    {
+        $this->signIn(Role::ADMIN);
+        $person = User::factory()->create(['email' => 'old@example.com']);
+
+        $this->putJson("/portal/users/{$person->id}", [$field => $value] + self::DETAILS)->assertJsonValidationErrors($field);
+        $this->assertSame('old@example.com', $person->refresh()->email);
+    }
+
+    public function test_nobody_changes_an_account_that_may_do_more(): void
+    {
+        $super = User::factory()->superAdmin()->create();
+        $admin = $this->signIn(Role::ADMIN);
+        $otherAdmin = User::factory()->admin()->create();
+        $manager = User::factory()->shopManager()->create();
+
+        $this->get("/portal/users/{$super->id}")->assertOk()->assertSee('Only a Super Admin can change the details of a Super Admin.')->assertDontSee('Save details')->assertDontSee('Save roles');
+        $this->putJson("/portal/users/{$super->id}", self::DETAILS)->assertForbidden();
+        $this->putJson("/portal/users/{$otherAdmin->id}", ['email' => 'one@example.com'] + self::DETAILS)->assertOk();
+        $this->putJson("/portal/users/{$manager->id}", ['email' => 'two@example.com'] + self::DETAILS)->assertOk();
+
+        // A role that may only edit users doesn't reach the people above it.
+        $role = Role::create(['name' => 'helpdesk', 'label' => 'Helpdesk']);
+        $role->givePermissionTo(['portal.access', 'users.view', 'users.edit', ...Role::findByName(Role::CUSTOMER)->permissions->pluck('name')]);
+        $this->actingAs(User::factory()->withRole('helpdesk')->create()->fresh(), 'admin');
+        foreach ([$super, $admin, $manager] as $person) {
+            $this->putJson("/portal/users/{$person->id}", self::DETAILS)->assertForbidden();
+        }
+        $this->get("/portal/users/{$manager->id}")->assertOk()->assertSee('This person may do more than you may')->assertDontSee('Save details')->assertDontSee('Save roles');
+        $this->putJson('/portal/users/'.User::factory()->create()->id, self::DETAILS)->assertOk();
+
+        $this->actingAs($super->fresh(), 'admin')->putJson("/portal/users/{$admin->id}", ['email' => 'three@example.com'] + self::DETAILS)->assertOk();
+    }
+
+    public function test_your_own_account_is_changed_on_my_profile(): void
+    {
+        foreach ([Role::ADMIN, Role::SUPER_ADMIN] as $role) {
+            $me = $this->signIn($role, "{$role}@example.com");
+            $this->get("/portal/users/{$me->id}")->assertOk()->assertSee('This is your own account. Change your details on')->assertDontSee('Save details')->assertDontSee('Save roles');
+            $this->putJson("/portal/users/{$me->id}", self::DETAILS)->assertForbidden();
+        }
+    }
+
+    public function test_roles_are_given_from_the_users_page_with_the_rules_of_the_staff_tab(): void
+    {
+        $this->signIn(Role::ADMIN);
+        $person = User::factory()->create();
+
+        $this->get("/portal/users/{$person->id}")->assertSee('action="'.route('admin.staff.update', $person).'"', false);
+        $this->putJson(route('admin.staff.update', $person), ['roles' => [Role::STAFF]])->assertOk();
+        // Now staff without orders: there is no customer page for them.
+        $this->get("/portal/users/{$person->id}")->assertOk()->assertSee('Can sign in to the Admin Panel')->assertDontSee('Open customer page');
+        Order::factory()->create(['user_id' => $person->id]);
+        $this->get("/portal/users/{$person->id}")->assertSee('Open customer page');
+        $this->get("/portal/customers/{$person->id}")->assertOk();
+    }
+
+    public function test_the_built_in_roles_start_with_the_right_permissions(): void
+    {
+        foreach ([Role::SUPER_ADMIN => 200, Role::ADMIN => 200, Role::SHOP_MANAGER => 403, Role::STAFF => 403] as $role => $status) {
+            $this->signIn($role, "{$role}@example.com");
+            $this->assertSame($status, $this->get('/portal/users')->status(), $role);
+            $menu = str_contains($this->get('/portal/dashboard')->getContent(), 'href="'.route('admin.users.index').'"');
+            $this->assertSame($status === 200, $menu, $role);
+        }
+    }
+
+    private function signIn(string $role, string $email = 'me@example.com'): User
+    {
+        $user = User::factory()->withRole($role)->create(['email' => $email])->fresh();
+        $this->actingAs($user, 'admin');
+
+        return $user;
+    }
+}
