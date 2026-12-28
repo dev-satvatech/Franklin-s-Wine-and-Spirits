@@ -1,5 +1,7 @@
 @extends('frontend.layouts.app')
 
+@section('private_link', 'yes')
+
 @section('title', ($isNew ? 'Set your password' : 'Choose a new password').' | Franklin\'s Wine and Spirits')
 
 @include('frontend.auth.partials.head')

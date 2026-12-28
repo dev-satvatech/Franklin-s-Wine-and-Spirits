@@ -21,5 +21,11 @@
   </div>
 </section>
 @include('backend.settings.partials.groups')
+@can('storeback.integrations')
+  {{-- admin-settings.js puts the new content in here after saving. --}}
+  <section class="card" id="tracking-card" aria-labelledby="tracking-title" data-panel>
+    @include('backend.settings.partials.tracking')
+  </section>
+@endcan
 @include('backend.partials.confirm-dialog')
 @endsection

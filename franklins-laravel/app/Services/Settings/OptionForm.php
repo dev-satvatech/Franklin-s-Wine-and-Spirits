@@ -84,7 +84,7 @@ class OptionForm
      */
     public function fields(?array $ids = null): Collection
     {
-        return Option::whereNotIn('option_key', [...CacheSettings::KEYS, ...LogCleanup::KEYS, ...EventSettings::KEYS, ...MailSettings::KEYS, ...StoreSettings::EMAILS, Option::SITE_IMAGES])
+        return Option::whereNotIn('option_key', [...CacheSettings::KEYS, ...LogCleanup::KEYS, ...EventSettings::KEYS, ...MailSettings::KEYS, ...StoreSettings::EMAILS, ...TrackingCodes::KEYS, Option::SITE_IMAGES])
             ->where('option_key', '!=', SmsSettings::PROVIDER)
             ->whereNot(fn ($query) => $query->whereLike('option_key', SmsSettings::DETAILS.'%')) // encrypted, with a card of their own
             ->when($ids !== null, fn ($query) => $query->whereKey($ids))

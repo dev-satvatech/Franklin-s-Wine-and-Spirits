@@ -13,6 +13,7 @@ use App\Services\Notifications\NotificationTypes;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Str;
 use Illuminate\Testing\TestResponse;
 use Tests\TestCase;
 
@@ -69,8 +70,8 @@ class RoleManagerTest extends TestCase
     public function test_what_a_permission_needs_matches_the_routes(): void
     {
         foreach (Route::getRoutes() as $route) {
-            if (str_starts_with((string) $route->getName(), 'admin.settings.logs.')) {
-                continue; // the log settings are on the Storeback Setting page, so they ask for that page's permission too
+            if (Str::startsWith((string) $route->getName(), ['admin.settings.logs.', 'admin.settings.tracking.'])) {
+                continue; // cards on the page of another permission, so they ask for that one too
             }
             $asks = collect($route->gatherMiddleware())->filter(fn ($m) => is_string($m) && str_starts_with($m, 'can:'))
                 ->map(fn (string $m) => substr($m, 4))->reject(fn (string $name) => str_ends_with($name, ',user'))->unique()->values();

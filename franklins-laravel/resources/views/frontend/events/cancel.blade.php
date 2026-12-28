@@ -2,11 +2,12 @@
      $until: when guests can't cancel any more, or null when they never can --}}
 @extends('frontend.layouts.app')
 
+@section('private_link', 'yes')
+
 @section('title', "Cancel your booking | Franklin's Wine and Spirits")
 
 @push('meta')
   <meta name="robots" content="noindex, nofollow">
-  <meta name="referrer" content="same-origin">
 @endpush
 
 @push('styles')

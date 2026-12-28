@@ -26,6 +26,7 @@ class StoreDetails
         ...DeliveryRules::KEYS,
         ...MediaSettings::KEYS,
         ...MaintenanceMode::KEYS,
+        ...TrackingCodes::KEYS,
     ];
 
     /** A text about the store, on the "Store details" card of the Settings page and in the home page's About section. */
@@ -58,6 +59,13 @@ class StoreDetails
         }
 
         return $request->attributes->get(self::RAW_KEY);
+    }
+
+    /** After a change: the next read in this request asks for the options again. */
+    public function forget(): void
+    {
+        request()->attributes->remove(self::RAW_KEY);
+        request()->attributes->remove(self::REQUEST_KEY);
     }
 
     /**
