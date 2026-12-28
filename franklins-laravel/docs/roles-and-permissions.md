@@ -83,13 +83,14 @@ look at the other two (`access.view-roles`); changing roles and permissions need
 - Editing without viewing does nothing, so saving `brands.edit` also saves `brands.view` (`PermissionCatalog::needs()`).
 - A role without "Sign in to the Admin Panel" gives no access to it. Taking that away from a role signs its people out on their next click.
 
-**Permissions** (`PermissionEditor`): what exists by module, with a checkbox for every role.
+**Permissions** (`PermissionEditor`): a row for every role, with a checkbox for every permission by module.
 
-- A tick gives that role the permission and an untick takes it away, saved at once (`PUT /portal/permissions/{permission}/roles/{role}`,
+- What is ticked is what `role_has_permissions` says. A tick gives that role the permission and an untick takes it away, saved at once (`PUT /portal/permissions/{permission}/roles/{role}`,
   `RoleEditor::allow()`, sent by `admin-roles.js`). It needs `access.manage-roles`, follows the same rules as the Roles tab, and touches no
   other permission of the role, except: a tick brings what it needs, and an untick takes what needs it (Edit brands and View brands).
-- Super Admin is always ticked. Boxes the person may not change are grey, and the server refuses them too.
+- Super Admin is always ticked, whatever the table says. Boxes the person may not change are grey, and the server refuses them too.
 - The "i" shows what a permission allows: its own description, else the one in `PermissionCatalog::ABOUT`.
+- "Names and descriptions of the permissions" below the table opens the page of each permission.
 
 The label and description of every permission can be
 changed. **A custom permission is only a label**: it can be given to roles, but allows and blocks nothing until code asks for it. Its module

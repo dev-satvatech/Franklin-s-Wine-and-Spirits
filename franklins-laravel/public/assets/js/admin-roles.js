@@ -12,21 +12,20 @@
     var found = search.querySelector('[data-permission-found]');
     var filter = function () {
       var words = field.value.trim().toLowerCase().split(/\s+/).filter(Boolean);
-      var total = 0;
+      var matches = {}; // on the Permissions tab every permission is there once for each role
       groups.forEach(function (group) {
         var shown = 0;
         group.querySelectorAll('[data-permission]').forEach(function (item) {
-          // On the Permissions tab also by the roles that have it now.
-          var text = Array.from(item.querySelectorAll('[data-role]:checked')).reduce(function (all, box) {
-            return all + ' ' + box.closest('label').textContent.trim().toLowerCase();
-          }, item.dataset.search);
-          item.hidden = !words.every(function (word) { return text.indexOf(word) !== -1; });
-          if (!item.hidden) shown++;
+          item.hidden = !words.every(function (word) { return item.dataset.search.indexOf(word) !== -1; });
+          if (item.hidden) return;
+          shown++;
+          matches[item.dataset.permission || item.dataset.search] = true;
         });
         group.hidden = shown === 0;
         group.classList.toggle('is-searched', words.length > 0); // "Select all" would also tick what is hidden
-        total += shown;
       });
+      document.querySelectorAll('[data-role-row]').forEach(function (row) { row.hidden = !row.querySelector('[data-permission-group]:not([hidden])'); });
+      var total = Object.keys(matches).length;
       found.textContent = words.length === 0 ? '' : total === 0 ? 'No permission matches.' : total + (total === 1 ? ' permission' : ' permissions');
     };
     search.hidden = false;
@@ -39,13 +38,13 @@
 
   var ticks = document.querySelector('[data-role-ticks]');
   if (ticks) {
-    var table = document.querySelector('.table--permissions');
+    var table = document.querySelector('.role-table');
     var last = Promise.resolve(); // one at a time, so the answers come in the order of the clicks
 
     /** Sets a role's ticks to what the server says, except the ones still on their way. */
     var draw = function (role, permissions) {
       table.querySelectorAll('[data-role="' + role + '"]').forEach(function (box) {
-        if (!box.hasAttribute('aria-busy')) box.checked = permissions.indexOf(Number(box.closest('tr').dataset.permission)) !== -1;
+        if (!box.hasAttribute('aria-busy')) box.checked = permissions.indexOf(Number(box.closest('[data-permission]').dataset.permission)) !== -1;
       });
     };
 
@@ -54,7 +53,7 @@
       data.append('_token', ticks.dataset.token);
       data.append('_method', 'PUT');
       data.append('allowed', box.checked ? '1' : '0');
-      var url = ticks.dataset.roleTicks + '/' + box.closest('tr').dataset.permission + '/roles/' + box.dataset.role;
+      var url = ticks.dataset.roleTicks + '/' + box.closest('[data-permission]').dataset.permission + '/roles/' + box.dataset.role;
       return AdminAjax.request(url, { method: 'POST', body: data }).then(function (r) {
         box.removeAttribute('aria-busy');
         if (r.response.ok) {
@@ -85,20 +84,24 @@
   /* ---------- The "i" next to a permission: with the mouse, the keyboard and a tap ---------- */
 
   var open = null;
+  var text = document.createElement('span'); // one for all of them: it moves to the "i" that is open
+  text.className = 'info-tip__text';
+  text.setAttribute('role', 'tooltip');
 
   function hideTip() {
-    if (open) open.classList.remove('is-open');
+    if (open) text.remove();
     open = null;
   }
 
-  /** Fixed on the screen, because the table cuts off what sticks out: under the "i", or above it when there is no room. */
+  /** Under the "i", or above it when there is no room. */
   function showTip(tip) {
     if (open === tip) return;
     hideTip();
     open = tip;
-    tip.classList.add('is-open');
-    var text = tip.querySelector('.info-tip__text');
-    var at = tip.querySelector('button').getBoundingClientRect();
+    var button = tip.querySelector('button');
+    text.textContent = document.getElementById(button.getAttribute('aria-describedby')).textContent;
+    tip.appendChild(text);
+    var at = button.getBoundingClientRect();
     var left = at.left + at.width / 2 - text.offsetWidth / 2;
     var below = at.bottom + text.offsetHeight + 8 <= window.innerHeight;
     text.style.left = Math.max(12, Math.min(left, document.documentElement.clientWidth - text.offsetWidth - 12)) + 'px';
