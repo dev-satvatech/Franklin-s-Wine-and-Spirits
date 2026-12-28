@@ -206,18 +206,20 @@ stays in its place (`docs/home-page.md`).
 footer, below the email address. An empty link has no icon. Another platform needs a line in `StoreDetails` (`KEYS`, `SOCIAL`) and its
 logo in `components/frontend/social-icon.blade.php`. Emails show the same platforms (`docs/emails.md`).
 
-**Google Analytics & Tracking.** Card on the Settings page (`TrackingCodes`, options `tracking_google_analytics`, `tracking_google_tag_manager`
-and `tracking_facebook`). Staff paste the whole code; `frontend/layouts/app.blade.php` prints it on every customer page, once.
+**Global Scripts & Tracking.** Card on the Settings page (`TrackingCodes`). Staff paste whole codes of any provider; `frontend/layouts/app.blade.php`
+prints each field as it is on every customer page, once.
 
-| Part | Where |
-|---|---|
-| Scripts: Google Analytics, Tag Manager, Facebook, in this order | Top of `<head>`, after the charset and viewport lines |
-| `<noscript>` parts of Tag Manager and Facebook | Right after `<body>`. Facebook's own page puts its part in the head, where HTML allows no image |
+| Field | Option | Where | For example |
+|---|---|---|---|
+| Global Head Scripts | `tracking_head_scripts` | Top of `<head>`, after the charset and viewport lines | Google Analytics, the script of Tag Manager, Facebook Pixel |
+| Global Body Start Scripts | `tracking_body_start_scripts` | Right after `<body>` | The `<noscript>` parts of Tag Manager and Facebook |
+| Global Body End Scripts | `tracking_body_end_scripts` | Just before `</body>` | Chat widgets |
 
 - Needs `storeback.integrations` as well as `storefront.settings`: a pasted code can run any script on the website, which has the same
   address as the Admin Panel. Without it the card is not on the page.
-- An empty field prints nothing. A code that is cut off, only an ID, in the wrong field or in a field twice is refused. Google Analytics set up
-  inside Tag Manager as well can't be seen from here and counts visits twice; the field's note says so.
+- An empty field prints nothing. A code that is cut off, only an ID, or a script that is pasted twice is refused, and so is anything in the head
+  that HTML doesn't allow there. Google Analytics set up inside Tag Manager as well can't be seen from here and counts visits twice.
+- Until P527 there was a field per provider. The migration `2026_12_28_150000` moves what was pasted there.
 - Not in the Admin Panel, and not on pages whose address is a private link: reset password and cancel a booking. They set the section
   `private_link`, because the codes send the page's address to Google and Facebook. A new page like that must set it too. These pages also
   send no referrer, so the next page doesn't pass the address on.

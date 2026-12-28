@@ -1,13 +1,14 @@
 {{-- Main layout: every customer page.
-     Tracking codes from the Settings page are printed here and nowhere else, so each is on a page once. A page whose address is a
-     private link (reset password, cancel a booking) sets the section "private_link": the codes would send that address to Google and Facebook. --}}
+     Global scripts from the Settings page are printed here and nowhere else, so each field is on a page once. A page whose address is a
+     private link (reset password, cancel a booking) sets the section "private_link": a tracking code would send that address to Google or Facebook. --}}
+@use('App\Services\Settings\TrackingCodes')
 <!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   @sectionMissing('private_link')
-    {!! $trackingCodes->head() !!}
+    {!! $trackingCodes[TrackingCodes::HEAD] !!}
   @else
     <meta name="referrer" content="no-referrer">
   @endif
@@ -29,7 +30,7 @@
 </head>
 <body @hasSection('body_class') class="@yield('body_class')" @endif>
   @sectionMissing('private_link')
-    {!! $trackingCodes->body() !!}
+    {!! $trackingCodes[TrackingCodes::BODY_START] !!}
   @endif
   @include('frontend.partials.age-gate')
 
@@ -50,5 +51,8 @@
   @stack('dialogs')
 
   @include('frontend.partials.toast')
+  @sectionMissing('private_link')
+    {!! $trackingCodes[TrackingCodes::BODY_END] !!}
+  @endif
 </body>
 </html>

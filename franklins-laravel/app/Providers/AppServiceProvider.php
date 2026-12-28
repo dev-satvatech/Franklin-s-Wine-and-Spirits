@@ -182,9 +182,9 @@ class AppServiceProvider extends ServiceProvider
             $view->with('cartCount', app(CartService::class)->count());
         });
 
-        // Google Analytics, Tag Manager and Facebook codes from the Settings page.
+        // Global scripts and tracking codes from the Settings page.
         View::composer('frontend.layouts.app', function ($view) {
-            $view->with('trackingCodes', app(TrackingCodes::class));
+            $view->with('trackingCodes', app(TrackingCodes::class)->all());
         });
 
         // Logo and favicon from the Settings page, everywhere they show.

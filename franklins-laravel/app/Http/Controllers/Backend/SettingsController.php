@@ -126,7 +126,7 @@ class SettingsController extends Controller
     {
         $changed = $this->tracking->save($request->codes());
 
-        return $this->done($request, $changed === [] ? 'Nothing was changed.' : 'Tracking codes saved.', 'tracking', ['options' => $changed]);
+        return $this->done($request, $changed === [] ? 'Nothing was changed.' : 'Scripts saved.', 'tracking', ['options' => $changed]);
     }
 
     /** Every login log. The line in the Laravel log stays, so it is known who did it. */

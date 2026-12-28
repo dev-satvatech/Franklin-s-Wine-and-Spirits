@@ -13,49 +13,37 @@ use Illuminate\Support\Facades\Log;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
-/** The "Google Analytics & Tracking" card on the Settings page, and its codes on the website (P526). */
+/** The "Global Scripts & Tracking" card on the Settings page, and its scripts on the website (P526, P527). */
 class TrackingCodesTest extends TestCase
 {
     use RefreshDatabase;
 
-    private const ANALYTICS = <<<'HTML'
+    private const HEAD = <<<'HTML'
         <!-- Google tag (gtag.js) -->
         <script async src="https://www.googletagmanager.com/gtag/js?id=G-TEST123"></script>
         <script>
           window.dataLayer = window.dataLayer || [];
           function gtag(){dataLayer.push(arguments);}
-          gtag('js', new Date());
           gtag('config', 'G-TEST123');
         </script>
+        <meta name="facebook-domain-verification" content="abc" />
         HTML;
 
-    private const TAG_MANAGER = <<<'HTML'
-        <!-- Google Tag Manager -->
-        <script>(function(w,d,s,l,i){w[l]=w[l]||[];var f=d.getElementsByTagName(s)[0],j=d.createElement(s);j.async=true;j.src='https://www.googletagmanager.com/gtm.js?id='+i;f.parentNode.insertBefore(j,f);})(window,document,'script','dataLayer','GTM-TEST1');</script>
-        <!-- End Google Tag Manager -->
+    private const BODY_START = <<<'HTML'
         <!-- Google Tag Manager (noscript) -->
         <noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-TEST1" height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
         <!-- End Google Tag Manager (noscript) -->
         HTML;
 
-    private const FACEBOOK = <<<'HTML'
-        <!-- Meta Pixel Code -->
-        <script>
-        !function(f,b,e,v,n,t,s){n=f.fbq=function(){};t=b.createElement(e);t.src=v}(window, document,'script','https://connect.facebook.net/en_US/fbevents.js');
-        fbq('init', '1234567890');
-        fbq('track', 'PageView');
-        </script>
-        <noscript><img height="1" width="1" style="display:none" src="https://www.facebook.com/tr?id=1234567890&ev=PageView&noscript=1"/></noscript>
-        <!-- End Meta Pixel Code -->
+    private const BODY_END = <<<'HTML'
+        <div id="chat-widget"></div>
+        <script src="https://chat.example.com/widget.js" defer></script>
         HTML;
 
     /** @return array<string, string> */
     private function codes(array $changes = []): array
     {
-        return [
-            TrackingCodes::ANALYTICS => self::ANALYTICS, TrackingCodes::TAG_MANAGER => self::TAG_MANAGER, TrackingCodes::FACEBOOK => self::FACEBOOK,
-            ...$changes,
-        ];
+        return [TrackingCodes::HEAD => self::HEAD, TrackingCodes::BODY_START => self::BODY_START, TrackingCodes::BODY_END => self::BODY_END, ...$changes];
     }
 
     private function store(array $codes): void
@@ -77,21 +65,21 @@ class TrackingCodesTest extends TestCase
     {
         Log::spy();
         $this->actingAs(User::factory()->admin()->create(), 'admin');
-        $this->get('/portal/settings')->assertOk()->assertSee('Google Analytics &amp; Tracking', false)
-            ->assertSee('at the top of the &lt;head&gt; section', false)->assertSee('right after the opening &lt;body&gt; tag', false);
+        $this->get('/portal/settings')->assertOk()->assertSee('Global Scripts &amp; Tracking', false)
+            ->assertSee('at the top of the &lt;head&gt; section', false)->assertSee('right after the opening &lt;body&gt; tag', false)->assertSee('just before the closing &lt;/body&gt; tag', false);
 
-        $html = $this->putJson('/portal/settings/tracking', $this->codes())->assertOk()->assertJsonPath('message', 'Tracking codes saved.')->json('html');
+        $html = $this->putJson('/portal/settings/tracking', $this->codes())->assertOk()->assertJsonPath('message', 'Scripts saved.')->json('html');
 
-        $this->assertStringContainsString(e(self::FACEBOOK), $html);
-        $this->assertSame(self::TAG_MANAGER, app(OptionService::class)->get(TrackingCodes::TAG_MANAGER));
-        $this->get('/portal/settings')->assertSee(self::ANALYTICS)->assertDontSee(self::ANALYTICS, false)
+        $this->assertStringContainsString(e(self::BODY_END), $html);
+        $this->assertSame(self::BODY_START, app(OptionService::class)->get(TrackingCodes::BODY_START));
+        $this->get('/portal/settings')->assertSee(self::HEAD)->assertDontSee(self::HEAD, false)
             ->assertDontSee('<code>tracking_', false); // not on a second card as well
         // The log says which codes were changed, not what is in them.
         Log::shouldHaveReceived('info')->withArgs(fn ($message, $context = []) => ($context['options'] ?? null) === TrackingCodes::KEYS)->once();
 
         $this->putJson('/portal/settings/tracking', $this->codes())->assertJsonPath('message', 'Nothing was changed.');
-        $this->put('/portal/settings/tracking', $this->codes([TrackingCodes::FACEBOOK => '']))->assertRedirect('/portal/settings');
-        $this->assertSame('', app(OptionService::class)->get(TrackingCodes::FACEBOOK));
+        $this->put('/portal/settings/tracking', $this->codes([TrackingCodes::BODY_END => '']))->assertRedirect('/portal/settings');
+        $this->assertSame('', app(OptionService::class)->get(TrackingCodes::BODY_END));
     }
 
     public function test_the_codes_need_the_integrations_permission_too(): void
@@ -101,43 +89,35 @@ class TrackingCodesTest extends TestCase
         $this->get('/portal/settings')->assertOk()->assertDontSee('tracking-card', false)->assertDontSee('G-TEST123');
         $this->putJson('/portal/settings/tracking', $this->codes())->assertForbidden();
         // Nor through the address that saves the other options.
-        $id = Option::where('option_key', TrackingCodes::ANALYTICS)->value('option_id');
+        $id = Option::where('option_key', TrackingCodes::HEAD)->value('option_id');
         $this->putJson('/portal/settings/options', ['options' => [$id => '<script>x()</script>']])->assertUnprocessable();
-        $this->assertSame(self::ANALYTICS, app(OptionService::class)->get(TrackingCodes::ANALYTICS));
+        $this->assertSame(self::HEAD, app(OptionService::class)->get(TrackingCodes::HEAD));
 
         $this->actingAs($this->person('storeback.integrations'), 'admin')->putJson('/portal/settings/tracking', $this->codes())->assertForbidden();
         $this->actingAs($this->person('storefront.settings', 'storeback.integrations'), 'admin')->putJson('/portal/settings/tracking', $this->codes())->assertOk();
     }
 
-    public function test_every_code_is_on_a_customer_page_once_and_in_its_place(): void
+    public function test_every_field_is_on_a_customer_page_once_as_pasted_and_in_its_place(): void
     {
         $this->store($this->codes());
 
         foreach (['/', '/shop', '/cart', '/login', '/no-such-page'] as $page) {
             $html = $this->get($page)->getContent();
-            [$head, $body] = explode('</head>', $html, 2);
-            $this->assertStringStartsWith('<noscript><iframe', trim(preg_replace('~^\s*<body[^>]*>|<!--.*?-->~s', '', $body)), $page);
-
-            foreach (['gtag/js?id=G-TEST123', 'gtm.js?id=', 'fbevents.js'] as $script) {
-                $this->assertSame([1, 1], [substr_count($head, $script), substr_count($html, $script)], "{$page} {$script}");
+            foreach ($this->codes() as $key => $code) {
+                $this->assertSame(1, substr_count($html, $code), "{$page} {$key}");
             }
-            foreach (['ns.html?id=GTM-TEST1', 'facebook.com/tr?id=1234567890'] as $image) {
-                $this->assertSame([1, 1], [substr_count($body, $image), substr_count($html, $image)], "{$page} {$image}");
-            }
-            $this->assertStringNotContainsString('<noscript', $head);
-            $this->assertTrue(strpos($head, 'gtag/js') < strpos($head, 'gtm.js') && strpos($head, 'gtm.js') < strpos($head, 'fbevents.js') && strpos($head, 'fbevents.js') < strpos($head, '<title>'), $page);
+            $this->assertMatchesRegularExpression('~<meta name="viewport"[^>]*>\s*'.preg_quote(self::HEAD, '~').'~', $html, $page);
+            $this->assertMatchesRegularExpression('~<body[^>]*>\s*'.preg_quote(self::BODY_START, '~').'~', $html, $page);
+            $this->assertMatchesRegularExpression('~'.preg_quote(self::BODY_END, '~').'\s*</body>~', $html, $page);
         }
     }
 
-    public function test_an_empty_field_adds_nothing_and_one_code_works_alone(): void
+    public function test_an_empty_field_adds_nothing_and_one_field_works_alone(): void
     {
-        $nothing = $this->get('/')->assertOk();
-        foreach (['googletagmanager', 'fbevents'] as $word) {
-            $nothing->assertDontSee($word, false);
-        }
+        $this->get('/')->assertOk()->assertDontSee('googletagmanager', false)->assertDontSee('chat-widget', false);
 
-        $this->store([TrackingCodes::ANALYTICS => '', TrackingCodes::FACEBOOK => self::FACEBOOK]);
-        $this->get('/')->assertSee('fbevents.js', false)->assertDontSee('googletagmanager', false);
+        $this->store([TrackingCodes::HEAD => '', TrackingCodes::BODY_END => self::BODY_END]);
+        $this->get('/')->assertSee('chat-widget', false)->assertDontSee('googletagmanager', false);
     }
 
     public function test_the_admin_panel_and_pages_with_a_private_link_have_no_codes(): void
@@ -145,7 +125,7 @@ class TrackingCodesTest extends TestCase
         $this->store($this->codes());
 
         $this->get('/reset-password/secret-token?email=sam@example.com')->assertOk()
-            ->assertDontSee('googletagmanager', false)->assertDontSee('facebook.com/tr', false)->assertSee('<meta name="referrer" content="no-referrer">', false);
+            ->assertDontSee('googletagmanager', false)->assertDontSee('chat-widget', false)->assertSee('<meta name="referrer" content="no-referrer">', false);
         $this->get('/')->assertDontSee('content="no-referrer"', false);
 
         $this->get('/portal/login')->assertOk()->assertDontSee('googletagmanager', false);
@@ -156,15 +136,18 @@ class TrackingCodesTest extends TestCase
     public static function wrongCodes(): array
     {
         return [
-            'only the ID' => [TrackingCodes::ANALYTICS, 'G-TEST123', 'not only the ID'],
-            'only a comment' => [TrackingCodes::ANALYTICS, '<!-- Google tag -->', 'not only the ID'],
-            'text around the code' => [TrackingCodes::ANALYTICS, 'Paste this: '.self::ANALYTICS, 'not only the ID'],
-            'script not closed' => [TrackingCodes::FACEBOOK, substr(self::FACEBOOK, 0, 150), 'Part of the code is missing'],
-            'noscript not closed' => [TrackingCodes::TAG_MANAGER, strstr(self::TAG_MANAGER, '</noscript>', true), 'Part of the code is missing'],
-            'comment not closed' => [TrackingCodes::ANALYTICS, self::ANALYTICS.'<!-- End', 'Part of the code is missing'],
-            'other field' => [TrackingCodes::ANALYTICS, self::TAG_MANAGER, 'Google Tag Manager field'],
-            'twice' => [TrackingCodes::FACEBOOK, self::FACEBOOK."\n".self::FACEBOOK, 'more than once'],
-            'too long' => [TrackingCodes::FACEBOOK, '<script>'.str_repeat('x', TrackingCodes::MAX_LENGTH).'</script>', 'too long'],
+            'only the ID' => [TrackingCodes::HEAD, 'G-TEST123', 'not only the ID'],
+            'only a comment' => [TrackingCodes::HEAD, '<!-- Google tag -->', 'not only the ID'],
+            'text before the code' => [TrackingCodes::BODY_END, 'Paste this: '.self::BODY_END, 'not only the ID'],
+            'script not closed' => [TrackingCodes::HEAD, substr(self::HEAD, 0, 150), 'Part of the code is missing'],
+            'noscript not closed' => [TrackingCodes::BODY_START, strstr(self::BODY_START, '</noscript>', true), 'Part of the code is missing'],
+            'iframe not closed' => [TrackingCodes::BODY_END, '<iframe src="https://example.com">', 'Part of the code is missing'],
+            'comment not closed' => [TrackingCodes::HEAD, self::HEAD.'<!-- End', 'Part of the code is missing'],
+            'not for the head' => [TrackingCodes::HEAD, '<div>Chat</div>', 'can go in the head'],
+            'iframe in the head' => [TrackingCodes::HEAD, self::HEAD.'<iframe src="https://example.com"></iframe>', 'can go in the head'],
+            'twice in a field' => [TrackingCodes::BODY_END, self::BODY_END."\n".self::BODY_END, 'more than once'],
+            'in two fields' => [TrackingCodes::BODY_END, self::HEAD, 'also in Global Head Scripts'],
+            'too long' => [TrackingCodes::BODY_END, '<script>'.str_repeat('x', TrackingCodes::MAX_LENGTH).'</script>', 'too long'],
         ];
     }
 
@@ -178,9 +161,21 @@ class TrackingCodesTest extends TestCase
         $this->assertFalse(Option::whereIn('option_key', TrackingCodes::KEYS)->exists());
     }
 
-    public function test_the_newer_one_part_code_and_a_domain_check_are_accepted(): void
+    public function test_codes_from_the_old_fields_move_to_their_place(): void
     {
-        $this->assertNull(TrackingCodes::problem(TrackingCodes::TAG_MANAGER, '<script async src="https://www.googletagmanager.com/gtm.js?id=GTM-TEST1"></script><script>function gtag(){dataLayer.push(arguments);}</script>'));
-        $this->assertNull(TrackingCodes::problem(TrackingCodes::FACEBOOK, '<meta name="facebook-domain-verification" content="abc" />'."\n".self::FACEBOOK));
+        $migration = require database_path('migrations/2026_12_28_150000_move_tracking_codes_to_global_scripts.php');
+        $migration->up();
+        $this->assertFalse(Option::where('option_key', 'like', 'tracking_%')->exists());
+
+        $pixel = "<!-- Meta Pixel Code -->\n<script>fbq('init', '1');</script>";
+        $image = '<noscript><img src="https://www.facebook.com/tr?id=1"/></noscript>';
+        $this->store(['tracking_google_analytics' => self::HEAD, 'tracking_google_tag_manager' => "<script>gtm()</script>\n".self::BODY_START, 'tracking_facebook' => $pixel.$image]);
+        $migration->up();
+
+        $options = app(OptionService::class);
+        $this->assertSame(self::HEAD."\n<script>gtm()</script>\n\n".$pixel, $options->get(TrackingCodes::HEAD));
+        $this->assertSame(self::BODY_START."\n".$image, $options->get(TrackingCodes::BODY_START));
+        $this->assertSame([], TrackingCodes::problems($this->codes([TrackingCodes::HEAD => $options->get(TrackingCodes::HEAD), TrackingCodes::BODY_START => $options->get(TrackingCodes::BODY_START)])));
+        $this->assertSame(2, Option::where('option_key', 'like', 'tracking_%')->count());
     }
 }
