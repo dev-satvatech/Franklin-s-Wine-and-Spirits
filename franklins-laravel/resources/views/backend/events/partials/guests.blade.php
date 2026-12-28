@@ -5,7 +5,7 @@
     <h2 class="card__title" id="guests-title">Guests</h2>
     @can('events.export')
       @if ($rsvps->isNotEmpty())
-        <a class="btn btn--sm btn--secondary" href="{{ route('admin.events.guests.export', $event) }}" title="Everyone in this list, also cancelled bookings">
+        <a class="btn btn--sm btn--secondary" href="{{ route('admin.events.guests.export', $event) }}" title="Every booking of this event, also cancelled ones">
           <x-backend.icon name="download" class="icon" style="width:16px;height:16px" />
           Export CSV
         </a>
@@ -13,10 +13,20 @@
     @endcan
   </div>
   <div data-part="places">@include('backend.events.partials.places')</div>
+  {{-- admin-search.js suggests bookings while typing; admin-events.js shows it, and what Enter finds. Without JavaScript the whole list shows. --}}
+  <form class="guest-search" method="get" action="{{ route('admin.events.show', $event) }}" autocomplete="off" data-guest-search data-suggest-url="{{ route('admin.events.guests.search', $event) }}" hidden>
+    <div class="filters__search" data-live-search data-min-length="{{ App\Services\Events\GuestSearch::MIN_LENGTH }}">
+      <x-backend.icon name="search" />
+      <label for="guest-search" class="sr-only">Search guests</label>
+      <input id="guest-search" name="q" type="search" maxlength="100" placeholder="Name, email or phone">
+      @include('backend.partials.suggestions', ['id' => 'guest-suggestions', 'label' => 'Bookings found', 'where' => 'in this guest list'])
+    </div>
+    <span class="settings-hint" role="status" data-guest-found></span>
+  </form>
   @if ($rsvps->isNotEmpty())
     <ul class="plain-list plain-list--rows guest-list">
       @foreach ($rsvps as $rsvp)
-        <li>
+        <li id="booking-{{ $rsvp->getKey() }}" data-booking="{{ $rsvp->getKey() }}" tabindex="-1">
           <span class="cell-stack">
             <strong @class(['is-cancelled' => ! $rsvp->isConfirmed()])>{{ $rsvp->store_event_rsvp_name }}</strong>
             <small><a href="tel:{{ App\Services\Settings\StoreDetails::phoneHref($rsvp->store_event_rsvp_phone) }}">{{ $rsvp->store_event_rsvp_phone }}</a>@if ($rsvp->store_event_rsvp_email) · <a href="mailto:{{ $rsvp->store_event_rsvp_email }}">{{ $rsvp->store_event_rsvp_email }}</a>@endif</small>

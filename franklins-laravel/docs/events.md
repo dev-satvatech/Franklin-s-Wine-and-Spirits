@@ -53,6 +53,8 @@ switch is on (off at first), the event is published and it has not started.
 - Staff can add a booking taken by phone (email optional), change its number of guests and cancel it. The last two send no email. More
   guests must fit in the places; fewer is always possible.
 
+- The Guests card has a search by name, email or phone, once there is a booking (`GuestSearch`). Suggestions show while typing, as in the
+  other lists: choosing one goes to that booking, and Enter leaves only what was found in the list. "Export CSV" always has every booking.
 - "Export CSV" on the Guests card (`GuestListExport`) downloads the list as it is there, cancelled bookings last, with times in the store's
   zone. It needs the permission `events.export` next to `events.guests`; Admins start with it, shop managers and staff don't.
 

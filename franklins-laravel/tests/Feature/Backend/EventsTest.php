@@ -365,6 +365,35 @@ class EventsTest extends TestCase
         $this->get($url)->assertForbidden();
     }
 
+    public function test_the_guest_list_can_be_searched(): void
+    {
+        $event = StoreEvent::factory()->rsvp()->create();
+        $url = "/portal/events/{$event->getKey()}/guests/search";
+        $make = fn (string $name, ?string $email, string $phone, array $more = []) => StoreEventRsvp::factory()->for($event, 'event')
+            ->create($more + ['store_event_rsvp_name' => $name, 'store_event_rsvp_email' => $email, 'store_event_rsvp_phone' => $phone])->getKey();
+        $ann = $make('Ann Lee', 'ann@example.com', '(615) 555-0101', ['store_event_rsvp_status' => 'cancelled']);
+        $jose = $make('José Hill', null, '(615) 555-0102');
+        $dana = $make('Dana Lee', 'dana7@example.com', '(615) 555-0103');
+        StoreEventRsvp::factory()->create(['store_event_rsvp_name' => 'Lee of another event']);
+        $this->get("/portal/events/{$event->getKey()}")->assertSee('data-suggest-url="'.url($url).'"', false);
+
+        foreach (['lee' => [$dana, $ann], 'LEE dana' => [$dana], 'jose' => [$jose], 'José' => [$jose], 'dana7@' => [$dana], '6155550101' => [$ann], '(615) 555-0102' => [$jose],
+            '555 0103' => [$dana], 'nobody' => [], '%' => [], '' => []] as $typed => $ids) {
+            $this->getJson($url.'?q='.urlencode($typed))->assertOk()->assertExactJson(['ids' => $ids]);
+        }
+
+        $html = $this->getJson($url.'?suggest=1&q=lee')->assertOk()->json('html');
+        $this->assertSame(3, substr_count($html, 'role="option"'));
+        $this->assertStringContainsString("data-guest-pick=\"{$dana}\"", $html);
+        $this->assertStringContainsString('Cancelled', $html);
+        $this->assertStringContainsString('Show all results for “lee”', $html);
+        $this->assertSame('', trim($this->getJson($url.'?suggest=1&q=nobody')->json('html')));
+        $this->getJson($url.'?q[]=lee')->assertOk()->assertExactJson(['ids' => []]);
+
+        $this->actingAs(User::factory()->withRole('customer')->create(), 'admin');
+        $this->assertNotSame(200, $this->getJson($url.'?q=lee')->status());
+    }
+
     public function test_settings_switch_rsvp_off_for_the_whole_website(): void
     {
         $event = StoreEvent::factory()->rsvp()->create();

@@ -42,6 +42,10 @@
 /* An event's page */
 .event-tell p { margin: 0; }
 .event-tell__actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.guest-search { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+.guest-search input:focus { outline: none; border-color: var(--accent); box-shadow: var(--focus-ring); }
+.guest-list:not(:has(> li:not([hidden]))) { display: none; }
+.guest-list li:focus { outline: none; border-radius: var(--radius-sm); box-shadow: var(--focus-ring); }
 .guest-list li { flex-wrap: wrap; gap: 8px; }
 .guest-list .cell-stack { overflow-wrap: anywhere; min-width: 0; }
 .guest-list .is-cancelled { color: var(--subtle); text-decoration: line-through; }
