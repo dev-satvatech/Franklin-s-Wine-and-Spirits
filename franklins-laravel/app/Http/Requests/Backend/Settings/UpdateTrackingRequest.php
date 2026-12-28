@@ -3,23 +3,28 @@
 namespace App\Http\Requests\Backend\Settings;
 
 use App\Services\Settings\TrackingCodes;
-use Closure;
 use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Validator;
 
-/** The codes of the "Google Analytics & Tracking" card. An empty field takes its code off the website. */
+/** The fields of the "Global Scripts & Tracking" card. An empty field takes its scripts off the website. */
 class UpdateTrackingRequest extends FormRequest
 {
     /** @return array<string, mixed> */
     public function rules(): array
     {
-        return array_map(fn (string $key) => [
-            'bail', 'present', 'nullable', 'string', 'max:'.TrackingCodes::MAX_LENGTH,
-            function (string $attribute, mixed $value, Closure $fail) use ($key) {
-                if ($problem = TrackingCodes::problem($key, $value)) {
-                    $fail($problem);
+        return array_fill_keys(TrackingCodes::KEYS, ['bail', 'present', 'nullable', 'string', 'max:'.TrackingCodes::MAX_LENGTH]);
+    }
+
+    /** @return list<callable> */
+    public function after(): array
+    {
+        return [function (Validator $validator) {
+            if ($validator->errors()->isEmpty()) {
+                foreach (TrackingCodes::problems(array_map(strval(...), $this->only(TrackingCodes::KEYS))) as $key => $problem) {
+                    $validator->errors()->add($key, $problem);
                 }
-            },
-        ], array_combine(TrackingCodes::KEYS, TrackingCodes::KEYS));
+            }
+        }];
     }
 
     /** @return array<string, string> */

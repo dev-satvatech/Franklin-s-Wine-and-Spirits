@@ -1,9 +1,9 @@
 @use('App\Services\Settings\TrackingCodes')
-{{-- Codes from Google and Facebook for every customer page. $tracking: TrackingCodes. Drawn again after saving. --}}
-<h2 class="card__title" id="tracking-title" tabindex="-1">Google Analytics &amp; Tracking</h2>
-<p class="settings-text">Paste each code exactly as the provider gives it. An empty field adds nothing to the website. The codes run on every customer page,
-  so only paste code from a provider you trust. They are left out of the Admin Panel and of pages opened with a private link from an email (reset password, cancel a booking).</p>
-<form method="post" action="{{ route('admin.settings.tracking.update') }}" class="settings-form" novalidate autocomplete="off" data-panel-form data-failed="The tracking codes were not saved">
+{{-- Scripts for every customer page. $tracking: TrackingCodes. Drawn again after saving. --}}
+<h2 class="card__title" id="tracking-title" tabindex="-1">Global Scripts &amp; Tracking</h2>
+<p class="settings-text">Paste each code exactly as the provider gives it. An empty field adds nothing to the website. The scripts run on every customer page,
+  so only paste code from a provider you trust, and each script only once. They are left out of the Admin Panel and of pages opened with a private link from an email (reset password, cancel a booking).</p>
+<form method="post" action="{{ route('admin.settings.tracking.update') }}" class="settings-form" novalidate autocomplete="off" data-panel-form data-failed="The scripts were not saved">
   @csrf
   @method('PUT')
   <div class="settings-fields">
@@ -21,6 +21,6 @@
     @endforeach
   </div>
   <div class="settings-form__actions">
-    <button type="submit" class="btn btn--primary" aria-label="Save Google Analytics &amp; Tracking">Save changes</button>
+    <button type="submit" class="btn btn--primary" aria-label="Save Global Scripts &amp; Tracking">Save changes</button>
   </div>
 </form>
