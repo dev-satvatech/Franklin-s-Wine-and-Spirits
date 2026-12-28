@@ -126,6 +126,20 @@ class CouponsTest extends TestCase
         $this->assertStringContainsString('Every product.', $parts['scope']);
     }
 
+    public function test_the_description_keeps_simple_formatting_only(): void
+    {
+        $this->assertMatchesRegularExpression('/<textarea id="coupon_description"[^>]* data-rich-text/', $this->get('/portal/coupons/create')->assertOk()->getContent());
+
+        // 500 characters to read, more with the formatting.
+        $text = str_repeat('a', 499);
+        $this->postJson('/portal/coupons', $this->fields(['coupon_description' => "<p onclick=\"x()\"><b>{$text}é</b></p><script>x</script>"]))->assertCreated();
+        $coupon = Coupon::sole();
+        $this->assertSame("<p><strong>{$text}é</strong></p>", $coupon->coupon_description);
+        $this->get('/portal/coupons')->assertOk()->assertDontSee('&lt;strong&gt;', false);
+
+        $this->putJson("/portal/coupons/{$coupon->getKey()}", $this->fields(['coupon_description' => "<p>{$text}aa</p>"]))->assertJsonValidationErrors('coupon_description');
+    }
+
     public function test_wrong_values_are_refused(): void
     {
         $item = (string) $this->item('Merlot')->getKey();

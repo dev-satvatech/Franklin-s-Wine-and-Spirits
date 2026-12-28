@@ -3,7 +3,9 @@
 namespace App\Services\Settings;
 
 use App\Models\Option;
+use App\Rules\RichTextMax;
 use App\Services\Media\MediaSettings;
+use App\Support\RichText;
 use Closure;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
@@ -27,6 +29,9 @@ class OptionField
     public const DAYS = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'];
 
     private const MAX_LENGTH = 65000;
+
+    /** Written in the visual editor. */
+    private const RICH_TEXT = [StoreDetails::DESCRIPTION, MaintenanceMode::MESSAGE];
 
     /** Words in a key that are not written like normal words. */
     private const WORDS = [
@@ -52,8 +57,8 @@ class OptionField
             $value = is_numeric($value) ? (float) $value : (float) config('store.tax.rate');
         }
 
-        // Room to write, also while it is short or empty.
-        $type = in_array($option->option_key, [StoreDetails::DESCRIPTION, MaintenanceMode::MESSAGE], true) && ! is_array($value) ? 'textarea' : self::typeOf($value);
+        // The visual editor, also while the text is short or empty.
+        $type = in_array($option->option_key, self::RICH_TEXT, true) && ! is_array($value) ? 'textarea' : self::typeOf($value);
 
         return new self($option->getKey(), $option->option_key, $type, $value);
     }
@@ -135,6 +140,12 @@ class OptionField
         return $this->type === 'lines' || ($this->type === 'text' && $this->endsWith('dates')) ? 'textarea' : $this->type;
     }
 
+    /** Text with simple formatting, for the visual editor (admin-editor.js). */
+    public function isRichText(): bool
+    {
+        return $this->type === 'textarea' && in_array($this->key, self::RICH_TEXT, true);
+    }
+
     /** The saved value as it goes in the form. */
     public function formValue(): mixed
     {
@@ -189,7 +200,11 @@ class OptionField
                 array_combine(self::DAYS, self::DAYS),
             ),
             // An option that never had a value keeps none until something is filled in.
-            default => $input === null && $this->value === null ? null : str_replace("\r\n", "\n", (string) $input),
+            default => match (true) {
+                $input === null && $this->value === null => null,
+                $this->isRichText() => (string) RichText::clean(str_replace("\r\n", "\n", (string) $input)),
+                default => str_replace("\r\n", "\n", (string) $input),
+            },
         };
     }
 
@@ -231,7 +246,8 @@ class OptionField
                     $fail('A town is on the list twice.');
                 }
             }],
-            $this->key === StoreDetails::DESCRIPTION => ['max:'.StoreDetails::DESCRIPTION_MAX],
+            $this->key === StoreDetails::DESCRIPTION => [new RichTextMax(StoreDetails::DESCRIPTION_MAX)],
+            $this->key === MaintenanceMode::MESSAGE => [new RichTextMax(MaintenanceMode::FIELDS[$this->key]['max'])],
             isset(MaintenanceMode::FIELDS[$this->key]['max']) => ['max:'.MaintenanceMode::FIELDS[$this->key]['max']],
             $this->isMap() => [function (string $attribute, mixed $value, Closure $fail) {
                 if (StoreDetails::mapEmbedUrl($value) === '') {

@@ -5,6 +5,7 @@ namespace App\Services\Coupons;
 use App\Models\Coupon;
 use App\Models\Department;
 use App\Support\Money;
+use App\Support\RichText;
 
 /**
  * The coupons shown on the deals page, worded for shoppers. The coupons table has no title or terms column:
@@ -18,7 +19,7 @@ class CouponOffers
     /**
      * Coupons that can be used today, the ones ending soonest first.
      *
-     * @return list<array{code: string, title: string, description: string|null, minimum: string|null, expires: string|null, expires_iso: string|null, terms: list<string>}>
+     * @return list<array{code: string, title: string, description: string, minimum: string|null, expires: string|null, expires_iso: string|null, terms: list<string>}>
      */
     public function available(): array
     {
@@ -34,7 +35,7 @@ class CouponOffers
         return $coupons->map(fn (Coupon $coupon) => [
             'code' => $coupon->coupon_code,
             'title' => $this->calculator->label($coupon),
-            'description' => $coupon->coupon_description,
+            'description' => RichText::html($coupon->coupon_description),
             'minimum' => (float) $coupon->coupon_minimum_spend > 0 ? self::money($coupon->coupon_minimum_spend) : null,
             'expires' => $coupon->coupon_expiry_date?->format('F j, Y'),
             'expires_iso' => $coupon->coupon_expiry_date?->toDateString(),

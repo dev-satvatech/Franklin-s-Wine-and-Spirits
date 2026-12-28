@@ -9,6 +9,7 @@ use App\Models\ProductTag;
 use App\Services\Products\ProductImageResolver;
 use App\Support\Countries;
 use App\Support\ProductLabels;
+use App\Support\RichText;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
@@ -90,6 +91,7 @@ class ProductPage
         // The first image of each size, by its place in the gallery.
         $imageOf = array_flip(array_reverse(array_filter(array_column($gallery, 'item')), true));
         $current = $imageOf[$selected['item_id']] ?? 0;
+        $plainDescription = RichText::plain($family->product_family_description);
 
         return [
             'family' => $family,
@@ -97,7 +99,7 @@ class ProductPage
             'name' => $family->product_family_name,
             'meta' => [
                 'title' => $family->product_family_meta_title ?: $family->product_family_name." | Franklin's Wine and Spirits",
-                'description' => (string) ($family->product_family_meta_description ?: $family->product_family_description),
+                'description' => $family->product_family_meta_description ?: $plainDescription,
             ],
             'breadcrumbs' => $breadcrumbs,
             'brand' => $brand?->brand_name,
@@ -114,7 +116,8 @@ class ProductPage
             'optionLabel' => $sizes->contains(fn ($s) => $s['item']->product_item_volume === null) ? 'Option' : 'Size',
             'sizes' => $sizes->map(fn ($s) => array_diff_key($s, ['item' => 1]) + ['image' => $imageOf[$s['item_id']] ?? 0])->all(),
             'selected' => array_diff_key($selected, ['item' => 1]),
-            'description' => $family->product_family_description,
+            'description' => RichText::html($family->product_family_description),
+            'plainDescription' => $plainDescription,
             'tastingNotes' => $family->product_family_tasting_notes,
             'details' => $this->detailRows($sizes->all(), $selected),
             'moreFromBrand' => $brand ? $this->row(

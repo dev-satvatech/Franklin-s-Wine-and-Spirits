@@ -25,7 +25,7 @@ The staff area at `/portal`, converted from `html templates/Admin-panel/`. The d
 | Customer profile | `GET /portal/customers/{user id}`, `/portal/customers/guest/{order_number}` | `admin.customers.show`, `.guest` | `Backend\CustomerController` |
 | Products, departments, categories, tags, reviews | `/portal/products`, `/departments`, `/categories`, `/tags`, `/reviews` | `admin.products.*`, `.departments.*`, `.categories.*`, `.tags.*`, `.reviews.*` | `Backend\ProductController` and others, see `docs/catalog-admin.md` |
 | Inquiries | `/portal/event-inquiries`, `/portal/delivery-claims` | `admin.event-inquiries.*`, `admin.delivery-claims.*` | `Backend\EventInquiryController`, `DeliveryClaimController`, see `docs/inquiries.md` |
-| Storeback: Setting, Third-Party Integrations | `GET /portal/storeback/setting`, `/portal/storeback/third-party-integrations` (save to `.../settings/...`) | `admin.storeback.settings`, `.integrations` | `Backend\SettingsController@storeback`, `@integrations` |
+| Storeback: Setting, Integrations | `GET /portal/storeback/setting`, `/portal/storeback/third-party-integrations` (save to `.../settings/...`) | `admin.storeback.settings`, `.integrations` | `Backend\SettingsController@storeback`, `@integrations` |
 | Settings | `GET /portal/settings`; `PUT .../options`, `PUT .../sms`, `PUT .../cache`, `POST .../cache/flush`, `PUT` and `DELETE .../logs` | `admin.settings.*` | `Backend\SettingsController` |
 | Login logs | `GET` and `DELETE /portal/login-logs` | `admin.login-logs.index`, `.destroy` | `Backend\LoginLogController` |
 | Hours & delivery | `GET /portal/hours` (saves to `.../settings/options`) | `admin.hours.index` | `Backend\SettingsController@hours` |
@@ -161,7 +161,7 @@ The cards are on four pages, each card on one of them. All of them save to the `
 | Storefront, Hours & delivery | Hours and holidays |
 | Storefront, Settings | Logo and placeholder, Store details, Address, Links and map, Social links, Maintenance Mode, and any new option |
 | Storeback, Setting | Store Settings, Delivery rules, Media Management (`OptionForm::STOREBACK`), Media Library, Cache, Automatic Log Cleanup |
-| Storeback, Third-Party Integrations | SMS provider (`docs/sms.md`) |
+| Storeback, Integrations | SMS provider (`docs/sms.md`) |
 
 **Delivery rules** is a card on Storeback's Setting page: towns, fee, free from, minimum order, delivered within, length of a delivery time and
 days to choose from (options `delivery_*`). The cart, checkout, Edit order and every page that mentions delivery ask
@@ -174,8 +174,8 @@ days to choose from (options `delivery_*`). The cart, checkout, Edit order and e
   prices and towns in it.
 
 **Store details** is a card on Settings with the store image, name, email, phone and description. The image goes through the media system
-(`docs/media-management.md`) and is saved as soon as it is chosen. The description is the option `store_description`, plain text of at
-most 2,000 characters. Both show in the home page's About section; while one is empty, the text that came with the website
+(`docs/media-management.md`) and is saved as soon as it is chosen. The description is the option `store_description`, written in the
+visual editor (`docs/catalog-admin.md`), at most 2,000 characters. Both show in the home page's About section; while one is empty, the text that came with the website
 stays in its place (`docs/home-page.md`).
 
 **Maintenance Mode** is a card on Settings (options `maintenance_*`, `app/Services/Settings/MaintenanceMode.php`), see `docs/maintenance-mode.md`.

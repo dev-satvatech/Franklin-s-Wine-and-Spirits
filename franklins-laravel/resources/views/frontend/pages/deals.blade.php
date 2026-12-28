@@ -73,7 +73,7 @@
             <li class="coupon">
               <h3 class="coupon__title">{{ $coupon['title'] }}</h3>
               @if ($coupon['description'])
-                <p class="coupon__text">{{ $coupon['description'] }}</p>
+                <div class="coupon__text rich-text">{!! $coupon['description'] !!}</div>
               @endif
               @if ($coupon['minimum'] || $coupon['expires'])
                 <dl class="coupon__facts">

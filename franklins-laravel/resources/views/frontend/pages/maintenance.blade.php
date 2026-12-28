@@ -22,11 +22,7 @@
   <main class="maintenance__card">
     <img class="maintenance__logo" src="{{ $logo['url'] }}" alt="{{ $store['name'] }}" width="{{ $logo['width'] }}" height="{{ $logo['height'] }}">
     <h1 class="maintenance__title">{{ $page['title'] }}</h1>
-    <div class="maintenance__text">
-      @foreach ($page['paragraphs'] as $paragraph)
-        <p>{!! nl2br(e($paragraph)) !!}</p>
-      @endforeach
-    </div>
+    <div class="maintenance__text rich-text">{!! $page['text'] !!}</div>
     @if ($page['email'] !== '' || $page['phone'] !== '')
       <div class="maintenance__contact">
         <h2 class="maintenance__contact-title">Contact us</h2>

@@ -17,7 +17,8 @@ A switch on the Admin Panel's Settings page. While it is on, visitors see a main
   Super Admin and Admin start with. For a developer without other rights, make a role with that permission and "Sign in to the Admin
   Panel", under Staff & Roles. Staff without it see the maintenance page.
 - The status is 503 with `Retry-After`, which tells search engines that it is temporary.
-- The content is plain text: HTML is shown as typed. An empty line starts a new paragraph. An empty title or content gets the standard text; an
+- The content is written in the visual editor, at most 2,000 characters; `App\Support\RichText` keeps simple formatting only. Text saved before the
+  editor is shown as typed. An empty title or content gets the standard text; an
   empty email or phone is left out.
 - The page does not ask for the visitor's age: it has no products.
 - It is not `php artisan down`, which closes the Admin Panel as well.

@@ -6,6 +6,16 @@
   'use strict';
   if (!window.Quill) return;
 
+  /** Text from before the editor has no tags: its lines become paragraphs, as RichText::html shows it. The field keeps it as it is until someone types. */
+  function html(text) {
+    if (/<\/?(p|br|strong|em|u|s|h[1-6]|ul|ol|li|blockquote|a|b|i|del|strike|div)\b[^>]*>/i.test(text)) return text;
+    return text.trim().split(/\n+/).map(function (line) {
+      var p = document.createElement('p');
+      p.textContent = line;
+      return p.outerHTML;
+    }).join('');
+  }
+
   document.querySelectorAll('[data-rich-text]').forEach(function (field) {
     var box = document.createElement('div');
     box.className = 'rich-editor';
@@ -33,7 +43,7 @@
     box.querySelectorAll('.ql-toolbar button').forEach(function (button) { button.title = button.getAttribute('aria-label').replace(/^./, function (c) { return c.toUpperCase(); }); });
 
     if (field.matches(':disabled')) quill.enable(false);
-    if (field.value.trim()) quill.setContents(quill.clipboard.convert({ html: field.value }), 'silent');
+    if (field.value.trim()) quill.setContents(quill.clipboard.convert({ html: html(field.value) }), 'silent');
     quill.on('text-change', function () {
       field.value = quill.getText().trim() ? quill.getSemanticHTML() : '';
     });

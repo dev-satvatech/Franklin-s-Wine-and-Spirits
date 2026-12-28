@@ -18,7 +18,7 @@ use Illuminate\Testing\TestResponse;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
-/** The SMS provider card on the Third-Party Integrations page, sending through Twilio, and what Twilio reports back. Nothing here reaches Twilio. */
+/** The SMS provider card on the Integrations page, sending through Twilio, and what Twilio reports back. Nothing here reaches Twilio. */
 class TwilioTest extends TestCase
 {
     use RefreshDatabase;
@@ -236,7 +236,7 @@ class TwilioTest extends TestCase
         Http::fake(['api.twilio.com/*' => Http::sequence()->push(['sid' => 'SM1'], 201)->push(['code' => 20003], 401)->push(['code' => 20429], 429)->push(['sid' => 'SM2'], 201)]);
 
         $url = $this->postJson(route('admin.sms.messages.store'), ['recipients' => 'all', 'body' => 'Sale'])->json('send');
-        $this->assertStringContainsString('Check them on the Third-Party Integrations page', $this->postJson($url)->assertUnprocessable()->json('message'));
+        $this->assertStringContainsString('Check them on the Integrations page', $this->postJson($url)->assertUnprocessable()->json('message'));
         $this->assertStringContainsString('Continue in a minute', $this->postJson($url)->assertUnprocessable()->json('message'));
         $this->postJson($url)->assertOk()->assertJsonPath('progress.sent', 2);
     }

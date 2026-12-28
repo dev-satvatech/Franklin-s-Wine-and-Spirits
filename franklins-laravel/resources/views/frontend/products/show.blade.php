@@ -43,7 +43,7 @@
         'name' => $name,
         'brand' => $brand ? ['@type' => 'Brand', 'name' => $brand] : null,
         'image' => $gallery ? array_values(array_unique(array_column($gallery, 'url'))) : null,
-        'description' => $description,
+        'description' => $plainDescription,
         'offers' => collect($sizes)->map(fn ($size) => array_filter([
             '@type' => 'Offer',
             'name' => $size['label'],
@@ -236,7 +236,7 @@
       @if ($description)
         <div>
           <h2 class="section-title">About this product</h2>
-          <p class="pdp-more__text">{{ $description }}</p>
+          <div class="pdp-more__text rich-text">{!! $description !!}</div>
         </div>
       @endif
       @if ($tastingNotes)

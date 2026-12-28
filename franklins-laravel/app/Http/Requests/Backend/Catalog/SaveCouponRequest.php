@@ -7,6 +7,7 @@ use App\Enums\CouponStatus;
 use App\Models\Coupon;
 use App\Models\Department;
 use App\Models\ProductItem;
+use App\Rules\RichTextMax;
 use App\Services\Coupons\CouponCalculator;
 use App\Services\Settings\StoreSettings;
 use Closure;
@@ -31,7 +32,7 @@ class SaveCouponRequest extends CatalogRequest
 
         return [
             'coupon_code' => ['required', 'string', 'max:50', 'regex:/^[A-Z0-9][A-Z0-9_-]*$/', $this->isNewCode(...)],
-            'coupon_description' => ['nullable', 'string', 'max:500'],
+            'coupon_description' => ['bail', 'nullable', 'string', 'max:20000', new RichTextMax(500)],
             'coupon_status' => ['required', Rule::in([CouponStatus::Active->value, $status->whenOff()->value])],
             'coupon_discount_type' => ['required', Rule::enum(CouponDiscountType::class)],
             'coupon_amount' => ['required', ...self::MONEY],

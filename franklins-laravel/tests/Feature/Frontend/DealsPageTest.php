@@ -155,14 +155,14 @@ class DealsPageTest extends TestCase
     public function test_coupon_details_and_terms(): void
     {
         Coupon::factory()->create([
-            'coupon_code' => 'FULL', 'coupon_description' => 'Holiday <b>offer</b>', 'coupon_discount_type' => CouponDiscountType::Fixed, 'coupon_amount' => 10,
+            'coupon_code' => 'FULL', 'coupon_description' => '<p>Holiday <b onclick="x()">offer</b></p><script>x</script>', 'coupon_discount_type' => CouponDiscountType::Fixed, 'coupon_amount' => 10,
             'coupon_expiry_date' => '2099-12-31', 'coupon_minimum_spend' => 50, 'coupon_maximum_spend' => 200, 'coupon_individual_use' => true,
             'coupon_product_type' => 'wine', 'coupon_products' => '7', 'coupon_exclude_product_type' => 'gone',
             'coupon_usage_limit' => 100, 'coupon_usage_limit_product' => 2, 'coupon_usage_per_user' => 1,
         ]);
 
         $this->get('/deals')->assertOk()
-            ->assertSee('$10.00 off')->assertSee('Holiday <b>offer</b>')->assertSee('$50.00')->assertSee('December 31, 2099');
+            ->assertSee('$10.00 off')->assertSee('<div class="coupon__text rich-text"><p>Holiday <strong>offer</strong></p></div>', false)->assertSee('$50.00')->assertSee('December 31, 2099');
 
         $this->assertSame([
             'Valid only on Wine and selected products.',

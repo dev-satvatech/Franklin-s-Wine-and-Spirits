@@ -57,8 +57,11 @@ To add a filter, add it to `defineFilters()` and `narrow()` of the list's class.
   has a tag slug in it: `/collections/{name}` comes from `config/shop.php`, and the shop's tag menu (`?tag=`) uses the key.
 - **Status** is a switch on every edit page (`<x-backend.status-switch>`). For products and sizes Active is `published` and Inactive is `hidden`;
   a `draft` stays a draft until it is switched on (`ProductStatus::whenOff()`). The products list still shows and filters all three.
-- **Descriptions** of departments and categories come from a visual editor (Quill). `App\Support\RichText` keeps simple formatting and drops
-  the rest, both when saving and when showing.
+- **Descriptions** of departments, categories, brands, products and coupons come from a visual editor (Quill): `data-rich-text` on the textarea,
+  and `quill/quill.js` and `admin-editor` on the page. `App\Support\RichText` keeps simple formatting and drops the rest, both when saving and when
+  showing; search engines get the text without formatting. Text from before the editor stays plain until someone changes it.
+- **A coupon's description** is at most 500 characters to read (`App\Rules\RichTextMax`; the formatting doesn't count). An order's copy of it has no
+  formatting.
 - **Brand** of a product: Select2 asks `/portal/brands/search` for 20 brands at a time. Without JavaScript the brand can't be changed.
 - **Tag colours** come from `product_tag_bg_color` and `product_tag_text_color`; `<x-backend.tag-pill>` shows a tag everywhere in the Admin
   Panel, and the product page of the website uses the same colours.
