@@ -16,7 +16,7 @@ class NotificationTypeController extends Controller
 
     public function index(): View
     {
-        return view('backend.notification-types.index', ['groups' => $this->types->all(), 'staff' => $this->types->staff()]);
+        return view('backend.notification-types.index', ['groups' => $this->types->all(), 'roles' => $this->types->roles(), 'staff' => $this->types->staff()]);
     }
 
     public function update(NotificationTypeRequest $request, string $type): RedirectResponse|JsonResponse

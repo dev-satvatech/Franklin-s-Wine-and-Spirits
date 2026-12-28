@@ -44,7 +44,7 @@ class RegistrationTest extends TestCase
         $user = User::firstOrFail();
         $this->assertAuthenticatedAs($user);
         $this->assertSame('emily.carter@example.com', $user->email);
-        $this->assertSame('customer', $user->user_role);
+        $this->assertSame(['customer'], $user->getRoleNames()->all());
         $this->assertSame('Emily', $user->user_first_name);
         $this->assertSame((now()->year - 30).'-03-07', $user->user_dob->toDateString());
         $this->assertTrue($user->user_agree_promotions);
@@ -68,7 +68,7 @@ class RegistrationTest extends TestCase
     {
         $this->post('/register', $this->form(['user_role' => 'admin']));
 
-        $this->assertSame('customer', User::firstOrFail()->user_role);
+        $this->assertSame(['customer'], User::firstOrFail()->getRoleNames()->all());
     }
 
     public function test_under_21_cannot_register(): void
@@ -153,7 +153,7 @@ class RegistrationTest extends TestCase
         $user = User::firstOrFail();
         $this->assertAuthenticatedAs($user);
         $this->assertNotSame($sessionId, session()->getId());
-        $this->assertSame('customer', $user->user_role);
+        $this->assertSame(['customer'], $user->getRoleNames()->all());
         $this->assertTrue(Hash::check('Lebanon-Road-3961', $user->password));
         $this->assertStringNotContainsString('Lebanon-Road-3961', $response->getContent());
         Notification::assertSentTo($user, VerifyEmail::class);

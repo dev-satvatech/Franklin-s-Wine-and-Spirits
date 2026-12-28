@@ -38,25 +38,20 @@ Routes are in `routes/backend.php`. The number in the order address is `orders.o
 
 ## Who can sign in
 
-- Accounts in the `users` table with `user_role` = `admin` or `shop_manager`. Everyone else gets the same "incorrect"
+- Accounts with a role that has the `portal.access` permission: Super Admin, Admin, Shop manager and Staff (`docs/roles-and-permissions.md`). Everyone else gets the same "incorrect"
   message as a wrong password.
 - Shop managers can't refund or export orders, can't export reports or open the Payments & tax report, can't change customer accounts, can't delete inquiries or claims, can't change reviews, can't open Pages & Banners or Emails, Settings, Hours & delivery, Storeback or Login logs, can't manage notifications, and won't manage staff accounts when that page is built. These limits
-  are gates in `AdminServiceProvider`, checked on the route as well as on the page.
+  are permissions, checked on the route as well as on the page.
 - The Admin Panel has its own guard (`admin` in `config/auth.php`) on the same table. Signing in to the shop never
   opens the Admin Panel, and signing out of one leaves the other signed in.
-- The role is checked again on every page (`EnsureUserIsStaff`). Five wrong passwords pause sign-in for a minute.
+- Access is checked again on every page (`EnsureUserIsStaff`). Five wrong passwords pause sign-in for a minute.
   Every try is in the login logs.
 - "Forgot password?" uses the customer site's reset page, which works for every account. A new password signs the account out
   of the shop and the Admin Panel on every device (`docs/authentication.md`).
 
-There is no sign-up. On your own machine the seeders create `admin@example.com` (password: `SEED_DUMMY_PASSWORD`, default
-`password`). On a server, make an existing account an admin with `php artisan tinker`:
-
-```php
-$user = App\Models\User::where('email', 'owner@yourstore.com')->firstOrFail();
-$user->user_role = 'admin';
-$user->save();
-```
+There is no sign-up. On your own machine the seeders create `superadmin@example.com`, `admin@example.com`, `manager@example.com` and
+`staff@example.com` (password: `SEED_DUMMY_PASSWORD`, default `password`). On a server, `php artisan staff:super-admin owner@yourstore.com`
+makes an existing account a Super Admin.
 
 ## Order statuses
 

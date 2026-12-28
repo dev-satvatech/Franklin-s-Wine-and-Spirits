@@ -124,7 +124,7 @@ class AdminAuthTest extends TestCase
     {
         $admin = $this->admin();
         $this->signIn();
-        $admin->forceFill(['user_role' => 'customer'])->save();
+        $admin->removeRole('admin');
         Auth::forgetGuards();
 
         $this->get('/portal/dashboard')->assertRedirect('/portal/login');

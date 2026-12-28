@@ -47,7 +47,7 @@ class CustomerListing
     private function query(CustomerFilters $filters): Builder
     {
         return User::query()
-            ->whereNotIn('user_role', User::STAFF_ROLES)
+            ->notStaff()
             ->when($filters->status === 'active', fn (Builder $q) => $q->whereNull('user_blocked_at'))
             ->when($filters->status === 'blocked', fn (Builder $q) => $q->whereNotNull('user_blocked_at'))
             ->when($filters->search !== '', fn (Builder $q) => $this->search($q, $filters->search))

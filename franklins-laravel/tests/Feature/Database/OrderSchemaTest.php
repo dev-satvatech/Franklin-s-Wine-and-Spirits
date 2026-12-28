@@ -41,7 +41,7 @@ class OrderSchemaTest extends TestCase
             'user_agree_promotions' => true,
         ])->fresh();
 
-        $this->assertSame('customer', $user->user_role);
+        $this->assertSame(['customer'], $user->getRoleNames()->all());
         $this->assertSame('1990-05-01', $user->user_dob->toDateString());
         $this->assertTrue($user->user_agree_promotions);
         $this->assertArrayNotHasKey('user_dob', $user->toArray());

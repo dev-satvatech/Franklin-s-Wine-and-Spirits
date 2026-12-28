@@ -261,8 +261,8 @@ class CheckoutCustomerTest extends TestCase
         $user = User::sole();
         $this->assertGuest();
         $this->assertSame($user->id, Order::sole()->user_id);
-        $this->assertSame(['Sam', 'Rivera', 'sam@example.com', '(615) 555-0142', '1990-04-12', 'customer', false], [
-            $user->user_first_name, $user->user_last_name, $user->email, $user->user_phone, $user->user_dob->format('Y-m-d'), $user->user_role, $user->user_agree_promotions,
+        $this->assertSame(['Sam', 'Rivera', 'sam@example.com', '(615) 555-0142', '1990-04-12', ['customer'], false], [
+            $user->user_first_name, $user->user_last_name, $user->email, $user->user_phone, $user->user_dob->format('Y-m-d'), $user->getRoleNames()->all(), $user->user_agree_promotions,
         ]);
         $this->assertFalse($user->hasVerifiedEmail());
         $this->assertSame('100 Main St', $user->addresses()->sole()->user_address_line_1);

@@ -20,6 +20,6 @@ interface StaffNotificationType extends BackedEnum
     /** Whether it is sent until an admin saves it on the page. */
     public function enabledByDefault(): bool;
 
-    /** @return list<string> the user_role values that get it until an admin saves it on the page */
+    /** @return list<string> the names of the roles that get it until an admin saves it on the page */
     public function defaultRoles(): array;
 }

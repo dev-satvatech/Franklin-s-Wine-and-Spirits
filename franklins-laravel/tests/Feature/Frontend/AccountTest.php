@@ -271,7 +271,7 @@ class AccountTest extends TestCase
         $user = $this->user->fresh();
         $this->assertSame(['Emma', 'Stone', '615-555-0123', '1990-03-07'], [$user->user_first_name, $user->user_last_name, $user->user_phone, $user->user_dob->toDateString()]);
         $this->assertSame('emily@example.com', $user->email);
-        $this->assertSame('customer', $user->user_role);
+        $this->assertSame(['customer'], $user->getRoleNames()->all());
         $this->assertTrue(Hash::check('old-Secret-77', $user->password));
 
         $this->patchJson('/account/profile', $this->profileForm())->assertOk()->assertJsonStructure(['message', 'panels' => ['dashboard']]);

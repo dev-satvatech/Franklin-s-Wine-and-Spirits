@@ -7,6 +7,7 @@ use App\Enums\OrderNotificationType;
 use App\Enums\PartyInquiryNotificationType;
 use App\Enums\StaffNotificationType;
 use App\Models\NotificationType;
+use App\Models\Role;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
@@ -15,8 +16,6 @@ use Illuminate\Support\Facades\DB;
 /** Which orders, bookings and inquiries notify staff, and whom: everyone with a chosen role, plus the people chosen by name. */
 class NotificationTypes
 {
-    public const ROLE_LABELS = [User::ROLE_ADMIN => 'Admins', User::ROLE_SHOP_MANAGER => 'Shop managers'];
-
     /** The page's sections, each with the enum that has its events. */
     public const GROUPS = [
         'Orders' => OrderNotificationType::class,
@@ -62,7 +61,7 @@ class NotificationTypes
 
         return $this->staffQuery()
             ->where(fn (Builder $q) => $q
-                ->whereIn('user_role', $type->notification_type_roles)
+                ->whereHas('roles', fn (Builder $roles) => $roles->whereIn('name', $type->notification_type_roles))
                 ->orWhereIn('id', $type->users->modelKeys()))
             ->get();
     }
@@ -84,16 +83,22 @@ class NotificationTypes
         });
     }
 
+    /** @return array<string, string> the label of every role that opens the Admin Panel, by its name */
+    public function roles(): array
+    {
+        return Role::query()->forStaff()->pluck('label', 'name')->all();
+    }
+
     /** @return Collection<int, User> everyone who can be chosen, by name */
     public function staff(): Collection
     {
-        return $this->staffQuery()->orderBy('user_first_name')->orderBy('user_last_name')->get();
+        return $this->staffQuery()->with('roles')->orderBy('user_first_name')->orderBy('user_last_name')->get();
     }
 
     /** @return Builder<User> */
     private function staffQuery(): Builder
     {
-        return User::query()->whereIn('user_role', User::STAFF_ROLES);
+        return User::query()->staff();
     }
 
     private function starting(StaffNotificationType $event): NotificationType

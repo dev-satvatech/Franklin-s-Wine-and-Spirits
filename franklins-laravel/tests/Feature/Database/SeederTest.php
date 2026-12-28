@@ -13,6 +13,7 @@ use App\Models\ProductFamily;
 use App\Models\ProductItem;
 use App\Models\ProductItemMeta;
 use App\Models\ProductTag;
+use App\Models\Role;
 use App\Models\User;
 use App\Models\UserAddress;
 use App\Services\Catalog\GtinNormalizer;
@@ -63,7 +64,7 @@ class SeederTest extends TestCase
             'pos_items' => 216,
             'product_tag_map' => 186,
             'coupons' => 8,
-            'users' => 6,
+            'users' => 8,
             'user_addresses' => 8,
             'options' => 47,
         ], $this->counts());
@@ -163,7 +164,7 @@ class SeederTest extends TestCase
     {
         $this->seed(DatabaseSeeder::class);
 
-        $this->assertSame(['admin' => 1, 'customer' => 4, 'shop_manager' => 1], User::all()->countBy('user_role')->sortKeys()->all());
+        $this->assertSame(['super_admin' => 1, 'admin' => 1, 'shop_manager' => 1, 'staff' => 1, 'customer' => 8], Role::withCount('users')->orderBy('id')->pluck('users_count', 'name')->all());
 
         $admin = User::where('email', 'admin@example.com')->firstOrFail();
         $this->assertNotSame('password', $admin->password);

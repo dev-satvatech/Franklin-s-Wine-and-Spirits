@@ -336,6 +336,7 @@ class CatalogEditingTest extends TestCase
             return count(DB::getQueryLog());
         };
         $this->product();
+        $count(); // reads the permissions, once per test
         $few = $count();
         foreach (range(1, 6) as $i) {
             $this->product();

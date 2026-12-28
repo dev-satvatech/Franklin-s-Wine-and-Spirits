@@ -4,8 +4,8 @@ namespace App\Http\Requests\Backend\Auth;
 
 use App\Enums\LoginPortal;
 use App\Http\Requests\Frontend\Auth\LoginRequest as CustomerLoginRequest;
-use App\Models\User;
 use App\Services\Authentication\LoginRecorder;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Validation\ValidationException;
@@ -24,7 +24,7 @@ class LoginRequest extends CustomerLoginRequest
         $credentials = [
             'email' => $this->loginEmail(),
             'password' => $this->string('password')->toString(),
-            'user_role' => User::STAFF_ROLES,
+            'staff' => fn (Builder $query) => $query->staff(),
         ];
 
         if (! Auth::guard('admin')->attempt($credentials, $this->boolean('remember'))) {

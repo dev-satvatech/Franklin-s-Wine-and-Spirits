@@ -175,6 +175,7 @@ class CatalogTest extends TestCase
             return count(DB::getQueryLog());
         };
         $this->product('One', [], [[5, 1], [6, 1]]);
+        $queries(); // reads the permissions, once per test
         $few = $queries();
         foreach (range(1, 26) as $i) {
             $this->product("More {$i}", [], [[5, 1], [6, 1]]);

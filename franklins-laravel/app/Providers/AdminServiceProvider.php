@@ -15,6 +15,31 @@ use Illuminate\Support\ServiceProvider;
 /** What every Admin Panel page needs: the signed-in staff member, the order counts and who may do what. */
 class AdminServiceProvider extends ServiceProvider
 {
+    /**
+     * Checks for a whole area, for someone who has every one of its permissions. Routes and pages still use these; they are
+     * replaced by the single permissions in the next step (P506).
+     */
+    private const GATES = [
+        'refund-orders' => ['orders.refund'],
+        'export-orders' => ['orders.export'],
+        'view-reports' => ['reports.view'],
+        'view-payment-reports' => ['reports.payments'],
+        'export-reports' => ['reports.export'],
+        'manage-settings' => ['storefront.hours', 'storefront.settings', 'storeback.settings', 'storeback.integrations', 'storeback.email-settings', 'events.settings'],
+        'manage-inquiries' => ['event-inquiries.view', 'event-inquiries.manage', 'delivery-claims.view', 'delivery-claims.manage'],
+        'delete-inquiries' => ['event-inquiries.delete', 'delivery-claims.delete'],
+        'manage-catalog' => [
+            'products.view', 'products.edit', 'departments.view', 'departments.create', 'departments.edit', 'categories.view', 'categories.create', 'categories.edit',
+            'tags.view', 'tags.create', 'tags.edit', 'brands.view', 'brands.create', 'brands.edit', 'coupons.view', 'coupons.create', 'coupons.edit',
+            'events.view', 'events.create', 'events.edit', 'events.guests', 'reviews.view',
+        ],
+        'delete-catalog' => ['departments.delete', 'categories.delete', 'tags.delete', 'brands.delete', 'coupons.delete', 'events.delete'],
+        'moderate-reviews' => ['reviews.manage'],
+        'manage-storefront' => ['storefront.pages'],
+        'manage-notifications' => ['notifications.announcements', 'notifications.website', 'notifications.types', 'sms.view', 'sms.send', 'storeback.emails'],
+        'manage-login-logs' => ['storeback.login-logs', 'storeback.delete-login-logs'],
+    ];
+
     public function register(): void
     {
         // One per request, so the counts in the side menu, the header and the dashboard take one query together.
@@ -25,30 +50,15 @@ class AdminServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
-        // Shop managers can do everything in the Admin Panel except these (D013). Managing staff accounts joins this
-        // list when its page is built.
-        Gate::define('refund-orders', fn (User $user) => $user->isAdmin());
-        Gate::define('export-orders', fn (User $user) => $user->isAdmin());
-        // Reports: all staff, but what was collected, refunded and charged in tax is for admins, as is every CSV file.
-        Gate::define('view-reports', fn (User $user) => $user->isStaff());
-        Gate::define('view-payment-reports', fn (User $user) => $user->isAdmin());
-        Gate::define('export-reports', fn (User $user) => $user->isAdmin());
-        Gate::define('manage-settings', fn (User $user) => $user->isAdmin());
-        // Weddings & Parties inquiries and delivery claims: all staff work on them, deleting one is for admins.
-        Gate::define('manage-inquiries', fn (User $user) => $user->isStaff());
-        Gate::define('delete-inquiries', fn (User $user) => $user->isAdmin());
-        // Products, departments, categories, tags, brands, coupons, reviews and events: all staff. Deleting one, and which reviews show, is for admins.
-        Gate::define('manage-catalog', fn (User $user) => $user->isStaff());
-        Gate::define('delete-catalog', fn (User $user) => $user->isAdmin());
-        Gate::define('moderate-reviews', fn (User $user) => $user->isAdmin());
-        // What the website's pages show: Pages & Banners.
-        Gate::define('manage-storefront', fn (User $user) => $user->isAdmin());
-        // Announcements, notification types and the website's notifications. Reading one's own needs no gate.
-        Gate::define('manage-notifications', fn (User $user) => $user->isAdmin());
-        // IP addresses and sign-ins of customers and colleagues.
-        Gate::define('manage-login-logs', fn (User $user) => $user->isAdmin());
+        // Super Admin may do everything. A gate with a rule of its own decides itself (it asks for permissions, which are
+        // allowed here), so rules such as "never on a staff account" count for a Super Admin too.
+        Gate::before(fn (User $user, string $ability) => ! Gate::has($ability) && $user->isSuperAdmin() ? true : null);
+
+        foreach (self::GATES as $gate => $permissions) {
+            Gate::define($gate, fn (User $user) => collect($permissions)->every(fn (string $permission) => $user->can($permission)));
+        }
         // Passwords, sign-in links and blocking (D061). Never on a staff account, even one that has placed orders.
-        Gate::define('manage-customer', fn (User $user, User $customer) => $user->isAdmin() && ! $customer->isStaff());
+        Gate::define('manage-customer', fn (User $user, User $customer) => $user->can('customers.manage') && ! $customer->isStaff());
 
         View::composer(['backend.partials.sidebar', 'backend.partials.header', 'backend.dashboard.index'], function ($view) {
             $view->with('admin', Auth::guard('admin')->user());

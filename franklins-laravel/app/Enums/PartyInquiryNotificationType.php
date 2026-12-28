@@ -2,7 +2,7 @@
 
 namespace App\Enums;
 
-use App\Models\User;
+use App\Models\Role;
 
 /** What staff can be told about inquiries from the Weddings, Parties & Events page. Sent by App\Services\Events\EventEnquiryService. */
 enum PartyInquiryNotificationType: string implements StaffNotificationType
@@ -31,6 +31,6 @@ enum PartyInquiryNotificationType: string implements StaffNotificationType
 
     public function defaultRoles(): array
     {
-        return User::STAFF_ROLES;
+        return [Role::SUPER_ADMIN, Role::ADMIN, Role::SHOP_MANAGER];
     }
 }

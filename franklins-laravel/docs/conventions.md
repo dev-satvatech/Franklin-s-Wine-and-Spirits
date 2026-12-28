@@ -21,7 +21,7 @@ controllers or Blade views. Controllers stay thin: validate with a form request,
 - Formatting: Laravel Pint with the default Laravel preset. Check with `vendor/bin/pint --test`, fix with
   `vendor/bin/pint`.
 - Classes `PascalCase`, methods and variables `camelCase`, config keys and route names `snake_case` / `dot.case`.
-- Models use `#[Fillable([...])]`. Columns that must not be mass assigned (for example `users.user_role`) are
+- Models use `#[Fillable([...])]`. Columns that must not be mass assigned (for example `users.user_blocked_at`) are
   left out and set directly.
 - Fixed lists of values (statuses, types) are PHP enums in `app/Enums`, cast on the model.
 - Settings that change per server go in `.env` and are read through a `config/*.php` file, never with `env()`

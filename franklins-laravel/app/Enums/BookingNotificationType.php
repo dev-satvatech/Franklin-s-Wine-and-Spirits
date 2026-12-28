@@ -2,7 +2,7 @@
 
 namespace App\Enums;
 
-use App\Models\User;
+use App\Models\Role;
 
 /** What can happen to a booking for one of the store's events. Each is fired as an EventBookingActivity by App\Services\Events\EventRsvps. */
 enum BookingNotificationType: string implements StaffNotificationType
@@ -45,6 +45,6 @@ enum BookingNotificationType: string implements StaffNotificationType
 
     public function defaultRoles(): array
     {
-        return User::STAFF_ROLES;
+        return [Role::SUPER_ADMIN, Role::ADMIN, Role::SHOP_MANAGER];
     }
 }

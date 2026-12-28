@@ -114,7 +114,7 @@ Run the commands in a terminal such as PowerShell, Command Prompt or Git Bash.
      with `TEST`.
    - Test data is skipped when `APP_ENV=production`, unless you set `SEED_DUMMY_DATA=true` in `.env`.
      `SEED_DUMMY_DATA=false` turns it off everywhere.
-   - Test accounts (`admin@example.com`, `manager@example.com`, `emily.carter@example.com` and others in
+   - Test accounts (`superadmin@example.com`, `admin@example.com`, `manager@example.com`, `emily.carter@example.com` and others in
      `database/seeders/UserSeeder.php`) use the password from `SEED_DUMMY_PASSWORD`, default `password`. Change it
      before seeding a server other people can reach.
    - To run just one seeder: `php artisan db:seed --class=BrandSeeder`.
@@ -251,6 +251,7 @@ Read these files before development:
 | `docs/inquiries.md` | Event inquiries and delivery claims: statuses, notes, emails, who may see a claim |
 | `docs/events.md` | Tastings & Events: the events page and calendar, RSVP, managing events |
 | `docs/reports.md` | Reports: what the figures mean, who may see them, CSV files, adding a report |
+| `docs/roles-and-permissions.md` | Roles, permissions, the first Super Admin, adding a permission |
 | `docs/home-page.md` | Header search, home tabs and collections, Order again, Shop by brand, brand pages |
 | `docs/checkout.md` | Cart, tax and cash-on-delivery checkout: how it works and where the rules live |
 | `docs/shop.md` | How shop listings, filters, sorting, pagination and product pages work |
