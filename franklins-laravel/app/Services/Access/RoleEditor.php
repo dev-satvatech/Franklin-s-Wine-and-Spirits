@@ -66,12 +66,40 @@ class RoleEditor
 
             [$added, $removed] = [array_values(array_diff($after, $before)), array_values(array_diff($before, $after))];
             if ($words || $added || $removed) {
-                Log::info($role->wasRecentlyCreated ? 'Role added' : 'Role changed', [
-                    'role' => $role->name, 'fields' => $words, 'permissions_added' => $added, 'permissions_removed' => $removed, 'by_user_id' => $staff->getKey(),
-                ]);
+                $this->log($role->wasRecentlyCreated ? 'Role added' : 'Role changed', $role, $words, $added, $removed, $staff);
             }
         });
         $this->registrar->forgetCachedPermissions(); // again: another request may have read the old ones before this was final
+    }
+
+    /**
+     * Gives the role one permission, or takes it away, and leaves the others alone. What it needs comes along, and taking it
+     * away takes what needs it along.
+     *
+     * @return list<string> the names that changed; none when it was so already
+     *
+     * @throws ValidationException when this person may not change it
+     */
+    public function allow(Role $role, Permission $permission, bool $allowed, User $staff): array
+    {
+        $changed = DB::transaction(function () use ($role, $permission, $allowed, $staff) {
+            Role::query()->lockForUpdate()->findOrFail($role->getKey());
+            $before = $role->permissions()->pluck('name')->all();
+            $changed = $allowed
+                ? array_values(array_diff(self::withNeeded([$permission->name]), $before))
+                : array_values(array_filter($before, fn (string $name) => $name === $permission->name || PermissionCatalog::needs($name) === $permission->name));
+
+            $this->refuseLocked($role, $permission, $changed, $allowed, $staff);
+            if ($changed) {
+                $allowed ? $role->givePermissionTo($changed) : $role->revokePermissionTo($changed);
+                $this->log('Role changed', $role, [], $allowed ? $changed : [], $allowed ? [] : $changed, $staff);
+            }
+
+            return $changed;
+        });
+        $this->registrar->forgetCachedPermissions(); // again, as in save()
+
+        return $changed;
     }
 
     /** Why this person can't delete the role now, or null. */
@@ -124,6 +152,31 @@ class RoleEditor
         throw ValidationException::withMessages(['permissions' => $role->name === Role::CUSTOMER
             ? "Every account has the Customer role, so it can’t have {$labels}."
             : "You can’t give {$labels} with this role."]);
+    }
+
+    /** @param  list<string>  $changed  what would change along with it @throws ValidationException */
+    private function refuseLocked(Role $role, Permission $permission, array $changed, bool $allowed, User $staff): void
+    {
+        $locked = array_values(array_diff([$permission->name, ...$changed], $this->givable($role, $staff)));
+        if ($locked === []) {
+            return;
+        }
+        $label = $locked[0] === $permission->name ? $permission->label : Permission::query()->where('name', $locked[0])->value('label');
+        throw ValidationException::withMessages(['allowed' => match (true) {
+            $role->isSuperAdmin() => 'Super Admin may do everything. It can’t be changed.',
+            $this->isOwn($role, $staff) => 'You have this role yourself, so you can’t change what it may do.',
+            $role->name === Role::CUSTOMER => "Every account has the Customer role, so it can’t have “{$label}”.",
+            $allowed => "You don’t have “{$label}” yourself, so you can’t give it.",
+            default => "You don’t have “{$label}” yourself, so you can’t take it away.",
+        }]);
+    }
+
+    /** @param  list<string>  $fields @param  list<string>  $added @param  list<string>  $removed */
+    private function log(string $what, Role $role, array $fields, array $added, array $removed, User $staff): void
+    {
+        Log::info($what, [
+            'role' => $role->name, 'fields' => $fields, 'permissions_added' => $added, 'permissions_removed' => $removed, 'by_user_id' => $staff->getKey(),
+        ]);
     }
 
     /** The name for code: from the first label, and it stays when the label changes. */

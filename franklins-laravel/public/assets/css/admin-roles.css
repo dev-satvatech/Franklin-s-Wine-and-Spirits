@@ -27,7 +27,29 @@ html:has(.role-form) { scroll-padding-bottom: 90px; }
 .table--permissions .col-wide { width: 45%; }
 .table--permissions .permission-module th { padding: 14px 20px 8px; background: var(--surface-2); font-size: 13px; font-weight: 600; text-align: left; color: var(--text-2); }
 
+.table--permissions td { vertical-align: top; }
+.table--permissions tbody tr:hover { background: none; }
+.permission-hint { padding: 0 20px 14px; }
+.permission-name { display: flex; flex-wrap: wrap; align-items: center; gap: 0 4px; }
+.role-ticks { display: flex; flex-direction: column; margin: 0; padding: 0; list-style: none; }
+.role-ticks .email-check { min-height: 32px; }
+.role-ticks input { flex: none; width: 18px; height: 18px; margin: 0; accent-color: var(--accent); }
+.role-ticks .email-check:has(input:disabled) { color: var(--subtle); cursor: not-allowed; }
+.role-ticks .email-check:has([aria-busy]) { opacity: .6; cursor: progress; }
+
+/* The "i" with a description. admin-roles.js opens it and says where: the table would cut it off. */
+.info-tip { display: inline-flex; }
+.info-tip__button { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: 28px; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--subtle); cursor: help; }
+.info-tip__button svg { width: 17px; height: 17px; }
+.info-tip__button:hover, .info-tip.is-open .info-tip__button { color: var(--accent); }
+.info-tip__button:focus-visible { outline: 2px solid var(--accent); }
+.info-tip__text { display: none; position: fixed; z-index: 30; width: max-content; max-width: min(300px, calc(100vw - 24px)); padding: 9px 12px; border-radius: var(--radius-sm); background: var(--ink); color: #fff; font-size: 13px; font-weight: 400; line-height: 1.45; white-space: normal; box-shadow: 0 8px 20px rgba(16, 24, 40, .2); }
+.info-tip.is-open .info-tip__text { display: block; }
+
 @media (max-width: 760px) {
+  .role-ticks .email-check, .info-tip__button { min-height: 44px; }
+  .info-tip__button { width: 44px; height: 44px; }
+  .permission-hint { padding: 0 16px 14px; }
   .table--roles, .table--permissions { min-width: 0; }
   .table--roles .col-wide, .table--permissions .col-wide { grid-column: 1 / -1; width: auto; }
   .table--permissions .permission-module { display: block; padding: 0; }
