@@ -40,8 +40,9 @@ html:has(.role-form) { scroll-padding-bottom: 90px; }
 .role-grid tr > th:first-child:has(.info-tip__text) { z-index: 4; }
 .role-grid__name { display: flex; align-items: center; gap: 4px; line-height: 1.4; }
 .role-grid__name a { color: var(--text); font-weight: 500; }
-.role-grid tbody tr[data-permission]:hover > * { background: var(--accent-soft); }
-.role-grid tbody .role-grid__module > * { padding: 4px 12px 4px 20px; background: #f4f6fd; font-size: 13px; font-weight: 600; line-height: 24px; color: var(--accent-hover); }
+.role-grid tbody tr[data-permission]:hover > * { background: #ffffff !important; }
+tr.role-grid__module th { padding: 10px 20px !important; }
+.role-grid tbody .role-grid__module > * { background: #f4f6fd; font-size: 13px; font-weight: 600; line-height: 24px; color: var(--accent-hover); }
 .role-grid td { padding: 0; }
 .role-grid td label { display: flex; align-items: center; justify-content: center; min-height: 44px; cursor: pointer; } /* the whole cell */
 .role-grid input { width: 18px; height: 18px; margin: 0; accent-color: var(--accent); cursor: inherit; }

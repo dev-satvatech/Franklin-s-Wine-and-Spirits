@@ -517,6 +517,7 @@ Do not mark a task completed until it has been implemented and tested.
 - [x] P512 — Permissions tab by role: a row for every role with every permission as a checkbox and an "i", instead of a row for every permission (owner request 2026-12-28). Note: saving and rules stay as in P511; the pages of the permissions are in a list below the table. Verified 2026-12-28: `RoleManagerTest` (ticks match the database), `PortalPermissionsTest`; tried in Chromium at 1440, 820 and 390 with mouse, keyboard and touch, and as a role manager and an admin.
 - [x] P513 — Permissions tab as a grid after the owner's reference image: permissions down, roles across, a checkbox in every cell; replaces the layout of P512 (owner request 2026-12-28). Note: in the Admin Panel's own colors; saving and rules stay as in P511. Verified 2026-12-28: `RoleManagerTest` (ticks match the database), `PortalPermissionsTest`; tried in Chromium at 1440, 820 and 390 with mouse and touch, and as a role manager and an admin.
 - [x] P514 — Permissions grid: group titles highlighted (`#f4f6fd`), no striped rows, no fixed height (owner request 2026-12-28). Note: the roles on top still stay in sight on a wide screen with up to 6 roles. Verified 2026-12-28: `RoleManagerTest`, `PortalPermissionsTest`; looked at in Chromium at 1440, 1280 and 390, with 5 and with 10 roles.
+- [x] P515 — Permissions grid: more padding around the group titles, and no highlight under the mouse (owner's CSS, 2026-12-28). Verified 2026-12-28: computed styles in Chromium at 1440 and 390.
 - [ ] P310 — Rest of the order page: resend confirmation email, choosing a driver by name, booking couriers (D034), partial refunds.
 - [ ] P308 — New-order check with sound. Export CSV is done (P487).
 - [ ] P309 — Admin pages not designed yet (reports are done, P483–P487): products, categories, POS sync, promotions, staff and roles.
@@ -845,6 +846,7 @@ Add a new entry whenever a meaningful development task is completed.
 | 2026-12-28 | P512 | Permissions tab with a row for every role | All 1,119 tests on SQLite, run in four separate copies: 1,116 pass; the 3 date tests of P460 fail, before this work too; `pint --test` passed; tried in Chromium |
 | 2026-12-28 | P513 | Permissions tab as a grid of permissions and roles | All 1,119 tests on SQLite, run in four separate copies: 1,116 pass; the 3 date tests of P460 fail, before this work too; `pint --test` passed; tried in Chromium |
 | 2026-12-28 | P514 | Style of the permissions grid | All 1,119 tests on SQLite, run in four separate copies: 1,116 pass; the 3 date tests of P460 fail, before this work too; `pint --test` passed; looked at in Chromium |
+| 2026-12-28 | P515 | Two style rules for the permissions grid | Computed styles checked in Chromium; only CSS changed, so the test suite was not run again |
 
 # Instructions for Maintaining This Tracker
 
