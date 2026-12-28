@@ -47,7 +47,7 @@ class NotificationTypes
     }
 
     /**
-     * Only people who are staff today and may open the page it is about, so someone who lost their role gets nothing more.
+     * Only people who are staff today and may open the page it is about, so someone who lost their role or is blocked gets nothing more.
      *
      * @return Collection<int, User>
      */
@@ -59,7 +59,7 @@ class NotificationTypes
             return new Collection;
         }
 
-        return $this->staffQuery()->with(User::STAFF_CHECK)
+        return $this->staffQuery()->whereNull('user_blocked_at')->with(User::STAFF_CHECK)
             ->where(fn (Builder $q) => $q
                 ->whereHas('roles', fn (Builder $roles) => $roles->whereIn('name', $type->notification_type_roles))
                 ->orWhereIn('id', $type->users->modelKeys()))

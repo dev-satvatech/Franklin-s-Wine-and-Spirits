@@ -64,10 +64,13 @@ class CustomerAccounts
         $this->log('Customer verification link emailed', $customer, $staff);
     }
 
-    /** A blocked customer can't sign in and is signed out everywhere. Their orders stay as they are. */
-    public function block(User $customer, User $staff): void
+    /** A blocked account can't sign in, on the shop or in the Admin Panel, and is signed out everywhere. Its orders stay as they are. */
+    public function block(User $customer, User $staff, ?string $note = null): void
     {
-        $customer->user_blocked_at ??= now();
+        if (! $customer->isBlocked()) {
+            $customer->user_blocked_at = now();
+            $customer->user_blocked_note = $note;
+        }
         $customer->setRememberToken(Str::random(60)); // "Keep me signed in" stops working on every device
         $customer->save();
         $this->sessions->end($customer);
@@ -77,6 +80,7 @@ class CustomerAccounts
     public function unblock(User $customer, User $staff): void
     {
         $customer->user_blocked_at = null;
+        $customer->user_blocked_note = null;
         $customer->save();
         $this->log('Customer unblocked', $customer, $staff);
     }

@@ -35,6 +35,7 @@ class AdminServiceProvider extends ServiceProvider
 
         // Someone else's details: users.edit, and never of an account that may do more. See UserEditor.
         Gate::define('edit-user', UserEditor::mayEdit(...));
+        Gate::define('block-user', UserEditor::mayBlock(...));
 
         View::composer(['backend.partials.sidebar', 'backend.partials.header', 'backend.dashboard.index'], function ($view) {
             $view->with('admin', Auth::guard('admin')->user());

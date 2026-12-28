@@ -207,6 +207,63 @@ class UsersTest extends TestCase
         $this->assertTrue(password_verify('password', $manager->refresh()->password));
     }
 
+    public function test_a_super_admin_blocks_staff_with_a_note_and_unblocks_them(): void
+    {
+        Log::spy();
+        $me = $this->signIn(Role::SUPER_ADMIN);
+        $person = User::factory()->shopManager()->create(['user_first_name' => 'Nadia', 'user_last_name' => 'Frost', 'email' => 'nadia@example.com', 'remember_token' => 'before']);
+        $page = "/portal/users/{$person->id}";
+        $this->get($page)->assertOk()->assertSee('Block user')->assertDontSee('Unblock user');
+
+        $this->postJson($page.'/block', ['blocked_note' => str_repeat('a', 501)])->assertJsonValidationErrors('blocked_note');
+        $this->assertFalse($person->refresh()->isBlocked());
+
+        $this->postJson($page.'/block', ['blocked_note' => 'Left the <b>store</b>'])->assertOk()->assertExactJson(['redirect' => url($page)]);
+        $this->assertTrue($person->refresh()->isBlocked());
+        $this->assertNotSame('before', $person->remember_token);
+        Log::shouldHaveReceived('info')->withArgs(fn ($what, $context = []) => $what === 'Customer blocked' && $context === ['customer' => $person->id, 'staff' => $me->id])->once();
+        $this->get($page)->assertOk()->assertSee('Nadia Frost is blocked')->assertSee('Left the <b>store</b>')->assertSee('Unblock user')->assertDontSee('Can sign in to the Admin Panel');
+
+        // A second time changes nothing about the first.
+        $this->post($page.'/block')->assertRedirect($page);
+        $this->assertSame('Left the <b>store</b>', $person->refresh()->user_blocked_note);
+
+        // Not signed in with a session that was left over, and not with the right password.
+        $this->actingAs($person, 'admin')->get('/portal/dashboard')->assertRedirect('/portal/login');
+        $this->assertGuest('admin');
+        $this->post('/portal/login', ['email' => 'nadia@example.com', 'password' => 'wrong'])->assertSessionHasErrors(['email' => 'The email or password is incorrect.']);
+        $right = ['email' => 'nadia@example.com', 'password' => 'password'];
+        $this->post('/portal/login', $right)->assertSessionHasErrors(['email' => 'This account is blocked. Please contact a Super Admin.']);
+        $this->assertGuest('admin');
+
+        $this->actingAs($me, 'admin')->post($page.'/unblock')->assertRedirect($page)->assertSessionHas('status');
+        $this->assertFalse($person->refresh()->isBlocked());
+        $this->assertNull($person->user_blocked_note);
+        $this->post('/portal/logout');
+        $this->post('/portal/login', $right)->assertRedirect('/portal/dashboard');
+        $this->assertAuthenticatedAs($person, 'admin');
+    }
+
+    public function test_a_note_is_not_needed_and_only_a_super_admin_blocks_never_themselves(): void
+    {
+        $person = User::factory()->withRole(Role::STAFF)->create();
+        $super = $this->signIn(Role::SUPER_ADMIN);
+        $this->post("/portal/users/{$super->id}/block")->assertForbidden();
+        $this->get("/portal/users/{$super->id}")->assertOk()->assertDontSee('Block user');
+        $this->post("/portal/users/{$person->id}/block", ['blocked_note' => ' '])->assertRedirect("/portal/users/{$person->id}");
+        $this->assertTrue($person->refresh()->isBlocked());
+        $this->assertNull($person->user_blocked_note);
+        $person->forceFill(['user_blocked_note' => 'Lost phone'])->save();
+
+        $this->signIn(Role::ADMIN, 'admin@example.com');
+        $this->get("/portal/users/{$person->id}")->assertOk()->assertSee('Lost phone')->assertDontSee('Unblock user');
+        foreach (["{$person->id}/block", "{$person->id}/unblock", "{$super->id}/block"] as $address) {
+            $this->post('/portal/users/'.$address)->assertForbidden();
+        }
+        $this->assertTrue($person->refresh()->isBlocked());
+        $this->assertFalse($super->refresh()->isBlocked());
+    }
+
     public function test_your_own_account_is_changed_on_my_profile(): void
     {
         foreach ([Role::ADMIN, Role::SUPER_ADMIN] as $role) {

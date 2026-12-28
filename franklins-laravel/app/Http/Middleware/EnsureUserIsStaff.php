@@ -9,7 +9,7 @@ use Symfony\Component\HttpFoundation\Response;
 
 /**
  * Runs after auth:admin on every Admin Panel page. Checks the role again on each request, so someone whose staff
- * role is taken away is signed out of the Admin Panel at their next click.
+ * role is taken away, or who is blocked, is signed out of the Admin Panel at their next click.
  */
 class EnsureUserIsStaff
 {
@@ -17,7 +17,7 @@ class EnsureUserIsStaff
     {
         $guard = Auth::guard('admin');
 
-        if (! $guard->user()?->isStaff()) {
+        if (! $guard->user()?->isStaff() || $guard->user()->isBlocked()) {
             $guard->logout();
             $request->session()->regenerate();
 

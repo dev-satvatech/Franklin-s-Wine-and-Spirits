@@ -192,6 +192,13 @@
     show();
   })();
 
+  document.addEventListener('click', function (e) {
+    var open = e.target.closest('[data-dialog-open]');
+    if (open) document.getElementById(open.dataset.dialogOpen).showModal();
+    var close = e.target.closest('[data-dialog-close]');
+    if (close) close.closest('dialog').close();
+  });
+
   function showErrors(form, errors) {
     form.querySelectorAll('[data-error]').forEach(function (line) {
       var name = line.dataset.error;

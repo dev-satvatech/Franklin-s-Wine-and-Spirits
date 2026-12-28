@@ -42,6 +42,7 @@ class CustomerProfile
             'user' => $user,
             'email' => $user->email,
             'blockedSince' => $user->user_blocked_at ? $this->text->local($user->user_blocked_at)->format('M j, Y') : null,
+            'blockedNote' => $user->user_blocked_note,
             'verifiedOn' => $user->email_verified_at ? $this->text->local($user->email_verified_at)->format('M j, Y') : null,
             'registered' => $this->text->local($user->created_at)->format('M j, Y'),
             'promotions' => (bool) $user->user_agree_promotions,

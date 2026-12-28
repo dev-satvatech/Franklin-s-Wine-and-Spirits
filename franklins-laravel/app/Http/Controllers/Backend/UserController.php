@@ -3,10 +3,12 @@
 namespace App\Http\Controllers\Backend;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Backend\Users\BlockUserRequest;
 use App\Http\Requests\Backend\Users\ResetPasswordRequest;
 use App\Http\Requests\Backend\Users\UpdateUserRequest;
 use App\Models\User;
 use App\Services\Access\RoleAssigner;
+use App\Services\Admin\CustomerAccounts;
 use App\Services\Admin\CustomerProfile;
 use App\Services\Admin\UserEditor;
 use App\Services\Admin\UserFilters;
@@ -17,7 +19,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 
-/** Everyone with a role besides Customer, and a page to change its details, password and roles. The roles are saved by StaffController. */
+/** Everyone with a role besides Customer, and a page to change its details, password and roles, and to block it. The roles are saved by StaffController. */
 class UserController extends Controller
 {
     public function __construct(private readonly CustomerProfile $profile) {}
@@ -75,5 +77,21 @@ class UserController extends Controller
         return $request->expectsJson()
             ? response()->json(['message' => $message, 'parts' => (object) []])
             : redirect()->route('admin.users.show', $user)->with('status', $message.'.');
+    }
+
+    /** The page is loaded again after it: the status, the pill next to the name and the button all change. */
+    public function block(BlockUserRequest $request, User $user, CustomerAccounts $accounts): JsonResponse|RedirectResponse
+    {
+        $accounts->block($user, $request->user(), $request->validated('blocked_note'));
+        $page = redirect()->route('admin.users.show', $user)->with('status', $user->fullName().' is blocked and can’t sign in.');
+
+        return $request->expectsJson() ? response()->json(['redirect' => $page->getTargetUrl()]) : $page;
+    }
+
+    public function unblock(Request $request, User $user, CustomerAccounts $accounts): RedirectResponse
+    {
+        $accounts->unblock($user, $request->user());
+
+        return redirect()->route('admin.users.show', $user)->with('status', $user->fullName().' is active again and can sign in.');
     }
 }
