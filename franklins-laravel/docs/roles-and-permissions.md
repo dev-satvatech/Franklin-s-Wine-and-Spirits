@@ -63,7 +63,8 @@ look at the other two (`access.view-roles`); changing roles and permissions need
 
 **Staff** (`RoleAssigner`): everyone with a role besides Customer. `access.view-staff` shows them; `access.assign-roles` gives and removes roles.
 
-- Someone new first makes an ordinary account on the website and confirms the email address; then they are found here by name, email or phone.
+- Someone new first makes an ordinary account on the website and confirms the email address; then they are found here by name, email or phone,
+  with suggestions while typing.
   An account that is not confirmed or is blocked can't get a role.
 - Nobody changes their own roles. Nobody gives or takes a role that has a permission they don't have themselves, so an admin can't give a role
   with a custom permission until Admin has that one too.
@@ -82,7 +83,15 @@ look at the other two (`access.view-roles`); changing roles and permissions need
 - Editing without viewing does nothing, so saving `brands.edit` also saves `brands.view` (`PermissionCatalog::needs()`).
 - A role without "Sign in to the Admin Panel" gives no access to it. Taking that away from a role signs its people out on their next click.
 
-**Permissions** (`PermissionEditor`): what exists by module, and which roles have it. The label and description of every permission can be
+**Permissions** (`PermissionEditor`): what exists by module, with a checkbox for every role.
+
+- A tick gives that role the permission and an untick takes it away, saved at once (`PUT /portal/permissions/{permission}/roles/{role}`,
+  `RoleEditor::allow()`, sent by `admin-roles.js`). It needs `access.manage-roles`, follows the same rules as the Roles tab, and touches no
+  other permission of the role, except: a tick brings what it needs, and an untick takes what needs it (Edit brands and View brands).
+- Super Admin is always ticked. Boxes the person may not change are grey, and the server refuses them too.
+- The "i" shows what a permission allows: its own description, else the one in `PermissionCatalog::ABOUT`.
+
+The label and description of every permission can be
 changed. **A custom permission is only a label**: it can be given to roles, but allows and blocks nothing until code asks for it. Its module
 and key can't be changed later. When code starts to use one, add it to the catalog as below; it is then built in and can't be deleted.
 
@@ -115,7 +124,8 @@ the roles back in it; roles it never had, such as Staff, become customers.
 
 ## Adding a permission
 
-1. Add it to `App\Services\Access\PermissionCatalog::MODULES`, and to the roles that start with it in `startsWith()`.
+1. Add it to `App\Services\Access\PermissionCatalog::MODULES`, and to the roles that start with it in `startsWith()`. Give it a line in
+   `ABOUT` too.
 2. Make a migration that calls `app(AccessSync::class)->run()`. It adds what is missing and never undoes a choice made in the Admin Panel.
 3. Ask for it in the code: on the route and around the button. The test above names a route that was forgotten.
 

@@ -1,5 +1,5 @@
-{{-- The Staff tab. $staff: a page of accounts with a role, $search, $found: accounts that match, or null without a search, $more: there are more, $minLength --}}
-@extends('backend.layouts.app', ['css' => ['admin-order', 'admin-settings', 'admin-catalog', 'admin-roles']])
+{{-- The Staff tab. $staff: a page of accounts with a role, and what partials/staff-found needs --}}
+@extends('backend.layouts.app', ['css' => ['admin-order', 'admin-settings', 'admin-catalog', 'admin-roles'], 'js' => ['admin-list', 'admin-staff']])
 
 @section('title', 'Staff')
 
@@ -21,20 +21,19 @@
         <p class="settings-text">Find their account. Someone new first creates an ordinary account on the website and confirms the email address.</p>
       </div>
     </div>
-    <form class="filters" method="get" action="{{ route('admin.staff.index') }}" autocomplete="off">
-      <div class="filters__search">
+    {{-- A plain GET form. admin-search.js suggests accounts while typing; admin-staff.js shows what Enter finds without reloading. --}}
+    <form class="filters" method="get" action="{{ route('admin.staff.index') }}" autocomplete="off" data-staff-search>
+      <div class="filters__search" data-live-search data-min-length="{{ $minLength }}">
         <x-backend.icon name="search" />
-        <label for="staff-search" class="sr-only">Name or email address</label>
-        <input id="staff-search" name="q" type="search" minlength="{{ $minLength }}" maxlength="100" value="{{ $search }}" placeholder="Name or email address">
+        <label for="staff-search" class="sr-only">Name, email or phone</label>
+        <input id="staff-search" name="q" type="search" maxlength="100" value="{{ $search }}" placeholder="Name, email or phone">
+        @include('backend.partials.suggestions', ['id' => 'staff-suggestions', 'label' => 'Accounts found'])
       </div>
-      <button type="submit" class="btn btn--secondary">Find</button>
+      <noscript><button type="submit" class="btn btn--secondary">Find</button></noscript>
     </form>
-    @if ($found?->isNotEmpty())
-      @include('backend.access.partials.staff-table', ['people' => $found])
-      @if ($more)<p class="settings-hint staff-note">There are more. Type more of the name or the email address.</p>@endif
-    @elseif ($search !== '')
-      <p class="settings-hint staff-note" role="status">{{ $found ? 'No account matches “'.$search.'”.' : 'Type at least '.$minLength.' letters.' }}</p>
-    @endif
+    <div data-staff-found>
+      @include('backend.access.partials.staff-found')
+    </div>
   </section>
 @endcan
 

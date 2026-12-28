@@ -29,7 +29,7 @@
             <x-backend.field name="key" label="Key" required maxlength="100" data-slug-from="label" hint="For the code, after the module. Made from the name. It can’t be changed later." />
             <datalist id="modules">@foreach ($modules as $module)<option value="{{ $module }}"></option>@endforeach</datalist>
           @endif
-          <x-backend.field name="description" label="Description" type="textarea" optional maxlength="500" :value="$permission->description" />
+          <x-backend.field name="description" label="Description" type="textarea" optional maxlength="500" :value="$permission->description" :placeholder="$permission->about()" />
         </div>
         @error('name')<p class="edit-field__error" role="alert">{{ $message }}</p>@enderror
       </x-backend.editable>
@@ -45,7 +45,7 @@
           @foreach ($roles->reject->isSuperAdmin() as $role)<a class="pill pill--info" href="{{ route('admin.roles.show', $role) }}">{{ $role->label }}</a>@endforeach
         </p>
         <dl class="kv kv--rows"><div><dt>Name in the code</dt><dd>{{ $permission->name }}</dd></div></dl>
-        <p class="settings-hint">Give it to a role, or take it away, on the role’s page.</p>
+        <p class="settings-hint">Give it to a role, or take it away, on the Permissions tab or the role’s page.</p>
       </section>
       @unless ($permission->is_built_in)
         @include('backend.catalog.partials.delete-card', [

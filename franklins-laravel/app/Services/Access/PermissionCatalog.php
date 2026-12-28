@@ -100,6 +100,83 @@ class PermissionCatalog
         ]],
     ];
 
+    /** What a built-in permission allows, for the "i" next to it. A description written in the Admin Panel comes first. */
+    private const ABOUT = [
+        'portal.access' => 'Open the Admin Panel, see the dashboard and their own notifications. Without it, every other staff permission does nothing.',
+        'orders.view' => 'Open the orders list and each order, with the customer’s details, items and history.',
+        'orders.process' => 'Move an order to its next status, mark a delivery as failed and choose how it is delivered.',
+        'orders.edit' => 'Change the items, contact details, time, address and promo codes of new and preparing orders.',
+        'orders.cancel' => 'Cancel an order, until it is out for delivery.',
+        'orders.notes' => 'Add internal notes to an order.',
+        'orders.refund' => 'Record that a paid order was refunded. It moves no money.',
+        'orders.export' => 'Download the orders list, with its filters, as a CSV file.',
+        'customers.view' => 'Open the customers list and each customer’s details, addresses and orders.',
+        'customers.manage' => 'Set a new password, send password and verification emails, and block or unblock an account. Never on staff accounts.',
+        'reports.view' => 'Open the reports, except Payments & tax.',
+        'reports.payments' => 'Open the Payments & tax report.',
+        'reports.export' => 'Download the reports they may open as CSV files.',
+        'products.view' => 'Open the products list and each product, without changing anything.',
+        'products.edit' => 'Change the website details, images and sizes of products.',
+        'departments.view' => 'Open the departments list and each department, without changing anything.',
+        'departments.create' => 'Add new departments.',
+        'departments.edit' => 'Change existing departments.',
+        'departments.delete' => 'Delete departments.',
+        'categories.view' => 'Open the categories list and each category, without changing anything.',
+        'categories.create' => 'Add new categories.',
+        'categories.edit' => 'Change existing categories.',
+        'categories.delete' => 'Delete categories.',
+        'tags.view' => 'Open the tags list and each tag, without changing anything.',
+        'tags.create' => 'Add new tags.',
+        'tags.edit' => 'Change existing tags.',
+        'tags.delete' => 'Delete tags.',
+        'brands.view' => 'Open the brands list and each brand, without changing anything.',
+        'brands.create' => 'Add new brands.',
+        'brands.edit' => 'Change existing brands.',
+        'brands.delete' => 'Delete brands.',
+        'coupons.view' => 'Open the coupons list and each coupon, without changing anything.',
+        'coupons.create' => 'Add new coupons.',
+        'coupons.edit' => 'Change existing coupons.',
+        'coupons.delete' => 'Delete coupons.',
+        'events.view' => 'Open the events list, the calendar and each event, without changing anything.',
+        'events.create' => 'Add new events.',
+        'events.edit' => 'Change events, cancel them and publish them again.',
+        'events.delete' => 'Delete events that have no bookings.',
+        'events.guests' => 'Add, change and cancel bookings, and email the guests of an event.',
+        'events.settings' => 'Change the settings that count for all events, such as whether bookings are open.',
+        'reviews.view' => 'Open the reviews list, without changing anything.',
+        'reviews.manage' => 'Add, edit, approve, reject and delete product reviews.',
+        'event-inquiries.view' => 'Open the Weddings & Parties inquiries.',
+        'event-inquiries.manage' => 'Change the status of inquiries, write notes and email them to the customer.',
+        'event-inquiries.delete' => 'Delete inquiries, one or several at a time.',
+        'delivery-claims.view' => 'Open the Delivery & Shipping Claims.',
+        'delivery-claims.manage' => 'Change the status of claims, write notes and email the customer.',
+        'delivery-claims.delete' => 'Delete claims, one or several at a time.',
+        'notifications.announcements' => 'Write, change and resolve the announcements that staff see in the Admin Panel.',
+        'notifications.website' => 'Write, publish and hide the notifications on the website.',
+        'notifications.types' => 'Choose which roles are notified about what.',
+        'sms.view' => 'See the subscribers, the templates and the messages that were sent.',
+        'sms.send' => 'Send text messages, change templates, and unsubscribe or resubscribe customers.',
+        'storefront.pages' => 'Change the website’s pages and the home page banners.',
+        'storefront.hours' => 'Change the opening hours and holidays.',
+        'storefront.settings' => 'Change the logo, store details, address, links and social links.',
+        'storeback.settings' => 'Change the tax rate, time zone, delivery rules, media and cache settings.',
+        'storeback.integrations' => 'Change the connection to the SMS provider.',
+        'storeback.emails' => 'Change the words of the emails the website sends, and turn them on or off.',
+        'storeback.email-settings' => 'Change the sender, the mail server and the store’s own email addresses.',
+        'storeback.login-logs' => 'See who signed in, or tried to, on the website and the Admin Panel.',
+        'storeback.delete-login-logs' => 'Delete login logs and set their automatic cleanup.',
+        'access.view-staff' => 'See who works in the store and which roles they have.',
+        'access.assign-roles' => 'Give roles to people and take them away. Only roles that may do no more than they may themselves.',
+        'access.view-roles' => 'Open the Roles and Permissions tabs, without changing anything.',
+        'access.manage-roles' => 'Add, change and delete roles, and choose what each role may do. Only with permissions they have themselves.',
+        'access.manage-permissions' => 'Add custom permissions, and change the name and description of every permission.',
+        'account.orders' => 'See their orders on their account page.',
+        'account.addresses' => 'Save and change addresses on their account page.',
+        'account.wishlist' => 'Save products to a wishlist.',
+        'account.reviews' => 'Write and edit their own product reviews.',
+        'account.claims' => 'See the claims they sent on their account page.',
+    ];
+
     /** Built-in roles, strongest first: name => [label, description]. They can't be deleted. */
     public const ROLES = [
         Role::SUPER_ADMIN => ['Super Admin', 'Full access to everything, including roles and permissions.'],
@@ -120,6 +197,11 @@ class PermissionCatalog
         }
 
         return $permissions;
+    }
+
+    public static function about(string $name): ?string
+    {
+        return self::ABOUT[$name] ?? null;
     }
 
     /** The words for a module. One that only custom permissions use has the words of its own name. */

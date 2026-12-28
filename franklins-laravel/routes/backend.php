@@ -328,6 +328,9 @@ Route::middleware(['auth:admin', 'staff', 'cache.headers:no_store;private'])->gr
     Route::middleware('can:access.view-roles')->group(function () {
         Route::resource('roles', RoleController::class)->except('edit')->whereNumber('role')
             ->middlewareFor(['create', 'store', 'update', 'destroy'], 'can:access.manage-roles');
+        // One tick on the Permissions tab, sent in the background by admin-roles.js.
+        Route::put('/permissions/{permission}/roles/{role}', [PermissionController::class, 'updateRole'])->whereNumber(['permission', 'role'])
+            ->middleware('can:access.manage-roles')->name('permissions.roles.update');
         Route::resource('permissions', PermissionController::class)->except('edit')->whereNumber('permission')
             ->middlewareFor(['create', 'store', 'update', 'destroy'], 'can:access.manage-permissions');
     });

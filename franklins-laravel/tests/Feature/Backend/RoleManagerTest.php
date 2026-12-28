@@ -13,6 +13,7 @@ use App\Services\Notifications\NotificationTypes;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Route;
+use Illuminate\Testing\TestResponse;
 use Tests\TestCase;
 
 /** The Roles and Permissions tabs, and that nobody gives more than they have. See docs/roles-and-permissions.md. */
@@ -259,6 +260,105 @@ class RoleManagerTest extends TestCase
         app(AccessSync::class)->run();
         $this->assertSame('Give money back', $permission->refresh()->label);
         $this->assertTrue($custom->refresh()->is_built_in);
+    }
+
+    /** The Permissions tab: one tick, one role, one permission. */
+    public function test_a_tick_gives_and_takes_one_permission_at_once(): void
+    {
+        $person = User::factory()->withRole(Role::STAFF)->create();
+        $staff = Role::findByName(Role::STAFF);
+        $before = $staff->permissions()->pluck('name')->all();
+        $this->actingAs($person, 'admin')->get('/portal/customers')->assertForbidden();
+        $this->assertStringNotContainsString('href="'.route('admin.customers.index').'"', $this->get('/portal/dashboard')->getContent());
+
+        $super = $this->superAdmin();
+        Log::spy();
+        $this->tick('customers.view', $staff, true)->assertOk()->assertJsonPath('message', 'Staff: “View customers” allowed')->assertJsonPath('details', [])
+            ->assertJsonFragment(['permissions' => $staff->permissions()->pluck('permissions.id')->all()]);
+        $this->assertHas($staff, [...$before, 'customers.view']);
+        Log::shouldHaveReceived('info')->with('Role changed', [
+            'role' => 'staff', 'fields' => [], 'permissions_added' => ['customers.view'], 'permissions_removed' => [], 'by_user_id' => $super->id,
+        ])->once();
+        $this->tick('customers.view', $staff, true)->assertOk(); // again: nothing happens
+        $this->assertHas($staff, [...$before, 'customers.view']);
+        Log::shouldHaveReceived('info')->once();
+
+        // Pages and the menu follow from the next click, and the person keeps their role.
+        $this->actingAs($person->fresh(), 'admin')->get('/portal/customers')->assertOk();
+        $this->get('/portal/dashboard')->assertSee('href="'.route('admin.customers.index').'"', false);
+        $this->assertTrue($person->fresh()->hasRole(Role::STAFF));
+
+        $this->actingAs($super, 'admin');
+        $this->tick('customers.view', $staff, false)->assertOk()->assertJsonPath('message', 'Staff: “View customers” removed');
+        $this->assertHas($staff, $before);
+        $this->actingAs($person->fresh(), 'admin')->get('/portal/customers')->assertForbidden();
+    }
+
+    public function test_a_tick_brings_along_what_belongs_to_it(): void
+    {
+        $this->superAdmin();
+        $role = Role::create(['name' => 'cashier', 'label' => 'Cashier']);
+        $this->tick('brands.edit', $role, true)->assertOk()->assertJsonPath('details', ['Also allowed, because it is needed: View brands']);
+        $this->tick('tags.view', $role, true)->assertOk();
+        $this->assertHas($role, ['brands.edit', 'brands.view', 'tags.view']);
+        $this->tick('brands.view', $role, false)->assertOk()->assertJsonPath('details', ['Also removed, because it needs this: Edit brands']);
+        $this->assertHas($role, ['tags.view']);
+
+        $this->tick(self::PORTAL, Role::findByName(Role::STAFF), false)->assertOk()->assertJsonCount(1, 'details');
+        // Without JavaScript's header it is a normal form.
+        $this->put($this->tickUrl('tags.view', $role), ['allowed' => '0'])->assertRedirect('/portal/permissions')->assertSessionHas('status');
+        $this->assertHas($role, []);
+    }
+
+    public function test_a_tick_follows_the_rules_for_who_gives_what(): void
+    {
+        [$super, $customer, $staff] = [Role::findByName(Role::SUPER_ADMIN), Role::findByName(Role::CUSTOMER), Role::findByName(Role::STAFF)];
+        $this->superAdmin();
+        $this->tick(self::PORTAL, $super, false)->assertUnprocessable()->assertJsonPath('message', 'Super Admin may do everything. It can’t be changed.');
+        $this->tick('orders.view', $customer, true)->assertUnprocessable()->assertJsonPath('message', 'Every account has the Customer role, so it can’t have “View orders”.');
+        $this->tick('account.wishlist', $customer, false)->assertOk();
+        $this->putJson($this->tickUrl('orders.view', $staff))->assertJsonValidationErrors('allowed');
+        $this->putJson($this->tickUrl('orders.view', $staff), ['allowed' => 'maybe'])->assertJsonValidationErrors('allowed');
+        $this->putJson('/portal/permissions/99999/roles/'.$staff->id, ['allowed' => true])->assertNotFound();
+        $before = $staff->permissions()->pluck('name')->all();
+
+        $manager = $this->roleManager(['orders.view']);
+        $this->tick('orders.refund', $staff, true)->assertUnprocessable()->assertJsonPath('message', 'You don’t have “Refund orders” yourself, so you can’t give it.');
+        $this->tick('products.view', $staff, false)->assertUnprocessable()->assertJsonPath('message', 'You don’t have “View products” yourself, so you can’t take it away.');
+        $this->tick('orders.view', $staff, false)->assertUnprocessable(); // it would take "orders.process" along, which they don't have
+        $this->tick('orders.view', $manager->roles()->where('name', 'role_manager')->first(), false)->assertUnprocessable()->assertJsonPath('message', 'You have this role yourself, so you can’t change what it may do.');
+        $this->assertHas($staff, $before);
+
+        // An admin may look at the tab, but not change it. Others don't even see it.
+        $this->actingAs(User::factory()->admin()->create(), 'admin');
+        $this->tick('orders.refund', $staff, true)->assertForbidden();
+        $page = $this->get('/portal/permissions')->assertOk()->assertSee('but not change it.')->assertDontSee('data-role-ticks', false)->getContent();
+        $this->assertSame(preg_match_all('/<input[^>]*data-role="/', $page), preg_match_all('/<input[^>]*data-role="[^>]*disabled/', $page));
+        $this->actingAs(User::factory()->shopManager()->create(), 'admin');
+        $this->tick('orders.refund', $staff, true)->assertForbidden();
+        $this->assertHas($staff, $before);
+    }
+
+    public function test_the_permissions_tab_lists_every_role_and_describes_every_permission(): void
+    {
+        $this->superAdmin();
+        Role::create(['name' => 'cashier', 'label' => 'Cashier']);
+        Permission::findByName('orders.view')->update(['description' => 'Our own words']);
+        $page = $this->get('/portal/permissions')->assertOk()->assertSee('All Roles')->assertSee('Our own words')->assertSee('It moves no money.')->assertDontSee('No description yet.');
+        $this->assertSame(Permission::query()->count() * 6, substr_count($page->getContent(), 'data-role="'));
+        foreach (array_keys(PermissionCatalog::permissions()) as $name) {
+            $this->assertNotNull(PermissionCatalog::about($name), "{$name} has no description. Add it to PermissionCatalog::ABOUT.");
+        }
+    }
+
+    private function tick(string $permission, Role $role, bool $allowed): TestResponse
+    {
+        return $this->putJson($this->tickUrl($permission, $role), ['allowed' => $allowed]);
+    }
+
+    private function tickUrl(string $permission, Role $role): string
+    {
+        return route('admin.permissions.roles.update', [Permission::findByName($permission), $role]);
     }
 
     private function superAdmin(): User

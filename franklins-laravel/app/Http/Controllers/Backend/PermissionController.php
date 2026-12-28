@@ -4,21 +4,52 @@ namespace App\Http\Controllers\Backend;
 
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Backend\Access\SavePermissionRequest;
+use App\Http\Requests\Backend\Access\SaveRolePermissionRequest;
 use App\Models\Permission;
+use App\Models\Role;
 use App\Services\Access\PermissionCatalog;
 use App\Services\Access\PermissionEditor;
 use App\Services\Access\PermissionGroups;
+use App\Services\Access\RoleEditor;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
-/** The Permissions tab: what exists, which roles have it, and custom permissions. Which role has what is changed on the role. */
+/** The Permissions tab: what exists, which roles have it, and custom permissions. A tick changes one role at once; the Roles tab changes a whole role. */
 class PermissionController extends Controller
 {
-    public function index(PermissionGroups $groups): View
+    public function index(Request $request, PermissionGroups $groups, RoleEditor $editor): View
     {
-        return view('backend.access.permissions', ['groups' => $groups->all()]);
+        $roles = Role::query()->orderBy('id')->get();
+        $may = $request->user()->can('access.manage-roles');
+
+        return view('backend.access.permissions', [
+            'groups' => $groups->all(),
+            'roles' => $roles,
+            'givable' => $roles->mapWithKeys(fn (Role $role) => [$role->getKey() => $may ? $editor->givable($role, $request->user()) : []]),
+            'own' => $may ? $roles->filter(fn (Role $role) => $role->name !== Role::CUSTOMER && $editor->isOwn($role, $request->user())) : $roles->take(0),
+        ]);
+    }
+
+    /** Gives the permission to one role, or takes it away. The answer has everything the role may do now, to set its other ticks. */
+    public function updateRole(SaveRolePermissionRequest $request, Permission $permission, Role $role, RoleEditor $editor): JsonResponse|RedirectResponse
+    {
+        $allowed = $request->boolean('allowed');
+        $also = array_diff($editor->allow($role, $permission, $allowed, $request->user()), [$permission->name]);
+        $labels = Permission::query()->whereIn('name', $also)->orderBy('id')->pluck('label')->implode(', ');
+        $message = "{$role->label}: “{$permission->label}” ".($allowed ? 'allowed' : 'removed');
+
+        return $request->expectsJson()
+            ? response()->json([
+                'message' => $message,
+                'details' => array_values(array_filter([
+                    $labels ? ($allowed ? 'Also allowed, because it is needed: ' : 'Also removed, because it needs this: ').$labels : null,
+                    ! $allowed && $permission->name === PermissionCatalog::PORTAL ? 'People with no other staff role can’t open the Admin Panel any more' : null,
+                ])),
+                'permissions' => $role->permissions()->pluck('permissions.id'),
+            ])
+            : redirect()->route('admin.permissions.index')->with('status', $message.'.');
     }
 
     public function create(): View

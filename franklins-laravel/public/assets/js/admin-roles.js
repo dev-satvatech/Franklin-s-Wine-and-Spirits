@@ -1,4 +1,4 @@
-/* Admin Panel, Staff & Roles: searching the permissions, and ticking them on a role. The role itself is saved by admin-catalog.js. */
+/* Admin Panel, Staff & Roles: searching the permissions, ticking them on a role (saved by admin-catalog.js), and the Permissions tab's ticks and tooltips. */
 (function () {
   'use strict';
 
@@ -16,7 +16,11 @@
       groups.forEach(function (group) {
         var shown = 0;
         group.querySelectorAll('[data-permission]').forEach(function (item) {
-          item.hidden = !words.every(function (word) { return item.dataset.search.indexOf(word) !== -1; });
+          // On the Permissions tab also by the roles that have it now.
+          var text = Array.from(item.querySelectorAll('[data-role]:checked')).reduce(function (all, box) {
+            return all + ' ' + box.closest('label').textContent.trim().toLowerCase();
+          }, item.dataset.search);
+          item.hidden = !words.every(function (word) { return text.indexOf(word) !== -1; });
           if (!item.hidden) shown++;
         });
         group.hidden = shown === 0;
@@ -29,6 +33,92 @@
     field.addEventListener('input', filter);
     field.addEventListener('keydown', function (e) { if (e.key === 'Enter') e.preventDefault(); }); // not the role's save button
     if (field.value) filter();
+  }
+
+  /* ---------- Permissions tab: every tick is saved at once ---------- */
+
+  var ticks = document.querySelector('[data-role-ticks]');
+  if (ticks) {
+    var table = document.querySelector('.table--permissions');
+    var last = Promise.resolve(); // one at a time, so the answers come in the order of the clicks
+
+    /** Sets a role's ticks to what the server says, except the ones still on their way. */
+    var draw = function (role, permissions) {
+      table.querySelectorAll('[data-role="' + role + '"]').forEach(function (box) {
+        if (!box.hasAttribute('aria-busy')) box.checked = permissions.indexOf(Number(box.closest('tr').dataset.permission)) !== -1;
+      });
+    };
+
+    var save = function (box) {
+      var data = new FormData();
+      data.append('_token', ticks.dataset.token);
+      data.append('_method', 'PUT');
+      data.append('allowed', box.checked ? '1' : '0');
+      var url = ticks.dataset.roleTicks + '/' + box.closest('tr').dataset.permission + '/roles/' + box.dataset.role;
+      return AdminAjax.request(url, { method: 'POST', body: data }).then(function (r) {
+        box.removeAttribute('aria-busy');
+        if (r.response.ok) {
+          draw(box.dataset.role, r.body.permissions);
+          AdminAjax.toast(r.body.message, r.body.details);
+        } else {
+          box.checked = !box.checked;
+          AdminAjax.toast('Not saved', [r.response.status === 404 ? 'The role or permission no longer exists. Refresh the page.' : AdminAjax.problem(r.response, r.body)], true);
+        }
+      }).catch(function () {
+        box.removeAttribute('aria-busy');
+        box.checked = !box.checked;
+        // The answer got lost, so it may have been saved after all.
+        AdminAjax.toast('No answer from the server', ['Check your connection, then refresh the page to see what was saved.'], true);
+      });
+    };
+
+    table.addEventListener('click', function (e) {
+      if (e.target.matches('[data-role][aria-busy]')) e.preventDefault(); // still being saved
+    });
+    table.addEventListener('change', function (e) {
+      if (!e.target.matches('[data-role]')) return;
+      e.target.setAttribute('aria-busy', 'true');
+      last = last.then(function () { return save(e.target); });
+    });
+  }
+
+  /* ---------- The "i" next to a permission: with the mouse, the keyboard and a tap ---------- */
+
+  var open = null;
+
+  function hideTip() {
+    if (open) open.classList.remove('is-open');
+    open = null;
+  }
+
+  /** Fixed on the screen, because the table cuts off what sticks out: under the "i", or above it when there is no room. */
+  function showTip(tip) {
+    if (open === tip) return;
+    hideTip();
+    open = tip;
+    tip.classList.add('is-open');
+    var text = tip.querySelector('.info-tip__text');
+    var at = tip.querySelector('button').getBoundingClientRect();
+    var left = at.left + at.width / 2 - text.offsetWidth / 2;
+    var below = at.bottom + text.offsetHeight + 8 <= window.innerHeight;
+    text.style.left = Math.max(12, Math.min(left, document.documentElement.clientWidth - text.offsetWidth - 12)) + 'px';
+    text.style.top = (below ? at.bottom : at.top - text.offsetHeight) + 'px';
+  }
+
+  var tips = document.querySelectorAll('[data-info-tip]');
+  tips.forEach(function (tip) {
+    var button = tip.querySelector('button');
+    tip.addEventListener('pointerenter', function (e) { if (e.pointerType === 'mouse') showTip(tip); });
+    tip.addEventListener('pointerleave', function (e) { if (e.pointerType === 'mouse' && open === tip) hideTip(); });
+    button.addEventListener('focus', function () { if (button.matches(':focus-visible')) showTip(tip); });
+    button.addEventListener('blur', function () { if (open === tip) hideTip(); });
+    button.addEventListener('click', function () { showTip(tip); });
+  });
+  if (tips.length) {
+    document.addEventListener('pointerdown', function (e) { if (open && !open.contains(e.target)) hideTip(); });
+    document.addEventListener('keydown', function (e) { if (e.key === 'Escape') hideTip(); });
+    window.addEventListener('scroll', hideTip, { passive: true, capture: true });
+    window.addEventListener('resize', hideTip);
   }
 
   /* ---------- A role's permissions ---------- */
