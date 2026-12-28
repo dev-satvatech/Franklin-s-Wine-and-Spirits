@@ -339,13 +339,19 @@ class RoleManagerTest extends TestCase
         $this->assertHas($staff, $before);
     }
 
-    public function test_the_permissions_tab_lists_every_role_and_describes_every_permission(): void
+    public function test_the_permissions_tab_has_a_row_for_every_role_with_every_permission(): void
     {
         $this->superAdmin();
         Role::create(['name' => 'cashier', 'label' => 'Cashier']);
         Permission::findByName('orders.view')->update(['description' => 'Our own words']);
-        $page = $this->get('/portal/permissions')->assertOk()->assertSee('All Roles')->assertSee('Our own words')->assertSee('It moves no money.')->assertDontSee('No description yet.');
+        $page = $this->get('/portal/permissions')->assertOk()->assertSeeInOrder(['Super Admin', 'Shop manager', 'Cashier', 'Names and descriptions'])->assertSee('Our own words')->assertSee('It moves no money.')->assertDontSee('No description yet.');
         $this->assertSame(Permission::query()->count() * 6, substr_count($page->getContent(), 'data-role="'));
+        // What is ticked is what the database says. A Super Admin has everything without it.
+        preg_match_all('/<li data-permission="(\d+)".*?data-role="(\d+)"([^>]*)>/s', $page->getContent(), $boxes, PREG_SET_ORDER);
+        foreach (Role::query()->with('permissions')->get() as $role) {
+            $ticked = array_map(fn ($box) => (int) $box[1], array_filter($boxes, fn ($box) => (int) $box[2] === $role->id && preg_match('/\bchecked\b/', $box[3])));
+            $this->assertEqualsCanonicalizing($role->isSuperAdmin() ? Permission::query()->pluck('id')->all() : $role->permissions->modelKeys(), array_values($ticked), $role->label);
+        }
         foreach (array_keys(PermissionCatalog::permissions()) as $name) {
             $this->assertNotNull(PermissionCatalog::about($name), "{$name} has no description. Add it to PermissionCatalog::ABOUT.");
         }

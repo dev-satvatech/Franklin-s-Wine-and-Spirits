@@ -14,7 +14,7 @@ class PermissionGroups
         $places = array_flip(array_keys(PermissionCatalog::permissions()));
         $modules = array_flip(array_keys(PermissionCatalog::MODULES));
 
-        return Permission::query()->with('roles')->orderBy('label')->get()
+        return Permission::query()->orderBy('label')->get()
             ->sortBy(fn (Permission $permission) => $places[$permission->name] ?? PHP_INT_MAX)
             ->groupBy('module')
             ->sortBy(fn (Collection $permissions, string $module) => $modules[$module] ?? PHP_INT_MAX)

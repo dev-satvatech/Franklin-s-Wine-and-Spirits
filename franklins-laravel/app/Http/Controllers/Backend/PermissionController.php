@@ -21,14 +21,14 @@ class PermissionController extends Controller
 {
     public function index(Request $request, PermissionGroups $groups, RoleEditor $editor): View
     {
-        $roles = Role::query()->orderBy('id')->get();
+        $roles = Role::query()->with('permissions')->orderBy('id')->get();
         $may = $request->user()->can('access.manage-roles');
 
         return view('backend.access.permissions', [
             'groups' => $groups->all(),
             'roles' => $roles,
             'givable' => $roles->mapWithKeys(fn (Role $role) => [$role->getKey() => $may ? $editor->givable($role, $request->user()) : []]),
-            'own' => $may ? $roles->filter(fn (Role $role) => $role->name !== Role::CUSTOMER && $editor->isOwn($role, $request->user())) : $roles->take(0),
+            'own' => $roles->filter(fn (Role $role) => $may && $role->name !== Role::CUSTOMER && $editor->isOwn($role, $request->user()))->pluck('id'),
         ]);
     }
 
