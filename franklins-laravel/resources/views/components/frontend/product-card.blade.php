@@ -30,7 +30,7 @@
       <img src="{{ asset('assets/img/placeholders/'.$placeholder.'.svg') }}" alt="" width="800" height="800" loading="lazy" decoding="async">
     @endif
   </a>
-  @unless ($preview)
+  @if (! $preview && (auth()->guest() || auth()->user()->can('account.wishlist')))
     {{-- Wishlist heart. main.js posts it in the background; signed-out shoppers get a message with a Login link. --}}
     @php($saved = in_array($card['family_id'], $savedProducts, true))
     <form class="product-card__wish" method="post" action="{{ $saved ? route('account.wishlist.destroy-product', $card['family_id']) : route('account.wishlist.store') }}"
@@ -42,7 +42,7 @@
         <x-frontend.wish-heart /><span class="visually-hidden">Save to wishlist: {{ $card['name'] }}</span>
       </button>
     </form>
-  @endunless
+  @endif
   <h3 class="product-card__name"><a href="{{ $url }}">{{ $card['name'] }}</a></h3>
   <p class="product-card__size">{{ $card['size'] }}</p>
   @if ($card['rating'] ?? null)

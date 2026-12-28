@@ -91,6 +91,7 @@
   function problemText(status) {
     if (status === 419) return 'This page has been open too long. Reload it and try again.';
     if (status === 429) return 'Too many tries. Wait a minute and try again.';
+    if (status === 403) return 'You are not allowed to do this.';
     if (status === 404) return 'That is no longer in your account. Reload the page to see the latest.';
     return 'Something went wrong on our side. Please try again.';
   }

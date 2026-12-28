@@ -37,10 +37,11 @@
           <a class="link-arrow" href="{{ route('product.show', $slug) }}#reviews" data-reviews-less @if ($more) hidden @endif>Load Less<span class="visually-hidden"> reviews</span></a>
         </p>
       @endif
-    @elseif ($access !== 'edit')
+    @elseif (! in_array($access, ['edit', 'none'], true))
       <p>Be the first to review {{ $productName }}.</p>
     @endif
 
+    @if ($access !== 'none')
     <div class="reviews__write" id="write-review">
       @if ($waiting)
         <p class="reviews__note">Your review is waiting for approval by our team. Only you can see this message.</p>
@@ -76,5 +77,6 @@
         </details>
       @endif
     </div>
+    @endif
   </div>
 </div>

@@ -22,6 +22,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Str;
 use PHPUnit\Framework\Attributes\DataProvider;
+use Spatie\Permission\PermissionRegistrar;
 use Tests\TestCase;
 
 /** My Account: tabs, orders, details, password, addresses and wishlist, each limited to the signed-in customer. */
@@ -455,6 +456,7 @@ class AccountTest extends TestCase
     {
         $count = function (): int {
             app()->forgetScopedInstances(); // each request starts without them outside tests
+            app(PermissionRegistrar::class)->forgetCachedPermissions(); // and without these
             DB::flushQueryLog();
             DB::enableQueryLog();
             $this->actingAs($this->user->fresh())->get('/account')->assertOk();

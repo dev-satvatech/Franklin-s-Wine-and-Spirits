@@ -6,8 +6,8 @@ use Illuminate\Support\Facades\DB;
 
 /**
  * Adds the built-in roles and permissions and gives every account its role from users.user_role. Everyone is also a
- * customer. Nobody becomes a Super Admin here: php artisan staff:super-admin names one. The column is not used any more, but
- * stays for now, so that going back is possible.
+ * customer. Nobody becomes a Super Admin here: php artisan staff:super-admin names one. The next
+ * migration removes the column; going back makes it again first.
  */
 return new class extends Migration
 {

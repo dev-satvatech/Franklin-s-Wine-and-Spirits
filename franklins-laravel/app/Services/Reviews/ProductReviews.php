@@ -56,9 +56,10 @@ class ProductReviews
             'page' => $page,
             'own' => $own,
             'waiting' => $own?->product_review_status === ReviewStatus::Pending,
-            // sign-in: signed out, or the email isn't confirmed yet; not-bought; write; edit.
+            // sign-in: signed out, or the email isn't confirmed yet; none: no permission; not-bought; write; edit.
             'access' => match (true) {
                 $user === null || ! $user->hasVerifiedEmail() => 'sign-in',
+                ! $user->can('account.reviews') => 'none',
                 $own !== null => 'edit',
                 $this->hasBought($user, $family) => 'write',
                 default => 'not-bought',

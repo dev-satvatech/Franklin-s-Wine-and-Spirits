@@ -186,6 +186,7 @@
 
       {{-- Save the chosen size to the wishlist. product.js follows the size and sends it in the background; signed-out
            shoppers get a message with a Login link. --}}
+      @if (auth()->guest() || auth()->user()->can('account.wishlist'))
       @php($isSaved = in_array($selected['item_id'], $savedItems, true))
       <form class="pdp__wish" method="post" action="{{ $isSaved ? route('account.wishlist.destroy', $selected['item_id']) : route('account.wishlist.store') }}"
         data-wish-form data-add-url="{{ route('account.wishlist.store') }}" data-saved="{{ json_encode($savedItems) }}" @auth data-signed-in @endauth>
@@ -198,6 +199,7 @@
           <span data-wish-label>{{ $isSaved ? 'Saved. Remove from wishlist' : 'Save to wishlist' }}</span>
         </button>
       </form>
+      @endif
 
       <ul class="service" role="list">
         <li class="service__item">

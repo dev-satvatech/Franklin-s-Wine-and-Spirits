@@ -24,7 +24,8 @@ other; Logout then has no Yes/No question.
 ## Rules
 
 - Every route needs sign-in and a confirmed email. Orders, claims, addresses and wishlist entries are looked up through the
-  signed-in customer, so another customer's record is a 404. Pages are sent with `no-store`.
+  signed-in customer, so another customer's record is a 404. Orders, claims,
+  addresses, the wishlist and reviews each have a permission too (`docs/roles-and-permissions.md`). Pages are sent with `no-store`.
 - Orders placed while signed in are listed, and guest orders placed with the account's confirmed email. A guest order from
   before the email was confirmed joins when it is. See "Who is checking out" in `docs/checkout.md`.
 - Email can't be changed. Date of birth keeps the sign-up rule (a real date, 21 or older).
