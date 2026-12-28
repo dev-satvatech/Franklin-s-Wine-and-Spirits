@@ -30,6 +30,7 @@ use App\Services\Orders\GuestAccounts;
 use App\Services\Settings\DeliveryRules;
 use App\Services\Settings\StoreDetails;
 use App\Services\Settings\StoreHours;
+use App\Services\Settings\TrackingCodes;
 use Carbon\CarbonImmutable;
 use Illuminate\Auth\Events\Login;
 use Illuminate\Auth\Events\Verified;
@@ -179,6 +180,11 @@ class AppServiceProvider extends ServiceProvider
         // The cart count in the header (one query per page).
         View::composer('frontend.partials.header', function ($view) {
             $view->with('cartCount', app(CartService::class)->count());
+        });
+
+        // Google Analytics, Tag Manager and Facebook codes from the Settings page.
+        View::composer('frontend.layouts.app', function ($view) {
+            $view->with('trackingCodes', app(TrackingCodes::class));
         });
 
         // Logo and favicon from the Settings page, everywhere they show.

@@ -7,12 +7,14 @@ use App\Http\Requests\Backend\Settings\UpdateCacheRequest;
 use App\Http\Requests\Backend\Settings\UpdateLogCleanupRequest;
 use App\Http\Requests\Backend\Settings\UpdateOptionsRequest;
 use App\Http\Requests\Backend\Settings\UpdateSmsProviderRequest;
+use App\Http\Requests\Backend\Settings\UpdateTrackingRequest;
 use App\Services\Media\MediaLibrary;
 use App\Services\Media\SiteImages;
 use App\Services\Settings\CacheSettings;
 use App\Services\Settings\CacheSettingsException;
 use App\Services\Settings\LogCleanup;
 use App\Services\Settings\OptionForm;
+use App\Services\Settings\TrackingCodes;
 use App\Services\Sms\SmsException;
 use App\Services\Sms\SmsGateway;
 use App\Services\Sms\SmsSettings;
@@ -38,6 +40,7 @@ class SettingsController extends Controller
         private readonly LogCleanup $logs,
         private readonly MediaLibrary $media,
         private readonly SmsSettings $sms,
+        private readonly TrackingCodes $tracking,
     ) {}
 
     public function index(): View
@@ -45,6 +48,7 @@ class SettingsController extends Controller
         return view('backend.settings.index', [
             'groups' => $this->form->groups()->except([OptionForm::HOURS, ...OptionForm::STOREBACK]),
             'site' => SiteImages::owner(),
+            'tracking' => $this->tracking,
         ]);
     }
 
@@ -118,6 +122,13 @@ class SettingsController extends Controller
         return $this->done($request, $message, 'sms');
     }
 
+    public function updateTracking(UpdateTrackingRequest $request): RedirectResponse|JsonResponse
+    {
+        $changed = $this->tracking->save($request->codes());
+
+        return $this->done($request, $changed === [] ? 'Nothing was changed.' : 'Tracking codes saved.', 'tracking', ['options' => $changed]);
+    }
+
     /** Every login log. The line in the Laravel log stays, so it is known who did it. */
     public function flushLogs(Request $request): RedirectResponse|JsonResponse
     {
@@ -152,13 +163,17 @@ class SettingsController extends Controller
         return $this->done($request, $message, 'cache');
     }
 
-    /** $card: "cache", "logs" or "sms", drawn again for the page's script. */
-    private function done(Request $request, string $message, string $card): RedirectResponse|JsonResponse
+    /** $card: "cache", "logs", "sms" or "tracking", drawn again for the page's script. */
+    private function done(Request $request, string $message, string $card, array $details = []): RedirectResponse|JsonResponse
     {
-        Log::info("Settings, {$card}: {$message}", ['staff' => $request->user()->getKey()]);
+        Log::info("Settings, {$card}: {$message}", ['staff' => $request->user()->getKey(), ...$details]);
 
         return $request->expectsJson()
             ? response()->json(['message' => $message, 'html' => view("backend.settings.partials.{$card}", [$card => $this->{$card}])->render()])
-            : redirect()->route($card === 'sms' ? 'admin.storeback.integrations' : 'admin.storeback.settings')->with('status', $message);
+            : redirect()->route(match ($card) {
+                'sms' => 'admin.storeback.integrations',
+                'tracking' => 'admin.settings.index',
+                default => 'admin.storeback.settings',
+            })->with('status', $message);
     }
 }

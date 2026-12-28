@@ -1,9 +1,16 @@
-{{-- Main layout: every customer page. --}}
+{{-- Main layout: every customer page.
+     Tracking codes from the Settings page are printed here and nowhere else, so each is on a page once. A page whose address is a
+     private link (reset password, cancel a booking) sets the section "private_link": the codes would send that address to Google and Facebook. --}}
 <!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  @sectionMissing('private_link')
+    {!! $trackingCodes->head() !!}
+  @else
+    <meta name="referrer" content="no-referrer">
+  @endif
   <meta name="csrf-token" content="{{ csrf_token() }}">
   <meta name="cart-url" content="{{ route('cart.add') }}">
   <title>@yield('title')</title>
@@ -21,6 +28,9 @@
   @stack('structured-data')
 </head>
 <body @hasSection('body_class') class="@yield('body_class')" @endif>
+  @sectionMissing('private_link')
+    {!! $trackingCodes->body() !!}
+  @endif
   @include('frontend.partials.age-gate')
 
   @include('frontend.partials.sprite')

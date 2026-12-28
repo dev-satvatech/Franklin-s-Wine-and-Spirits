@@ -243,6 +243,8 @@ Route::middleware(['auth:admin', 'staff', 'cache.headers:no_store;private'])->gr
         // For three pages with a permission each: UpdateOptionsRequest asks for the one of every option that is sent.
         Route::put('/options', [SettingsController::class, 'updateOptions'])->name('options.update');
         Route::put('/sms', [SettingsController::class, 'updateSms'])->middleware(['can:storeback.integrations', 'throttle:20,1,settings-sms'])->name('sms.update');
+        // The codes run on every customer page, which is more than the other settings of that page can do.
+        Route::put('/tracking', [SettingsController::class, 'updateTracking'])->middleware(['can:storefront.settings', 'can:storeback.integrations'])->name('tracking.update');
         Route::middleware('can:storeback.settings')->group(function () {
             Route::put('/cache', [SettingsController::class, 'updateCache'])->name('cache.update');
             Route::post('/cache/flush', [SettingsController::class, 'flushCache'])->name('cache.flush');

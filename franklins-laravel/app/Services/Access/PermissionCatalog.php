@@ -161,7 +161,7 @@ class PermissionCatalog
         'storefront.hours' => 'Change the opening hours and holidays.',
         'storefront.settings' => 'Change the logo, store details, address, links and social links.',
         'storeback.settings' => 'Change the tax rate, time zone, delivery rules, media and cache settings.',
-        'storeback.integrations' => 'Change the connection to the SMS provider.',
+        'storeback.integrations' => 'Change the connection to the SMS provider and, on the Settings page, the Google and Facebook tracking codes. Those can run any script on the website.',
         'storeback.emails' => 'Change the words of the emails the website sends, and turn them on or off.',
         'storeback.email-settings' => 'Change the sender, the mail server and the store’s own email addresses.',
         'storeback.login-logs' => 'See who signed in, or tried to, on the website and the Admin Panel.',
