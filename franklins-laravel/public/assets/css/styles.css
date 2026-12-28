@@ -2466,7 +2466,7 @@ div.site-footer__contact .icon { margin-top: 3px; }
 
 .pdp__tags { display: flex; flex-wrap: wrap; gap: 6px; }
 
-/* The tag's SVG icon takes the color of the name beside it */
+/* The colors are the tag's own (inline); these are for a tag without any. The SVG icon takes the color of the name beside it */
 .pdp__tag {
   display: inline-flex;
   align-items: center;
