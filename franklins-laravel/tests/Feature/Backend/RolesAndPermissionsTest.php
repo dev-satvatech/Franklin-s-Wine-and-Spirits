@@ -11,6 +11,7 @@ use App\Services\Settings\CacheSettings;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
 
@@ -121,6 +122,8 @@ class RolesAndPermissionsTest extends TestCase
     public function test_existing_accounts_get_their_role_and_going_back_restores_the_column(): void
     {
         $migration = require database_path('migrations/2026_12_28_090100_move_accounts_to_roles.php');
+        $column = require database_path('migrations/2026_12_28_100000_remove_role_from_users_table.php');
+        $column->down();
         $users = User::factory()->count(4)->create();
         $migration->down();
         foreach (['admin', 'shop_manager', 'customer', 'something_else'] as $i => $role) {
@@ -137,6 +140,9 @@ class RolesAndPermissionsTest extends TestCase
         $migration->down();
         $this->assertSame(['admin', 'shop_manager', 'admin', 'customer'], DB::table('users')->orderBy('id')->pluck('user_role')->all());
         $this->assertSame(0, DB::table('model_has_roles')->count());
+
+        $column->up();
+        $this->assertFalse(Schema::hasColumn('users', 'user_role'));
     }
 
     public function test_the_command_names_a_super_admin(): void

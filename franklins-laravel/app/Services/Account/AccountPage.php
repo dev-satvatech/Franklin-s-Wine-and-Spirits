@@ -25,11 +25,25 @@ class AccountPage
         'wishlist' => 'Wishlist',
     ];
 
+    /** Tabs that need a permission. Everyone sees their dashboard and account details. */
+    private const PERMISSIONS = [
+        'orders' => 'account.orders',
+        'claims' => 'account.claims',
+        'addresses' => 'account.addresses',
+        'wishlist' => 'account.wishlist',
+    ];
+
     public function __construct(
         private readonly WishlistService $wishlist,
         private readonly StoreDetails $store,
         private readonly CustomerClaims $claims,
     ) {}
+
+    /** The tabs this customer has, in sidebar order. @return array<string, string> name => label */
+    public static function tabs(User $user): array
+    {
+        return array_filter(self::TABS, fn (string $tab) => ! isset(self::PERMISSIONS[$tab]) || $user->can(self::PERMISSIONS[$tab]), ARRAY_FILTER_USE_KEY);
+    }
 
     /** The address of a tab, e.g. "/account#orders". */
     public static function url(string $tab, array $query = []): string
@@ -58,9 +72,10 @@ class AccountPage
     private function dashboard(User $user): array
     {
         $user->loadCount(['orders', 'wishlists', 'addresses']);
-        $latest = $this->newestFirst($user)->first();
+        $tabs = self::tabs($user);
+        $latest = isset($tabs['orders']) ? $this->newestFirst($user)->first() : null;
 
-        return ['latest' => $latest ? $this->orderRow($latest) : null];
+        return ['tabs' => $tabs, 'latest' => $latest ? $this->orderRow($latest) : null];
     }
 
     /** @return array<string, mixed> */

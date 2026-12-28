@@ -1,6 +1,6 @@
 # Roles and permissions
 
-Who may do what, with `spatie/laravel-permission` 8. Built in five steps (P505–P509); this page describes what exists now.
+Who may do what, with `spatie/laravel-permission` 8. Built in P505–P509.
 
 ## In short
 
@@ -39,6 +39,22 @@ Who counts as staff is a permission too: `portal.access` opens the Admin Panel (
 
 `PortalPermissionsTest` fails when a portal route has no permission, when a role can open an address it shouldn't, and when a page offers
 a link or button the person may not use.
+
+## On the website
+
+The module Customer account (`account.*`), which the Customer role starts with. Without one of them:
+
+| Permission | What goes |
+|---|---|
+| `account.orders` | The Orders tab, order pages and the latest order on the dashboard |
+| `account.addresses` | The Addresses tab. Checkout still offers addresses that were saved before |
+| `account.wishlist` | The Wishlist tab and the hearts on products |
+| `account.reviews` | Writing and editing reviews. Everyone can read them |
+| `account.claims` | The claims tab and pages. The claim form stays open to everyone, like for guests |
+
+`AccountPage::tabs()` and the routes in `routes/frontend.php` ask for them. Signed-out visitors still see the heart and "Write a Review", which lead to
+the sign-in page. The dashboard, account details and password belong to every account. A customer only ever sees their own records, whatever their
+permissions are.
 
 ## Staff & Roles in the Admin Panel
 
@@ -94,7 +110,8 @@ The package's own five tables with their standard names, so without this project
 | `model_has_roles` | Which roles an account has (`model_type` is `user`) |
 | `model_has_permissions` | Permissions of one account without a role. Not used by any page |
 
-`users.user_role` is not read or written any more. It is removed in P509. Rolling back `2026_12_28_090100` puts the roles back in it.
+The old column `users.user_role` is gone (`2026_12_28_100000`). Rolling back that migration and `2026_12_28_090100` makes it again and puts
+the roles back in it; roles it never had, such as Staff, become customers.
 
 ## Adding a permission
 

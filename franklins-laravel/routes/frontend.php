@@ -62,7 +62,7 @@ Route::get('/shop/{department}/{category}', [ShopController::class, 'category'])
 Route::get('/product/{slug}', [ProductController::class, 'show'])->name('product.show');
 // Reviews: anyone can read them. Writing needs sign-in, a confirmed email and an order with the product.
 Route::get('/product/{slug}/reviews', [ProductReviewController::class, 'index'])->middleware('throttle:60,1,reviews')->name('product.reviews');
-Route::middleware(['auth', 'verified'])->name('product.review.')->group(function () {
+Route::middleware(['auth', 'verified', 'can:account.reviews'])->name('product.review.')->group(function () {
     Route::get('/product/{slug}/review', [ProductReviewController::class, 'create'])->name('create');
     Route::post('/product/{slug}/review', [ProductReviewController::class, 'store'])->middleware('throttle:10,1,review')->name('store');
     Route::put('/product/{slug}/review', [ProductReviewController::class, 'update'])->middleware('throttle:10,1,review')->name('update');
@@ -149,28 +149,39 @@ Route::middleware('auth')->group(function () {
     /*
     | My Account: one page, with the tab in the #hash (/account#orders). Needs a confirmed email. Every order,
     | claim, address and wishlist entry is looked up through the signed-in customer, so someone else's is a 404.
+    | Each part has a permission, which the Customer role starts with (docs/roles-and-permissions.md).
     | no_store: the browser keeps no copy to show after signing out.
     */
     Route::middleware(['verified', 'cache.headers:no_store;private'])->prefix('account')->group(function () {
         Route::get('/', [AccountController::class, 'show'])->name('account');
 
         Route::name('account.')->group(function () {
-            Route::get('/orders', [AccountOrderController::class, 'index'])->name('orders');
-            Route::get('/orders/{number}', [AccountOrderController::class, 'show'])->whereNumber('number')->name('orders.show');
-            Route::get('/claims', [ClaimController::class, 'index'])->name('claims');
-            Route::get('/claims/{claim}', [ClaimController::class, 'show'])->whereNumber('claim')->name('claims.show');
-            Route::get('/addresses/new/{type}', [AddressController::class, 'create'])->whereIn('type', ['billing', 'shipping'])->name('addresses.create');
-            Route::get('/addresses/{address}/edit', [AddressController::class, 'edit'])->whereNumber('address')->name('addresses.edit');
+            Route::middleware('can:account.orders')->group(function () {
+                Route::get('/orders', [AccountOrderController::class, 'index'])->name('orders');
+                Route::get('/orders/{number}', [AccountOrderController::class, 'show'])->whereNumber('number')->name('orders.show');
+            });
+            Route::middleware('can:account.claims')->group(function () {
+                Route::get('/claims', [ClaimController::class, 'index'])->name('claims');
+                Route::get('/claims/{claim}', [ClaimController::class, 'show'])->whereNumber('claim')->name('claims.show');
+            });
+            Route::middleware('can:account.addresses')->group(function () {
+                Route::get('/addresses/new/{type}', [AddressController::class, 'create'])->whereIn('type', ['billing', 'shipping'])->name('addresses.create');
+                Route::get('/addresses/{address}/edit', [AddressController::class, 'edit'])->whereNumber('address')->name('addresses.edit');
+            });
 
             Route::middleware('throttle:30,1,account')->group(function () {
                 Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
-                Route::post('/addresses/{type}', [AddressController::class, 'store'])->whereIn('type', ['billing', 'shipping'])->name('addresses.store');
-                Route::patch('/addresses/{address}', [AddressController::class, 'update'])->whereNumber('address')->name('addresses.update');
-                Route::patch('/addresses/{address}/default', [AddressController::class, 'makeDefault'])->whereNumber('address')->name('addresses.default');
-                Route::delete('/addresses/{address}', [AddressController::class, 'destroy'])->whereNumber('address')->name('addresses.destroy');
-                Route::post('/wishlist', [WishlistController::class, 'store'])->name('wishlist.store');
-                Route::delete('/wishlist/products/{product}', [WishlistController::class, 'destroyProduct'])->whereNumber('product')->name('wishlist.destroy-product');
-                Route::delete('/wishlist/{item}', [WishlistController::class, 'destroy'])->whereNumber('item')->name('wishlist.destroy');
+                Route::middleware('can:account.addresses')->group(function () {
+                    Route::post('/addresses/{type}', [AddressController::class, 'store'])->whereIn('type', ['billing', 'shipping'])->name('addresses.store');
+                    Route::patch('/addresses/{address}', [AddressController::class, 'update'])->whereNumber('address')->name('addresses.update');
+                    Route::patch('/addresses/{address}/default', [AddressController::class, 'makeDefault'])->whereNumber('address')->name('addresses.default');
+                    Route::delete('/addresses/{address}', [AddressController::class, 'destroy'])->whereNumber('address')->name('addresses.destroy');
+                });
+                Route::middleware('can:account.wishlist')->group(function () {
+                    Route::post('/wishlist', [WishlistController::class, 'store'])->name('wishlist.store');
+                    Route::delete('/wishlist/products/{product}', [WishlistController::class, 'destroyProduct'])->whereNumber('product')->name('wishlist.destroy-product');
+                    Route::delete('/wishlist/{item}', [WishlistController::class, 'destroy'])->whereNumber('item')->name('wishlist.destroy');
+                });
             });
             // Fewer tries, so the current password can't be guessed from a session left open.
             Route::put('/password', [ProfileController::class, 'updatePassword'])->middleware('throttle:6,1,account-password')->name('password.update');

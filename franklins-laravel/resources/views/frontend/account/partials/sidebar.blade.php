@@ -11,7 +11,7 @@
 @endphp
 <nav class="account-nav" aria-label="Your account">
   <ul class="account-nav__list" role="list">
-    @foreach (\App\Services\Account\AccountPage::TABS as $tab => $label)
+    @foreach (\App\Services\Account\AccountPage::tabs(auth()->user()) as $tab => $label)
       <li>
         <a class="account-nav__link" href="{{ \App\Services\Account\AccountPage::url($tab) }}" data-tab="{{ $tab }}" @if (($current ?? null) === $tab) aria-current="page" @endif>
           <svg class="icon" aria-hidden="true" focusable="false" viewBox="0 0 24 24">{!! $icons[$tab] !!}</svg>
