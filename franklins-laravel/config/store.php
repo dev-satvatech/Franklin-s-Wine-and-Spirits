@@ -36,6 +36,9 @@ return [
     // Wedding, party and event enquiries go here. Empty: the store's email from the options table (store_email).
     'events_email' => '',
 
+    // How many days a "Yes, I'm 21+" counts before the website asks again (age-gate.js).
+    'age_check_days' => 30,
+
     // Most of one item a shopper can have in the cart (the design's quantity limit), and never more than in stock.
     'max_quantity' => 12,
 

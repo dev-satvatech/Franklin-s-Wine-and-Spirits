@@ -74,7 +74,7 @@ Then, once, in the Twilio Console:
    Messaging Service. It uses `APP_URL`, which must be the website's public https address. After changing `APP_URL`, paste the new address.
 2. Register the business and its messages (A2P 10DLC for a normal US number, or toll-free verification). US carriers block texts without it.
    For alcohol sellers Twilio wants a 21+ age gate on the website, before any alcohol content and before signing up for texts. It must ask for the
-   full date of birth or use an age checking service; yes or no is not enough (Twilio errors 30875, 30456 and 30956). **The website has none yet (D087).**
+   full date of birth or use an age checking service; yes or no is not enough (Twilio errors 30875, 30456 and 30956). **The website's popup asks yes or no, so this is still open (D087).**
 3. Send one text to your own phone, reply STOP, and see that the number is unsubscribed on the SMS notifications page.
 
 Testing with an Indian number: first turn on India in the Twilio Console, under Messaging, Settings, Geo Permissions (otherwise error 21408).
