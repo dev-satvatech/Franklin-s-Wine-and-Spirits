@@ -223,6 +223,10 @@ month, at a time in the store's time zone. Saved in `log_cleanup_frequency` and 
 - Flush Logs deletes every login log, new ones too, after a question. Who did it and how many is in the Laravel log.
 - It is about the login logs only, not the files in `storage/logs`.
 
+## Staff & Roles
+
+Roles and permissions: `/portal/roles` (`admin.roles.*`) and `/portal/permissions` (`admin.permissions.*`). See `docs/roles-and-permissions.md`.
+
 ## Login logs
 
 Needs `storeback.login-logs`; deleting needs `storeback.delete-login-logs`. Every sign-in and failed sign-in on the website and the staff portal, in `login_logs`,

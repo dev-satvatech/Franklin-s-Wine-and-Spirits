@@ -127,14 +127,14 @@ class PortalPermissionsTest extends TestCase
         $views = array_values(array_filter(array_keys(PermissionCatalog::permissions()), fn ($p) => str_ends_with($p, '.view')));
 
         return [
-            'super admin' => [Role::SUPER_ADMIN, ['orders', 'customers', 'login-logs', 'settings', 'reports/payments'], []],
-            'admin' => [Role::ADMIN, ['orders', 'customers', 'login-logs', 'settings', 'hours', 'emails', 'emails/settings', 'reports/payments', 'pages', 'announcements', 'events/settings', 'brands/create'], []],
+            'super admin' => [Role::SUPER_ADMIN, ['orders', 'customers', 'login-logs', 'settings', 'reports/payments', 'roles', 'roles/create', 'permissions', 'permissions/create'], []],
+            'admin' => [Role::ADMIN, ['orders', 'customers', 'login-logs', 'settings', 'hours', 'emails', 'emails/settings', 'reports/payments', 'pages', 'announcements', 'events/settings', 'brands/create', 'roles', 'permissions'], ['roles/create', 'permissions/create']],
             'shop manager' => [Role::SHOP_MANAGER, ['orders', 'customers', 'reports/sales', 'products', 'brands/create', 'coupons', 'events/create', 'reviews', 'event-inquiries', 'delivery-claims'],
                 ['orders/export', 'reports/payments', 'reports/sales/export', 'login-logs', 'settings', 'hours', 'emails', 'pages', 'announcements', 'sms-notifications', 'events/settings', 'reviews/create']],
             'staff' => [Role::STAFF, ['orders', 'products', 'events', 'event-inquiries', 'delivery-claims'],
                 ['customers', 'reports/sales', 'brands', 'coupons', 'reviews', 'events/create', 'products/search?q=a', 'settings', 'orders/export']],
             'only looks' => [[PermissionCatalog::PORTAL, ...$views], ['orders', 'customers', 'reports/sales', 'brands', 'reviews', 'sms-notifications', 'sms-notifications/history'],
-                ['orders/export', 'brands/create', 'reviews/create', 'settings', 'emails']],
+                ['orders/export', 'brands/create', 'reviews/create', 'settings', 'emails', 'roles', 'permissions']],
             'one catalog module' => [[PermissionCatalog::PORTAL, 'brands.view', 'brands.edit'], ['brands'], ['brands/create', 'products', 'orders', 'customers']],
             'back office' => [[PermissionCatalog::PORTAL, 'customers.view', 'storefront.hours', 'storeback.settings', 'storeback.email-settings', 'storeback.login-logs', 'notifications.website'],
                 ['customers', 'hours', 'storeback/setting', 'emails/settings', 'login-logs', 'site-notifications'], ['settings', 'emails', 'announcements', 'orders']],

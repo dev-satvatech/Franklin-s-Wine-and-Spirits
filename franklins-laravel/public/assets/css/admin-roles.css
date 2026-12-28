@@ -1,0 +1,37 @@
+/* Admin Panel, Staff & Roles. The fields are .edit-field in admin-order.css, the cards are in admin-settings.css. */
+.role-form { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.permission-search { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
+.permission-search .filters__search { flex: 0 1 320px; }
+.card--table > .permission-search { padding: 14px 20px; }
+.permission-note { padding: 12px 14px; border: 1px solid #FEDF89; border-radius: var(--radius); background: var(--warning-soft); font-size: 14px; line-height: 1.5; color: var(--warning); }
+
+.permission-groups { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 270px), 1fr)); gap: 12px; align-items: start; }
+.permission-group { display: flex; flex-direction: column; min-width: 0; margin: 0; padding: 12px 14px; border: 1px solid var(--border); border-radius: var(--radius); }
+.permission-group legend { float: left; padding: 0; font-size: 14px; font-weight: 600; } /* floated: inside the border */
+.permission-group .email-check { align-items: flex-start; min-height: 32px; padding: 7px 0; font-size: 14px; font-weight: 400; line-height: 18px; }
+.permission-group .email-check input { margin-top: 1px; }
+.permission-group .email-check:has(input:disabled) { color: var(--subtle); cursor: not-allowed; }
+.permission-group small { display: block; font-size: 12px; line-height: 1.4; color: var(--subtle); }
+.permission-group .permission-all { border-bottom: 1px solid var(--border); margin-bottom: 4px; font-size: 13px; color: var(--muted); }
+.permission-group.is-searched .permission-all { display: none; }
+
+/* The list is long, so the button stays in sight. */
+.role-form .settings-form__actions { position: sticky; bottom: 0; z-index: 1; margin: 0 -20px -20px; padding: 14px 20px; border-radius: 0 0 var(--radius-lg) var(--radius-lg); background: var(--surface); }
+html:has(.role-form) { scroll-padding-bottom: 90px; }
+
+.role-pills { display: flex; flex-wrap: wrap; gap: 6px; }
+.role-pills a.pill:hover { text-decoration: underline; }
+.table .role-pills a { color: var(--accent-hover); }
+.table--roles { min-width: 900px; }
+.table--permissions { min-width: 760px; }
+.table--permissions .col-wide { width: 45%; }
+.table--permissions .permission-module th { padding: 14px 20px 8px; background: var(--surface-2); font-size: 13px; font-weight: 600; text-align: left; color: var(--text-2); }
+
+@media (max-width: 760px) {
+  .table--roles, .table--permissions { min-width: 0; }
+  .table--roles .col-wide, .table--permissions .col-wide { grid-column: 1 / -1; width: auto; }
+  .table--permissions .permission-module { display: block; padding: 0; }
+  .table--permissions .permission-module th { display: block; }
+  .table--roles .row-actions > *, .table--roles .row-actions .btn, .table--permissions .col-action .btn { flex: 1; width: 100%; }
+  .permission-search .filters__search { flex-basis: 100%; }
+}

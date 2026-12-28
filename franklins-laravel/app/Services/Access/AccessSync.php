@@ -31,6 +31,8 @@ class AccessSync
                 );
                 if ($permission->wasRecentlyCreated) {
                     $new[] = $name;
+                } elseif (! $permission->is_built_in) {
+                    $permission->update(['is_built_in' => true]); // made in the Admin Panel first; now the code uses it
                 }
             }
 

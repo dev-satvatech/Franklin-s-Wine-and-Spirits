@@ -34,6 +34,11 @@ class Role extends SpatieRole
         return ['is_built_in' => 'boolean'];
     }
 
+    public function isSuperAdmin(): bool
+    {
+        return $this->name === self::SUPER_ADMIN;
+    }
+
     /** Roles that open the Admin Panel, strongest built-in role first. */
     public function scopeForStaff(Builder $query): void
     {

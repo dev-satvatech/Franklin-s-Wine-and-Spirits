@@ -85,6 +85,6 @@ class BackendLayoutTest extends TestCase
         $this->actingAs(User::factory()->admin()->create(), 'admin');
 
         preg_match_all('#<nav class="nav-group" aria-label="(.*?)">#', $this->get('/portal/dashboard')->assertOk()->getContent(), $sections);
-        $this->assertSame(['Overview', 'Catalog', 'Inquiries', 'Events', 'Notifications', 'Storefront', 'Storeback'], $sections[1]);
+        $this->assertSame(['Overview', 'Catalog', 'Inquiries', 'Events', 'Notifications', 'Staff &amp; Roles', 'Storefront', 'Storeback'], $sections[1]);
     }
 }
