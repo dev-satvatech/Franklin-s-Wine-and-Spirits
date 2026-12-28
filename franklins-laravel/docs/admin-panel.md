@@ -159,7 +159,7 @@ The cards are on four pages, each card on one of them. All of them save to the `
 | Page | Cards |
 |---|---|
 | Storefront, Hours & delivery | Hours and holidays |
-| Storefront, Settings | Logo and placeholder, Store details, Address, Links and map, Social links, and any new option |
+| Storefront, Settings | Logo and placeholder, Store details, Address, Links and map, Social links, Maintenance Mode, and any new option |
 | Storeback, Setting | Store Settings, Delivery rules, Media Management (`OptionForm::STOREBACK`), Media Library, Cache, Automatic Log Cleanup |
 | Storeback, Third-Party Integrations | SMS provider (`docs/sms.md`) |
 
@@ -177,6 +177,8 @@ days to choose from (options `delivery_*`). The cart, checkout, Edit order and e
 (`docs/media-management.md`) and is saved as soon as it is chosen. The description is the option `store_description`, plain text of at
 most 2,000 characters. Both show in the home page's About section; while one is empty, the text that came with the website
 stays in its place (`docs/home-page.md`).
+
+**Maintenance Mode** is a card on Settings (options `maintenance_*`, `app/Services/Settings/MaintenanceMode.php`), see `docs/maintenance-mode.md`.
 
 **Store Settings** is a card on Storeback's Setting page (`app/Services/Settings/StoreSettings.php`); `config/store.php` has the defaults. These were in
 `.env` before; the migration `2026_12_23_140000_add_store_settings` takes over what is still there. The Order Email and the Events / Enquiry Email are on the Email settings tab (`docs/emails.md`).

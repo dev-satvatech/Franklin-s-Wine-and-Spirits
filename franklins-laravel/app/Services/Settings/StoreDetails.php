@@ -25,6 +25,7 @@ class StoreDetails
         ...StoreSettings::KEYS,
         ...DeliveryRules::KEYS,
         ...MediaSettings::KEYS,
+        ...MaintenanceMode::KEYS,
         ...TrackingCodes::KEYS,
     ];
 
