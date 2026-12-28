@@ -17,15 +17,12 @@
   @endif
 
   <div class="topbar__actions">
-    <a href="{{ route('home') }}" target="_blank" rel="noopener" class="btn btn--secondary btn--view-store" aria-label="View store">
-      <x-backend.icon name="external" class="icon" style="width:16px;height:16px" />
-      <span>View store</span>
-    </a>
-    <a href="{{ route('admin.notifications.index') }}" data-bell class="btn btn--secondary btn--icon" aria-label="Notifications, {{ $unreadNotifications }} unread">
+    <a href="{{ route('home') }}" target="_blank" rel="noopener" class="topbar__link">View store<span class="sr-only"> (opens in a new tab)</span></a>
+    <a href="{{ route('admin.notifications.index') }}" data-bell class="btn btn--secondary btn--icon btn--round" aria-label="Notifications, {{ $unreadNotifications }} unread">
       <x-backend.icon name="bell" class="icon" />
       <span class="btn__dot" @if ($unreadNotifications === 0) hidden @endif></span>
     </a>
-    {{-- <details> opens without JavaScript too; admin.js closes it on Escape and a click beside it. --}}
+    {{-- <details> opens with a tap, the keyboard and without JavaScript; admin.js also opens it under the mouse. --}}
     <details class="user-menu" data-user-menu data-part="user-menu">
       @include('backend.partials.user-menu')
     </details>

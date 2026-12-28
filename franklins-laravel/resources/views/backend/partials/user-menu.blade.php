@@ -6,7 +6,6 @@
     <span class="user__name">{{ $admin->fullName() }}</span>
     <span class="user__role">{{ $admin->staffRoleLabel() }}</span>
   </span>
-  <x-backend.icon name="chevron-right" class="user__arrow" />
 </summary>
 <div class="user-menu__list">
   {{-- Small screens have no room for the name in the top bar. --}}

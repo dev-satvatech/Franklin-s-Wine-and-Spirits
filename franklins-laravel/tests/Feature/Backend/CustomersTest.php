@@ -77,6 +77,15 @@ class CustomersTest extends TestCase
         $this->get('/portal/customers?q=nobody-here')->assertSeeText(['No customers here', 'Showing 0 customers']);
     }
 
+    public function test_the_customer_page_has_the_details_before_the_orders(): void
+    {
+        Order::factory()->create(['user_id' => $this->sam->id]);
+
+        $this->get(route('admin.customers.show', $this->sam))->assertOk()
+            ->assertSeeInOrder(['detail-grid--customer', 'id="contact-title"', 'id="personal-title"', 'id="account-title"', 'id="addresses-title"', 'id="orders-title"', 'class="pager"'], false)
+            ->assertDontSeeText('View all orders');
+    }
+
     public function test_the_orders_list_can_show_one_customers_orders(): void
     {
         $mine = Order::factory()->create(['user_id' => $this->sam->id]);

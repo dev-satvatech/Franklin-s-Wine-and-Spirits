@@ -134,8 +134,8 @@ list, the cancel and refund boxes). While one is being sent, every button that s
 ## Customers
 
 The list shows every account that is not staff, including accounts made at guest checkout, with search (name, email, phone in
-any format) and a status filter. A customer's page shows personal and contact details, figures, addresses, account and orders;
-"View all orders" opens the orders list with `?customer={user id}`. A customer without an account is found by the order's
+any format) and a status filter. A customer's page shows contact and personal details, figures, account and addresses on the left (30%) and the orders on the right (70%).
+The number of orders in the list opens the orders list with `?customer={user id}`. A customer without an account is found by the order's
 email address. Staff accounts have no page unless they placed an order.
 
 `customers.view` opens the pages. The account buttons need `customers.manage` and never work on a staff account (gate
@@ -227,7 +227,7 @@ month, at a time in the store's time zone. Saved in `log_cleanup_frequency` and 
 
 ## User menu and My Profile
 
-The top right corner shows the signed-in person's name and strongest role, with My Profile and Logout (`backend/partials/user-menu`). On phones only
+The top right corner shows the signed-in person's name and strongest role, with My Profile and Logout (`backend/partials/user-menu`). The menu opens under the mouse, and with a tap or Enter (`admin.js`). On phones only
 the initials show, and the name and role are in the menu.
 
 My Profile is for everyone who may sign in to the Admin Panel, and only ever about their own account. Name, phone and date of birth follow the rules

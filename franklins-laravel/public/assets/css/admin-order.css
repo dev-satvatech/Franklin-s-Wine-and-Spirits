@@ -295,8 +295,15 @@
 .add-coupon__list .icon-btn { font-size: 18px; border-radius: 50%; }
 [data-heading]:focus { outline: none; }
 
-/* Customer profile: on small screens the contact card comes before the long orders list. */
-@media (max-width: 1180px) { .detail-grid .card--first { order: -1; } }
+/* Customer profile: details on the left (30%), orders on the right (70%). */
+.detail-grid--customer { grid-template-columns: minmax(0, 3fr) minmax(0, 7fr); }
+.detail-grid--customer .pager { border-top: 1px solid var(--border); }
+.detail-grid--customer .table { min-width: 560px; }
+.detail-grid--customer .contact a { overflow-wrap: anywhere; }
+.info--card { padding: 12px 14px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface-2); overflow-wrap: anywhere; }
+
+/* On small screens the contact card comes first, then the orders, then the other cards. */
+@media (max-width: 1180px) { .detail-grid .card--first, .detail-grid--customer .card--table { order: -1; } }
 
 /* Customer page */
 .account-actions { display: flex; flex-direction: column; gap: 8px; }
