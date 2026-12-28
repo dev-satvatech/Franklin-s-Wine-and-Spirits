@@ -14,7 +14,7 @@ My Account, where they can only read.
 
 ## Rules
 
-- **Permissions:** all staff can open, change, add notes and notify (gate `manage-inquiries`); only admins can delete (`delete-inquiries`).
+- **Permissions:** weddings and claims each have `view` (open), `manage` (change, notes, notify) and `delete`: `event-inquiries.*`, `delivery-claims.*`.
 - **Status:** any status can follow any other. Resolving or rejecting a claim emails the customer (below); no other
   change does, and event inquiries never do.
 - **Reason:** resolving or rejecting a claim needs one. The customer reads it on the claim page and in emails sent after it. Moving the claim
@@ -47,7 +47,7 @@ My Account, where they can only read.
 - **Update status** changes all of them or, when something fails, none. Rows that already have the status are left alone, and each change is in the
   history. Resolving or rejecting claims needs one reason for all of them, emails each customer, and takes at most 25 claims at a time
   (`MAX_EMAILED`), because staff wait while the emails go out. After two failures in a row the rest is not tried.
-- **Delete** asks first and is for admins only, as on the detail page.
+- **Delete** asks first and needs the `delete` permission, as on the detail page.
 - The bulk actions need JavaScript; search, filters, sorting and pages don't.
 
 ## Whose claim it is

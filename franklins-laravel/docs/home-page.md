@@ -24,7 +24,7 @@ to the layout's `styles` stack, so they load in `<head>`) and its script. The sl
 table through `App\Services\Storefront\HomeBanners`, read on every visit (never cached): enabled ones, in the saved
 order. With none enabled the page starts with the products.
 
-Admins (gate `manage-storefront`) manage them at `/portal/pages`, Banners tab:
+People with the permission `storefront.pages` manage them at `/portal/pages`, Banners tab:
 
 - **Image:** JPG, PNG or WebP, at most 1 MB, best 1920 x 600 px and below 150 KB. Other sizes from 1200 to 3840 px wide are
   accepted when the shape is at most 5% off; the slider trims the rest. The limits are in `HomeBannerRequest`.

@@ -1,4 +1,5 @@
 {{-- A new note. $type: App\Enums\InquiryNoteType, or null on an event inquiry. $placeholder, $button; $email: the words of the email checkbox, or null for none --}}
+@can($i['module'].'.manage')
 @php($id = 'note'.($type ? '-'.$type->value : ''))
 <form method="post" action="{{ $i['routes']['notes'] }}" class="note-form" data-ajax="note" novalidate>
   @csrf
@@ -11,3 +12,4 @@
     <button type="submit" class="btn btn--primary">{{ $button }}</button>
   </div>
 </form>
+@endcan

@@ -23,7 +23,7 @@ class CouponController extends CatalogController
     public function index(Request $request, CouponListing $listing): View|JsonResponse
     {
         return $this->list($request, $listing, self::TABLE, [
-            'title' => 'Coupons', 'add' => ['url' => route('admin.coupons.create'), 'label' => 'Add coupon'], 'deletes' => true,
+            'title' => 'Coupons', 'add' => ['url' => route('admin.coupons.create'), 'label' => 'Add coupon', 'can' => 'coupons.create'], 'deletes' => 'coupons.delete',
             'intro' => 'Promo codes for the cart. Every code that can be used today is also on the Our Deals page.',
         ]);
     }

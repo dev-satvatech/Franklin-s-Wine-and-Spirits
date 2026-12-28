@@ -14,7 +14,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * The account buttons on the customer page, for admins only (the "manage-customer" gate on the routes). admin-customer.js
+ * The account buttons on the customer page, for customers.manage (the "manage-customer" gate on the routes, which also keeps them off staff accounts). admin-customer.js
  * sends them in the background and gets JSON back; without JavaScript they are normal forms with a redirect.
  */
 class CustomerAccountController extends Controller

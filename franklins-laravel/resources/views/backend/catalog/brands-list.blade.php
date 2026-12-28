@@ -29,8 +29,8 @@
             <td data-label="Added" class="col-date">{{ $row['added'] }}</td>
             <td class="col-action">
               <div class="row-actions">
-                <a class="btn btn--sm btn--secondary" href="{{ $row['url'] }}">Edit<span class="sr-only"> {{ $row['title'] }}</span></a>
-                @include('backend.catalog.partials.row-delete', ['url' => $row['deleteUrl'], 'name' => $row['title'], 'blocked' => $row['products'] > 0 ? 'It has products, so it can’t be deleted. You can set it to Inactive.' : null])
+                <a class="btn btn--sm btn--secondary" href="{{ $row['url'] }}">@can('brands.edit') Edit @else View @endcan<span class="sr-only"> {{ $row['title'] }}</span></a>
+                @include('backend.catalog.partials.row-delete', ['can' => 'brands.delete', 'url' => $row['deleteUrl'], 'name' => $row['title'], 'blocked' => $row['products'] > 0 ? 'It has products, so it can’t be deleted. You can set it to Inactive.' : null])
               </div>
             </td>
           </tr>

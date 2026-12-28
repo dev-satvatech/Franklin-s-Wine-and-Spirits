@@ -24,6 +24,11 @@ enum PartyInquiryNotificationType: string implements StaffNotificationType
         return 'success';
     }
 
+    public function permission(): string
+    {
+        return 'event-inquiries.view';
+    }
+
     public function enabledByDefault(): bool
     {
         return true;

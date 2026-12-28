@@ -62,6 +62,9 @@ abstract class InquiryListing
     /** The list's own page. */
     abstract protected function indexRoute(): string;
 
+    /** "event-inquiries" or "delivery-claims": the first part of its permissions. */
+    abstract public function module(): string;
+
     /** "inquiry" or "claim" */
     abstract public function noun(): string;
 

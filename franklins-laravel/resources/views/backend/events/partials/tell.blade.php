@@ -1,4 +1,5 @@
 {{-- After a change of time, place or status: whether to email the guests. $event, $toTell: how many have not heard about it --}}
+@can('events.guests')
 @if ($toTell > 0)
   @php($template = \App\Mail\EventRsvpUpdated::templateFor($event))
   @php($emailOn = app(\App\Services\Emails\EmailTemplates::class)->enabled($template))
@@ -17,3 +18,4 @@
     </div>
   </div>
 @endif
+@endcan

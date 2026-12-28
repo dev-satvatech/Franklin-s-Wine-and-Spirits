@@ -14,7 +14,7 @@ The home page's "Get discounts by text" form posts to `/sms/subscribe` (`sms.js`
 - A number that unsubscribed can sign up again; its row then holds the new consent.
 - The "promotions" box on the Create account page is separate and does not subscribe anyone to texts.
 
-## Sending: `/portal/sms-notifications` (admins only, gate `manage-notifications`)
+## Sending: `/portal/sms-notifications` (`sms.view` to look, `sms.send` to send and change)
 
 - To the ticked subscribers or to everyone subscribed. Unsubscribed numbers are left out when the message is made, and checked again just
   before each text.

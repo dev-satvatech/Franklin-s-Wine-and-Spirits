@@ -9,7 +9,7 @@
     <table class="table table--orders table--inquiries">
       <thead>
         <tr>
-          <th scope="col" class="col-check"><input type="checkbox" id="check-all" aria-label="Select everything on this page"></th>
+          @canany(['delivery-claims.manage', 'delivery-claims.delete'])<th scope="col" class="col-check"><input type="checkbox" id="check-all" aria-label="Select everything on this page"></th>@endcanany
           <th scope="col">Claim</th>
           <th scope="col">Customer</th>
           <th scope="col">Order</th>
@@ -23,7 +23,7 @@
       <tbody>
         @foreach ($rows as $row)
           <tr>
-            <td class="col-check"><input type="checkbox" class="row-check" value="{{ $row['id'] }}" aria-label="Select claim #{{ $row['id'] }}"></td>
+            @canany(['delivery-claims.manage', 'delivery-claims.delete'])<td class="col-check"><input type="checkbox" class="row-check" value="{{ $row['id'] }}" aria-label="Select claim #{{ $row['id'] }}"></td>@endcanany
             <td data-label="Claim"><span class="cell-stack"><a class="cell-strong" href="{{ $row['url'] }}">#{{ $row['id'] }}</a><small>{{ $row['sent'] }}</small></span></td>
             <td data-label="Customer" class="col-wide"><span class="cell-stack"><span class="cell-strong">{{ $row['name'] }}</span><small>{{ $row['email'] }}</small></span></td>
             <td data-label="Order" class="col-typed">{{ $row['order'] }}</td>

@@ -31,7 +31,7 @@
             <td data-label="Tags"><span class="tag-row">@forelse ($row['tags'] as $tag)<x-backend.tag-pill :tag="$tag" />@empty — @endforelse</span></td>
             <td data-label="Status"><span class="status status--{{ $row['css'] }}">{{ $row['status'] }}</span></td>
             <td data-label="Added" class="col-date">{{ $row['added'] }}</td>
-            <td class="col-action"><a class="btn btn--sm btn--secondary" href="{{ $row['url'] }}">Edit<span class="sr-only"> {{ $row['title'] }}</span></a></td>
+            <td class="col-action"><a class="btn btn--sm btn--secondary" href="{{ $row['url'] }}">@can('products.edit') Edit @else View @endcan<span class="sr-only"> {{ $row['title'] }}</span></a></td>
           </tr>
         @endforeach
       </tbody>

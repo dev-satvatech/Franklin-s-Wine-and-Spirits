@@ -38,6 +38,11 @@ enum BookingNotificationType: string implements StaffNotificationType
         };
     }
 
+    public function permission(): string
+    {
+        return 'events.view';
+    }
+
     public function enabledByDefault(): bool
     {
         return true;

@@ -13,7 +13,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
-/** Admins write and manage the announcements to staff (the "manage-notifications" gate on the routes). */
+/** Writing and managing the announcements to staff (notifications.announcements). */
 class AnnouncementController extends Controller
 {
     public function __construct(private readonly StaffAnnouncements $announcements) {}

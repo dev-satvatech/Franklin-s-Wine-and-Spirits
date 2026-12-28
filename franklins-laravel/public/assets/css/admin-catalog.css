@@ -116,3 +116,10 @@
   .filters__money input { flex: 1; min-width: 80px; }
   .filters .select select { max-width: none; }
 }
+
+/* A form's fields. Without the permission to save, they can be read but not changed. */
+.editable { display: contents; }
+.editable:disabled :is(input, select, textarea):disabled { opacity: 1; background: var(--surface-3); color: var(--text); cursor: not-allowed; }
+.editable:disabled .switch, .editable:disabled .email-check { cursor: not-allowed; }
+.editable:disabled .ql-toolbar { display: none; }
+.editable:disabled .ql-container { border-top: 1px solid var(--border-strong); background: var(--surface-3); }

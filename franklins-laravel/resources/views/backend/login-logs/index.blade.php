@@ -50,17 +50,20 @@
     <noscript><button type="submit" class="btn btn--secondary">Apply</button></noscript>
   </form>
 
+  @can('storeback.delete-login-logs')
   <div class="bulk" data-bulk hidden>
     <span class="bulk__count"><strong data-selected-count>0</strong> selected</span>
     <button type="button" class="btn btn--sm btn--danger-outline" data-delete-open>Delete</button>
     <button type="button" class="btn btn--sm btn--link" data-clear-selection>Clear</button>
   </div>
+  @endcan
 
   <div data-login-log-list>
     @include('backend.login-logs.partials.list')
   </div>
 </section>
 
+@can('storeback.delete-login-logs')
 <dialog class="dialog" id="delete-dialog" aria-labelledby="delete-title">
   <form method="post" action="{{ route('admin.login-logs.destroy') }}" class="dialog__form" data-delete-form>
     @csrf
@@ -73,4 +76,5 @@
     </div>
   </form>
 </dialog>
+@endcan
 @endsection

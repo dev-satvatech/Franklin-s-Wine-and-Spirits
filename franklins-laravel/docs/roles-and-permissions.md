@@ -22,8 +22,23 @@ Who may do what, with `spatie/laravel-permission` 8. Built in five steps (P505â€
 
 Who counts as staff is a permission too: `portal.access` opens the Admin Panel (`User::isStaff()`, `User::staff()`, `User::notStaff()`).
 
-**Don't give anyone the Staff role yet.** Order and customer pages have no permission of their own until P506, so it would open more than
-the table says.
+## Where permissions are asked for
+
+- **Routes** (`routes/backend.php`): each module is a group with `can:<module>.view`, and an action adds its own, such as
+  `can:orders.refund`. Two addresses serve several modules, so their form request asks for the right one: `/portal/settings/options`
+  (`OptionForm::permission()` for every option sent) and images (`ImageOwners::permission()`).
+- **Menu, buttons and links**: `@can` in the views. `<x-backend.link can="..." :href="...">` is a link that becomes plain words without
+  the permission; `<x-backend.editable can="...">` is a form that can be read but not changed.
+- **Lists, search and dashboard**: the services that make buttons and links ask `Gate::allows()`. The dashboard's cards and the top bar's
+  results only cover modules the person may view.
+- **Notifications** go only to people who may open the page they link to (`StaffNotificationType::permission()`), whatever is chosen on
+  the notification types page.
+- Everyone with `portal.access` has the dashboard and their own notifications.
+- Rules of the store are not permissions and bind a Super Admin too: the order of statuses, the 21+ ID check, no account buttons
+  on a staff account (gate `manage-customer`).
+
+`PortalPermissionsTest` fails when a portal route has no permission, when a role can open an address it shouldn't, and when a page offers
+a link or button the person may not use.
 
 ## The first Super Admin
 
@@ -53,7 +68,7 @@ The package's own five tables with their standard names, so without this project
 
 1. Add it to `App\Services\Access\PermissionCatalog::MODULES`, and to the roles that start with it in `startsWith()`.
 2. Make a migration that calls `app(AccessSync::class)->run()`. It adds what is missing and never undoes a choice made in the Admin Panel.
-3. Ask for it in the code: on the route and around the button.
+3. Ask for it in the code: on the route and around the button. The test above names a route that was forgotten.
 
 ## Good to know
 

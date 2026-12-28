@@ -36,7 +36,7 @@ Built 2026-12-22 (P298). Table: `product_reviews`. Code: `App\Services\Reviews\P
 
 ## Approving and disabling (Admin Panel, `/portal/reviews`)
 
-Code: `App\Services\Reviews\ReviewModeration`. All staff read the list; only admins add, edit, delete, approve and disable (gate `moderate-reviews`).
+Code: `App\Services\Reviews\ReviewModeration`. `reviews.view` opens the list; adding, editing, deleting, approving and disabling need `reviews.manage`.
 
 | Status | Shown as | On the website |
 |---|---|---|

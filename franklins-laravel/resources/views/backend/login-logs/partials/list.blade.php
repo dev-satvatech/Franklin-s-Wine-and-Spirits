@@ -9,7 +9,7 @@
     <table class="table table--orders table--logins">
       <thead>
         <tr>
-          <th scope="col" class="col-check"><input type="checkbox" id="check-all" aria-label="Select all logs on this page"></th>
+          @can('storeback.delete-login-logs')<th scope="col" class="col-check"><input type="checkbox" id="check-all" aria-label="Select all logs on this page"></th>@endcan
           <th scope="col">Date and time</th>
           <th scope="col">User</th>
           <th scope="col">Status</th>
@@ -21,7 +21,7 @@
       <tbody>
         @foreach ($logs as $log)
           <tr>
-            <td class="col-check"><input type="checkbox" class="row-check" value="{{ $log['id'] }}" aria-label="Select the login of {{ $log['email'] }}, {{ $log['date'] }} {{ $log['time'] }}"></td>
+            @can('storeback.delete-login-logs')<td class="col-check"><input type="checkbox" class="row-check" value="{{ $log['id'] }}" aria-label="Select the login of {{ $log['email'] }}, {{ $log['date'] }} {{ $log['time'] }}"></td>@endcan
             <td data-label="Date and time"><span class="cell-stack"><span>{{ $log['date'] }}</span><small>{{ $log['time'] }}</small></span></td>
             <td data-label="User" class="col-user">
               <span class="cell-stack">

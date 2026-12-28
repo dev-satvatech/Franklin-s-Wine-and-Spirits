@@ -27,9 +27,9 @@
             <td data-label="Status"><span class="cell-stack"><span><span class="status status--{{ $row['css'] }}">{{ $row['status'] }}</span></span>@if ($row['over'])<small>Over</small>@endif</span></td>
             <td class="col-action">
               <div class="row-actions">
-                <a class="btn btn--sm btn--secondary" href="{{ $row['url'] }}">Edit<span class="sr-only"> {{ $row['title'] }}</span></a>
-                <a class="btn btn--sm btn--secondary" href="{{ $row['copyUrl'] }}">Duplicate<span class="sr-only"> {{ $row['title'] }}</span></a>
-                @include('backend.catalog.partials.row-delete', ['url' => $row['deleteUrl'], 'name' => $row['title'], 'blocked' => $row['blocked']])
+                <a class="btn btn--sm btn--secondary" href="{{ $row['url'] }}">@can('events.edit') Edit @else View @endcan<span class="sr-only"> {{ $row['title'] }}</span></a>
+                @can('events.create')<a class="btn btn--sm btn--secondary" href="{{ $row['copyUrl'] }}">Duplicate<span class="sr-only"> {{ $row['title'] }}</span></a>@endcan
+                @include('backend.catalog.partials.row-delete', ['can' => 'events.delete', 'url' => $row['deleteUrl'], 'name' => $row['title'], 'blocked' => $row['blocked']])
               </div>
             </td>
           </tr>

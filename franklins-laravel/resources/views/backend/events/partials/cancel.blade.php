@@ -1,4 +1,5 @@
 {{-- Cancelling an event, or publishing it again. Not for a draft, which is not on the website. $event --}}
+@can('events.edit')
 @if ($event->isPublished() || $event->isCancelled())
   @php($off = $event->isCancelled())
   <section class="card" id="cancel-card" aria-labelledby="cancel-title" tabindex="-1">
@@ -11,3 +12,4 @@
     @error('event')<p class="edit-field__error" role="alert">{{ $message }}</p>@enderror
   </section>
 @endif
+@endcan

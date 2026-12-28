@@ -6,6 +6,7 @@ use App\Models\Brand;
 use App\Models\Department;
 use App\Support\Money;
 use Illuminate\Database\Query\Builder;
+use Illuminate\Support\Facades\Gate;
 
 /** What was sold, from the order lines. Department, category and brand are the ones the product was sold under. */
 class ProductReport implements ReportSource
@@ -124,7 +125,7 @@ class ProductReport implements ReportSource
     {
         $url = match (true) {
             $row->id === null => null,
-            $filters->group === '' => route('admin.products.show', $row->family),
+            $filters->group === '' => Gate::allows('products.view') ? route('admin.products.show', $row->family) : null,
             // A department or brand opens its products.
             $filters->group !== 'category' => route('admin.reports.show', ['report' => $filters->report] + $filters->query([$filters->group => $row->id, 'group' => '', 'sort' => '', 'dir' => ''])),
             default => null,

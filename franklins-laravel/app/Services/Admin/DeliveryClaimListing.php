@@ -32,6 +32,11 @@ class DeliveryClaimListing extends InquiryListing
         return 'admin.delivery-claims.index';
     }
 
+    public function module(): string
+    {
+        return 'delivery-claims';
+    }
+
     public function noun(): string
     {
         return 'claim';

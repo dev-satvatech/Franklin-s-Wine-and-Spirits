@@ -1,7 +1,7 @@
 <section class="card" aria-labelledby="customer-title">
   <div class="card__head">
     <h2 class="card__title" id="customer-title">Customer</h2>
-    <a class="card__link" href="{{ $o['person']['url'] }}">View profile</a>
+    @can('customers.view')<a class="card__link" href="{{ $o['person']['url'] }}">View profile</a>@endcan
   </div>
   <div class="person">
     <span class="person__avatar" aria-hidden="true">{{ $o['person']['initials'] }}</span>
@@ -22,10 +22,12 @@
       <x-backend.edit-field name="phone" label="Phone" type="tel" :value="$o['phone']" max="20" wide />
     </div>
   @endif
+  @can('customers.view')
   <div class="mini-stats">
     <div><span>Total spent</span><strong>{{ $o['person']['spent'] }}</strong></div>
     <div><span>Average order</span><strong>{{ $o['person']['average'] }}</strong></div>
     <div><span>Last order</span><strong>{{ $o['person']['last'] }}</strong></div>
     <div><span>Store credit</span><strong>—</strong></div>
   </div>
+  @endcan
 </section>

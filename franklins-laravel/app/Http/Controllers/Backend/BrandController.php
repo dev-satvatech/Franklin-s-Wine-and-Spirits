@@ -21,7 +21,7 @@ class BrandController extends CatalogController
     public function index(Request $request, BrandListing $listing): View|JsonResponse
     {
         return $this->list($request, $listing, self::TABLE, [
-            'title' => 'Brands', 'add' => ['url' => route('admin.brands.create'), 'label' => 'Add brand'], 'deletes' => true,
+            'title' => 'Brands', 'add' => ['url' => route('admin.brands.create'), 'label' => 'Add brand', 'can' => 'brands.create'], 'deletes' => 'brands.delete',
             'intro' => 'The makers of the products. The ones with the most products show under “Shop by brand” on the home page.',
         ]);
     }

@@ -1,4 +1,4 @@
-{{-- Adding or editing one review, for admins. $review: a ProductReview, new or with its family and user --}}
+{{-- Adding or editing one review. $review: a ProductReview, new or with its family and user --}}
 @use('App\Enums\ReviewStatus')
 @php
   $new = ! $review->exists;
@@ -61,7 +61,7 @@
       <div data-part="about">@include('backend.reviews.partials.about')</div>
     </section>
     @include('backend.catalog.partials.delete-card', [
-      'url' => route('admin.reviews.destroy', $review), 'noun' => 'review', 'name' => 'Review by '.$review->authorName(), 'blocked' => null,
+      'can' => 'reviews.manage', 'url' => route('admin.reviews.destroy', $review), 'noun' => 'review', 'name' => 'Review by '.$review->authorName(), 'blocked' => null,
       'note' => 'It leaves the website and the product’s rating for good. Disable it instead to keep it here.',
     ])
   @endif

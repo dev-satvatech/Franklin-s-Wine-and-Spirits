@@ -3,6 +3,7 @@
   $noun = $listing->noun();
   $claims = $noun === 'claim';
 @endphp
+@can($listing->module().'.manage')
 <dialog class="dialog" id="bulk-status-dialog" aria-labelledby="bulk-status-title">
   <form method="post" action="{{ route($route.'.bulk.status') }}" class="dialog__form" data-bulk-form="Update" data-failed="No status was changed" novalidate>
     @csrf
@@ -48,8 +49,9 @@
     </div>
   </form>
 </dialog>
+@endcan
 
-@can('delete-inquiries')
+@can($listing->module().'.delete')
   <dialog class="dialog" id="bulk-delete-dialog" aria-labelledby="bulk-delete-title">
     <form method="post" action="{{ route($route.'.bulk.destroy') }}" class="dialog__form" data-bulk-form="Delete" data-failed="Nothing was deleted">
       @csrf

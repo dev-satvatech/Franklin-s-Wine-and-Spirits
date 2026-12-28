@@ -9,7 +9,7 @@ use Illuminate\Contracts\View\View;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 
-/** Which order and booking events notify staff, and whom. For admins only. Each card is saved by admin-settings.js. */
+/** Which order and booking events notify staff, and whom (notifications.types). Each card is saved by admin-settings.js. */
 class NotificationTypeController extends Controller
 {
     public function __construct(private readonly NotificationTypes $types) {}

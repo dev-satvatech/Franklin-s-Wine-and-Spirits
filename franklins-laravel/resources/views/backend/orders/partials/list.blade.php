@@ -9,7 +9,7 @@
     <table class="table table--orders">
       <thead>
         <tr>
-          <th scope="col" class="col-check"><input type="checkbox" id="check-all" aria-label="Select all orders"></th>
+          @can('orders.process')<th scope="col" class="col-check"><input type="checkbox" id="check-all" aria-label="Select all orders"></th>@endcan
           <th scope="col">Order</th>
           <th scope="col">Fulfilment</th>
           <th scope="col">Customer</th>

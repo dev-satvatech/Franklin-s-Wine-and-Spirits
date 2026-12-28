@@ -15,7 +15,7 @@ links, copyright line and website address.
 
 ## The Emails page
 
-`/portal/emails` in the Admin Panel, for admins only. It lists the 25 emails; each has a subject, a title and a text that can be changed.
+`/portal/emails` in the Admin Panel (permission `storeback.emails`; the sender and mail server need `storeback.email-settings`). It lists the 25 emails; each has a subject, a title and a text that can be changed.
 
 - **Words** are in `App\Services\Emails\EmailDefaults`. A changed one is saved in the table `email_templates`; a field that is the same
   as the default is stored as null, so "Reset to default" only empties the fields. Resetting never switches an email on or off.

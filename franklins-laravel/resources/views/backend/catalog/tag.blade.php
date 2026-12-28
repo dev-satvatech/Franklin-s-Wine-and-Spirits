@@ -17,36 +17,37 @@
     <form method="post" action="{{ $new ? route('admin.tags.store') : route('admin.tags.update', $tag) }}" class="settings-form" data-tag-form @if ($new) data-once @else data-catalog-form @endif novalidate>
       @csrf
       @unless ($new) @method('PUT') @endunless
-      <div class="settings-fields">
-        <x-backend.field name="product_tag_name" label="Name" required maxlength="191" :value="$tag->product_tag_name" />
-        <x-backend.field name="product_tag_slug" label="Slug" :optional="$new" :required="! $new" maxlength="100" :value="$tag->product_tag_slug" :data-slug-from="$new ? 'product_tag_name' : null" :hint="$new ? 'Made from the name. You can change it.' : 'Lowercase letters, numbers and hyphens. Changing the name doesn’t change it.'" />
-        <x-backend.status-switch name="product_tag_is_active" wide :value="(int) $tag->product_tag_is_active" hint="An inactive tag stays on its products but can’t be put on more of them, and leaves the website. Tabs and collections that use it are then empty." />
-        <x-backend.colour-field name="product_tag_bg_color" label="Background colour" :value="$tag->product_tag_bg_color" />
-        <x-backend.colour-field name="product_tag_text_color" label="Text colour" :value="$tag->product_tag_text_color" />
-        <div class="edit-field edit-field--wide">
-          <span class="edit-field__caption">Preview</span>
-          <span><span class="tag-label" style="{{ $tag->badgeStyle() }}" data-tag-preview>{{ $tag->product_tag_name ?: 'New tag' }}</span></span>
-          <span class="settings-hint" role="status" data-tag-contrast></span>
+      <x-backend.editable :can="$new ? 'tags.create' : 'tags.edit'" :button="$new ? 'Add tag' : 'Save changes'">
+        <div class="settings-fields">
+          <x-backend.field name="product_tag_name" label="Name" required maxlength="191" :value="$tag->product_tag_name" />
+          <x-backend.field name="product_tag_slug" label="Slug" :optional="$new" :required="! $new" maxlength="100" :value="$tag->product_tag_slug" :data-slug-from="$new ? 'product_tag_name' : null" :hint="$new ? 'Made from the name. You can change it.' : 'Lowercase letters, numbers and hyphens. Changing the name doesn’t change it.'" />
+          <x-backend.status-switch name="product_tag_is_active" wide :value="(int) $tag->product_tag_is_active" hint="An inactive tag stays on its products but can’t be put on more of them, and leaves the website. Tabs and collections that use it are then empty." />
+          <x-backend.colour-field name="product_tag_bg_color" label="Background colour" :value="$tag->product_tag_bg_color" />
+          <x-backend.colour-field name="product_tag_text_color" label="Text colour" :value="$tag->product_tag_text_color" />
+          <div class="edit-field edit-field--wide">
+            <span class="edit-field__caption">Preview</span>
+            <span><span class="tag-label" style="{{ $tag->badgeStyle() }}" data-tag-preview>{{ $tag->product_tag_name ?: 'New tag' }}</span></span>
+            <span class="settings-hint" role="status" data-tag-contrast></span>
+          </div>
+          <x-backend.field name="product_tag_icon" label="Icon" optional wide maxlength="255" :value="$tag->product_tag_icon" hint="Kept for the website, which doesn’t show tags on products yet." />
         </div>
-        <x-backend.field name="product_tag_icon" label="Icon" optional wide maxlength="255" :value="$tag->product_tag_icon" hint="Kept for the website, which doesn’t show tags on products yet." />
-      </div>
-      <div class="settings-form__actions"><button type="submit" class="btn btn--primary">{{ $new ? 'Add tag' : 'Save changes' }}</button></div>
+      </x-backend.editable>
     </form>
   </section>
 
   <div class="stack">
-  @include('backend.catalog.partials.images-card', ['model' => $tag, 'title' => 'Icon'])
+  @include('backend.catalog.partials.images-card', ['module' => 'tags', 'model' => $tag, 'title' => 'Icon'])
   @unless ($new)
   <section class="card" aria-labelledby="about-title">
     <h2 class="card__title" id="about-title">With this tag</h2>
     <dl class="kv kv--rows">
-      <div><dt>Products</dt><dd><a href="{{ route('admin.products.index', ['tag' => $tag->product_tag_id]) }}">{{ $products }}</a></dd></div>
+      <div><dt>Products</dt><dd><x-backend.link can="products.view" :href="route('admin.products.index', ['tag' => $tag->product_tag_id])">{{ $products }}</x-backend.link></dd></div>
       <div><dt>Fixed key</dt><dd>{{ $tag->product_tag_key }}</dd></div>
     </dl>
     <p class="settings-hint">Tags are put on the sizes of a product, on the product’s page. The home page and collections find it by its key, so they keep working when you change the slug.</p>
   </section>
   @include('backend.catalog.partials.delete-card', [
-    'url' => route('admin.tags.destroy', $tag), 'noun' => 'tag', 'name' => $tag->product_tag_name,
+    'can' => 'tags.delete', 'url' => route('admin.tags.destroy', $tag), 'noun' => 'tag', 'name' => $tag->product_tag_name,
     'blocked' => $tag->isBuiltIn() ? 'It can’t be deleted: a tab of the home page shows the products with this tag. Set it to Inactive to hide it.' : null,
     'note' => $products > 0 ? 'It comes off '.$products.' '.Str::plural('product', $products).'. The products stay.' : 'No product has it.',
   ])

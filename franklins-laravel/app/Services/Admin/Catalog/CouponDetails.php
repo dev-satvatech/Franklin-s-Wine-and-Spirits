@@ -11,6 +11,7 @@ use App\Services\Catalog\SearchTerms;
 use App\Support\Money;
 use App\Support\ProductLabels;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Facades\Gate;
 
 /**
  * A coupon's page: the sizes and departments it is limited to, and the orders it was used on. The coupon's lists hold product
@@ -86,10 +87,10 @@ class CouponDetails
         $departments = Department::query()->whereIn('department_key', [...$coupon->productTypeList(), ...$coupon->excludedProductTypeList()])->get()->keyBy('department_key');
         $links = fn (array $types, array $products) => [
             ...array_map(fn (string $key) => isset($departments[$key])
-                ? ['text' => 'All of '.$departments[$key]->department_name, 'url' => route('admin.departments.show', $departments[$key])]
+                ? ['text' => 'All of '.$departments[$key]->department_name, 'url' => Gate::allows('departments.view') ? route('admin.departments.show', $departments[$key]) : null]
                 : ['text' => 'Department '.$key.' (deleted)', 'url' => null], $types),
             ...array_map(fn (string $id) => isset($items[$id])
-                ? ['text' => self::name($items[$id]), 'url' => route('admin.products.show', $items[$id]->product_family_id).'#size-'.$id]
+                ? ['text' => self::name($items[$id]), 'url' => Gate::allows('products.view') ? route('admin.products.show', $items[$id]->product_family_id).'#size-'.$id : null]
                 : ['text' => 'Product '.$id.' (deleted)', 'url' => null], $products),
         ];
 

@@ -3,7 +3,7 @@
 @if ($rows->isEmpty())
   @include('backend.catalog.partials.empty', ['nouns' => 'reviews'])
 @else
-  @can('moderate-reviews')
+  @can('reviews.manage')
     {{-- For the ticked rows, whose boxes belong to this form. CSS shows it once a row is ticked. --}}
     <form method="post" action="{{ route('admin.reviews.bulk') }}" id="review-bulk" class="bulk" data-review-bulk>
       @csrf
@@ -18,20 +18,20 @@
     <table class="table table--orders table--catalog table--reviews">
       <thead>
         <tr>
-          @can('moderate-reviews')<th scope="col" class="col-check"><input type="checkbox" data-check-all form="review-bulk" aria-label="Select every review on this page"></th>@endcan
+          @can('reviews.manage')<th scope="col" class="col-check"><input type="checkbox" data-check-all form="review-bulk" aria-label="Select every review on this page"></th>@endcan
           <th scope="col">Rating</th>
           <th scope="col">Review</th>
           <th scope="col">Product</th>
           <th scope="col">Customer</th>
           <th scope="col">Written</th>
           <th scope="col">Status</th>
-          @can('moderate-reviews')<th scope="col"><span class="sr-only">Actions</span></th>@endcan
+          @can('reviews.manage')<th scope="col"><span class="sr-only">Actions</span></th>@endcan
         </tr>
       </thead>
       <tbody>
         @foreach ($rows as $row)
           <tr>
-            @can('moderate-reviews')<td class="col-check"><input type="checkbox" class="row-check" name="reviews[{{ $row['id'] }}]" value="{{ $row['seen'] ?? 0 }}" form="review-bulk" aria-label="Select the review by {{ $row['customer'] }}"></td>@endcan
+            @can('reviews.manage')<td class="col-check"><input type="checkbox" class="row-check" name="reviews[{{ $row['id'] }}]" value="{{ $row['seen'] ?? 0 }}" form="review-bulk" aria-label="Select the review by {{ $row['customer'] }}"></td>@endcan
             <td data-label="Rating" class="col-rating"><span @class(['stars', 'stars--low' => $row['rating'] < 3]) role="img" aria-label="{{ $row['rating'] }} of 5 stars">{{ str_repeat('★', $row['rating']) }}<span>{{ str_repeat('★', 5 - $row['rating']) }}</span></span></td>
             <td data-label="Review" class="col-wide col-review">
               @if ($row['comment'] === '')
@@ -46,11 +46,11 @@
               @endif
               @if ($row['edited'])<small class="info__muted">{{ $row['edited'] }}</small>@endif
             </td>
-            <td data-label="Product" class="col-name"><a class="cell-link" href="{{ $row['productUrl'] }}">{{ $row['product'] }}</a></td>
+            <td data-label="Product" class="col-name"><x-backend.link can="products.view" :href="$row['productUrl']" class="cell-link">{{ $row['product'] }}</x-backend.link></td>
             <td data-label="Customer" class="col-name"><span class="cell-stack">@if ($row['customerUrl'])<a class="cell-link" href="{{ $row['customerUrl'] }}">{{ $row['customer'] }}</a>@else<span>{{ $row['customer'] }}</span>@endif @if ($row['email'])<small>{{ $row['email'] }}</small>@endif @if ($row['addedByStaff'])<small>Added by staff</small>@endif</span></td>
             <td data-label="Written" class="col-date">{{ $row['written'] }}</td>
             <td data-label="Status"><span class="status status--{{ $row['state']->css() }}">{{ $row['state']->label() }}</span></td>
-            @can('moderate-reviews')
+            @can('reviews.manage')
               <td class="col-action">
                 <div class="row-actions">
                 <a class="btn btn--sm btn--secondary" href="{{ $row['url'] }}">Edit<span class="sr-only"> the review by {{ $row['customer'] }}</span></a>

@@ -17,6 +17,7 @@ use App\Services\Settings\DeliveryRules;
 use App\Support\Money;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
+use Illuminate\Support\Facades\Gate;
 
 /**
  * Everything on the Admin Panel's order page. Amounts, items, addresses and promo codes come from the same
@@ -31,7 +32,7 @@ class OrderDetails
         private readonly CustomerHistory $history,
     ) {}
 
-    /** @return array<string, mixed> */
+    /** Also what the signed-in person may do with it now. @return array<string, mixed> */
     public function for(Order $order): array
     {
         $order->load([
@@ -71,16 +72,16 @@ class OrderDetails
             'steps' => $this->steps($order, $placed),
             'courier' => $this->courier($order->deliveries->sortByDesc('delivery_id')->first()),
             'method' => $order->order_delivery_method?->value ?? $order->deliveries->sortByDesc('delivery_id')->first()?->partner->delivery_partner_code,
-            'canChooseMethod' => OrderWorkflow::canChooseMethod($order),
+            'canChooseMethod' => Gate::allows('orders.process') && OrderWorkflow::canChooseMethod($order),
             'activity' => $this->activity($order),
             'paidAt' => ($paid = $order->payments->sortByDesc('payment_id')->first()?->payment_paid_at) ? $this->text->local($paid)->format('M j, g:i A') : null,
-            'canReturn' => OrderWorkflow::canReturn($order),
+            'canReturn' => Gate::allows('orders.process') && OrderWorkflow::canReturn($order),
             'canCancel' => OrderWorkflow::canCancel($order),
             'canRefund' => OrderWorkflow::canRefund($order),
             'idChecked' => $order->order_id_checked_at ? implode(' · ', array_filter([$this->staffName($order->idCheckedBy), $this->text->local($order->order_id_checked_at)->format('M j, g:i A')])) : null,
             'phoneHref' => $order->order_phone,
             'person' => $this->person($order),
-            'edit' => OrderEditor::canEdit($order) ? $this->form->for($order) : null,
+            'edit' => Gate::allows('orders.edit') && OrderEditor::canEdit($order) ? $this->form->for($order) : null,
         ];
     }
 

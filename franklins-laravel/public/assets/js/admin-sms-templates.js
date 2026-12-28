@@ -88,6 +88,8 @@
 
   /* ---------- Adding, editing and deleting ---------- */
 
+  if (!edit) return; // someone who may only look
+
   var form = edit.querySelector('form');
 
   function showErrors(errors) {

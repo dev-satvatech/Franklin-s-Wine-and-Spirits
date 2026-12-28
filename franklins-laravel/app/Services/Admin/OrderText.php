@@ -10,6 +10,7 @@ use App\Services\Settings\StoreSettings;
 use App\Support\Money;
 use Carbon\CarbonImmutable;
 use Carbon\CarbonInterface;
+use Illuminate\Support\Facades\Gate;
 
 /** An order in the words the Admin Panel uses: the parts the list, the dashboard and the order page share. */
 class OrderText
@@ -30,7 +31,7 @@ class OrderText
             'phone' => $this->phone($order->order_phone),
             'payment' => $this->payment($order),
             'status' => $order->order_status,
-            'next' => $next = OrderWorkflow::next($order->order_status, $order->order_fulfilment),
+            'next' => $next = Gate::allows('orders.process') ? OrderWorkflow::next($order->order_status, $order->order_fulfilment) : null,
             'nextAction' => $next ? OrderStatusView::action($next, $order->order_fulfilment) : null,
             'total' => Money::format(Money::toCents($order->order_total)),
         ];

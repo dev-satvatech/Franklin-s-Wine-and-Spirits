@@ -5,8 +5,9 @@
   $age = number_format($logs->days()).' '.Str::plural('day', $logs->days());
 @endphp
 <h2 class="card__title" id="logs-title" tabindex="-1">Automatic Log Cleanup</h2>
-<p class="settings-text">Deletes <a href="{{ route('admin.login-logs.index') }}">login logs</a> older than {{ $age }}. Newer ones are kept.</p>
+<p class="settings-text">Deletes <x-backend.link can="storeback.login-logs" :href="route('admin.login-logs.index')">login logs</x-backend.link> older than {{ $age }}. Newer ones are kept.</p>
 
+@can('storeback.delete-login-logs')
 <form method="post" action="{{ route('admin.settings.logs.update') }}" class="settings-side-form" novalidate data-panel-form data-failed="The log cleanup was not saved">
   @csrf
   @method('PUT')
@@ -37,6 +38,7 @@
     </span>
   </div>
 </form>
+@endcan
 
 <dl class="kv kv--rows">
   <div><dt>Next cleanup</dt><dd>{{ $logs->nextRun()->format('M j, Y, g:i A') }}</dd></div>
@@ -44,6 +46,7 @@
   <div><dt>Logs now</dt><dd>{{ number_format($count) }}</dd></div>
 </dl>
 
+@can('storeback.delete-login-logs')
 <button type="button" class="btn btn--danger-outline btn--block" data-dialog-open="flush-logs-dialog" @disabled($count === 0)>
   <x-backend.icon name="trash" class="icon" />
   Flush Logs
@@ -61,3 +64,4 @@
     </div>
   </form>
 </dialog>
+@endcan

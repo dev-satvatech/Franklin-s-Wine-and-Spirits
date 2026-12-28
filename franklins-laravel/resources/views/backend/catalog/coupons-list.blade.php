@@ -30,8 +30,8 @@
             <td data-label="Added" class="col-date">{{ $row['added'] }}</td>
             <td class="col-action">
               <div class="row-actions">
-                <a class="btn btn--sm btn--secondary" href="{{ $row['url'] }}">Edit<span class="sr-only"> {{ $row['title'] }}</span></a>
-                @include('backend.catalog.partials.row-delete', ['url' => $row['deleteUrl'], 'name' => $row['title']])
+                <a class="btn btn--sm btn--secondary" href="{{ $row['url'] }}">@can('coupons.edit') Edit @else View @endcan<span class="sr-only"> {{ $row['title'] }}</span></a>
+                @include('backend.catalog.partials.row-delete', ['can' => 'coupons.delete', 'url' => $row['deleteUrl'], 'name' => $row['title']])
               </div>
             </td>
           </tr>

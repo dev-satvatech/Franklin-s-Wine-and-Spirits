@@ -13,7 +13,7 @@
   </div>
   <div class="page-head__actions">
     @include('backend.partials.refresh', ['label' => 'Refresh report'])
-    @can('export-reports')
+    @can('reports.export')
       <a class="btn btn--secondary" href="{{ route('admin.reports.export', ['report' => $type] + $filters->query()) }}" data-export title="The main table of this report, with every row">
         <x-backend.icon name="download" class="icon" style="width:16px;height:16px" />
         Export CSV

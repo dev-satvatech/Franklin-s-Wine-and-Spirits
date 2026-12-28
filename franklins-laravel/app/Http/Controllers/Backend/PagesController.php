@@ -8,7 +8,7 @@ use Illuminate\Contracts\View\View;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
-/** Pages & Banners (the "manage-storefront" gate on the routes). The Pages tab has no content yet. */
+/** Pages & Banners (storefront.pages). The Pages tab has no content yet. */
 class PagesController extends Controller
 {
     /** JSON is the list of banners alone, for the scripts. */

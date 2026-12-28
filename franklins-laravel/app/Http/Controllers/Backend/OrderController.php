@@ -20,7 +20,7 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class OrderController extends Controller
 {
-    /** The list of index() as a CSV file, on one page. Only admins (the route's can: check). */
+    /** The list of index() as a CSV file, on one page. Needs orders.export (the route's can: check). */
     public function export(Request $request, OrderExport $export): StreamedResponse
     {
         Log::info('Orders exported', ['by_user_id' => $request->user()->getKey()]);

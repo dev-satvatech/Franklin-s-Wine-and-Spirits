@@ -20,7 +20,7 @@ use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\ValidationException;
 
 /**
- * The Email settings tab: the sender, the mail server, who gets the store's emails, and a test. For admins only.
+ * The Email settings tab: the sender, the mail server, who gets the store's emails, and a test (storeback.email-settings).
  * admin-emails.js sends the forms in the background and gets JSON back; without JavaScript they are normal forms with a redirect.
  */
 class EmailSettingsController extends Controller

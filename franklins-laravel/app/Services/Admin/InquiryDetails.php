@@ -11,6 +11,7 @@ use App\Models\InquiryActivity;
 use App\Models\InquiryNote;
 use App\Models\Order;
 use Carbon\CarbonInterface;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Str;
 
 /** The Admin Panel's page of one event enquiry or delivery claim, ready to show. */
@@ -47,7 +48,9 @@ class InquiryDetails
             'history' => $activities->map($this->line(...))->push([
                 'text' => ($claim ? 'Claim' : 'Inquiry').' sent from the website', 'detail' => null, 'time' => $this->time($inquiry->{$inquiry::CREATED_AT}), 'failed' => false,
             ])->all(),
-            'profileUrl' => $claim?->user && ! $claim->user->isStaff() ? route('admin.customers.show', $claim->user) : null,
+            // The first part of its permissions.
+            'module' => $claim ? 'delivery-claims' : 'event-inquiries',
+            'profileUrl' => $claim?->user && ! $claim->user->isStaff() && Gate::allows('customers.view') ? route('admin.customers.show', $claim->user) : null,
             'order' => $claim ? $this->order($claim) : null,
             'routes' => [
                 'index' => route($route.'index'),
@@ -65,6 +68,8 @@ class InquiryDetails
         $route = $inquiry instanceof EventEnquiry ? 'admin.event-inquiries.notes.email' : 'admin.delivery-claims.notes.email';
         $emailed = $activities->where('inquiry_activity_type', InquiryActivityType::Emailed)->groupBy('inquiry_note_id');
 
+        $mayEmail = Gate::allows($inquiry instanceof EventEnquiry ? 'event-inquiries.manage' : 'delivery-claims.manage');
+
         $rows = $inquiry->notes()->orderByDesc('inquiry_note_id')->get()->map(fn (InquiryNote $note) => [
             'type' => $note->inquiry_note_type,
             'id' => $note->getKey(),
@@ -77,7 +82,7 @@ class InquiryDetails
             // The newest email comes first.
             'emailed' => ($last = $emailed->get($note->getKey())?->first())
                 ? 'Emailed to '.$last->inquiry_activity_recipient.' on '.$this->time($last->inquiry_activity_created_at) : null,
-            'emailUrl' => $inquiry instanceof DeliveryClaim && $note->inquiry_note_type === InquiryNoteType::Admin ? null : route($route, [$inquiry->getKey(), $note->getKey()]),
+            'emailUrl' => ! $mayEmail || ($inquiry instanceof DeliveryClaim && $note->inquiry_note_type === InquiryNoteType::Admin) ? null : route($route, [$inquiry->getKey(), $note->getKey()]),
         ]);
 
         return [
@@ -119,7 +124,7 @@ class InquiryDetails
 
         return [
             'number' => $typed,
-            'url' => $order ? route('admin.orders.show', $order) : null,
+            'url' => $order && Gate::allows('orders.view') ? route('admin.orders.show', $order) : null,
             'warning' => match (true) {
                 ! $order => 'There is no order with this number.',
                 ! $theirs => 'This order was placed with another email address.',

@@ -1,4 +1,4 @@
-@extends('backend.layouts.app', ['css' => ['admin-dashboard'], 'js' => ['admin-dashboard']])
+@extends('backend.layouts.app', ['css' => ['admin-dashboard'], 'js' => $ranges ? ['admin-dashboard'] : []])
 
 @section('title', 'Dashboard')
 
@@ -13,14 +13,17 @@
   </div>
   <div class="page-head__actions">
     @include('backend.partials.refresh', ['label' => 'Refresh dashboard'])
+    @if ($ranges)
     <div class="segmented" role="group" aria-label="Date range">
       <button type="button" data-range="today" aria-pressed="true">Today</button>
       <button type="button" data-range="week" aria-pressed="false">7 days</button>
       <button type="button" data-range="month" aria-pressed="false">30 days</button>
     </div>
+    @endif
   </div>
 </div>
 
+@if ($ranges)
 <section class="kpis" aria-label="Key numbers">
   @foreach (['sales' => 'Online sales', 'orders' => 'Orders', 'aov' => 'Average order', 'fees' => 'Delivery fees'] as $key => $label)
     @php($card = $ranges['today'][$key])
@@ -37,17 +40,38 @@
 {{-- The same four cards for each date range; admin-dashboard.js switches between them. --}}
 <script type="application/json" data-kpi-ranges>@json($ranges)</script>
 
+@endif
+
+{{-- Each card needs the permission of what it shows, so the ones that are left fill the page. --}}
+@if ($chart && $recentOrders)
 <div class="split split--stretch">
   @include('backend.dashboard.partials.sales-chart')
   @include('backend.dashboard.partials.order-queue')
 </div>
+@elseif ($chart)
+  @include('backend.dashboard.partials.sales-chart')
+@endif
 
-<div class="split">
-  @include('backend.dashboard.partials.recent-orders')
+@if ($recentOrders || $attention)
+<div @class(['split' => $recentOrders && (! $chart || $attention)])>
+  @includeWhen($recentOrders, 'backend.dashboard.partials.recent-orders')
 
+  @if (! $chart || $attention)
   <div class="stack">
-    @include('backend.dashboard.partials.pos-sync')
-    @include('backend.dashboard.partials.needs-attention')
+    @includeWhen($recentOrders && ! $chart, 'backend.dashboard.partials.order-queue')
+    @includeWhen($attention, 'backend.dashboard.partials.pos-sync')
+    @includeWhen($attention, 'backend.dashboard.partials.needs-attention')
   </div>
+  @endif
 </div>
+@endif
+
+@if (! $chart && ! $recentOrders && ! $attention)
+<section class="card">
+  <div class="empty">
+    <strong>Nothing to show here</strong>
+    <span>Your pages are in the side menu.</span>
+  </div>
+</section>
+@endif
 @endsection

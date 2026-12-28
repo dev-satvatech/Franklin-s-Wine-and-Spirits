@@ -22,7 +22,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 
-/** Text message subscribers, sending to them, and what was sent. For admins only. See docs/sms.md. */
+/** Text message subscribers, sending to them, and what was sent (sms.view, and sms.send to change or send something). See docs/sms.md. */
 class SmsController extends Controller
 {
     public function __construct(

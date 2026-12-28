@@ -16,7 +16,7 @@ class CategoryController extends CatalogController
     public function index(Request $request, CategoryListing $listing): View|JsonResponse
     {
         return $this->list($request, $listing, 'backend.catalog.categories-list', [
-            'title' => 'Categories', 'add' => ['url' => route('admin.categories.create'), 'label' => 'Add category'], 'intro' => 'Categories and subcategories of each department.',
+            'title' => 'Categories', 'add' => ['url' => route('admin.categories.create'), 'label' => 'Add category', 'can' => 'categories.create'], 'intro' => 'Categories and subcategories of each department.',
         ]);
     }
 

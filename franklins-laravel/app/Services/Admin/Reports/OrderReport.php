@@ -10,6 +10,7 @@ use App\Services\Admin\OrderStatusView;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Gate;
 
 /** How orders were handled. Every order placed in the period counts, also cancelled and refunded ones. */
 class OrderReport implements ReportSource
@@ -71,7 +72,7 @@ class OrderReport implements ReportSource
             $rows[] = [
                 'period' => $bucket['title'],
                 'iso' => $bucket['iso'],
-                'urls' => isset($days[$key]) ? ['placed' => $this->listUrl($filters, OrderFilters::ALL, $bucket['from'], $bucket['to'])] : [],
+                'urls' => isset($days[$key]) && Gate::allows('orders.view') ? ['placed' => $this->listUrl($filters, OrderFilters::ALL, $bucket['from'], $bucket['to'])] : [],
             ] + ($days[$key] ?? array_fill_keys($names, 0));
         }
 
@@ -177,7 +178,7 @@ class OrderReport implements ReportSource
                 'status' => OrderStatusView::label($status),
                 'orders' => $orders,
                 'share' => $all > 0 ? round($orders / $all * 100, 1) : 0,
-                'urls' => $orders > 0 ? ['orders' => $this->listUrl($filters, $tab, $filters->period->first->format('Y-m-d'), $filters->period->until->subDay()->format('Y-m-d'))] : [],
+                'urls' => $orders > 0 && Gate::allows('orders.view') ? ['orders' => $this->listUrl($filters, $tab, $filters->period->first->format('Y-m-d'), $filters->period->until->subDay()->format('Y-m-d'))] : [],
             ];
         }
 

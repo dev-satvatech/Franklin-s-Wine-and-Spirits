@@ -10,7 +10,7 @@ use App\Services\Admin\OrderListing;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
-/** The top bar's suggestions: the first orders and customers that the two lists would show for the same search. */
+/** The top bar's suggestions: the first orders and customers that the two lists would show for the same search, of the lists the person may open. */
 class SearchController extends Controller
 {
     /** Per group, so that both fit in the panel. */
@@ -24,8 +24,8 @@ class SearchController extends Controller
         return response()->json(['html' => view('backend.partials.header-suggestions', [
             'orderFilters' => $orderFilters,
             'customerFilters' => $customerFilters,
-            'orders' => $orders->suggestions($orderFilters, self::LIMIT),
-            'customers' => $customers->suggestions($customerFilters, self::LIMIT),
+            'orders' => $request->user()->can('orders.view') ? $orders->suggestions($orderFilters, self::LIMIT) : null,
+            'customers' => $request->user()->can('customers.view') ? $customers->suggestions($customerFilters, self::LIMIT) : null,
         ])->render()]);
     }
 }

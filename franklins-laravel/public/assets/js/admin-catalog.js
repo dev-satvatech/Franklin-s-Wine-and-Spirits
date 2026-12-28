@@ -239,7 +239,8 @@
           return;
         }
         Object.keys(r.body.parts).forEach(function (name) {
-          document.querySelector('[data-part="' + name + '"]').innerHTML = r.body.parts[name];
+          var part = document.querySelector('[data-part="' + name + '"]'); // some are only there for who may use them
+          if (part) part.innerHTML = r.body.parts[name];
         });
         AdminAjax.toast(r.body.message);
       }).catch(function () {

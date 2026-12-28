@@ -18,7 +18,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
 
-/** The Emails page: the words of every email the website sends, and whether it is sent. For admins only. */
+/** The Emails page: the words of every email the website sends, and whether it is sent (storeback.emails). */
 class EmailTemplateController extends Controller
 {
     public function __construct(private readonly EmailTemplates $templates, private readonly EmailSamples $samples) {}

@@ -45,6 +45,18 @@ class OptionForm
 
     public function __construct(private readonly OptionService $options) {}
 
+    /** The permission of the page an option is on. */
+    public static function permission(string $key): string
+    {
+        $group = collect(self::GROUPS)->search(fn (string $pattern) => preg_match($pattern, $key) === 1);
+
+        return match (true) {
+            $group === self::HOURS => 'storefront.hours',
+            in_array($group, self::STOREBACK, true) => 'storeback.settings',
+            default => 'storefront.settings',
+        };
+    }
+
     /** @return Collection<string, Collection<int, OptionField>> group title => fields */
     public function groups(): Collection
     {

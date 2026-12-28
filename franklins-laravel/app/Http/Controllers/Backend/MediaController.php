@@ -80,7 +80,7 @@ class MediaController extends Controller
     /** @return array{OwnsImages&Model, ImageSlot} */
     private function find(string $owner, int $id, string $slot): array
     {
-        Gate::authorize(ImageOwners::gate($owner));
+        Gate::authorize(ImageOwners::permission($owner));
 
         return [ImageOwners::find($owner, $id), ImageOwners::slot($owner, $slot)];
     }

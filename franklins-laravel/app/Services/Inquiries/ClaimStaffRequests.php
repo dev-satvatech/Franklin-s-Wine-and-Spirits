@@ -13,11 +13,12 @@ use Illuminate\Support\Facades\DB;
 /** "Notify admin" on a delivery claim: asks chosen admins, on their Notifications page, to act on it. */
 class ClaimStaffRequests
 {
-    /** @return Collection<int, User> every admin but the person asking, by name */
+    /** @return Collection<int, User> every admin who may open claims, but the person asking, by name */
     public function admins(User $asking): Collection
     {
-        return User::query()->role([Role::SUPER_ADMIN, Role::ADMIN])->whereKeyNot($asking->getKey())
-            ->orderBy('user_first_name')->orderBy('user_last_name')->get();
+        return User::query()->role([Role::SUPER_ADMIN, Role::ADMIN])->with(User::STAFF_CHECK)->whereKeyNot($asking->getKey())
+            ->orderBy('user_first_name')->orderBy('user_last_name')->get()
+            ->filter(fn (User $user) => $user->can('delivery-claims.view'))->values();
     }
 
     /** @param  Collection<int, User>  $admins */

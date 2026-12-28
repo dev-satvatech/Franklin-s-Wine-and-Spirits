@@ -9,7 +9,7 @@
     <h1 class="page-head__title">Notifications</h1>
     <p class="page-head__meta">What happened with orders and event bookings, new inquiries, claims that need your action, and announcements to staff.</p>
   </div>
-  @can('manage-notifications')
+  @can('notifications.announcements')
     <div class="page-head__actions">
       <a class="btn btn--secondary" href="{{ route('admin.announcements.create') }}">New announcement</a>
     </div>

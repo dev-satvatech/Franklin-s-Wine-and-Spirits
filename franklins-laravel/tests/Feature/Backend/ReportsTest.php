@@ -152,7 +152,7 @@ class ReportsTest extends TestCase
         $this->assertSame(['Thu, Dec 10, 2026' => 5000, 'Tue, Dec 22, 2026' => 11000], $this->rows($report->tables[0], 'net'));
         $this->assertCount(30, $report->tables[0]->rows);
 
-        $dashboard = app(DashboardStats::class)->all()['ranges'];
+        $dashboard = app(DashboardStats::class)->all(sales: true, products: false)['ranges'];
         foreach (['today' => 'today', '7d' => 'week', '30d' => 'month'] as $period => $range) {
             $cards = collect($this->report('sales', ['period' => $period])->cards)->keyBy('label');
             foreach (['Online sales' => 'sales', 'Orders' => 'orders', 'Average order' => 'aov'] as $label => $key) {

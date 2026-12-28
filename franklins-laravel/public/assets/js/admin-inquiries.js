@@ -25,8 +25,8 @@
 
   /* ---------- Selection ---------- */
 
-  var bulk = document.querySelector('[data-bulk]');
-  var found = bulk.querySelector('[data-select-found]');
+  var bulk = document.querySelector('[data-bulk]'); // only for who may change or delete them
+  var found = bulk && bulk.querySelector('[data-select-found]');
   var max = Number(list.dataset.max);
   var selected = new Set(); // IDs, also of rows on other pages
 
@@ -34,6 +34,7 @@
   function checks() { return Array.from(list.querySelectorAll('.row-check')); }
 
   function update() {
+    if (!bulk) return;
     var rows = checks();
     rows.forEach(function (c) {
       c.checked = selected.has(c.value);
@@ -61,7 +62,7 @@
     if (e.target.id === 'check-all') choose(checks().map(function (c) { return c.value; }), e.target.checked);
     else if (e.target.matches('.row-check')) choose([e.target.value], e.target.checked);
   });
-  bulk.querySelector('[data-clear-selection]').addEventListener('click', function () {
+  if (bulk) bulk.querySelector('[data-clear-selection]').addEventListener('click', function () {
     selected.clear();
     update();
     list.focus({ preventScroll: true });
@@ -76,7 +77,7 @@
   }
   var chosenIn = finding();
 
-  found.addEventListener('click', function () {
+  if (bulk) found.addEventListener('click', function () {
     if (found.disabled) return;
     var asked = finding();
     var query = new URLSearchParams(window.location.search);
@@ -118,7 +119,7 @@
 
   function setError(dialog, message) { dialog.querySelector('[data-bulk-error]').textContent = message; }
 
-  bulk.querySelectorAll('[data-dialog-open]').forEach(function (button) {
+  if (bulk) bulk.querySelectorAll('[data-dialog-open]').forEach(function (button) {
     button.addEventListener('click', function () {
       var dialog = document.getElementById(button.dataset.dialogOpen);
       var title = dialog.querySelector('[data-title]');
