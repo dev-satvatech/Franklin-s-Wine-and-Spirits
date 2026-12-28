@@ -11,17 +11,29 @@ use App\Models\StoreEventRsvp;
 use App\Services\Emails\EmailTemplates;
 use App\Services\Events\EventRsvps;
 use App\Services\Events\EventSettings;
+use App\Services\Events\GuestListExport;
 use App\Services\Events\StoreEvents;
+use App\Support\CsvFile;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /** The guest list on an event's page. Normal forms; only the emails about a change are sent by admin-events.js, a few at a time. */
 class EventRsvpController extends Controller
 {
     public function __construct(private readonly EventRsvps $rsvps, private readonly EventSettings $settings) {}
+
+    /** The Guests card as a CSV file. Needs events.export as well (the route's can: check). */
+    public function export(Request $request, StoreEvent $event, GuestListExport $export): StreamedResponse
+    {
+        Log::info('Guest list exported', ['event' => $event->getKey(), 'by_user_id' => $request->user()->getKey()]);
+
+        return CsvFile::download("guests-{$event->store_event_slug}.csv", GuestListExport::HEADINGS, $export->rows($event));
+    }
 
     public function store(AddRsvpRequest $request, StoreEvent $event): JsonResponse|RedirectResponse
     {
