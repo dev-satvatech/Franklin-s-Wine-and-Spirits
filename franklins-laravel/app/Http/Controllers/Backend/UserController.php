@@ -16,7 +16,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 
-/** Every account, and a page to change its details and roles. The roles are saved by StaffController. */
+/** Everyone with a role besides Customer, and a page to change its details and roles. The roles are saved by StaffController. */
 class UserController extends Controller
 {
     public function __construct(private readonly CustomerProfile $profile) {}

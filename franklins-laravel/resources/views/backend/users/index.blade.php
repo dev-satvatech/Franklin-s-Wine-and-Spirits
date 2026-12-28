@@ -7,7 +7,7 @@
 <div class="page-head">
   <div class="page-head__text">
     <h1 class="page-head__title">Users</h1>
-    <p class="page-head__meta">Everyone with an account: customers and staff.</p>
+    <p class="page-head__meta">Everyone with a role in the store. Customers are on the Customers page.</p>
   </div>
 </div>
 
