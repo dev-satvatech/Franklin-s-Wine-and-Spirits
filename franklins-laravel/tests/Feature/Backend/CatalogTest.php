@@ -339,10 +339,13 @@ class CatalogTest extends TestCase
         $this->assertSame(['Featured'], $this->found('tags', 'q=feat'));
 
         $url = "/portal/tags/{$tag->getKey()}";
-        $form = ['product_tag_name' => 'Staff picks', 'product_tag_is_active' => 0, 'product_tag_icon' => '<i class="fas fa-crown"></i>', 'product_tag_bg_color' => '#6f42c1', 'product_tag_text_color' => ''];
-        $this->putJson($url, ['product_tag_icon' => '<i class="x" onclick="alert(1)"></i>', 'product_tag_bg_color' => 'red;position:fixed'] + $form)
+        $form = ['product_tag_name' => 'Staff picks', 'product_tag_is_active' => 0, 'product_tag_icon' => '<svg viewBox="0 0 24 24" onload="alert(1)"><script>alert(1)</script><path d="M5 21h14" fill="#f00"/></svg>', 'product_tag_bg_color' => '#6f42c1', 'product_tag_text_color' => ''];
+        $this->putJson($url, ['product_tag_icon' => '<i class="fas fa-crown"></i>', 'product_tag_bg_color' => 'red;position:fixed'] + $form)
             ->assertJsonValidationErrors(['product_tag_icon', 'product_tag_bg_color']);
-        $this->putJson($url, $form)->assertOk();
+        $icon = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor"><path d="M5 21h14" fill="currentColor"/></svg>';
+        $this->putJson($url, $form)->assertOk()->assertJsonPath('parts.icon', $icon);
+        $this->assertSame($icon, $tag->fresh()->product_tag_icon);
+        $this->get($url)->assertSee($icon, false);
         $this->assertSame(['Staff picks', 'featured', false], array_values($tag->fresh()->only(['product_tag_name', 'product_tag_slug', 'product_tag_is_active'])));
     }
 

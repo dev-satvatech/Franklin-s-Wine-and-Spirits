@@ -3,7 +3,7 @@
  * Plain JavaScript, no dependencies. Load after main.js.
  *   1. Size choice updates the size, price, stock and quantity limit shown, and ?size= in the address
  *      (one page per product family; each size radio carries its own data-price, data-was, data-save,
- *      data-stock, data-max-qty, data-item-id and data-details from the server)
+ *      data-stock, data-max-qty, data-item-id, data-details and data-tag-ids from the server)
  *      It also shows the size's own image (data-image: its place in the row of small images)
  *   2. Quantity − / + within the allowed range
  *   3. Add to cart: posts the chosen size to the server cart and shows the answer
@@ -86,6 +86,15 @@
     });
   }
 
+  // Tags belong to a size: only those of the chosen one show.
+  var tagList = product.querySelector('[data-tags]');
+  function showTags(radio) {
+    if (!tagList) return;
+    var ids = JSON.parse(radio.getAttribute('data-tag-ids') || '[]').map(String);
+    tagList.querySelectorAll('[data-tag]').forEach(function (tag) { tag.hidden = ids.indexOf(tag.getAttribute('data-tag')) === -1; });
+    tagList.hidden = ids.length === 0;
+  }
+
   // Real product pages: each radio carries the size's own price and stock.
   function showOffer(radio) {
     if (!radio.hasAttribute('data-price')) return; // preview pages have no prices
@@ -136,6 +145,7 @@
       showSize(radio.value);
       showOffer(radio);
       showDetails(radio);
+      showTags(radio);
       showImage(images[radio.getAttribute('data-image')]);
       resetAdded();
       var url = new URL(window.location.href);

@@ -6,6 +6,7 @@ use App\Contracts\OwnsImages;
 use App\Enums\MediaUsage;
 use App\Models\Concerns\HasImages;
 use App\Services\Media\ImageSlot;
+use App\Support\SvgIcon;
 use Database\Factories\ProductTagFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Builder;
@@ -44,7 +45,7 @@ class ProductTag extends Model implements OwnsImages
     public static function imageSlots(): array
     {
         return [
-            new ImageSlot('icon', 'Icon image', MediaUsage::Tag, ['thumb'], minWidth: 16, minHeight: 16, hint: 'A small picture in front of the tag’s name. Best square, 64 × 64 px.'),
+            new ImageSlot('icon', 'Icon image', MediaUsage::Tag, ['thumb'], minWidth: 16, minHeight: 16, hint: 'A small picture in front of the tag’s name in the Admin Panel. Best square, 64 × 64 px.'),
         ];
     }
 
@@ -95,6 +96,12 @@ class ProductTag extends Model implements OwnsImages
     public function isBuiltIn(): bool
     {
         return in_array($this->product_tag_key, array_column(config('shop.collections'), 'tag'), true);
+    }
+
+    /** The icon as SVG code that is safe to print as it is, or null without one. Its size and colour come from the page. */
+    public function iconSvg(): ?string
+    {
+        return SvgIcon::clean($this->product_tag_icon);
     }
 
     /**

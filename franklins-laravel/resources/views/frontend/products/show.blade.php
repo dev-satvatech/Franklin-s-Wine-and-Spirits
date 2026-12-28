@@ -5,6 +5,7 @@
 
     $sizes / $selected: [item_id, label, price, was, save, amount, in_stock, max_qty, gtin, details]
     $gallery / $currentImage: every image [url, srcset, thumb, alt], and which one shows first
+    $tags: the tags of every size [id, name, icon (SVG), shown: the chosen size has it]
     $details: Details panel rows, label => the chosen size's value (null = hidden for this size)
 --}}
 @extends('frontend.layouts.app')
@@ -119,8 +120,20 @@
 
     <div class="pdp__info">
       <div class="pdp__head">
-        @if ($brand)
-          <a class="pdp__brand" href="{{ url($brandUrl) }}">{{ $brand }}</a>
+        @if ($brand || $tags)
+          <div class="pdp__byline">
+            @if ($brand)
+              <a class="pdp__brand" href="{{ url($brandUrl) }}">{{ $brand }}</a>
+            @endif
+            @if ($tags)
+              {{-- The tags of every size; only those of the chosen size show. The icon is SVG from the tag's record, cleaned by SvgIcon. --}}
+              <ul class="pdp__tags" role="list" aria-label="Product tags" data-tags @if (! array_filter(array_column($tags, 'shown'))) hidden @endif>
+                @foreach ($tags as $tag)
+                  <li class="pdp__tag" data-tag="{{ $tag['id'] }}" @if (! $tag['shown']) hidden @endif>@if ($tag['icon'])<span class="pdp__tag-icon" aria-hidden="true">{!! $tag['icon'] !!}</span>@endif{{ $tag['name'] }}</li>
+                @endforeach
+              </ul>
+            @endif
+          </div>
         @endif
         <h1 class="pdp__title" id="product-title">{{ $name }}</h1>
         <p class="pdp__meta"><span data-size-label>{{ $selected['label'] }}</span>@if ($metaLine !== '') · {{ $metaLine }}@endif</p>
@@ -150,7 +163,7 @@
               <label class="size-opt">
                 <input type="radio" name="size" value="{{ $size['label'] }}" @checked($size['item_id'] === $selected['item_id']) data-size
                   data-item-id="{{ $size['item_id'] }}" data-price="{{ $size['price'] }}" data-was="{{ $size['was'] }}" data-save="{{ $size['save'] }}"
-                  data-stock="{{ $size['in_stock'] ? 'in' : 'out' }}" data-max-qty="{{ $size['max_qty'] }}" data-image="{{ $size['image'] }}" data-details="{{ json_encode($size['details']) }}">
+                  data-stock="{{ $size['in_stock'] ? 'in' : 'out' }}" data-max-qty="{{ $size['max_qty'] }}" data-image="{{ $size['image'] }}" data-details="{{ json_encode($size['details']) }}" data-tag-ids="{{ json_encode($size['tags']) }}">
                 <span class="size-opt__box"><span class="size-opt__size">{{ $size['label'] }}</span><span class="size-opt__price">{{ $size['in_stock'] ? $size['price'] : 'Sold out' }}</span></span>
               </label>
             @endforeach

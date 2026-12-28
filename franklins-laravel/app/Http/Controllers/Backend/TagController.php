@@ -46,6 +46,7 @@ class TagController extends CatalogController
 
         return $this->saved($request, 'Tag saved', [
             'head' => view('backend.catalog.partials.tag-head', ['tag' => $tag])->render(),
+            'icon' => (string) $tag->iconSvg(),
         ], route('admin.tags.show', $tag));
     }
 

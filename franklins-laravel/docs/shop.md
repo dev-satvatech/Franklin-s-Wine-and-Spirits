@@ -86,6 +86,8 @@ are in stock (`ShopScope` with `onSale` and `inStock`), without filters, 15 per 
 - Every sellable size of the family is a radio button. Each one carries its own price, sale price, stock and
   quantity limit, and `product.js` swaps them in when the shopper picks a size. `?size=1.5L` opens the page on that
   size.
+- **Tags** show beside the brand: the active tags (`product_tags`) of the chosen size, each with its name and SVG icon, in the website's own
+  colours. `product.js` changes them with the size. A tag without an icon shows its name only.
 - Stock is shown as **In stock** or **Out of stock** only (D047). The quantity picker is capped at what is on hand
   and at 12.
 - "More from {brand}" and "You might also like" (same category, else same department) show up to five sellable
@@ -112,7 +114,7 @@ query per filter group, and the eager loads for the cards (`ShopTest` checks thi
 
 - Country values are shown as stored (the test data uses codes such as "US"). Showing full names needs a decision
   on how the PIM stores countries.
-- Product tags drive the tag menu, the collections and the Featured sort; they are not shown as badges on cards yet.
+- Product tags drive the tag menu, the collections and the Featured sort; they show on the product page, but not on cards yet.
 - No search (D047).
 
 Departments and categories can have an uploaded banner above the title and a changed address (`docs/media-management.md`, `docs/catalog-admin.md`).
