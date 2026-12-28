@@ -25,6 +25,7 @@ class StoreDetails
         ...StoreSettings::KEYS,
         ...DeliveryRules::KEYS,
         ...MediaSettings::KEYS,
+        ...MaintenanceMode::KEYS,
     ];
 
     /** A text about the store, on the "Store details" card of the Settings page and in the home page's About section. */

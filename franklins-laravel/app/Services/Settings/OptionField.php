@@ -53,7 +53,7 @@ class OptionField
         }
 
         // Room to write, also while it is short or empty.
-        $type = $option->option_key === StoreDetails::DESCRIPTION && ! is_array($value) ? 'textarea' : self::typeOf($value);
+        $type = in_array($option->option_key, [StoreDetails::DESCRIPTION, MaintenanceMode::MESSAGE], true) && ! is_array($value) ? 'textarea' : self::typeOf($value);
 
         return new self($option->getKey(), $option->option_key, $type, $value);
     }
@@ -91,6 +91,9 @@ class OptionField
         if (isset(StoreSettings::FIELDS[$this->key])) {
             return StoreSettings::FIELDS[$this->key]['label'];
         }
+        if (isset(MaintenanceMode::FIELDS[$this->key])) {
+            return MaintenanceMode::FIELDS[$this->key]['label'];
+        }
         if ($this->key === StoreDetails::DESCRIPTION) {
             return 'Store description';
         }
@@ -105,6 +108,7 @@ class OptionField
             isset(DeliveryRules::NUMBERS[$this->key]) => DeliveryRules::NUMBERS[$this->key]['hint'],
             isset(MediaSettings::FIELDS[$this->key]) => MediaSettings::FIELDS[$this->key]['hint'],
             isset(StoreSettings::FIELDS[$this->key]) => StoreSettings::FIELDS[$this->key]['hint'],
+            isset(MaintenanceMode::FIELDS[$this->key]) => MaintenanceMode::FIELDS[$this->key]['hint'],
             $this->key === StoreDetails::DESCRIPTION => 'Shows in the home page’s About section. At most '.number_format(StoreDetails::DESCRIPTION_MAX).' characters. Empty: the text that came with the website.',
             $this->key === DeliveryRules::TOWNS => 'One per line, spelled as customers should see it. All in '.config('store.delivery.state').'.',
             $this->isMap() => 'The code from Google Maps (Share, Embed a map), or its address.',
@@ -228,6 +232,7 @@ class OptionField
                 }
             }],
             $this->key === StoreDetails::DESCRIPTION => ['max:'.StoreDetails::DESCRIPTION_MAX],
+            isset(MaintenanceMode::FIELDS[$this->key]['max']) => ['max:'.MaintenanceMode::FIELDS[$this->key]['max']],
             $this->isMap() => [function (string $attribute, mixed $value, Closure $fail) {
                 if (StoreDetails::mapEmbedUrl($value) === '') {
                     $fail('Paste the embed code from Google Maps, or its https address.');

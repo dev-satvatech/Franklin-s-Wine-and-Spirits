@@ -36,10 +36,11 @@ class OptionForm
         'Store Settings' => '/^store_(tax_rate|timezone)$/',
         self::DETAILS => '/^store_/',
         'Media Management' => '/^media_/',
+        'Maintenance Mode' => '/^maintenance_/',
     ];
 
     /** The order of the cards; groups named after a first word come after these. */
-    private const ORDER = [self::DETAILS, 'Store Settings', 'Address', 'Delivery rules', 'Media Management', 'Links and map', 'Social links'];
+    private const ORDER = [self::DETAILS, 'Store Settings', 'Address', 'Delivery rules', 'Media Management', 'Links and map', 'Social links', 'Maintenance Mode'];
 
     private const OTHER = 'Other settings';
 

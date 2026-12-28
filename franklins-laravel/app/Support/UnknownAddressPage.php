@@ -3,6 +3,7 @@
 namespace App\Support;
 
 use App\Http\Middleware\ApplyCacheSettings;
+use App\Http\Middleware\ShowMaintenancePage;
 use Illuminate\Cookie\Middleware\EncryptCookies;
 use Illuminate\Http\Request;
 use Illuminate\Pipeline\Pipeline;
@@ -29,7 +30,7 @@ class UnknownAddressPage
         // log line for a session from before a password change: the page then shows the visitor as signed out.
         return rescue(fn () => app(Pipeline::class)
             ->send($request)
-            ->through([ApplyCacheSettings::class, EncryptCookies::class, StartSession::class, AuthenticateSession::class])
+            ->through([ApplyCacheSettings::class, ShowMaintenancePage::class, EncryptCookies::class, StartSession::class, AuthenticateSession::class])
             ->then(fn () => response()->view('errors.404', [], 404)));
     }
 }

@@ -1,0 +1,20 @@
+# Maintenance mode
+
+A switch on the Admin Panel's Settings page. While it is on, visitors see a maintenance page instead of the website.
+
+| Part | Where |
+|---|---|
+| Options, labels, limits and standard texts | `app/Services/Settings/MaintenanceMode.php` (`maintenance_enabled`, `_title`, `_message`, `_email`, `_phone`) |
+| Closing the website | `app/Http/Middleware/ShowMaintenancePage.php`, in the `web` group; `UnknownAddressPage` uses it for addresses that don't exist |
+| The page | `resources/views/frontend/pages/maintenance.blade.php`, `public/assets/css/maintenance.css` |
+
+- It works from the next page a visitor opens, also with the cache switch on. Forms and background requests are refused too, so no order can be
+  placed. A cart is kept.
+- **Still open:** the Admin Panel (`/portal`), `/forgot-password` and `/reset-password` (the Admin Panel's sign-in page uses them), the SMS
+  provider's reports (`/webhooks`) and `/up`.
+- Staff who are signed in to the Admin Panel see the maintenance page on the website too.
+- The status is 503 with `Retry-After`, which tells search engines that it is temporary.
+- The content is plain text: HTML is shown as typed. An empty line starts a new paragraph. An empty title or content gets the standard text; an
+  empty email or phone is left out.
+- The page does not ask for the visitor's age: it has no products.
+- It is not `php artisan down`, which closes the Admin Panel as well.

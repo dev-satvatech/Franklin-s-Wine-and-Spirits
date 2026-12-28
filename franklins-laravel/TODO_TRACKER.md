@@ -527,6 +527,7 @@ Do not mark a task completed until it has been implemented and tested.
 - [x] P522 — Product page: tags beside the brand, each with its own SVG icon from the database (owner request 2026-12-28). Note: `product_tag_icon` holds SVG code instead of an icon font class (migration `2026_12_28_130000`, which also gives the five existing tags their icons; `ProductTagSeeder` has the same ones); tags follow the chosen size; the tag page of the Admin Panel takes SVG code, cleaned by `App\Support\SvgIcon`; the website shows tags in its own colours, not the tag's. Needs `php artisan migrate`. Verified 2026-12-28: `SvgIconTest`, `ProductTagTest`, `ShopTest`, `CatalogTest`; Chromium 320/390/768/1440.
 - [x] P523 — Product page: tags in their own background and text colour from `product_tags` (owner request 2026-12-28; changes P522). Note: a tag without colours has the brand's; no migration. Verified 2026-12-28: `ShopTest`; Chromium 390/1440.
 - [x] P524 — Website: "Are you 21 years or older?" popup on every customer page, with the store logo from the database (owner request 2026-12-28). Note: "Yes" is remembered in the browser (localStorage) for `store.age_check_days` = 30 days (D095); "No" shows a page without a way in, for that tab; not in the Admin Panel; needs JavaScript; yes or no is not enough for Twilio (D087). No migration. See `docs/age-check.md`. Verified 2026-12-28: `AgeGateTest`; Chromium 320/390/768/1440 and a phone on its side, with mouse and keyboard, expired, cleared and blocked storage, and two tabs.
+- [x] P525 — Maintenance mode: a card on the Settings page (switch, title, content, contact email and number) and a maintenance page instead of every customer page while it is on (owner request 2026-12-28). Note: the Admin Panel and the forgot and reset password pages stay open (D096); status 503. Needs `php artisan migrate` (`2026_12_28_140000`). See `docs/maintenance-mode.md`. Verified 2026-12-28: `MaintenanceModeTest`; switched on and off in Chromium, page at 320/390/768/1440.
 - [ ] P310 — Rest of the order page: resend confirmation email, choosing a driver by name, booking couriers (D034), partial refunds.
 - [ ] P308 — New-order check with sound. Export CSV is done (P487).
 - [ ] P309 — Admin pages not designed yet (reports are done, P483–P487): products, categories, POS sync, promotions, staff and roles.
@@ -697,6 +698,7 @@ Keep this section updated as decisions are made.
 | D093 | Account emails (confirm email, reset password, finish account) can be reworded but not switched off, because customers would be locked out | Approved 2026-12-25 with the plan (P498) |
 | D094 | Roles and permissions: Super Admin, Admin, Shop manager, Staff, Customer, managed in the Admin Panel. Nobody becomes Super Admin by the update; existing admins stay Admin. Permissions made on the page are only labels until code uses them. Staff: view and advance orders, notes, view products, inquiries, event guests. Shop managers can't give roles at first (keeps D013) | Approved 2026-12-28 with the plan (P505–P509); answers D040 and D071 |
 | D095 | Age popup: a "Yes" counts for 30 days, then the website asks again; after "No" there is no button back, a new tab asks again | [?] Built this way (P524); owner to confirm |
+| D096 | Maintenance mode: the forgot and reset password pages stay open, because the Admin Panel's sign-in uses them; signed-in staff see the maintenance page on the website too | [?] Built this way (P525); owner to confirm |
 
 # Implementation Notes
 
@@ -866,6 +868,7 @@ Add a new entry whenever a meaningful development task is completed.
 | 2026-12-28 | P522 | Product tags with SVG icons on the product page | All 1,164 tests on SQLite pass, run in four separate copies; tag, shop and catalog tests also on MySQL 8.0, migration up, down and up; `pint --test` passed; Chromium 320/390/768/1440 |
 | 2026-12-28 | P523 | Tag colours from the database on the product page | `ShopTest`, `ProductTagTest` and `CatalogTest` on SQLite pass (display only, full suite not run); `pint --test` passed; Chromium 390/1440 |
 | 2026-12-28 | P524 | 21+ popup on every customer page | All 1,168 tests on SQLite pass, run in four separate copies; `pint --test` passed; tried in Chromium |
+| 2026-12-28 | P525 | Maintenance mode | All 1,175 tests on SQLite: 1,174 passed, and the seeder's option count passes since it was updated; not run on MySQL; `pint --test` passed; tried in Chromium |
 
 # Instructions for Maintaining This Tracker
 
