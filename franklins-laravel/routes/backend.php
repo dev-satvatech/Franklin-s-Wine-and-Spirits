@@ -49,6 +49,7 @@ use App\Http\Controllers\Backend\PagesController;
 use App\Http\Controllers\Backend\PermissionController;
 use App\Http\Controllers\Backend\ProductController;
 use App\Http\Controllers\Backend\ProductSearchController;
+use App\Http\Controllers\Backend\ProfileController;
 use App\Http\Controllers\Backend\ReportController;
 use App\Http\Controllers\Backend\ReviewController;
 use App\Http\Controllers\Backend\RoleController;
@@ -74,6 +75,13 @@ Route::middleware(['auth:admin', 'staff', 'cache.headers:no_store;private'])->gr
 
     Route::redirect('/', '/portal/dashboard')->name('home');
     Route::get('/dashboard', DashboardController::class)->name('dashboard');
+
+    // My Profile: everyone changes their own details and password only.
+    Route::prefix('/profile')->name('profile.')->group(function () {
+        Route::get('/', [ProfileController::class, 'show'])->name('show');
+        Route::put('/', [ProfileController::class, 'update'])->middleware('throttle:30,1,profile')->name('update');
+        Route::put('/password', [ProfileController::class, 'updatePassword'])->middleware('throttle:6,1,profile-password')->name('password');
+    });
 
     // Suggestions under the top bar's search box, for admin-search.js.
     Route::get('/search', SearchController::class)->name('search');

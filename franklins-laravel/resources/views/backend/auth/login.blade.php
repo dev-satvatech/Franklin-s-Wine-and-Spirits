@@ -11,6 +11,9 @@
     <p class="card__lead">Manage products, orders and inventory for your stores.</p>
   </div>
 
+  @if (session('status'))
+    <div class="alert alert--success" role="status">{{ session('status') }}</div>
+  @endif
   @if ($errors->any())
     <div class="alert alert--error" role="alert">Sign in didn't work. Check the details below.</div>
   @endif

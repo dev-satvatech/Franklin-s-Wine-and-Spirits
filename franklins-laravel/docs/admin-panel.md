@@ -9,6 +9,7 @@ The staff area at `/portal`, converted from `html templates/Admin-panel/`. The d
 |---|---|---|---|
 | Sign in | `GET` and `POST /portal/login` | `admin.login`, `admin.login.store` | `Backend\AuthController` |
 | Sign out | `POST /portal/logout` | `admin.logout` | `Backend\AuthController` |
+| My Profile | `GET` and `PUT /portal/profile`, `PUT /portal/profile/password` | `admin.profile.show`, `.update`, `.password` | `Backend\ProfileController` |
 | Dashboard | `GET /portal/dashboard` (`/portal` goes there) | `admin.dashboard` | `Backend\DashboardController` |
 | Orders | `GET /portal/orders` | `admin.orders.index` | `Backend\OrderController@index` |
 | Change an order | `POST /portal/orders/{order_number}/status`, `/cancel`, `/refund`, `/delivery-failed` | `admin.orders.advance`, `.cancel`, `.refund`, `.delivery-failed` | `Backend\OrderStatusController` |
@@ -222,6 +223,15 @@ month, at a time in the store's time zone. Saved in `log_cleanup_frequency` and 
   number deletes nothing until the next cleanup.
 - Flush Logs deletes every login log, new ones too, after a question. Who did it and how many is in the Laravel log.
 - It is about the login logs only, not the files in `storage/logs`.
+
+## User menu and My Profile
+
+The top right corner shows the signed-in person's name and strongest role, with My Profile and Logout (`backend/partials/user-menu`). On phones only
+the initials show, and the name and role are in the menu.
+
+My Profile is for everyone who may sign in to the Admin Panel, and only ever about their own account. Name, phone and date of birth follow the rules
+of the website's sign-up and are saved by `Services\Account\CustomerProfile`, like in My Account. An account without a date of birth can be saved without one. The email address and roles are
+shown but not changed here. A new password needs the current one and signs out every device (`docs/authentication.md`, "After a password change").
 
 ## Staff & Roles
 

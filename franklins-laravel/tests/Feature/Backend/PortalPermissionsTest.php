@@ -54,6 +54,7 @@ class PortalPermissionsTest extends TestCase
     private const OPEN = [
         'admin.login', 'admin.login.store', 'admin.logout', // signing in and out
         'admin.home', 'admin.dashboard', 'admin.search', // each card and each group of results asks for its own
+        'admin.profile.show', 'admin.profile.update', 'admin.profile.password', // only their own account
         'admin.notifications.index', 'admin.notifications.read-all', 'admin.notifications.open', 'admin.notifications.read', // only their own
     ];
 
