@@ -23,7 +23,7 @@
           <tr>
             <td data-label="User" class="col-wide"><span class="cell-stack"><span><a class="cell-strong" href="{{ $user['url'] }}">{{ $user['name'] }}</a>@if ($user['id'] === auth()->id()) <span class="pill pill--neutral">You</span>@endif</span><small>{{ $user['email'] }}</small></span></td>
             <td data-label="Phone">{{ $user['phone'] }}</td>
-            <td data-label="Roles"><span class="role-pills">@forelse ($user['roles'] as $role)<span class="pill pill--info">{{ $role }}</span>@empty<span class="pill pill--neutral">Customer</span>@endforelse</span></td>
+            <td data-label="Roles"><span class="role-pills">@foreach ($user['roles'] as $role)<span class="pill pill--info">{{ $role }}</span>@endforeach</span></td>
             <td data-label="Status"><span class="pill pill--dot pill--{{ $user['blocked'] ? 'danger' : 'success' }}">{{ $user['blocked'] ? 'Blocked' : 'Active' }}</span></td>
             <td data-label="Email"><span class="pill pill--{{ $user['verified'] ? 'success' : 'neutral' }}">{{ $user['verified'] ? 'Confirmed' : 'Not confirmed' }}</span></td>
             <td data-label="Registered">{{ $user['registered'] }}</td>

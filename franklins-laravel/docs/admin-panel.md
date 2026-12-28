@@ -236,8 +236,8 @@ shown but not changed here. A new password needs the current one and signs out e
 
 ## Users
 
-Every account, customers and staff, with search and filters for role and status (`UserListing`, `UserFilters`). The filter Customer shows accounts without another
-role, because every account has that one. `users.view` opens the pages and `users.edit` changes details; roles are saved by the Staff tab's route with its rules.
+Everyone with a role besides Customer, with search and filters for role and status (`UserListing`, `UserFilters`). Staff also have the Customer role and stay in the
+list; accounts with only that role are on the Customers page, and no search or filter here finds them. The page of an account works for customers too, but nothing links to it. `users.view` opens the pages and `users.edit` changes details; roles are saved by the Staff tab's route with its rules.
 
 - **Who may change whom** (`UserEditor`, gate `edit-user`): never an account that may do more than the person who changes it, and only a Super Admin changes a Super Admin.
   Otherwise someone could give a higher account their own email address and reset its password. Your own details are on My Profile.

@@ -2,13 +2,12 @@
 
 namespace App\Services\Admin;
 
-use App\Models\Role;
 use App\Models\User;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 
-/** Every account, customers and staff, newest first, as rows ready to show. */
+/** Every account with a role besides Customer, newest first, as rows ready to show. Customers have a list of their own (CustomerListing). */
 class UserListing
 {
     public const PER_PAGE = 25;
@@ -38,10 +37,8 @@ class UserListing
     /** @return Builder<User> */
     private function query(UserFilters $filters): Builder
     {
-        return User::query()->with('roles')
-            // Every account has the Customer role, so choosing it shows the accounts without another one.
-            ->when($filters->role === Role::CUSTOMER, fn (Builder $q) => $q->whereDoesntHave('roles', fn (Builder $roles) => $roles->where('name', '!=', Role::CUSTOMER)))
-            ->when(! in_array($filters->role, ['', Role::CUSTOMER], true), fn (Builder $q) => $q->whereHas('roles', fn (Builder $roles) => $roles->where('name', $filters->role)))
+        return User::query()->withStaffRole()->with('roles')
+            ->when($filters->role !== '', fn (Builder $q) => $q->whereHas('roles', fn (Builder $roles) => $roles->where('name', $filters->role)))
             ->when($filters->status === 'active', fn (Builder $q) => $q->whereNull('user_blocked_at'))
             ->when($filters->status === 'blocked', fn (Builder $q) => $q->whereNotNull('user_blocked_at'))
             ->when($filters->search !== '', fn (Builder $q) => AccountSearch::apply($q, $filters->search))

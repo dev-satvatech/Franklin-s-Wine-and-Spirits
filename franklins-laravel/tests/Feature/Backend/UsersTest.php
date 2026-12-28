@@ -22,37 +22,38 @@ class UsersTest extends TestCase
 
     private const DETAILS = ['first_name' => 'Nadia', 'last_name' => 'Frost', 'email' => 'nadia@example.com', 'phone' => '615-555-0142', 'dob' => '1990-04-09'];
 
-    public function test_the_list_shows_every_account_and_filters_it(): void
+    public function test_the_list_shows_everyone_but_customers_and_filters_it(): void
     {
         $this->signIn(Role::ADMIN);
         User::factory()->create(['user_first_name' => 'Cleo', 'email' => 'customer@example.com', 'user_phone' => '+16155550142']);
-        User::factory()->unverified()->create(['email' => 'blocked@example.com'])->forceFill(['user_blocked_at' => now()])->save();
-        User::factory()->shopManager()->create(['user_first_name' => 'Cleo', 'email' => 'manager@example.com']);
+        User::factory()->unverified()->withRole(Role::STAFF)->create(['email' => 'blocked@example.com'])->forceFill(['user_blocked_at' => now()])->save();
+        User::factory()->shopManager()->create(['user_first_name' => 'Cleo', 'email' => 'manager@example.com', 'user_phone' => '+16155550142']);
 
-        $everyone = ['me@example.com', 'customer@example.com', 'blocked@example.com', 'manager@example.com'];
+        $staff = ['me@example.com', 'blocked@example.com', 'manager@example.com'];
         foreach ([
-            '' => $everyone,
-            '?role=customer' => ['customer@example.com', 'blocked@example.com'],
+            '' => $staff,
+            '?role=customer' => $staff, // not a choice, so like any unknown role
+            '?role=no_such_role&status=nonsense' => $staff,
             '?role=shop_manager' => ['manager@example.com'],
-            '?role=staff' => [],
-            '?role=no_such_role&status=nonsense' => $everyone,
+            '?role=super_admin' => [],
             '?status=blocked' => ['blocked@example.com'],
-            '?status=active&role=customer' => ['customer@example.com'],
-            '?q=cleo' => ['customer@example.com', 'manager@example.com'],
-            '?q=cleo&role=customer' => ['customer@example.com'],
-            '?q=(615)+555-0142' => ['customer@example.com'],
+            '?status=active&role=staff' => [],
+            '?q=cleo' => ['manager@example.com'],
+            '?q=customer@example.com' => [],
+            '?q=(615)+555-0142' => ['manager@example.com'],
         ] as $query => $emails) {
             $list = $this->getJson('/portal/users'.$query)->assertOk()->json('list');
-            foreach ($everyone as $email) {
+            foreach ([...$staff, 'customer@example.com'] as $email) {
                 $this->assertSame(in_array($email, $emails, true), str_contains($list, $email), "{$query} {$email}");
             }
         }
-        $this->get('/portal/users')->assertOk()->assertSee('(615) 555-0142')->assertSee('Shop manager')->assertSee('Not confirmed')->assertSee('>You</span>', false);
+        $this->get('/portal/users')->assertOk()->assertSee('(615) 555-0142')->assertSee('Shop manager')->assertSee('Not confirmed')->assertSee('>You</span>', false)
+            ->assertSee('<option value="shop_manager"', false)->assertDontSee('<option value="customer"', false);
 
         $html = $this->getJson('/portal/users?q=cleo&role=shop_manager&suggest=1')->assertOk()->json('html');
         $this->assertStringContainsString('manager@example.com', $html);
-        $this->assertStringNotContainsString('customer@example.com', $html);
         $this->assertStringContainsString('role=shop_manager', $html);
+        $this->assertStringNotContainsString('customer@example.com', $this->getJson('/portal/users?q=cleo&suggest=1')->assertOk()->json('html'));
     }
 
     public function test_pages_keep_the_filters_and_the_number_of_queries_does_not_grow(): void

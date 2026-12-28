@@ -327,7 +327,7 @@ Route::middleware(['auth:admin', 'staff', 'cache.headers:no_store;private'])->gr
         });
     });
 
-    // Every account. "edit-user" (AdminServiceProvider): never an account that may do more than the person who changes it.
+    // Everyone with a role besides Customer. "edit-user" (AdminServiceProvider): never an account that may do more than the person who changes it.
     Route::controller(UserController::class)->prefix('/users')->name('users.')->middleware('can:users.view')->group(function () {
         Route::get('/', 'index')->name('index');
         Route::get('/{user}', 'show')->whereNumber('user')->name('show');

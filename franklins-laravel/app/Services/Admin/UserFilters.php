@@ -21,7 +21,7 @@ final class UserFilters
     public static function fromQuery(array $query): self
     {
         $text = fn (string $key) => is_string($query[$key] ?? null) ? trim($query[$key]) : '';
-        $roles = ['' => 'All roles'] + Role::query()->orderBy('id')->pluck('label', 'name')->all();
+        $roles = ['' => 'All roles'] + Role::query()->where('name', '!=', Role::CUSTOMER)->orderBy('id')->pluck('label', 'name')->all();
 
         return new self(
             search: mb_substr($text('q'), 0, 100),
