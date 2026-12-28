@@ -1,7 +1,17 @@
 {{-- Who is coming, and adding someone by hand. $event, $rsvps, $rsvpOn --}}
 @can('events.guests')
 <section class="card" id="guests" aria-labelledby="guests-title" tabindex="-1">
-  <h2 class="card__title" id="guests-title">Guests</h2>
+  <div class="card__head">
+    <h2 class="card__title" id="guests-title">Guests</h2>
+    @can('events.export')
+      @if ($rsvps->isNotEmpty())
+        <a class="btn btn--sm btn--secondary" href="{{ route('admin.events.guests.export', $event) }}" title="Everyone in this list, also cancelled bookings">
+          <x-backend.icon name="download" class="icon" style="width:16px;height:16px" />
+          Export CSV
+        </a>
+      @endif
+    @endcan
+  </div>
   <div data-part="places">@include('backend.events.partials.places')</div>
   @if ($rsvps->isNotEmpty())
     <ul class="plain-list plain-list--rows guest-list">

@@ -338,6 +338,33 @@ class EventsTest extends TestCase
         $this->assertSame(StoreEventStatus::Cancelled, $event->refresh()->store_event_status);
     }
 
+    public function test_the_guest_list_can_be_exported(): void
+    {
+        $event = StoreEvent::factory()->rsvp()->create(['store_event_slug' => 'bourbon-tasting']);
+        $url = "/portal/events/{$event->getKey()}/guests/export";
+        $this->get("/portal/events/{$event->getKey()}")->assertOk()->assertDontSee('Export CSV');
+
+        $make = fn (array $fields) => StoreEventRsvp::factory()->for($event, 'event')->create($fields);
+        $make(['store_event_rsvp_name' => 'Ann Off', 'store_event_rsvp_email' => 'ann@example.com', 'store_event_rsvp_phone' => '(615) 555-0101', 'store_event_rsvp_guests' => 1,
+            'store_event_rsvp_status' => 'cancelled', 'store_event_rsvp_cancelled_at' => '2027-01-14 05:30:00']);
+        $make(['store_event_rsvp_name' => '=HYPERLINK("x")', 'store_event_rsvp_email' => null, 'store_event_rsvp_phone' => '(615) 555-0102', 'store_event_rsvp_guests' => 3]);
+        StoreEventRsvp::factory()->create(); // of another event
+
+        $this->get("/portal/events/{$event->getKey()}")->assertSee($url)->assertSee('Export CSV');
+        $content = $this->get($url)->assertOk()->assertDownload('guests-bourbon-tasting.csv')->streamedContent();
+        $this->assertStringStartsWith("\u{FEFF}", $content);
+        $this->assertSame([
+            ['Name', 'Email', 'Phone', 'Guests', 'Status', 'Booked', 'Cancelled'],
+            ['\'=HYPERLINK("x")', '', '(615) 555-0102', '3', 'Confirmed', '2027-01-13 12:00', ''],
+            ['Ann Off', 'ann@example.com', '(615) 555-0101', '1', 'Cancelled', '2027-01-13 12:00', '2027-01-13 23:30'],
+        ], array_map(fn (string $line) => str_getcsv($line, escape: ''), explode("\n", trim(substr($content, 3)))));
+
+        // Shop managers have the guest list but, as with orders, not the export.
+        $this->actingAs(User::factory()->shopManager()->create(), 'admin');
+        $this->get("/portal/events/{$event->getKey()}")->assertOk()->assertSee('id="guests-title"', false)->assertDontSee('Export CSV');
+        $this->get($url)->assertForbidden();
+    }
+
     public function test_settings_switch_rsvp_off_for_the_whole_website(): void
     {
         $event = StoreEvent::factory()->rsvp()->create();
