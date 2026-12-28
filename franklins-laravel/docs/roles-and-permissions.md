@@ -40,6 +40,28 @@ Who counts as staff is a permission too: `portal.access` opens the Admin Panel (
 `PortalPermissionsTest` fails when a portal route has no permission, when a role can open an address it shouldn't, and when a page offers
 a link or button the person may not use.
 
+## Staff & Roles in the Admin Panel
+
+`/portal/roles` and `/portal/permissions`, in the side menu under Staff & Roles. Looking needs `access.view-roles` (admins start with it);
+changing needs `access.manage-roles` or `access.manage-permissions`, which only a Super Admin has until they give it to a role.
+
+**Roles** (`RoleEditor`):
+
+- Create, edit, copy and delete. The name for code (`cashier`) is made from the first label and stays when the label changes.
+- The Super Admin role never changes. The built-in roles can't be deleted. A custom role can be deleted once nobody has it; it also comes
+  off the roles that are chosen on the notification types page.
+- Customer only takes permissions of the module Customer account. Every account has that role, so anything else would reach every customer.
+- **Nobody gives more than they have.** A permission someone doesn't have is grey for them and stays as it is in the role. They can't change
+  the permissions of a role they have themselves, or delete a role that may do more than they may. A Super Admin has everything.
+- Editing without viewing does nothing, so saving `brands.edit` also saves `brands.view` (`PermissionCatalog::needs()`).
+- A role without "Sign in to the Admin Panel" gives no access to it. Taking that away from a role signs its people out on their next click.
+
+**Permissions** (`PermissionEditor`): what exists by module, and which roles have it. The label and description of every permission can be
+changed. **A custom permission is only a label**: it can be given to roles, but allows and blocks nothing until code asks for it. Its module
+and key can't be changed later. When code starts to use one, add it to the catalog as below; it is then built in and can't be deleted.
+
+Every change is in the Laravel log with who made it and which permissions were added and removed.
+
 ## The first Super Admin
 
 Nobody is a Super Admin after the update. Name one on the server; the person keeps their other roles:

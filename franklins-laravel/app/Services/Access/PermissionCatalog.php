@@ -122,6 +122,26 @@ class PermissionCatalog
         return $permissions;
     }
 
+    /** The words for a module. One that only custom permissions use has the words of its own name. */
+    public static function moduleLabel(string $module): string
+    {
+        return self::MODULES[$module][0] ?? ucfirst(str_replace('-', ' ', $module));
+    }
+
+    /** The permission without which this one does nothing, because the pages around it are closed. Follows routes/backend.php. */
+    public static function needs(string $name): ?string
+    {
+        $needed = match ($name) {
+            'storeback.delete-login-logs' => 'storeback.login-logs',
+            'access.assign-roles' => 'access.view-staff',
+            'access.manage-roles', 'access.manage-permissions' => 'access.view-roles',
+            default => explode('.', $name)[0].'.view',
+        };
+        $all = self::permissions();
+
+        return $needed !== $name && isset($all[$name], $all[$needed]) ? $needed : null;
+    }
+
     /**
      * What a built-in role starts with. Only used for permissions that are new to the database: after that, the Admin
      * Panel decides. Super Admin needs none (AdminServiceProvider allows everything), except the one that marks staff.

@@ -46,10 +46,12 @@ use App\Http\Controllers\Backend\OrderEditController;
 use App\Http\Controllers\Backend\OrderNoteController;
 use App\Http\Controllers\Backend\OrderStatusController;
 use App\Http\Controllers\Backend\PagesController;
+use App\Http\Controllers\Backend\PermissionController;
 use App\Http\Controllers\Backend\ProductController;
 use App\Http\Controllers\Backend\ProductSearchController;
 use App\Http\Controllers\Backend\ReportController;
 use App\Http\Controllers\Backend\ReviewController;
+use App\Http\Controllers\Backend\RoleController;
 use App\Http\Controllers\Backend\SearchController;
 use App\Http\Controllers\Backend\SettingsController;
 use App\Http\Controllers\Backend\SiteNotificationController;
@@ -313,6 +315,14 @@ Route::middleware(['auth:admin', 'staff', 'cache.headers:no_store;private'])->gr
             Route::post('/messages', [SmsController::class, 'store'])->middleware('throttle:10,1,sms-message')->name('messages.store');
             Route::post('/messages/{message}/send', [SmsController::class, 'send'])->whereNumber('message')->name('messages.send');
         });
+    });
+
+    // Roles and permissions. What someone may give depends on what they have: RoleEditor. See docs/roles-and-permissions.md.
+    Route::middleware('can:access.view-roles')->group(function () {
+        Route::resource('roles', RoleController::class)->except('edit')->whereNumber('role')
+            ->middlewareFor(['create', 'store', 'update', 'destroy'], 'can:access.manage-roles');
+        Route::resource('permissions', PermissionController::class)->except('edit')->whereNumber('permission')
+            ->middlewareFor(['create', 'store', 'update', 'destroy'], 'can:access.manage-permissions');
     });
 
     // Filters and deleting are sent in the background by admin-login-logs.js.
