@@ -80,6 +80,8 @@
 .select2-container--default .select2-results__option--highlighted.select2-results__option--selectable { background: var(--accent); }
 .detail-grid > .stack { min-width: 0; }
 .kv--rows dd { text-align: right; overflow-wrap: anywhere; }
+.kv--rows .blocked-note { flex-direction: column; }
+.blocked-note dd { text-align: left; white-space: pre-line; }
 .plain-list { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; font-size: 14px; }
 .plain-list--rows li { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 6px 0; border-top: 1px solid var(--border); }
 .plain-list--rows li:first-child { border-top: 0; }

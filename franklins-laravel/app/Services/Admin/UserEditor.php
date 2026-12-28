@@ -28,6 +28,12 @@ class UserEditor
         return $staff->can('users.edit') && ! $staff->is($person) && self::refusal($staff, $person) === null;
     }
 
+    /** Only a Super Admin blocks and unblocks from the Users pages, staff included, and never their own account: so one always stays. */
+    public static function mayBlock(User $staff, User $person): bool
+    {
+        return $staff->isSuperAdmin() && ! $staff->is($person);
+    }
+
     /** Why someone who may edit users can't change this account, or null. */
     public static function refusal(User $staff, User $person): ?string
     {

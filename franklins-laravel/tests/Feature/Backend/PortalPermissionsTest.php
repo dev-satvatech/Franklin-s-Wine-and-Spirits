@@ -59,7 +59,7 @@ class PortalPermissionsTest extends TestCase
     ];
 
     /** Gates with a rule of their own about the account, on top of a permission (AdminServiceProvider). */
-    private const ACCOUNT_RULES = ['manage-customer,user', 'edit-user,user'];
+    private const ACCOUNT_RULES = ['manage-customer,user', 'edit-user,user', 'block-user,user'];
 
     /** Routes whose permission depends on what is sent: MediaController and UpdateOptionsRequest ask. */
     private const ASK_THEMSELVES = [
@@ -293,6 +293,9 @@ class PortalPermissionsTest extends TestCase
 
         $this->assertEqualsCanonicalizing([$orders->id, $super->id], $types->recipients(OrderNotificationType::Created)->modelKeys());
         $this->assertEqualsCanonicalizing([$inquiries->id, $super->id], $types->recipients(PartyInquiryNotificationType::Received)->modelKeys());
+
+        $orders->forceFill(['user_blocked_at' => now()])->save();
+        $this->assertSame([$super->id], $types->recipients(OrderNotificationType::Created)->modelKeys());
 
         $admin = User::factory()->admin()->create();
         $this->assertEqualsCanonicalizing([$admin->id, $super->id], app(ClaimStaffRequests::class)->admins($orders)->modelKeys());

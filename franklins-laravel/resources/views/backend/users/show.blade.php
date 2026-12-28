@@ -72,11 +72,36 @@
       <dl class="kv kv--rows" data-part="account">
         @include('backend.users.partials.account', ['a' => $account])
       </dl>
+      @can('block-user', $person)
+        @if ($person->isBlocked())
+          <form method="post" action="{{ route('admin.users.unblock', $person) }}">
+            @csrf
+            <button type="submit" class="btn btn--secondary btn--block">Unblock user</button>
+          </form>
+        @else
+          <button type="button" class="btn btn--danger-outline btn--block" data-dialog-open="block-dialog">Block user</button>
+        @endif
+      @endcan
       @if ($isCustomer && Gate::allows('customers.view'))
-        <p class="settings-text">{{ Gate::allows('manage-customer', $person) ? 'Orders and blocking are on the customer page.' : 'Orders are on the customer page.' }}</p>
+        <p class="settings-text">{{ Gate::allows('manage-customer', $person) && Gate::denies('block-user', $person) ? 'Orders and blocking are on the customer page.' : 'Orders are on the customer page.' }}</p>
         <a class="btn btn--secondary btn--block" href="{{ route('admin.customers.show', $person) }}">Open customer page</a>
       @endif
     </section>
   </div>
 </div>
+
+@if (! $person->isBlocked() && Gate::allows('block-user', $person))
+  <dialog class="dialog" id="block-dialog" aria-labelledby="block-title">
+    <form method="post" action="{{ route('admin.users.block', $person) }}" class="dialog__form" data-catalog-form novalidate>
+      @csrf
+      <h2 class="card__title" id="block-title">Block {{ $person->fullName() }}?</h2>
+      <p>They will be signed out on every device and can’t sign in to the shop or the Admin Panel until a Super Admin unblocks them. Their orders stay as they are.</p>
+      <x-backend.field bag="block" name="blocked_note" label="Note" type="textarea" optional maxlength="500" hint="Why the account is blocked. Only staff who can open the Users pages see it." />
+      <div class="dialog__actions">
+        <button type="button" class="btn btn--secondary" data-dialog-close>Go back</button>
+        <button type="submit" class="btn btn--danger-outline">Block user</button>
+      </div>
+    </form>
+  </dialog>
+@endif
 @endsection

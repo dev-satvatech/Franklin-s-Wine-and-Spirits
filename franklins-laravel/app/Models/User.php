@@ -116,7 +116,7 @@ class User extends Authenticatable implements MustVerifyEmail
         return $this->roles->where('name', '!=', Role::CUSTOMER)->sortBy('id')->values();
     }
 
-    /** A blocked customer can't sign in (D061). Set only in the Admin Panel, so it is not mass assignable. */
+    /** A blocked account can't sign in, here or in the Admin Panel (D061). Set only in the Admin Panel, so it is not mass assignable. */
     public function isBlocked(): bool
     {
         return $this->user_blocked_at !== null;

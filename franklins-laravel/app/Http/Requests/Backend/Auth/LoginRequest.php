@@ -2,8 +2,10 @@
 
 namespace App\Http\Requests\Backend\Auth;
 
+use App\Enums\LoginFailure;
 use App\Enums\LoginPortal;
 use App\Http\Requests\Frontend\Auth\LoginRequest as CustomerLoginRequest;
+use App\Models\User;
 use App\Services\Authentication\LoginRecorder;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Auth;
@@ -15,7 +17,7 @@ class LoginRequest extends CustomerLoginRequest
 {
     /**
      * Signs the staff member in, or throws a validation error. A customer's correct password gets the same message as a
-     * wrong one, so the page never says which accounts exist or are staff.
+     * wrong one, so the page never says which accounts exist or are staff. Blocked staff are told so only after the right password.
      */
     public function authenticate(): void
     {
@@ -27,11 +29,20 @@ class LoginRequest extends CustomerLoginRequest
             'staff' => fn (Builder $query) => $query->staff(),
         ];
 
-        if (! Auth::guard('admin')->attempt($credentials, $this->boolean('remember'))) {
-            RateLimiter::hit($this->throttleKey(), 60);
-            app(LoginRecorder::class)->failed($this->portal(), $this->loginEmail());
+        $blocked = false;
+        $mayEnter = function (User $user) use (&$blocked) {
+            $blocked = $user->isBlocked();
 
-            throw ValidationException::withMessages(['email' => 'The email or password is incorrect.']);
+            return ! $blocked;
+        };
+
+        if (! Auth::guard('admin')->attemptWhen($credentials, $mayEnter, $this->boolean('remember'))) {
+            RateLimiter::hit($this->throttleKey(), 60);
+            app(LoginRecorder::class)->failed($this->portal(), $this->loginEmail(), $blocked ? LoginFailure::Blocked : null);
+
+            throw ValidationException::withMessages([
+                'email' => $blocked ? 'This account is blocked. Please contact a Super Admin.' : 'The email or password is incorrect.',
+            ]);
         }
 
         RateLimiter::clear($this->throttleKey());

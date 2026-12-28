@@ -10,7 +10,7 @@ The staff area at `/portal`, converted from `html templates/Admin-panel/`. The d
 | Sign in | `GET` and `POST /portal/login` | `admin.login`, `admin.login.store` | `Backend\AuthController` |
 | Sign out | `POST /portal/logout` | `admin.logout` | `Backend\AuthController` |
 | My Profile | `GET` and `PUT /portal/profile`, `PUT /portal/profile/password` | `admin.profile.show`, `.update`, `.password` | `Backend\ProfileController` |
-| Users | `GET /portal/users`, `GET` and `PUT /portal/users/{user id}`, `PUT .../password` | `admin.users.index`, `.show`, `.update`, `.password` | `Backend\UserController` |
+| Users | `GET /portal/users`, `GET` and `PUT /portal/users/{user id}`, `PUT .../password`, `POST .../block`, `.../unblock` | `admin.users.index`, `.show`, `.update`, `.password`, `.block`, `.unblock` | `Backend\UserController` |
 | Dashboard | `GET /portal/dashboard` (`/portal` goes there) | `admin.dashboard` | `Backend\DashboardController` |
 | Orders | `GET /portal/orders` | `admin.orders.index` | `Backend\OrderController@index` |
 | Change an order | `POST /portal/orders/{order_number}/status`, `/cancel`, `/refund`, `/delivery-failed` | `admin.orders.advance`, `.cancel`, `.refund`, `.delivery-failed` | `Backend\OrderStatusController` |
@@ -245,8 +245,11 @@ list; accounts with only that role are on the Customers page, and no search or f
   signs in with the new address from then on. Staff can still open the Admin Panel meanwhile.
 - **Reset password** gives the account a new password without the current one, for the same people as the details, staff included. It goes through `PasswordUpdater`, so the
   person is signed out everywhere and an open reset link stops working. Nothing is emailed. Your own password is changed on My Profile.
+- **Block user** (gate `block-user`, `CustomerAccounts::block()`, the same as on the customer page): only a Super Admin, for any account but their own, staff and other Super Admins included.
+  The person is signed out everywhere, can't sign in to the shop or the Admin Panel, and gets no more staff notifications. The optional note (`users.user_blocked_note`) is
+  shown on this page to everyone who may open it, and emptied when the account is unblocked. Only a Super Admin unblocks staff.
 - Changes are in the Laravel log with who made them and which fields, without what is in them.
-- Orders and blocking stay on the customer page. Accounts can't be added or deleted here.
+- Orders stay on the customer page, and so does blocking customers for whoever has `customers.manage`. Accounts can't be added or deleted here.
 
 ## Staff & Roles
 
