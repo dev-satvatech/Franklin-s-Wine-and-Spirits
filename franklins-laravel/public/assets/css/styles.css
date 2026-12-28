@@ -3762,3 +3762,15 @@ div.site-footer__contact .icon { margin-top: 3px; }
   .age-gate { padding: 40px; }
   .age-gate__actions { grid-template-columns: 1fr 1fr; }
 }
+
+/* ==========================================================================
+   Line on top for staff who test the website during maintenance (ShowMaintenancePage)
+   ========================================================================== */
+.maintenance-bar {
+  padding: 8px var(--gutter);
+  font-size: 0.875rem;
+  font-weight: 600;
+  text-align: center;
+  color: var(--ink);
+  background: #ffe08a;
+}

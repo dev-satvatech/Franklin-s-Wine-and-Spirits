@@ -28,7 +28,7 @@ class MaintenanceMode
 
     /** Label and hint of each field, and the longest text it takes. */
     public const FIELDS = [
-        self::ENABLED => ['label' => 'Maintenance Mode', 'hint' => 'On: visitors see the maintenance page instead of the website. The Admin Panel stays open.'],
+        self::ENABLED => ['label' => 'Maintenance Mode', 'hint' => 'On: visitors see the maintenance page instead of the website. The Admin Panel stays open. Staff with the permission “Open the website during maintenance” still see the website.'],
         self::TITLE => ['label' => 'Page title', 'hint' => 'Empty: “'.self::DEFAULT_TITLE.'”.', 'max' => 120],
         self::MESSAGE => ['label' => 'Page content', 'hint' => 'Plain text. Leave an empty line to start a new paragraph. Empty: a short standard text.', 'max' => 2000],
         self::EMAIL => ['label' => 'Contact email', 'hint' => 'Empty: no email address on the page.'],

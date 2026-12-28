@@ -46,7 +46,7 @@ class RolesAndPermissionsTest extends TestCase
         $adminsOnly = [
             'orders.refund', 'orders.export', 'reports.payments', 'reports.export', 'customers.manage', 'reviews.manage',
             'event-inquiries.delete', 'delivery-claims.delete', 'departments.delete', 'categories.delete', 'tags.delete', 'brands.delete', 'coupons.delete', 'events.delete',
-            'events.settings', 'storefront.pages', 'storefront.hours', 'storefront.settings', 'storeback.settings', 'storeback.integrations', 'storeback.email-settings',
+            'events.settings', 'storefront.pages', 'storefront.hours', 'storefront.settings', 'storefront.maintenance', 'storeback.settings', 'storeback.integrations', 'storeback.email-settings',
             'notifications.announcements', 'notifications.website', 'notifications.types', 'sms.view', 'sms.send', 'storeback.emails',
             'storeback.login-logs', 'storeback.delete-login-logs',
         ];

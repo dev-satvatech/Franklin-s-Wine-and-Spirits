@@ -4,6 +4,7 @@ use App\Http\Middleware\ApplyCacheSettings;
 use App\Http\Middleware\EnsureUserIsStaff;
 use App\Http\Middleware\ShowMaintenancePage;
 use App\Support\UnknownAddressPage;
+use Illuminate\Contracts\Auth\Middleware\AuthenticatesRequests;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -33,6 +34,8 @@ return Application::configure(basePath: dirname(__DIR__))
 
         // The cache switch from the Admin Panel's Settings page, before anything on the page reads settings. Then maintenance mode.
         $middleware->web(prepend: [ApplyCacheSettings::class, ShowMaintenancePage::class]);
+        // Maintenance mode asks who is signed in, so the session comes first. Everything that could answer in its place comes after it.
+        $middleware->prependToPriorityList(before: AuthenticatesRequests::class, prepend: ShowMaintenancePage::class);
 
         // Every session holds a fingerprint of the password it was signed in with. Once the password has changed, the
         // session is refused on its next request, on the shop and in the Admin Panel (docs/authentication.md).
