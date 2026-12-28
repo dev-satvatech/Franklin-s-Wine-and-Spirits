@@ -90,7 +90,7 @@ look at the other two (`access.view-roles`); changing roles and permissions need
   other permission of the role, except: a tick brings what it needs, and an untick takes what needs it (Edit brands and View brands).
 - Super Admin is always ticked, whatever the table says. Boxes the person may not change are grey, and the server refuses them too.
 - The "i" shows what a permission allows: its own description, else the one in `PermissionCatalog::ABOUT`.
-- The name of a permission or a role opens its page. The grid scrolls by itself, so the roles on top and the names on the left stay in sight.
+- The name of a permission or a role opens its page. The names stay in sight when the grid scrolls sideways, and on a wide screen with up to 6 roles so do the roles on top.
 
 The label and description of every permission can be
 changed. **A custom permission is only a label**: it can be given to roles, but allows and blocks nothing until code asks for it. Its module
