@@ -26,10 +26,10 @@
           <x-backend.colour-field name="product_tag_text_color" label="Text colour" :value="$tag->product_tag_text_color" />
           <div class="edit-field edit-field--wide">
             <span class="edit-field__caption">Preview</span>
-            <span><span class="tag-label" style="{{ $tag->badgeStyle() }}" data-tag-preview>{{ $tag->product_tag_name ?: 'New tag' }}</span></span>
+            <span><span class="tag-label" style="{{ $tag->badgeStyle() }}" data-tag-preview><span class="tag-label__icon" data-part="icon">{!! $tag->iconSvg() !!}</span><span data-tag-preview-name>{{ $tag->product_tag_name ?: 'New tag' }}</span></span></span>
             <span class="settings-hint" role="status" data-tag-contrast></span>
           </div>
-          <x-backend.field name="product_tag_icon" label="Icon" optional wide maxlength="255" :value="$tag->product_tag_icon" hint="Kept for the website, which doesn’t show tags on products yet." />
+          <x-backend.field name="product_tag_icon" label="SVG icon" type="textarea" optional maxlength="5000" spellcheck="false" :value="$tag->product_tag_icon" :hint="'Shown in front of the tag’s name on the product page of the website, in the website’s own size and colour. Paste the SVG code, from <svg to </svg>. The preview changes when you save.'" />
         </div>
       </x-backend.editable>
     </form>

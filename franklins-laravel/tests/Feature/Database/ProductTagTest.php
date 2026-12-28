@@ -4,6 +4,7 @@ namespace Tests\Feature\Database;
 
 use App\Models\ProductItem;
 use App\Models\ProductTag;
+use Database\Seeders\ProductTagSeeder;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -15,7 +16,7 @@ class ProductTagTest extends TestCase
 
     public function test_tag_crud_and_slug_from_name(): void
     {
-        $tag = ProductTag::create(['product_tag_name' => 'Staff Pick', 'product_tag_icon' => 'star']);
+        $tag = ProductTag::create(['product_tag_name' => 'Staff Pick', 'product_tag_icon' => '<svg viewBox="0 0 24 24"><path d="M5 21h14"/></svg>']);
 
         $this->assertSame('staff-pick', $tag->product_tag_slug);
         $this->assertTrue($tag->fresh()->product_tag_is_active);
@@ -108,6 +109,21 @@ class ProductTagTest extends TestCase
         $tag->delete();
         $this->assertSame(0, DB::table('product_tag_map')->count());
         $this->assertNotNull($b->fresh());
+    }
+
+    public function test_every_seeded_tag_has_its_own_svg_icon_and_the_migration_gives_existing_tags_the_same(): void
+    {
+        $this->seed(ProductTagSeeder::class);
+        $seeded = ProductTag::orderBy('product_tag_key')->pluck('product_tag_icon', 'product_tag_key');
+        $this->assertCount(5, $seeded->unique());
+        ProductTag::all()->each(fn (ProductTag $tag) => $this->assertStringContainsString('<path', (string) $tag->iconSvg()));
+
+        ProductTag::factory()->create(['product_tag_slug' => 'my-own', 'product_tag_icon' => 'fas fa-star']);
+        $migration = require database_path('migrations/2026_12_28_130000_store_svg_icons_on_product_tags.php');
+        $migration->down();
+        $migration->up();
+        $this->assertSame($seeded->all(), ProductTag::where('product_tag_key', '!=', 'my-own')->orderBy('product_tag_key')->pluck('product_tag_icon', 'product_tag_key')->all());
+        $this->assertNull(ProductTag::where('product_tag_key', 'my-own')->value('product_tag_icon'));
     }
 
     public function test_badge_style_uses_only_safe_colours(): void

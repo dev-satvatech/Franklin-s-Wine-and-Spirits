@@ -60,7 +60,10 @@ To add a filter, add it to `defineFilters()` and `narrow()` of the list's class.
 - **Descriptions** of departments and categories come from a visual editor (Quill). `App\Support\RichText` keeps simple formatting and drops
   the rest, both when saving and when showing.
 - **Brand** of a product: Select2 asks `/portal/brands/search` for 20 brands at a time. Without JavaScript the brand can't be changed.
-- **Tag colours** come from `product_tag_bg_color` and `product_tag_text_color`; `<x-backend.tag-pill>` shows a tag everywhere.
+- **Tag colours** come from `product_tag_bg_color` and `product_tag_text_color`; `<x-backend.tag-pill>` shows a tag everywhere in the Admin
+  Panel. The website uses its own colours.
+- **Tag icon** (`product_tag_icon`): SVG code, pasted on the tag's page and shown on the product page. `App\Support\SvgIcon` keeps only shapes, both
+  when saving and when showing, and makes every colour that of the text. The uploaded icon image is only for the Admin Panel.
 - **Inactive brand** (`brand_is_active`): no `/brands/{slug}` page and not in "Shop by brand". Its products stay for sale with its name, and the shop's
   brand filter keeps it. A changed brand slug breaks old links, as for products.
 - **Coupons** use only the columns the table had. `coupon_products` and `coupon_exclude_products` hold product item IDs, the two product type columns

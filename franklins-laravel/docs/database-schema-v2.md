@@ -208,7 +208,7 @@ cache switch on the Admin Panel's Storeback Setting page is on, and it is off by
 
 | Table (prefix) | Columns | Keys and indexes |
 |---|---|---|
-| `product_tags` (`product_tag_`) | id, name (191), slug (191), key (191, added 2026-12-24: the first slug, never changes), icon, bg_color (50), text_color (50), is_active (default 1), timestamps | slug and key unique; is_active index |
+| `product_tags` (`product_tag_`) | id, name (191), slug (191), key (191, added 2026-12-24: the first slug, never changes), icon (text, SVG code since 2026-12-28), bg_color (50), text_color (50), is_active (default 1), timestamps | slug and key unique; is_active index |
 | `product_tag_map` (`product_tag_map_`) | id, product_item_id (FK, cascade), product_tag_id (FK, cascade), timestamps | unique(product_item_id, product_tag_id), which also serves lookups by item; index on product_tag_id |
 
 The requested names were mapped to the prefix convention: `tag_id` became `product_tag_id`, `name` became
@@ -217,6 +217,7 @@ The requested names were mapped to the prefix convention: `tag_id` became `produ
 - In code: `$item->tags` returns every tag and `$item->activeTags` only the ones for the website (eager-load with
   `ProductItem::with('activeTags')`). `$tag->productItems` and `ProductTag::active()` work the other way round.
 - `$tag->badgeStyle()` returns safe inline CSS for the badge. A slug is filled from the name when left empty.
+- `$tag->iconSvg()` returns the icon as safe SVG code.
 - Deactivating a tag hides it and keeps its mappings.
 
 ### D.9 `login_logs` (added 2026-12-23, owner request, tracker P360)

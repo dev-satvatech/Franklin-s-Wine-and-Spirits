@@ -2462,8 +2462,28 @@ div.site-footer__contact .icon { margin-top: 3px; }
 
 .pdp__head { display: flex; flex-direction: column; gap: 6px; }
 
+.pdp__byline { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; }
+
+.pdp__tags { display: flex; flex-wrap: wrap; gap: 6px; }
+
+/* The tag's SVG icon takes the color of the name beside it */
+.pdp__tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 12px 3px 10px;
+  font-size: 0.875rem;
+  font-weight: 600;
+  line-height: 1.4;
+  color: var(--brand);
+  background: var(--brand-tint-2);
+  border-radius: var(--radius-pill);
+}
+
+.pdp__tag-icon,
+.pdp__tag-icon svg { display: block; flex: none; width: 16px; height: 16px; }
+
 .pdp__brand {
-  align-self: flex-start;
   display: inline-flex;
   align-items: center;
   min-height: 32px;

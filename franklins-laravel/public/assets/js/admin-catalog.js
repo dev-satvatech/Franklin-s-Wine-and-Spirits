@@ -176,7 +176,7 @@
       preview.style.color = '';
       preview.style.backgroundColor = fields.product_tag_bg_color.value.trim();
       preview.style.color = fields.product_tag_text_color.value.trim();
-      preview.textContent = fields.product_tag_name.value.trim() || 'New tag';
+      preview.querySelector('[data-tag-preview-name]').textContent = fields.product_tag_name.value.trim() || 'New tag';
       var now = getComputedStyle(preview);
       var back = rgb(now.backgroundColor);
       var text = rgb(now.color);

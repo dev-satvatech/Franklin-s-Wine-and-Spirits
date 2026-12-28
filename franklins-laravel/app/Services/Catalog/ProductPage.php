@@ -5,10 +5,12 @@ namespace App\Services\Catalog;
 use App\Enums\ProductStatus;
 use App\Models\ProductFamily;
 use App\Models\ProductItem;
+use App\Models\ProductTag;
 use App\Services\Products\ProductImageResolver;
 use App\Support\Countries;
 use App\Support\ProductLabels;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
 
 /**
@@ -39,11 +41,14 @@ class ProductPage
     /** A published family with this slug and at least one size for sale, or null. */
     public function find(string $slug): ?ProductFamily
     {
-        return $this->cards->load(ProductFamily::query())
+        $family = $this->cards->load(ProductFamily::query())
             ->where('product_family_slug', $slug)
             ->where('product_family_status', ProductStatus::Published->value)
             ->with('category.parent')
             ->first();
+        $family?->items->load('activeTags');
+
+        return $family;
     }
 
     /**
@@ -97,6 +102,7 @@ class ProductPage
             'breadcrumbs' => $breadcrumbs,
             'brand' => $brand?->brand_name,
             'brandUrl' => $brandUrl,
+            'tags' => $this->tags($sizes->pluck('item'), $item),
             'gallery' => $gallery,
             'currentImage' => $current,
             'placeholder' => $this->images->placeholder($department, 'large'),
@@ -147,7 +153,30 @@ class ProductPage
             'max_qty' => max(1, min(self::MAX_QTY, $offer->quantity)),
             'gtin' => $item->product_item_gtin,
             'details' => $this->details($family, $item),
+            'tags' => $item->activeTags->modelKeys(),
         ];
+    }
+
+    /**
+     * The active tags of every size, each once, with its SVG icon. Tags belong to a size, so "shown" says which ones the chosen
+     * size has; product.js shows the others when another size is chosen.
+     *
+     * @param  Collection<int, ProductItem>  $items
+     * @return list<array{id: int, name: string, icon: string|null, shown: bool}>
+     */
+    private function tags(Collection $items, ProductItem $selected): array
+    {
+        return $items->flatMap(fn (ProductItem $item) => $item->activeTags)
+            ->unique('product_tag_id')
+            ->sortBy('product_tag_id')
+            ->map(fn (ProductTag $tag) => [
+                'id' => $tag->product_tag_id,
+                'name' => $tag->product_tag_name,
+                'icon' => $tag->iconSvg(),
+                'shown' => $selected->activeTags->contains($tag),
+            ])
+            ->values()
+            ->all();
     }
 
     /**

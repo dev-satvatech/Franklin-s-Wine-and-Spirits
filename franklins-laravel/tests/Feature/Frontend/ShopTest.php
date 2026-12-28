@@ -476,4 +476,28 @@ class ShopTest extends TestCase
 
         $this->assertSame(['Size' => '10 lb bag', 'Pack' => 'Single'], $response->viewData('details'));
     }
+
+    public function test_the_product_page_shows_the_tags_of_the_chosen_size_with_their_icons(): void
+    {
+        $family = $this->product('Tagged Merlot', [['volume' => 750], ['volume' => 1.5, 'volume_unit' => 'L'], ['volume' => 3, 'volume_unit' => 'L']]);
+        $icon = fn (string $d) => '<svg viewBox="0 0 24 24"><path d="'.$d.'"/></svg>';
+        $crown = ProductTag::factory()->create(['product_tag_name' => 'Featured', 'product_tag_icon' => $icon('M1 1')]);
+        $cup = ProductTag::factory()->create(['product_tag_name' => 'Award <Winning>', 'product_tag_icon' => $icon('M2 2')]);
+        $plain = ProductTag::factory()->create(['product_tag_name' => 'Local', 'product_tag_icon' => null]);
+        $off = ProductTag::factory()->inactive()->create(['product_tag_name' => 'Switched off']);
+        [$small, $large] = $family->items()->orderBy('product_item_sort_order')->get()->all();
+        $small->tags()->attach([$crown->getKey(), $plain->getKey(), $off->getKey()]);
+        $large->tags()->attach([$crown->getKey(), $cup->getKey()]);
+
+        $response = $this->get('/product/tagged-merlot')->assertOk()->assertDontSee('Switched off')
+            ->assertSee('<path d="M1 1"/>', false)->assertSee('<path d="M2 2"/>', false)->assertSee('Award <Winning>')
+            ->assertSee('data-tag-ids="'.e(json_encode([$crown->getKey(), $cup->getKey()])).'"', false);
+        $shown = fn ($response) => array_column(array_filter($response->viewData('tags'), fn ($tag) => $tag['shown']), 'name');
+        $this->assertSame(['Featured', 'Local'], $shown($response));
+        $this->assertSame(['Featured', 'Award <Winning>'], $shown($this->get('/product/tagged-merlot?size=1.5L')));
+        $this->assertSame([], $shown($this->get('/product/tagged-merlot?size=3L')->assertSee('data-tags  hidden', false)));
+
+        $this->product('Plain Merlot', [[]]);
+        $this->get('/product/plain-merlot')->assertOk()->assertDontSee('pdp__tags', false);
+    }
 }
