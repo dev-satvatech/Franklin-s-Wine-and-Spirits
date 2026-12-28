@@ -12,20 +12,17 @@
     var found = search.querySelector('[data-permission-found]');
     var filter = function () {
       var words = field.value.trim().toLowerCase().split(/\s+/).filter(Boolean);
-      var matches = {}; // on the Permissions tab every permission is there once for each role
+      var total = 0;
       groups.forEach(function (group) {
         var shown = 0;
         group.querySelectorAll('[data-permission]').forEach(function (item) {
           item.hidden = !words.every(function (word) { return item.dataset.search.indexOf(word) !== -1; });
-          if (item.hidden) return;
-          shown++;
-          matches[item.dataset.permission || item.dataset.search] = true;
+          if (!item.hidden) shown++;
         });
         group.hidden = shown === 0;
         group.classList.toggle('is-searched', words.length > 0); // "Select all" would also tick what is hidden
+        total += shown;
       });
-      document.querySelectorAll('[data-role-row]').forEach(function (row) { row.hidden = !row.querySelector('[data-permission-group]:not([hidden])'); });
-      var total = Object.keys(matches).length;
       found.textContent = words.length === 0 ? '' : total === 0 ? 'No permission matches.' : total + (total === 1 ? ' permission' : ' permissions');
     };
     search.hidden = false;
@@ -38,7 +35,7 @@
 
   var ticks = document.querySelector('[data-role-ticks]');
   if (ticks) {
-    var table = document.querySelector('.role-table');
+    var table = document.querySelector('.role-grid');
     var last = Promise.resolve(); // one at a time, so the answers come in the order of the clicks
 
     /** Sets a role's ticks to what the server says, except the ones still on their way. */
