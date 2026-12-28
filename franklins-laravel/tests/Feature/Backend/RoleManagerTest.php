@@ -73,7 +73,7 @@ class RoleManagerTest extends TestCase
                 continue; // the log settings are on the Storeback Setting page, so they ask for that page's permission too
             }
             $asks = collect($route->gatherMiddleware())->filter(fn ($m) => is_string($m) && str_starts_with($m, 'can:'))
-                ->map(fn (string $m) => substr($m, 4))->reject('manage-customer,user')->unique()->values();
+                ->map(fn (string $m) => substr($m, 4))->reject(fn (string $name) => str_ends_with($name, ',user'))->unique()->values();
             for ($i = 1; $i < $asks->count(); $i++) {
                 $this->assertContains(PermissionCatalog::needs($asks[$i]), [$asks[$i - 1], $asks[0]], $route->getName());
             }

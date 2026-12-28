@@ -519,7 +519,7 @@ Do not mark a task completed until it has been implemented and tested.
 - [x] P514 — Permissions grid: group titles highlighted (`#f4f6fd`), no striped rows, no fixed height (owner request 2026-12-28). Note: the roles on top still stay in sight on a wide screen with up to 6 roles. Verified 2026-12-28: `RoleManagerTest`, `PortalPermissionsTest`; looked at in Chromium at 1440, 1280 and 390, with 5 and with 10 roles.
 - [x] P515 — Permissions grid: more padding around the group titles, and no highlight under the mouse (owner's CSS, 2026-12-28). Verified 2026-12-28: computed styles in Chromium at 1440 and 390.
 - [x] P516 — Admin Panel top bar: the signed-in person's name and role with a menu (My Profile, Logout), instead of at the bottom of the side menu; and a My Profile page for their own details and password (user management plan, approved by the owner 2026-12-28; pull request 1 of 2). Note: email and roles can't be changed on My Profile; no migration. Verified 2026-12-28: `ProfileTest`, `PortalPermissionsTest`; tried in Chromium at 1440, 1100, 820 and 390 with mouse and keyboard.
-- [ ] P517 — Users list and user details in the Admin Panel, with the permissions View users and Edit users (user management plan; pull request 2 of 2).
+- [x] P517 — Users in the Admin Panel: a list of every account with search and filters for role and status, and a page to change someone's details and roles, with the permissions View users and Edit users (user management plan, approved by the owner 2026-12-28; pull request 2 of 2). Note: nobody changes an account that may do more than their own; a new email address has to be confirmed again; roles follow the rules of the Staff tab. Run `php artisan migrate` (adds the two permissions, Admin starts with both). Verified 2026-12-28: `UsersTest`, `StaffRolesTest`, `PortalPermissionsTest`; the migration run forward, back and forward again on SQLite; tried in Chromium at 1440, 820 and 390.
 - [ ] P310 — Rest of the order page: resend confirmation email, choosing a driver by name, booking couriers (D034), partial refunds.
 - [ ] P308 — New-order check with sound. Export CSV is done (P487).
 - [ ] P309 — Admin pages not designed yet (reports are done, P483–P487): products, categories, POS sync, promotions, staff and roles.
@@ -850,6 +850,7 @@ Add a new entry whenever a meaningful development task is completed.
 | 2026-12-28 | P514 | Style of the permissions grid | All 1,119 tests on SQLite, run in four separate copies: 1,116 pass; the 3 date tests of P460 fail, before this work too; `pint --test` passed; looked at in Chromium |
 | 2026-12-28 | P515 | Two style rules for the permissions grid | Computed styles checked in Chromium; only CSS changed, so the test suite was not run again |
 | 2026-12-28 | P516 | User menu in the top bar, My Profile | All 1,133 tests on SQLite, run in four separate copies: 1,130 pass; the 3 date tests of P460 fail, before this work too; `pint --test` passed; tried in Chromium |
+| 2026-12-28 | P517 | Users list and user details | All 1,148 tests on SQLite, run in four separate copies: 1,145 pass; the 3 date tests of P460 fail, before this work too; not run on MySQL; `pint --test` passed; tried in Chromium |
 
 # Instructions for Maintaining This Tracker
 

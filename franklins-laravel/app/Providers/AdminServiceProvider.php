@@ -4,6 +4,7 @@ namespace App\Providers;
 
 use App\Models\User;
 use App\Services\Admin\OrderQueue;
+use App\Services\Admin\UserEditor;
 use App\Services\Notifications\StaffAnnouncements;
 use App\Services\Notifications\StaffInbox;
 use App\Services\Reviews\ReviewModeration;
@@ -31,6 +32,9 @@ class AdminServiceProvider extends ServiceProvider
 
         // Passwords, sign-in links and blocking (D061). Never on a staff account, even one that has placed orders.
         Gate::define('manage-customer', fn (User $user, User $customer) => $user->can('customers.manage') && ! $customer->isStaff());
+
+        // Someone else's details: users.edit, and never of an account that may do more. See UserEditor.
+        Gate::define('edit-user', UserEditor::mayEdit(...));
 
         View::composer(['backend.partials.sidebar', 'backend.partials.header', 'backend.dashboard.index'], function ($view) {
             $view->with('admin', Auth::guard('admin')->user());

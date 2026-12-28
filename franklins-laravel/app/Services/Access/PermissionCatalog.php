@@ -84,6 +84,7 @@ class PermissionCatalog
             'login-logs' => 'View login logs',
             'delete-login-logs' => 'Delete login logs',
         ]],
+        'users' => ['Users', ['view' => 'View users', 'edit' => 'Edit users']],
         'access' => ['Staff & roles', [
             'view-staff' => 'View staff',
             'assign-roles' => 'Give and remove staff roles',
@@ -165,6 +166,8 @@ class PermissionCatalog
         'storeback.email-settings' => 'Change the sender, the mail server and the store’s own email addresses.',
         'storeback.login-logs' => 'See who signed in, or tried to, on the website and the Admin Panel.',
         'storeback.delete-login-logs' => 'Delete login logs and set their automatic cleanup.',
+        'users.view' => 'Open the list of all accounts, customers and staff, and each account’s details.',
+        'users.edit' => 'Change the name, email address, phone and date of birth of an account. Never of someone who may do more than they may themselves.',
         'access.view-staff' => 'See who works in the store and which roles they have.',
         'access.assign-roles' => 'Give roles to people and take them away. Only roles that may do no more than they may themselves.',
         'access.view-roles' => 'Open the Roles and Permissions tabs, without changing anything.',

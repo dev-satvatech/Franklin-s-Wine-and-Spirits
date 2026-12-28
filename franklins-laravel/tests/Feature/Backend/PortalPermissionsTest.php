@@ -58,6 +58,9 @@ class PortalPermissionsTest extends TestCase
         'admin.notifications.index', 'admin.notifications.read-all', 'admin.notifications.open', 'admin.notifications.read', // only their own
     ];
 
+    /** Gates with a rule of their own about the account, on top of a permission (AdminServiceProvider). */
+    private const ACCOUNT_RULES = ['manage-customer,user', 'edit-user,user'];
+
     /** Routes whose permission depends on what is sent: MediaController and UpdateOptionsRequest ask. */
     private const ASK_THEMSELVES = [
         'admin.images.store', 'admin.images.reorder', 'admin.images.clear', 'admin.images.replace', 'admin.images.describe', 'admin.images.destroy',
@@ -74,7 +77,7 @@ class PortalPermissionsTest extends TestCase
     {
         $routes = $this->portalRoutes();
         $this->assertGreaterThan(150, $routes->count());
-        $known = [...array_keys(PermissionCatalog::permissions()), 'manage-customer,user'];
+        $known = [...array_keys(PermissionCatalog::permissions()), ...self::ACCOUNT_RULES];
 
         foreach ($routes as $route) {
             $needs = $this->needs($route);
@@ -101,7 +104,7 @@ class PortalPermissionsTest extends TestCase
             $this->visitRoute($route)->assertForbidden();
         }
 
-        foreach ($routes->flatMap($this->needs(...))->unique() as $missing) {
+        foreach ($routes->flatMap($this->needs(...))->unique()->diff(self::ACCOUNT_RULES) as $missing) {
             $this->actingAs($this->person(array_diff($all, [$missing])), 'admin');
             foreach ($routes->filter(fn ($route) => in_array($missing, $this->needs($route), true)) as $route) {
                 $this->assertSame(403, $this->visitRoute($route)->status(), "{$route->getName()} without {$missing}");
@@ -128,10 +131,10 @@ class PortalPermissionsTest extends TestCase
         $views = array_values(array_filter(array_keys(PermissionCatalog::permissions()), fn ($p) => str_ends_with($p, '.view')));
 
         return [
-            'super admin' => [Role::SUPER_ADMIN, ['orders', 'customers', 'login-logs', 'settings', 'reports/payments', 'staff', 'roles', 'roles/create', 'permissions', 'permissions/create'], []],
-            'admin' => [Role::ADMIN, ['orders', 'customers', 'login-logs', 'settings', 'hours', 'emails', 'emails/settings', 'reports/payments', 'pages', 'announcements', 'events/settings', 'brands/create', 'staff', 'roles', 'permissions'], ['roles/create', 'permissions/create']],
+            'super admin' => [Role::SUPER_ADMIN, ['orders', 'customers', 'login-logs', 'settings', 'reports/payments', 'users', 'staff', 'roles', 'roles/create', 'permissions', 'permissions/create'], []],
+            'admin' => [Role::ADMIN, ['orders', 'customers', 'login-logs', 'settings', 'hours', 'emails', 'emails/settings', 'reports/payments', 'pages', 'announcements', 'events/settings', 'brands/create', 'users', 'staff', 'roles', 'permissions'], ['roles/create', 'permissions/create']],
             'shop manager' => [Role::SHOP_MANAGER, ['orders', 'customers', 'reports/sales', 'products', 'brands/create', 'coupons', 'events/create', 'reviews', 'event-inquiries', 'delivery-claims'],
-                ['orders/export', 'reports/payments', 'reports/sales/export', 'login-logs', 'settings', 'hours', 'emails', 'pages', 'announcements', 'sms-notifications', 'events/settings', 'reviews/create', 'staff', 'roles']],
+                ['orders/export', 'reports/payments', 'reports/sales/export', 'login-logs', 'settings', 'hours', 'emails', 'pages', 'announcements', 'sms-notifications', 'events/settings', 'reviews/create', 'users', 'staff', 'roles']],
             'staff' => [Role::STAFF, ['orders', 'products', 'events', 'event-inquiries', 'delivery-claims'],
                 ['customers', 'reports/sales', 'brands', 'coupons', 'reviews', 'events/create', 'products/search?q=a', 'settings', 'orders/export']],
             'only looks' => [[PermissionCatalog::PORTAL, ...$views], ['orders', 'customers', 'reports/sales', 'brands', 'reviews', 'sms-notifications', 'sms-notifications/history'],
@@ -372,7 +375,11 @@ class PortalPermissionsTest extends TestCase
             return $person->can(ImageOwners::permission($route->parameter('owner')));
         }
 
-        return collect($this->needs($route))->every(fn ($name) => $person->can($name === 'manage-customer,user' ? 'customers.manage' : $name));
+        return collect($this->needs($route))->every(fn ($name) => match ($name) {
+            'manage-customer,user' => $person->can('customers.manage'),
+            'edit-user,user' => $person->can('edit-user', User::findOrFail($route->parameter('user'))),
+            default => $person->can($name),
+        });
     }
 
     private function routeFor(string $method, string $address): ?\Illuminate\Routing\Route

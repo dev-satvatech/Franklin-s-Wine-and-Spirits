@@ -60,6 +60,7 @@ use App\Http\Controllers\Backend\SmsController;
 use App\Http\Controllers\Backend\SmsTemplateController;
 use App\Http\Controllers\Backend\StaffController;
 use App\Http\Controllers\Backend\TagController;
+use App\Http\Controllers\Backend\UserController;
 use App\Services\Media\ImageOwners;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Str;
@@ -324,6 +325,13 @@ Route::middleware(['auth:admin', 'staff', 'cache.headers:no_store;private'])->gr
             Route::post('/messages', [SmsController::class, 'store'])->middleware('throttle:10,1,sms-message')->name('messages.store');
             Route::post('/messages/{message}/send', [SmsController::class, 'send'])->whereNumber('message')->name('messages.send');
         });
+    });
+
+    // Every account. "edit-user" (AdminServiceProvider): never an account that may do more than the person who changes it.
+    Route::controller(UserController::class)->prefix('/users')->name('users.')->middleware('can:users.view')->group(function () {
+        Route::get('/', 'index')->name('index');
+        Route::get('/{user}', 'show')->whereNumber('user')->name('show');
+        Route::put('/{user}', 'update')->whereNumber('user')->middleware(['can:users.edit', 'can:edit-user,user', 'throttle:60,1,user-update'])->name('update');
     });
 
     // Who has which role. Who may give what is in RoleAssigner.

@@ -1,4 +1,4 @@
-/* Admin Panel customers list: the search and the status filter, without reloading (admin-list.js). */
+/* Admin Panel customers and users lists: the search and the filters, without reloading (admin-list.js). */
 (function () {
   'use strict';
 
@@ -10,5 +10,5 @@
     list: list,
     draw: function (body) { list.innerHTML = body.list; }
   });
-  form.querySelector('select').addEventListener('change', function () { form.requestSubmit(); });
+  form.addEventListener('change', function (e) { if (e.target.matches('select')) form.requestSubmit(); });
 })();
