@@ -42,8 +42,18 @@ a link or button the person may not use.
 
 ## Staff & Roles in the Admin Panel
 
-`/portal/roles` and `/portal/permissions`, in the side menu under Staff & Roles. Looking needs `access.view-roles` (admins start with it);
-changing needs `access.manage-roles` or `access.manage-permissions`, which only a Super Admin has until they give it to a role.
+`/portal/staff`, `/portal/roles` and `/portal/permissions`, in the side menu under Staff & Roles. Admins start with all of the first tab and may
+look at the other two (`access.view-roles`); changing roles and permissions needs `access.manage-roles` or `access.manage-permissions`, which only a Super Admin has until they give it to a role.
+
+**Staff** (`RoleAssigner`): everyone with a role besides Customer. `access.view-staff` shows them; `access.assign-roles` gives and removes roles.
+
+- Someone new first makes an ordinary account on the website and confirms the email address; then they are found here by name, email or phone.
+  An account that is not confirmed or is blocked can't get a role.
+- Nobody changes their own roles. Nobody gives or takes a role that has a permission they don't have themselves, so an admin can't give a role
+  with a custom permission until Admin has that one too.
+- Only a Super Admin gives or removes Super Admin, or changes anything about a Super Admin. Because nobody can remove their own, the last one stays.
+- Shop managers can't give roles. To allow it, give the role Shop manager both permissions; they can then give the roles that may do no more than theirs.
+- Without a role that opens the Admin Panel, someone is signed out of it on their next click and keeps their customer account.
 
 **Roles** (`RoleEditor`):
 

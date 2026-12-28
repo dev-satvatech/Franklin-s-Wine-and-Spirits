@@ -225,7 +225,7 @@ month, at a time in the store's time zone. Saved in `log_cleanup_frequency` and 
 
 ## Staff & Roles
 
-Roles and permissions: `/portal/roles` (`admin.roles.*`) and `/portal/permissions` (`admin.permissions.*`). See `docs/roles-and-permissions.md`.
+Who has which role: `/portal/staff` (`admin.staff.*`). Roles and permissions: `/portal/roles` (`admin.roles.*`) and `/portal/permissions` (`admin.permissions.*`). See `docs/roles-and-permissions.md`.
 
 ## Login logs
 

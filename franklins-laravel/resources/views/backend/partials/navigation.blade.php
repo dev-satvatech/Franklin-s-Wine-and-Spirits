@@ -79,12 +79,12 @@
   @endcan
 </nav>
 
-@can('access.view-roles')
+@canany(['access.view-staff', 'access.view-roles'])
 <nav class="nav-group" aria-label="Staff &amp; Roles">
   <span class="nav-group__label">Staff & Roles</span>
-  <x-backend.nav-link label="Roles & permissions" icon="shield" route="admin.roles.index" :active="['admin.roles.*', 'admin.permissions.*']" />
+  <x-backend.nav-link label="Staff & roles" icon="shield" :route="Gate::allows('access.view-staff') ? 'admin.staff.index' : 'admin.roles.index'" :active="['admin.staff.*', 'admin.roles.*', 'admin.permissions.*']" />
 </nav>
-@endcan
+@endcanany
 
 @canany(['storefront.pages', 'storefront.hours', 'storefront.settings'])
 <nav class="nav-group" aria-label="Storefront">

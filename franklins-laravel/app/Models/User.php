@@ -8,6 +8,7 @@ use Illuminate\Contracts\Auth\MustVerifyEmail;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Hidden;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\User as Authenticatable;
@@ -88,7 +89,7 @@ class User extends Authenticatable implements MustVerifyEmail
     /** The role shown with a staff member's name: the strongest one. */
     public function staffRoleLabel(): string
     {
-        return $this->roles->where('name', '!=', Role::CUSTOMER)->sortBy('id')->first()?->label ?? 'Staff';
+        return $this->staffRoles()->first()?->label ?? 'Staff';
     }
 
     /** Accounts that may sign in to the Admin Panel. @param  Builder<User>  $query */
@@ -101,6 +102,18 @@ class User extends Authenticatable implements MustVerifyEmail
     public function scopeNotStaff(Builder $query): void
     {
         $query->withoutPermission(PermissionCatalog::PORTAL);
+    }
+
+    /** Accounts with a role besides Customer, also when none of their roles opens the Admin Panel. @param  Builder<User>  $query */
+    public function scopeWithStaffRole(Builder $query): void
+    {
+        $query->whereHas('roles', fn (Builder $roles) => $roles->where('name', '!=', Role::CUSTOMER));
+    }
+
+    /** The roles staff gave this account. @return Collection<int, Role> */
+    public function staffRoles(): Collection
+    {
+        return $this->roles->where('name', '!=', Role::CUSTOMER)->sortBy('id')->values();
     }
 
     /** A blocked customer can't sign in (D061). Set only in the Admin Panel, so it is not mass assignable. */
