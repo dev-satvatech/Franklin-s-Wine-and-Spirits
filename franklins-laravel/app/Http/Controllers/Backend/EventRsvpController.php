@@ -12,6 +12,7 @@ use App\Services\Emails\EmailTemplates;
 use App\Services\Events\EventRsvps;
 use App\Services\Events\EventSettings;
 use App\Services\Events\GuestListExport;
+use App\Services\Events\GuestSearch;
 use App\Services\Events\StoreEvents;
 use App\Support\CsvFile;
 use Illuminate\Http\JsonResponse;
@@ -26,6 +27,18 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 class EventRsvpController extends Controller
 {
     public function __construct(private readonly EventRsvps $rsvps, private readonly EventSettings $settings) {}
+
+    /** For the search in the Guests card: with ?suggest=1 the suggestions while typing, without it the numbers of everything found. */
+    public function search(Request $request, StoreEvent $event, GuestSearch $search): JsonResponse
+    {
+        $typed = $request->query('q');
+        $typed = is_string($typed) ? trim(mb_substr($typed, 0, 100)) : '';
+        $found = $search->find($event, $typed);
+
+        return response()->json($request->boolean('suggest')
+            ? ['html' => view('backend.events.partials.guest-suggestions', ['rsvps' => $found->take(GuestSearch::SUGGESTIONS), 'event' => $event, 'search' => $typed])->render()]
+            : ['ids' => $found->modelKeys()]);
+    }
 
     /** The Guests card as a CSV file. Needs events.export as well (the route's can: check). */
     public function export(Request $request, StoreEvent $event, GuestListExport $export): StreamedResponse

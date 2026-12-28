@@ -188,6 +188,7 @@ Route::middleware(['auth:admin', 'staff', 'cache.headers:no_store;private'])->gr
             Route::post('/{event}/restore', [EventController::class, 'restore'])->whereNumber('event')->name('restore');
         });
         Route::controller(EventRsvpController::class)->prefix('/{event}')->whereNumber(['event', 'rsvp'])->middleware('can:events.guests')->group(function () {
+            Route::get('/guests/search', 'search')->name('guests.search');
             Route::get('/guests/export', 'export')->middleware(['can:events.export', 'throttle:20,1,export'])->name('guests.export');
             Route::post('/rsvps', 'store')->middleware('throttle:60,1,event-rsvp-add')->name('rsvps.store');
             Route::put('/rsvps/{rsvp}', 'update')->scopeBindings()->name('rsvps.update');
