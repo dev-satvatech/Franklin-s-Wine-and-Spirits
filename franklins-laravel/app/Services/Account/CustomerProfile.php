@@ -5,10 +5,10 @@ namespace App\Services\Account;
 use App\Models\User;
 use Illuminate\Support\Carbon;
 
-/** Changes a signed-in customer makes to their own details. The email address is never changed here. */
+/** Changes someone makes to their own details, in My Account or on My Profile in the Admin Panel. The email address is never changed here. */
 class CustomerProfile
 {
-    /** @param  array{first_name: string, last_name: string, phone: string|null, dob: Carbon}  $data */
+    /** @param  array{first_name: string, last_name: string, phone: string|null, dob: Carbon|null}  $data */
     public function update(User $user, array $data): void
     {
         $phoneChanged = $user->user_phone !== $data['phone'];

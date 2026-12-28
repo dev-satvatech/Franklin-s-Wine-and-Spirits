@@ -33,7 +33,7 @@ Who counts as staff is a permission too: `portal.access` opens the Admin Panel (
   results only cover modules the person may view.
 - **Notifications** go only to people who may open the page they link to (`StaffNotificationType::permission()`), whatever is chosen on
   the notification types page.
-- Everyone with `portal.access` has the dashboard and their own notifications.
+- Everyone with `portal.access` has the dashboard, My Profile and their own notifications.
 - Rules of the store are not permissions and bind a Super Admin too: the order of statuses, the 21+ ID check, no account buttons
   on a staff account (gate `manage-customer`).
 

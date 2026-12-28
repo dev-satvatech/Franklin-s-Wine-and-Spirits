@@ -12,6 +12,16 @@
   document.querySelector('[data-nav-close]').addEventListener('click', function () { setOpen(false); });
   document.addEventListener('keydown', function (e) { if (e.key === 'Escape') setOpen(false); });
 
+  // The user menu in the top bar closes on a click beside it, on Escape and when the keyboard leaves it.
+  var menu = document.querySelector('[data-user-menu]');
+  document.addEventListener('click', function (e) { if (!menu.contains(e.target)) menu.open = false; });
+  menu.addEventListener('focusout', function (e) { if (e.relatedTarget && !menu.contains(e.relatedTarget)) menu.open = false; });
+  document.addEventListener('keydown', function (e) {
+    if (e.key !== 'Escape' || !menu.open) return;
+    if (menu.contains(document.activeElement)) menu.querySelector('summary').focus();
+    menu.open = false;
+  });
+
   // A form that changes an order is sent once, however fast the button is pressed. Listening on the document also covers
   // content that is put in later (saving an edited order).
   var sent = new WeakSet();

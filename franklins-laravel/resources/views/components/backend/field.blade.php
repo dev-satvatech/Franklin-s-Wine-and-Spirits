@@ -28,7 +28,7 @@
     <textarea id="{{ $id }}" name="{{ $name }}" aria-describedby="{{ $described }}" @if ($failed->has($name)) aria-invalid="true" @endif {{ $attributes->merge(['rows' => 3]) }}>
 {{ $value }}</textarea>
   @else
-    <input id="{{ $id }}" name="{{ $name }}" type="{{ $type }}" value="{{ $value }}" autocomplete="off" aria-describedby="{{ $described }}" @if ($failed->has($name)) aria-invalid="true" @endif {{ $attributes }}>
+    <input id="{{ $id }}" name="{{ $name }}" type="{{ $type }}" value="{{ $value }}" aria-describedby="{{ $described }}" @if ($failed->has($name)) aria-invalid="true" @endif {{ $attributes->merge(['autocomplete' => 'off']) }}>
   @endif
   @if ($hint)<span class="settings-hint" id="{{ $id }}-hint">{{ $hint }}</span>@endif
   <span class="edit-field__error" id="{{ $id }}-error" data-error="{{ $name }}">{{ $failed->first($name) }}</span>

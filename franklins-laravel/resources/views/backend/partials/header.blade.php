@@ -25,5 +25,9 @@
       <x-backend.icon name="bell" class="icon" />
       <span class="btn__dot" @if ($unreadNotifications === 0) hidden @endif></span>
     </a>
+    {{-- <details> opens without JavaScript too; admin.js closes it on Escape and a click beside it. --}}
+    <details class="user-menu" data-user-menu data-part="user-menu">
+      @include('backend.partials.user-menu')
+    </details>
   </div>
 </header>
