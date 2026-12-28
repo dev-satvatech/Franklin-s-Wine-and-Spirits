@@ -233,6 +233,7 @@
           return;
         }
         showErrors(form, {});
+        if (form.hasAttribute('data-clear-after')) form.reset(); // a password doesn't stay behind on the page
         if (r.body.redirect) { // something new: to its own page
           button.disabled = saving = true;
           window.location.assign(r.body.redirect);

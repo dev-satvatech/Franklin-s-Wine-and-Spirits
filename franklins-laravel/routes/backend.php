@@ -332,6 +332,7 @@ Route::middleware(['auth:admin', 'staff', 'cache.headers:no_store;private'])->gr
         Route::get('/', 'index')->name('index');
         Route::get('/{user}', 'show')->whereNumber('user')->name('show');
         Route::put('/{user}', 'update')->whereNumber('user')->middleware(['can:users.edit', 'can:edit-user,user', 'throttle:60,1,user-update'])->name('update');
+        Route::put('/{user}/password', 'resetPassword')->whereNumber('user')->middleware(['can:users.edit', 'can:edit-user,user', 'throttle:20,1,user-password'])->name('password');
     });
 
     // Who has which role. Who may give what is in RoleAssigner.

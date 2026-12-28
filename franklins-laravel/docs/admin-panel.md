@@ -10,7 +10,7 @@ The staff area at `/portal`, converted from `html templates/Admin-panel/`. The d
 | Sign in | `GET` and `POST /portal/login` | `admin.login`, `admin.login.store` | `Backend\AuthController` |
 | Sign out | `POST /portal/logout` | `admin.logout` | `Backend\AuthController` |
 | My Profile | `GET` and `PUT /portal/profile`, `PUT /portal/profile/password` | `admin.profile.show`, `.update`, `.password` | `Backend\ProfileController` |
-| Users | `GET /portal/users`, `GET` and `PUT /portal/users/{user id}` | `admin.users.index`, `.show`, `.update` | `Backend\UserController` |
+| Users | `GET /portal/users`, `GET` and `PUT /portal/users/{user id}`, `PUT .../password` | `admin.users.index`, `.show`, `.update`, `.password` | `Backend\UserController` |
 | Dashboard | `GET /portal/dashboard` (`/portal` goes there) | `admin.dashboard` | `Backend\DashboardController` |
 | Orders | `GET /portal/orders` | `admin.orders.index` | `Backend\OrderController@index` |
 | Change an order | `POST /portal/orders/{order_number}/status`, `/cancel`, `/refund`, `/delivery-failed` | `admin.orders.advance`, `.cancel`, `.refund`, `.delivery-failed` | `Backend\OrderStatusController` |
@@ -243,8 +243,10 @@ list; accounts with only that role are on the Customers page, and no search or f
   Otherwise someone could give a higher account their own email address and reset its password. Your own details are on My Profile.
 - **A new email address** counts as not confirmed until the link sent to it is opened, and a reset link sent to the old one stops working. The person stays signed in, and
   signs in with the new address from then on. Staff can still open the Admin Panel meanwhile.
+- **Reset password** gives the account a new password without the current one, for the same people as the details, staff included. It goes through `PasswordUpdater`, so the
+  person is signed out everywhere and an open reset link stops working. Nothing is emailed. Your own password is changed on My Profile.
 - Changes are in the Laravel log with who made them and which fields, without what is in them.
-- Orders, password and blocking stay on the customer page. Accounts can't be added or deleted here.
+- Orders and blocking stay on the customer page. Accounts can't be added or deleted here.
 
 ## Staff & Roles
 

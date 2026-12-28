@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Backend;
 
 use App\Http\Controllers\Controller;
+use App\Http\Requests\Backend\Users\ResetPasswordRequest;
 use App\Http\Requests\Backend\Users\UpdateUserRequest;
 use App\Models\User;
 use App\Services\Access\RoleAssigner;
@@ -16,7 +17,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 
-/** Everyone with a role besides Customer, and a page to change its details and roles. The roles are saved by StaffController. */
+/** Everyone with a role besides Customer, and a page to change its details, password and roles. The roles are saved by StaffController. */
 class UserController extends Controller
 {
     public function __construct(private readonly CustomerProfile $profile) {}
@@ -63,5 +64,16 @@ class UserController extends Controller
                 'account' => view('backend.users.partials.account', ['a' => $this->profile->accountCard($user)])->render(),
             ]])
             : redirect()->route('admin.users.show', $user)->with('status', $message);
+    }
+
+    /** Not for your own account: My Profile asks for the current password. */
+    public function resetPassword(ResetPasswordRequest $request, User $user, UserEditor $editor): JsonResponse|RedirectResponse
+    {
+        $editor->setPassword($user, $request->validated('new_password'), $request->user());
+        $message = 'The new password is saved. '.$user->fullName().' has been signed out on every device';
+
+        return $request->expectsJson()
+            ? response()->json(['message' => $message, 'parts' => (object) []])
+            : redirect()->route('admin.users.show', $user)->with('status', $message.'.');
     }
 }

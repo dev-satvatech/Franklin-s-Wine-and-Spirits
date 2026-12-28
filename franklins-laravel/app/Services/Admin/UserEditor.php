@@ -4,19 +4,24 @@ namespace App\Services\Admin;
 
 use App\Models\User;
 use App\Services\Account\CustomerProfile;
+use App\Services\Authentication\PasswordUpdater;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Password;
 
-/** Changes staff make to the details of someone else's account. Who may change whose is mayEdit(), the "edit-user" gate. */
+/** Changes staff make to the details and password of someone else's account. Who may change whose is mayEdit(), the "edit-user" gate. */
 class UserEditor
 {
-    public function __construct(private readonly CustomerProfile $profile, private readonly CustomerAccounts $accounts) {}
+    public function __construct(
+        private readonly CustomerProfile $profile,
+        private readonly CustomerAccounts $accounts,
+        private readonly PasswordUpdater $passwords,
+    ) {}
 
     /**
-     * Nobody changes the account of someone who may do more than they may: with another email address and a password reset
-     * they could sign in as that person. Their own details are on My Profile.
+     * Nobody changes the account of someone who may do more than they may: with a new password, or another email address
+     * and a reset link, they could sign in as that person. Their own details are on My Profile.
      */
     public static function mayEdit(User $staff, User $person): bool
     {
@@ -70,5 +75,12 @@ class UserEditor
         }
 
         return "The details are saved. A confirmation link was sent to {$person->email}";
+    }
+
+    /** Signs the person out everywhere and cancels an open reset link. */
+    public function setPassword(User $person, string $password, User $staff): void
+    {
+        $this->passwords->update($person, $password);
+        Log::info('User password reset', ['user' => $person->getKey(), 'by_user_id' => $staff->getKey()]);
     }
 }
