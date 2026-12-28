@@ -38,6 +38,10 @@
 
   <a class="skip-link" href="#main">Skip to main content</a>
 
+  @if (request()->attributes->get(\App\Http\Middleware\ShowMaintenancePage::PREVIEW))
+    <p class="maintenance-bar" role="status">Maintenance mode is on. Visitors see the maintenance page.</p>
+  @endif
+
   @include('frontend.partials.header')
 
   @include('frontend.partials.category-strip')

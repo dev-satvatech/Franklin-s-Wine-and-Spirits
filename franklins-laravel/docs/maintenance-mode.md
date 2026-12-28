@@ -12,7 +12,10 @@ A switch on the Admin Panel's Settings page. While it is on, visitors see a main
   placed. A cart is kept.
 - **Still open:** the Admin Panel (`/portal`), `/forgot-password` and `/reset-password` (the Admin Panel's sign-in page uses them), the SMS
   provider's reports (`/webhooks`) and `/up`.
-- Staff who are signed in to the Admin Panel see the maintenance page on the website too.
+- **Testing the website meanwhile:** sign in at `/portal/login` and open the website in the same browser. It works as normal, orders
+  included, with a yellow line on top. This needs the permission `storefront.maintenance` ("Open the website during maintenance"), which
+  Super Admin and Admin start with. For a developer without other rights, make a role with that permission and "Sign in to the Admin
+  Panel", under Staff & Roles. Staff without it see the maintenance page.
 - The status is 503 with `Retry-After`, which tells search engines that it is temporary.
 - The content is plain text: HTML is shown as typed. An empty line starts a new paragraph. An empty title or content gets the standard text; an
   empty email or phone is left out.

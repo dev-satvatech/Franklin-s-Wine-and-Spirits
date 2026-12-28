@@ -30,7 +30,7 @@ class UnknownAddressPage
         // log line for a session from before a password change: the page then shows the visitor as signed out.
         return rescue(fn () => app(Pipeline::class)
             ->send($request)
-            ->through([ApplyCacheSettings::class, ShowMaintenancePage::class, EncryptCookies::class, StartSession::class, AuthenticateSession::class])
+            ->through([ApplyCacheSettings::class, EncryptCookies::class, StartSession::class, ShowMaintenancePage::class, AuthenticateSession::class])
             ->then(fn () => response()->view('errors.404', [], 404)));
     }
 }
