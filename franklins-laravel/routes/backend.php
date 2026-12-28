@@ -57,6 +57,7 @@ use App\Http\Controllers\Backend\SettingsController;
 use App\Http\Controllers\Backend\SiteNotificationController;
 use App\Http\Controllers\Backend\SmsController;
 use App\Http\Controllers\Backend\SmsTemplateController;
+use App\Http\Controllers\Backend\StaffController;
 use App\Http\Controllers\Backend\TagController;
 use App\Services\Media\ImageOwners;
 use Illuminate\Support\Facades\Route;
@@ -317,6 +318,12 @@ Route::middleware(['auth:admin', 'staff', 'cache.headers:no_store;private'])->gr
         });
     });
 
+    // Who has which role. Who may give what is in RoleAssigner.
+    Route::controller(StaffController::class)->prefix('/staff')->name('staff.')->middleware('can:access.view-staff')->group(function () {
+        Route::get('/', 'index')->name('index');
+        Route::get('/{user}', 'show')->whereNumber('user')->name('show');
+        Route::put('/{user}', 'update')->whereNumber('user')->middleware('can:access.assign-roles')->name('update');
+    });
     // Roles and permissions. What someone may give depends on what they have: RoleEditor. See docs/roles-and-permissions.md.
     Route::middleware('can:access.view-roles')->group(function () {
         Route::resource('roles', RoleController::class)->except('edit')->whereNumber('role')

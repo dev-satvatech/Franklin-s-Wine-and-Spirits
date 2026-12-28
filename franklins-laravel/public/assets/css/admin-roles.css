@@ -35,3 +35,22 @@ html:has(.role-form) { scroll-padding-bottom: 90px; }
   .table--roles .row-actions > *, .table--roles .row-actions .btn, .table--permissions .col-action .btn { flex: 1; width: 100%; }
   .permission-search .filters__search { flex-basis: 100%; }
 }
+
+/* Staff tab */
+.table--staff { min-width: 600px; }
+.staff-note { padding: 14px 20px; }
+.role-choices { display: flex; flex-direction: column; gap: 8px; margin: 0; padding: 0; border: 0; min-width: 0; }
+.role-choice { display: flex; align-items: flex-start; gap: 12px; padding: 12px 14px; border: 1px solid var(--border-strong); border-radius: var(--radius); cursor: pointer; }
+.role-choice:hover { background: var(--surface-2); }
+.role-choice:has(input:checked) { border-color: var(--accent); background: var(--accent-soft); }
+.role-choice:has(input:focus-visible) { box-shadow: var(--focus-ring); }
+.role-choice:has(input:disabled) { border-color: var(--border); background: var(--surface-2); color: var(--subtle); cursor: not-allowed; }
+.role-choice input { flex: none; width: 18px; height: 18px; margin: 1px 0 0; accent-color: var(--accent); }
+.role-choice span { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.role-choice strong { font-size: 14px; font-weight: 600; }
+.role-choice small { font-size: 13px; line-height: 1.4; color: var(--muted); overflow-wrap: anywhere; }
+@media (max-width: 760px) {
+  .table--staff { min-width: 0; }
+  .table--staff .col-wide { grid-column: 1 / -1; overflow-wrap: anywhere; }
+  .table--staff .col-action .btn { width: 100%; }
+}
