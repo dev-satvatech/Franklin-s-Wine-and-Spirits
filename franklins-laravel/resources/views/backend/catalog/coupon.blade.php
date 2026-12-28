@@ -1,7 +1,7 @@
 {{-- Adding or editing a coupon. $coupon, $departments: key => name, $products: the chosen sizes, $scope and $usage (not on a new coupon): CouponDetails --}}
 @use('App\Enums\CouponDiscountType')
 @use('App\Enums\CouponStatus')
-@extends('backend.layouts.app', ['css' => ['admin-order', 'admin-settings', 'select2/select2.min.css', 'admin-catalog', 'admin-media'], 'js' => ['jquery/jquery.min.js', 'select2/select2.min.js', 'admin-multi-select', 'admin-media', 'admin-catalog']])
+@extends('backend.layouts.app', ['css' => ['admin-order', 'admin-settings', 'select2/select2.min.css', 'quill/quill.snow.css', 'admin-catalog', 'admin-media'], 'js' => ['jquery/jquery.min.js', 'select2/select2.min.js', 'admin-multi-select', 'quill/quill.js', 'admin-editor', 'admin-media', 'admin-catalog']])
 
 @php($new = ! $coupon->exists)
 @section('title', $new ? 'Add coupon' : $coupon->coupon_code)
@@ -24,7 +24,7 @@
         <div class="settings-fields">
           <x-backend.field name="coupon_code" label="Code" required maxlength="50" autocapitalize="characters" spellcheck="false" :value="$coupon->coupon_code" hint="Saved in capitals. Customers can type it either way." />
           <x-backend.status-switch name="coupon_status" :on="CouponStatus::Active->value" :off="$coupon->coupon_status->whenOff()->value" :value="$coupon->coupon_status->value" hint="An active coupon is also shown to everyone on the Our Deals page." />
-          <x-backend.field name="coupon_description" label="Description" optional type="textarea" rows="2" maxlength="500" :value="$coupon->coupon_description" hint="Customers see it on the Our Deals page." />
+          <x-backend.field name="coupon_description" label="Description" optional type="textarea" rows="4" :value="$coupon->coupon_description" data-rich-text hint="Customers see it on the Our Deals page. At most 500 characters." />
           <x-backend.field name="coupon_discount_type" label="Discount type" :options="[CouponDiscountType::Percentage->value => 'Percentage (%)', CouponDiscountType::Fixed->value => 'Fixed amount ($)']" :value="$coupon->coupon_discount_type->value" />
           <x-backend.field name="coupon_amount" label="Discount" type="number" min="0" step="0.01" inputmode="decimal" required :value="$coupon->coupon_amount" hint="Percent or dollars. The state’s minimum markup isn’t checked." />
           <x-backend.status-switch name="coupon_allow_free_delivery" label="Free delivery" yes="Yes" no="No" :value="(int) $coupon->coupon_allow_free_delivery" hint="Also takes off the delivery fee." />

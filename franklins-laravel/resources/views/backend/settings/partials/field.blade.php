@@ -40,7 +40,7 @@
     @else
       <label for="{{ $id }}">{{ $field->label() }} <code>{{ $field->key }}</code></label>
       @if ($control === 'textarea' || $control === 'json')
-        <textarea id="{{ $id }}" name="{{ $name }}" rows="{{ min(12, max(3, substr_count((string) $value, "\n") + 1)) }}" @class(['settings-json' => $control === 'json']) @if ($control === 'json') spellcheck="false" @endif aria-describedby="{{ $id }}-help" @error($path) aria-invalid="true" @enderror>
+        <textarea id="{{ $id }}" name="{{ $name }}" rows="{{ min(12, max(3, substr_count((string) $value, "\n") + 1)) }}" @class(['settings-json' => $control === 'json']) @if ($field->isRichText()) data-rich-text @endif @if ($control === 'json') spellcheck="false" @endif aria-describedby="{{ $id }}-help" @error($path) aria-invalid="true" @enderror>
 {{ $value }}</textarea>
       @elseif ($control === 'select')
         <select id="{{ $id }}" name="{{ $name }}" aria-describedby="{{ $id }}-help" @error($path) aria-invalid="true" @enderror>

@@ -2,6 +2,8 @@
 
 namespace App\Services\Settings;
 
+use App\Support\RichText;
+
 /**
  * Maintenance mode: the card on the Admin Panel's Settings page. While it is on, every customer page shows the maintenance
  * page instead (App\Http\Middleware\ShowMaintenancePage). Not Laravel's "php artisan down", which closes the Admin Panel too.
@@ -30,7 +32,7 @@ class MaintenanceMode
     public const FIELDS = [
         self::ENABLED => ['label' => 'Maintenance Mode', 'hint' => 'On: visitors see the maintenance page instead of the website. The Admin Panel stays open. Staff with the permission “Open the website during maintenance” still see the website.'],
         self::TITLE => ['label' => 'Page title', 'hint' => 'Empty: “'.self::DEFAULT_TITLE.'”.', 'max' => 120],
-        self::MESSAGE => ['label' => 'Page content', 'hint' => 'Plain text. Leave an empty line to start a new paragraph. Empty: a short standard text.', 'max' => 2000],
+        self::MESSAGE => ['label' => 'Page content', 'hint' => 'At most 2,000 characters. Empty: a short standard text.', 'max' => 2000],
         self::EMAIL => ['label' => 'Contact email', 'hint' => 'Empty: no email address on the page.'],
         self::PHONE => ['label' => 'Contact number', 'hint' => 'Empty: no phone number on the page.'],
     ];
@@ -54,14 +56,14 @@ class MaintenanceMode
         return filter_var($this->details->raw()[self::ENABLED] ?? false, FILTER_VALIDATE_BOOL);
     }
 
-    /** @return array{title: string, paragraphs: list<string>, email: string, phone: string, phone_href: string} what the page shows; '' is left out */
+    /** @return array{title: string, text: string, email: string, phone: string, phone_href: string} what the page shows; '' is left out, text is safe HTML */
     public function page(): array
     {
         $text = array_map(fn ($value) => is_scalar($value) ? trim((string) $value) : '', array_intersect_key($this->details->raw(), array_flip(self::KEYS)));
 
         return [
             'title' => $text[self::TITLE] ?: self::DEFAULT_TITLE,
-            'paragraphs' => preg_split('/\R\s*\R/', $text[self::MESSAGE] ?: self::DEFAULT_MESSAGE),
+            'text' => RichText::html($text[self::MESSAGE]) ?: RichText::html(self::DEFAULT_MESSAGE),
             'email' => filter_var($text[self::EMAIL], FILTER_VALIDATE_EMAIL) ? $text[self::EMAIL] : '',
             'phone' => StoreDetails::displayPhone($text[self::PHONE]),
             'phone_href' => StoreDetails::phoneHref($text[self::PHONE]),

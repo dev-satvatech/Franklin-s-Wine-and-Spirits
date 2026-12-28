@@ -93,11 +93,16 @@ class MaintenanceModeTest extends TestCase
 
         $this->get('/')->assertStatus(503)
             ->assertSee('New shelves <b>')
-            ->assertSee("<p>First line<br />\nsecond line</p>", false)
+            ->assertSee("<p>First line<br>\nsecond line</p>", false)
             ->assertSee('<p>Next &lt;script&gt;alert(1)&lt;/script&gt;</p>', false)
             ->assertSee('href="mailto:help@example.com"', false)
             ->assertSee('href="tel:+16155550100"', false)
             ->assertSee('(615) 555-0100');
+
+        $this->actingAs(User::factory()->admin()->create(), 'admin');
+        $save([MaintenanceMode::MESSAGE => '<p>Back <strong>Monday</strong></p><ul><li onclick="x()">New shelves</li></ul><iframe src="https://example.com"></iframe>'])->assertOk();
+        auth('admin')->logout();
+        $this->get('/')->assertStatus(503)->assertSee('<div class="maintenance__text rich-text"><p>Back <strong>Monday</strong></p><ul><li>New shelves</li></ul></div>', false);
 
         $this->actingAs(User::factory()->admin()->create(), 'admin');
         $save([MaintenanceMode::EMAIL => 'nope', MaintenanceMode::PHONE => 'call us', MaintenanceMode::TITLE => str_repeat('a', 121), MaintenanceMode::MESSAGE => str_repeat('a', 2001)])

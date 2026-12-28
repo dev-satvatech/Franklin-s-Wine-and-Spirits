@@ -1,5 +1,6 @@
 {{-- Home page (from index.html). --}}
 @use('App\Services\Sms\SmsSubscriptions')
+@use('App\Support\RichText')
 @extends('frontend.layouts.app')
 
 @section('title', 'Franklin\'s Wine and Spirits | Wine, Spirits and Beer in Lebanon, TN')
@@ -371,8 +372,8 @@
       @endif
       <div class="split__intro">
         <h2 class="section-title" id="about-title">About {{ $store['name'] }}</h2>
-        @if ($store['description'] !== '')
-          <p class="lead">{!! nl2br(e($store['description'])) !!}</p>
+        @if ($description = RichText::html($store['description']))
+          <div class="lead rich-text">{!! $description !!}</div>
         @else
           <p class="lead">[YOUR STORY in two or three sentences: when the store opened, who runs it, and what regulars know you for.]</p>
         @endif

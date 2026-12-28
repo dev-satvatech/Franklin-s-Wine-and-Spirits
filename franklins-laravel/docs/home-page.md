@@ -40,7 +40,7 @@ People with the permission `storefront.pages` manage them at `/portal/pages`, Ba
 ## About section
 
 The title is "About" and the store name (`store_name`, or `config/store.php` while that is empty). The photo and text come from the Store details card on the Settings page: `SiteImages::storeImage()` (media system) and
-`store_description` (`StoreDetails`, plain text, line breaks kept). While one is empty its placeholder stays. The photo fills the
+`store_description` (`StoreDetails`, simple formatting from the visual editor, shown through `RichText::html`). While one is empty its placeholder stays. The photo fills the
 placeholder's box, so its edges are trimmed.
 
 ## Featured, Best Sellers, New Arrivals (D052)

@@ -416,7 +416,7 @@ Use secure password hashing and validation.
 
 Use time-limited verification codes or links.
 
-Text messages go through the provider chosen on the Third-Party Integrations page; Twilio is the first (docs/sms.md). Phone verification is not built.
+Text messages go through the provider chosen on the Integrations page; Twilio is the first (docs/sms.md). Phone verification is not built.
 
 Do not assume a specific email delivery service.
 

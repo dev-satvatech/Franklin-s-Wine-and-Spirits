@@ -146,18 +146,21 @@ class SettingsTest extends TestCase
         $this->assertSame(99.5, $this->stored('free_over'));
     }
 
-    public function test_the_store_description_is_a_text_area_that_can_be_changed_and_emptied(): void
+    public function test_the_store_description_is_written_in_the_visual_editor_and_can_be_emptied(): void
     {
         $id = $this->id('store_description');
-        $this->get('/portal/settings')->assertOk()->assertSee('<textarea id="option-'.$id.'"', false)->assertSee('Store description');
+        $this->assertMatchesRegularExpression('/<textarea id="option-'.$id.'"[^>]* data-rich-text /', $this->get('/portal/settings')->assertOk()->assertSee('Store description')->getContent());
 
-        $this->save(['store_description' => "Family owned.\r\n<b>Since 1990</b>"])->assertOk();
-        $this->assertSame("Family owned.\n<b>Since 1990</b>", $this->stored('store_description'));
-        $this->get('/portal/settings')->assertSee('Family owned.')->assertDontSee('<b>Since 1990</b>', false);
+        $this->save(['store_description' => "Family owned.\r\nSince 1990"])->assertOk();
+        $this->assertSame("Family owned.\nSince 1990", $this->stored('store_description'));
+        $this->save(['store_description' => '<h2 class="x">Family</h2><p onclick="x()">Since <b>1990</b><script>x</script></p>'])->assertOk();
+        $this->assertSame('<h2>Family</h2><p>Since <strong>1990</strong></p>', $this->stored('store_description'));
+        $this->get('/portal/settings')->assertSee('<strong>1990</strong>')->assertDontSee('<strong>1990</strong>', false);
 
         $this->save(['store_description' => str_repeat('é', 2001)])->assertJsonValidationErrors("options.{$id}");
-        $this->save(['store_description' => str_repeat('é', 2000)])->assertOk();
-        $this->save(['store_description' => ''])->assertOk();
+        // The formatting doesn't count.
+        $this->save(['store_description' => '<p><strong>'.str_repeat('é', 2000).'</strong></p>'])->assertOk();
+        $this->save(['store_description' => '<p> </p>'])->assertOk();
         $this->assertSame('', $this->stored('store_description'));
         $this->get('/portal/settings')->assertSee('<textarea id="option-'.$id.'"', false);
     }

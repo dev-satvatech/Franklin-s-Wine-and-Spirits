@@ -198,7 +198,23 @@ class CatalogTest extends TestCase
         $family->refresh();
         $this->assertSame("Line one\nLine two", $family->product_family_description);
         $this->assertSame($this->bourbon->category_id, $family->category_id);
-        $this->get('/product/four-roses-bourbon')->assertOk()->assertSee('Four Roses &lt;Bourbon&gt;', false);
+        $this->get('/product/four-roses-bourbon')->assertOk()->assertSee('Four Roses &lt;Bourbon&gt;', false)
+            ->assertSee("<p>Line one<br>\nLine two</p>", false);
+    }
+
+    public function test_a_product_description_keeps_simple_formatting_only(): void
+    {
+        $family = $this->product('Four Roses');
+        $this->assertMatchesRegularExpression('/<textarea id="product_family_description"[^>]* data-rich-text/', $this->get("/portal/products/{$family->getKey()}")->assertOk()->getContent());
+        $this->putJson("/portal/products/{$family->getKey()}", $this->productForm($family, [
+            'product_family_description' => '<h2 style="color:red">Smooth</h2><p>Made in <b>Kentucky</b> &amp; aged</p><script>alert(1)</script>',
+        ]))->assertOk();
+
+        $this->assertSame('<h2>Smooth</h2><p>Made in <strong>Kentucky</strong> &amp; aged</p>', $family->refresh()->product_family_description);
+        $this->get('/product/'.$family->product_family_slug)->assertOk()
+            ->assertSee('<div class="pdp-more__text rich-text"><h2>Smooth</h2><p>Made in <strong>Kentucky</strong> &amp; aged</p></div>', false)
+            ->assertSee('<meta name="description" content="Smooth Made in Kentucky &amp; aged">', false)
+            ->assertSee('"description": "Smooth Made in Kentucky', false);
     }
 
     public function test_product_content_is_validated(): void

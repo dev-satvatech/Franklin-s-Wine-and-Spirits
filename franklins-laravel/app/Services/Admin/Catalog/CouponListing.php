@@ -9,6 +9,7 @@ use App\Services\Admin\OrderText;
 use App\Services\Coupons\CouponCalculator;
 use App\Services\Settings\StoreSettings;
 use App\Support\Money;
+use App\Support\RichText;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 
@@ -116,7 +117,7 @@ class CouponListing extends CatalogListing
 
         return $this->suggestion($model) + [
             'id' => $model->getKey(),
-            'description' => $model->coupon_description,
+            'description' => RichText::plain($model->coupon_description),
             'type' => Money::toCents($model->coupon_amount) > 0 ? $model->coupon_discount_type->label() : 'No discount',
             'minimum' => $minimum > 0 ? Money::format($minimum) : '—',
             'maximum' => $maximum === null ? null : 'Up to '.Money::format($maximum),

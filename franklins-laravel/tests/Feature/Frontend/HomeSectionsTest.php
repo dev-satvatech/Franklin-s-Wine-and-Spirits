@@ -65,8 +65,11 @@ class HomeSectionsTest extends TestCase
 
         // Each has its own default.
         app(OptionService::class)->set('store_description', "  Family owned.\n<script>x</script>  ");
-        $this->assertStringContainsString("<p class=\"lead\">Family owned.<br />\n&lt;script&gt;x&lt;/script&gt;</p>", $about());
+        $this->assertStringContainsString("<div class=\"lead rich-text\"><p>Family owned.<br>\n&lt;script&gt;x&lt;/script&gt;</p></div>", $about());
         $this->assertStringContainsString($photo, $about());
+
+        app(OptionService::class)->set('store_description', '<h3>Since 1990</h3><p onclick="x()">Family <em>owned</em>.</p><script>x</script>');
+        $this->assertStringContainsString('<div class="lead rich-text"><h3>Since 1990</h3><p>Family <em>owned</em>.</p></div>', $about());
 
         $media = app(MediaManager::class)->add(SiteImages::owner(), Option::STORE_IMAGE, UploadedFile::fake()->image('front.jpg', 1500, 1000));
         app(OptionService::class)->set('store_description', '  ');

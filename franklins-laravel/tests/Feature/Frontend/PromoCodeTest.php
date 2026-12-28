@@ -411,7 +411,7 @@ class PromoCodeTest extends TestCase
     public function test_the_order_keeps_the_discount_and_a_copy_of_the_code_and_counts_the_use(): void
     {
         $this->add($this->item('Buffalo Trace', 29.99), 2);
-        $coupon = $this->coupon(['coupon_description' => 'Ten percent']);
+        $coupon = $this->coupon(['coupon_description' => '<p>Ten <strong>percent</strong></p>']);
         $this->apply('SAVE10')->assertOk();
 
         $this->get(route('checkout'))->assertSee('Promo <span data-discount-code>(SAVE10)</span>', false);

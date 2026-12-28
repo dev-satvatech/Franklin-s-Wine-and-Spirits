@@ -1,6 +1,6 @@
 {{-- A product's page. $family, $p: ProductDetails::for(), $tags, $departments, $categories --}}
 @use('App\Enums\ProductStatus')
-@extends('backend.layouts.app', ['css' => ['admin-order', 'admin-settings', 'select2/select2.min.css', 'admin-catalog', 'admin-media'], 'js' => ['jquery/jquery.min.js', 'select2/select2.min.js', 'admin-search-select', 'admin-media', 'admin-catalog']])
+@extends('backend.layouts.app', ['css' => ['admin-order', 'admin-settings', 'select2/select2.min.css', 'quill/quill.snow.css', 'admin-catalog', 'admin-media'], 'js' => ['jquery/jquery.min.js', 'select2/select2.min.js', 'admin-search-select', 'quill/quill.js', 'admin-editor', 'admin-media', 'admin-catalog']])
 
 @section('title', $family->product_family_name)
 @section('page_class', 'page--detail')
@@ -27,7 +27,7 @@
             <x-backend.field name="category_id" label="Category" :options="['' => 'No category']" :groups="$categories" :value="$family->category_id" data-by-department="department_id" />
             {{-- Only the brand it has; admin-search-select.js asks for the others while you type. --}}
             <x-backend.field name="brand_id" label="Brand" wide :options="['' => 'No brand'] + ($family->brand ? [$family->brand_id => $family->brand->brand_name] : [])" :value="$family->brand_id" :data-search-select="route('admin.brands.search')" data-noun="brand" />
-            <x-backend.field name="product_family_description" label="Description" optional type="textarea" rows="6" maxlength="20000" :value="$family->product_family_description" />
+            <x-backend.field name="product_family_description" label="Description" optional type="textarea" rows="6" maxlength="20000" :value="$family->product_family_description" data-rich-text />
             <x-backend.field name="product_family_tasting_notes" label="Tasting notes" optional type="textarea" rows="3" maxlength="5000" :value="$family->product_family_tasting_notes" />
             <x-backend.field name="product_family_meta_title" label="SEO title" optional wide maxlength="255" :value="$family->product_family_meta_title" />
             <x-backend.field name="product_family_meta_description" label="SEO description" optional type="textarea" rows="2" maxlength="500" :value="$family->product_family_meta_description" />

@@ -79,7 +79,7 @@
   @unless ($provider)
     <div class="callout">
       <x-backend.icon name="message" class="icon" />
-      <span><strong>No SMS provider is set up yet, so messages can’t be sent.</strong> Sign-ups are saved in the meantime. Choose a provider and enter its details on the <x-backend.link can="storeback.integrations" :href="route('admin.storeback.integrations').'#sms-provider-card'">Third-Party Integrations page</x-backend.link>.</span>
+      <span><strong>No SMS provider is set up yet, so messages can’t be sent.</strong> Sign-ups are saved in the meantime. Choose a provider and enter its details on the <x-backend.link can="storeback.integrations" :href="route('admin.storeback.integrations').'#sms-provider-card'">Integrations page</x-backend.link>.</span>
     </div>
   @endunless
 

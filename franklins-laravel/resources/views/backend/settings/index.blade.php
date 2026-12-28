@@ -1,4 +1,4 @@
-@extends('backend.layouts.app', ['css' => ['admin-order', 'admin-settings', 'admin-media'], 'js' => ['admin-settings', 'admin-media']])
+@extends('backend.layouts.app', ['css' => ['admin-order', 'admin-settings', 'quill/quill.snow.css', 'admin-catalog', 'admin-media'], 'js' => ['quill/quill.js', 'admin-editor', 'admin-settings', 'admin-media']])
 
 @section('title', 'Settings')
 

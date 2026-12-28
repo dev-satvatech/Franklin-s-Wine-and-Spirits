@@ -29,7 +29,7 @@ class CatalogEditor
     /** @param  array<string, mixed>  $fields */
     public function updateProduct(ProductFamily $family, array $fields, User $staff): void
     {
-        $this->log($family, $this->content->updateFamily($family, $fields, ContentSource::Staff)->updated, $staff);
+        $this->log($family, $this->content->updateFamily($family, self::cleaned($fields, 'product_family_description'), ContentSource::Staff)->updated, $staff);
     }
 
     /**
@@ -113,7 +113,7 @@ class CatalogEditor
     /** Orders keep their own copy of the coupon, so a change never touches them. @param  array<string, mixed>  $fields */
     public function saveCoupon(Coupon $coupon, array $fields, User $staff): void
     {
-        $this->save($coupon, $fields, $staff);
+        $this->save($coupon, self::cleaned($fields, 'coupon_description'), $staff);
     }
 
     /** It leaves the carts it is in. Orders keep their copy of the code and the discount. */

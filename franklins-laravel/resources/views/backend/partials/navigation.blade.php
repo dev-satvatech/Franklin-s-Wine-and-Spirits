@@ -116,7 +116,7 @@
     <x-backend.nav-link label="Emails" icon="mail" :route="Gate::allows('storeback.emails') ? 'admin.emails.index' : 'admin.emails.settings.edit'" active="admin.emails.*" />
   @endcanany
   @can('storeback.integrations')
-    <x-backend.nav-link label="Third-Party Integrations" icon="plug" route="admin.storeback.integrations" />
+    <x-backend.nav-link label="Integrations" icon="plug" route="admin.storeback.integrations" />
   @endcan
   @can('storeback.login-logs')
     <x-backend.nav-link label="Login logs" icon="shield" route="admin.login-logs.index" />

@@ -34,7 +34,11 @@
   text-wrap: balance;
 }
 
-.maintenance__text { display: grid; gap: 12px; margin-top: 14px; color: var(--text); overflow-wrap: anywhere; text-wrap: balance; }
+.maintenance__text { margin-top: 14px; color: var(--text); overflow-wrap: anywhere; text-wrap: balance; }
+
+.maintenance__text :is(ul, ol, blockquote) { width: fit-content; margin-inline: auto; text-align: start; }
+
+.maintenance__text a { font-weight: 600; color: var(--brand); }
 
 .maintenance__contact { margin-top: 28px; padding-top: 24px; border-top: 1px solid var(--line); }
 

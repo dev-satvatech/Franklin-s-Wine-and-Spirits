@@ -25,6 +25,7 @@ use App\Services\Emails\EmailSender;
 use App\Services\Settings\DeliveryRules;
 use App\Services\Settings\StoreSettings;
 use App\Support\Money;
+use App\Support\RichText;
 use Carbon\CarbonImmutable;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -214,7 +215,7 @@ class OrderPlacer
         return [
             'coupon_id' => $coupon->getKey(),
             'order_applied_coupon_code' => $coupon->coupon_code,
-            'order_applied_coupon_description' => $coupon->coupon_description,
+            'order_applied_coupon_description' => mb_substr(RichText::plain($coupon->coupon_description), 0, 500) ?: null,
             'order_applied_coupon_discount_type' => $coupon->coupon_discount_type,
             'order_applied_coupon_discount_value' => $coupon->coupon_amount,
             'order_applied_coupon_free_delivery' => $freeDelivery,

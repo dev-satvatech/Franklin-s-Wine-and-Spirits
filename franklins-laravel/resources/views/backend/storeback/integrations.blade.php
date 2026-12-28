@@ -1,14 +1,14 @@
-{{-- Storeback, Third-Party Integrations: one card per outside service. --}}
+{{-- Storeback, Integrations: one card per outside service. --}}
 @extends('backend.layouts.app', ['css' => ['admin-order', 'admin-settings'], 'js' => ['admin-sms-balance', 'admin-settings']])
 
-@section('title', 'Third-Party Integrations')
+@section('title', 'Integrations')
 
 @section('page_class', 'page--settings')
 
 @section('content')
 <div class="page-head">
   <div class="page-head__text">
-    <h1 class="page-head__title">Third-Party Integrations</h1>
+    <h1 class="page-head__title">Integrations</h1>
     <p class="page-head__meta">Accounts with outside services that the store uses.</p>
   </div>
 </div>
