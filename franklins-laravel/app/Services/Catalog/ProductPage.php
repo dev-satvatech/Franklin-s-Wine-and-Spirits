@@ -158,11 +158,11 @@ class ProductPage
     }
 
     /**
-     * The active tags of every size, each once, with its SVG icon. Tags belong to a size, so "shown" says which ones the chosen
+     * The active tags of every size, each once, with its SVG icon and colours. Tags belong to a size, so "shown" says which ones the chosen
      * size has; product.js shows the others when another size is chosen.
      *
      * @param  Collection<int, ProductItem>  $items
-     * @return list<array{id: int, name: string, icon: string|null, shown: bool}>
+     * @return list<array{id: int, name: string, icon: string|null, style: string, shown: bool}>
      */
     private function tags(Collection $items, ProductItem $selected): array
     {
@@ -173,6 +173,7 @@ class ProductPage
                 'id' => $tag->product_tag_id,
                 'name' => $tag->product_tag_name,
                 'icon' => $tag->iconSvg(),
+                'style' => $tag->badgeStyle(),
                 'shown' => $selected->activeTags->contains($tag),
             ])
             ->values()

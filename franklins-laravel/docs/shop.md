@@ -86,8 +86,8 @@ are in stock (`ShopScope` with `onSale` and `inStock`), without filters, 15 per 
 - Every sellable size of the family is a radio button. Each one carries its own price, sale price, stock and
   quantity limit, and `product.js` swaps them in when the shopper picks a size. `?size=1.5L` opens the page on that
   size.
-- **Tags** show beside the brand: the active tags (`product_tags`) of the chosen size, each with its name and SVG icon, in the website's own
-  colours. `product.js` changes them with the size. A tag without an icon shows its name only.
+- **Tags** show beside the brand: the active tags (`product_tags`) of the chosen size, each with its name and SVG icon, in the tag's
+  own background and text colour (the brand's colours when it has none). `product.js` changes them with the size. A tag without an icon shows its name only.
 - Stock is shown as **In stock** or **Out of stock** only (D047). The quantity picker is capped at what is on hand
   and at 12.
 - "More from {brand}" and "You might also like" (same category, else same department) show up to five sellable

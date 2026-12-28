@@ -5,7 +5,7 @@
 
     $sizes / $selected: [item_id, label, price, was, save, amount, in_stock, max_qty, gtin, details]
     $gallery / $currentImage: every image [url, srcset, thumb, alt], and which one shows first
-    $tags: the tags of every size [id, name, icon (SVG), shown: the chosen size has it]
+    $tags: the tags of every size [id, name, icon (SVG), style (its colours), shown: the chosen size has it]
     $details: Details panel rows, label => the chosen size's value (null = hidden for this size)
 --}}
 @extends('frontend.layouts.app')
@@ -129,7 +129,7 @@
               {{-- The tags of every size; only those of the chosen size show. The icon is SVG from the tag's record, cleaned by SvgIcon. --}}
               <ul class="pdp__tags" role="list" aria-label="Product tags" data-tags @if (! array_filter(array_column($tags, 'shown'))) hidden @endif>
                 @foreach ($tags as $tag)
-                  <li class="pdp__tag" data-tag="{{ $tag['id'] }}" @if (! $tag['shown']) hidden @endif>@if ($tag['icon'])<span class="pdp__tag-icon" aria-hidden="true">{!! $tag['icon'] !!}</span>@endif{{ $tag['name'] }}</li>
+                  <li class="pdp__tag" data-tag="{{ $tag['id'] }}" @if ($tag['style']) style="{{ $tag['style'] }}" @endif @if (! $tag['shown']) hidden @endif>@if ($tag['icon'])<span class="pdp__tag-icon" aria-hidden="true">{!! $tag['icon'] !!}</span>@endif{{ $tag['name'] }}</li>
                 @endforeach
               </ul>
             @endif

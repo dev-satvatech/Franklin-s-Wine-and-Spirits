@@ -481,7 +481,7 @@ class ShopTest extends TestCase
     {
         $family = $this->product('Tagged Merlot', [['volume' => 750], ['volume' => 1.5, 'volume_unit' => 'L'], ['volume' => 3, 'volume_unit' => 'L']]);
         $icon = fn (string $d) => '<svg viewBox="0 0 24 24"><path d="'.$d.'"/></svg>';
-        $crown = ProductTag::factory()->create(['product_tag_name' => 'Featured', 'product_tag_icon' => $icon('M1 1')]);
+        $crown = ProductTag::factory()->create(['product_tag_name' => 'Featured', 'product_tag_icon' => $icon('M1 1'), 'product_tag_bg_color' => '#6f42c1', 'product_tag_text_color' => '#fff']);
         $cup = ProductTag::factory()->create(['product_tag_name' => 'Award <Winning>', 'product_tag_icon' => $icon('M2 2')]);
         $plain = ProductTag::factory()->create(['product_tag_name' => 'Local', 'product_tag_icon' => null]);
         $off = ProductTag::factory()->inactive()->create(['product_tag_name' => 'Switched off']);
@@ -490,7 +490,7 @@ class ShopTest extends TestCase
         $large->tags()->attach([$crown->getKey(), $cup->getKey()]);
 
         $response = $this->get('/product/tagged-merlot')->assertOk()->assertDontSee('Switched off')
-            ->assertSee('<path d="M1 1"/>', false)->assertSee('<path d="M2 2"/>', false)->assertSee('Award <Winning>')
+            ->assertSee('style="background-color: #6f42c1; color: #fff"', false)->assertSee('<path d="M1 1"/>', false)->assertSee('<path d="M2 2"/>', false)->assertSee('Award <Winning>')
             ->assertSee('data-tag-ids="'.e(json_encode([$crown->getKey(), $cup->getKey()])).'"', false);
         $shown = fn ($response) => array_column(array_filter($response->viewData('tags'), fn ($tag) => $tag['shown']), 'name');
         $this->assertSame(['Featured', 'Local'], $shown($response));

@@ -29,7 +29,7 @@
             <span><span class="tag-label" style="{{ $tag->badgeStyle() }}" data-tag-preview><span class="tag-label__icon" data-part="icon">{!! $tag->iconSvg() !!}</span><span data-tag-preview-name>{{ $tag->product_tag_name ?: 'New tag' }}</span></span></span>
             <span class="settings-hint" role="status" data-tag-contrast></span>
           </div>
-          <x-backend.field name="product_tag_icon" label="SVG icon" type="textarea" optional maxlength="5000" spellcheck="false" :value="$tag->product_tag_icon" :hint="'Shown in front of the tag’s name on the product page of the website, in the website’s own size and colour. Paste the SVG code, from <svg to </svg>. The preview changes when you save.'" />
+          <x-backend.field name="product_tag_icon" label="SVG icon" type="textarea" optional maxlength="5000" spellcheck="false" :value="$tag->product_tag_icon" :hint="'Shown in front of the tag’s name on the product page of the website, in the text colour of the tag. Paste the SVG code, from <svg to </svg>. The preview changes when you save.'" />
         </div>
       </x-backend.editable>
     </form>
