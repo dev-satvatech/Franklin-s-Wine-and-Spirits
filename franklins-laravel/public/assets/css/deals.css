@@ -6,6 +6,9 @@
   .product-grid--deals { grid-template-columns: repeat(5, minmax(0, 1fr)); }
 }
 
+/* Closer to the page title than the sections of other pages. */
+#on-sale { padding-top: 25px; }
+
 .deals-empty { padding: 8px 0 24px; color: var(--text); }
 .section:last-child .deals-empty { padding-bottom: 0; }
 

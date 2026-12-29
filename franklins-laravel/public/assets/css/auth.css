@@ -61,7 +61,6 @@
   color: #fff;
   background: radial-gradient(120% 90% at 0% 0%, #7a2541 0%, var(--brand) 45%, #3a0e1c 100%);
   border-radius: var(--radius-lg);
-  box-shadow: 0 24px 40px -30px #3a0e1c;
 }
 
 .auth-aside__art {
@@ -124,8 +123,6 @@
   .auth-page--split {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     gap: 40px;
-    max-width: 1080px;
-    margin-inline: auto;
   }
 
   .auth-page--split .auth-card { max-width: none; margin: 0; }

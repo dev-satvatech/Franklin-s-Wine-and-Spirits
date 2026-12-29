@@ -1,6 +1,9 @@
 /* ==========================================================================
    Notifications (/notifications). Loaded only on that page, after styles.css.
    ========================================================================== */
+/* Closer to the page title than the sections of other pages. */
+.section { padding-top: 25px; }
+
 .news-empty { padding-top: 8px; color: var(--text); }
 
 .news-grid { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
