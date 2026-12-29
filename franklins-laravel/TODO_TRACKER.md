@@ -62,7 +62,7 @@ Do not mark a task completed until it has been implemented and tested.
 - [x] P033 — Define product attributes. Note: `docs/database-proposal.md` §3.5 (D031). Approved 2026-12-18; built in P046.
 - [x] P034 — Define product image relationships. Note: `docs/database-proposal.md` §5 (deferred to image phase). Approved 2026-12-18; built in P046.
 - [x] P035 — Define BottlePOS mapping structure. Note: `docs/database-proposal.md` §3.7–3.8. Approved 2026-12-18; built in P046.
-- [x] P036 — Define third-party catalog mapping structure. Note: `docs/database-proposal.md` §5 (deferred, D002). Approved 2026-12-18. Correction 2026-12-28: the mapping table was not built in P046; P533 replaces the design.
+- [x] P036 — Define third-party catalog mapping structure. Note: `docs/database-proposal.md` §5 (deferred, D002). Approved 2026-12-18. Correction 2026-12-28: the mapping table was not built in P046; P534 replaces the design.
 - [x] P037 — Define UPC/GTIN matching rules. Note: `docs/database-proposal.md` §3.6. Approved 2026-12-18; built in P046.
 - [x] P038 — Define synchronization log structure. Note: `docs/database-proposal.md` §3.9–3.10. Approved 2026-12-18; built in P046.
 - [x] P039 — Define cart structure. Note: `docs/database-proposal.md` §4.2. Approved 2026-12-18; built in P046.
@@ -177,7 +177,7 @@ Do not mark a task completed until it has been implemented and tested.
 - [ ] P124 — Implement approved enrichment workflow.
 - [ ] P125 — Prevent third-party data from overwriting BottlePOS operational data.
 - [ ] P126 — Test matching and enrichment behaviour.
-- [?] P533 — Master Catalogue: fetch product, department, category and brand details through an API and link records by Master Catalogue ID (owner requirement 2026-12-28). Note: [proposal](https://claude.ai/artifact/132CQruMr8MtrtYcy1GY2S) written, nothing built; assumes the Master Catalogue is the third-party catalog of this phase. Waiting on D101–D104, and on the API documentation (P113–P116).
+- [?] P534 — Master Catalogue: fetch product, department, category and brand details through an API and link records by Master Catalogue ID (owner requirement 2026-12-28). Note: [proposal](https://claude.ai/artifact/132CQruMr8MtrtYcy1GY2S) written, nothing built; assumes the Master Catalogue is the third-party catalog of this phase. Waiting on D101–D104, and on the API documentation (P113–P116).
 
 # Phase 9 — Shop and Product Display
 
@@ -536,6 +536,7 @@ Do not mark a task completed until it has been implemented and tested.
 - [x] P530 — Visual editor for the product description, coupon description, store description and maintenance page content (owner request 2026-12-28). Note: the editor departments, categories, events and emails already had (Quill, `RichText`); the website shows the formatting, search engines and orders get plain text; older plain text stays as it is until changed. Needs `php artisan migrate` (`2026_12_28_170000`, room for a coupon's formatting). See `docs/catalog-admin.md`. Verified 2026-12-28: `CatalogTest`, `CouponsTest`, `SettingsTest`, `HomeSectionsTest`, `DealsPageTest`, `MaintenanceModeTest`, `PromoCodeTest`; typed and saved in Chromium, pages at 390/1440.
 - [x] P531 — Export CSV on the Guests card of an event (owner request 2026-12-28). Note: every booking of the event with name, email, phone, guests, status and times; permission `events.export` of its own, which Admins start with, like the other exports (D089). Needs `php artisan migrate`. Verified 2026-12-28: `EventsTest`, `PortalPermissionsTest`; file downloaded in Chromium.
 - [x] P532 — Search with suggestions in the Guests card of an event (owner request 2026-12-28). Note: by name, email or phone, loaded in the background while typing, with the same script as the other admin searches; choosing a suggestion goes to that booking, Enter filters the list. The search stays after a booking is changed. Verified 2026-12-28: `EventsTest`; Chromium 390/768/1440.
+- [x] P533 — Product cards: tags as icons under the wishlist heart, in the same style, with the name opening to the left on hover (owner request 2026-12-29). Note: on every product card; active tags of all sizes for sale, icon from `product_tags` (a plain tag shape without one); the heart's colours, not the tag's own as on the product page (P523); a tap or keyboard focus opens the name too; three under each other, more in a second column; loaded with the cards in one query, no migration. Verified 2026-12-29: `ShopTest`; Chromium 320/390/768/1440.
 - [ ] P310 — Rest of the order page: resend confirmation email, choosing a driver by name, booking couriers (D034), partial refunds.
 - [ ] P308 — New-order check with sound. Export CSV is done (P487).
 - [ ] P309 — Admin pages not designed yet (reports are done, P483–P487): products, categories, POS sync, promotions, staff and roles.
@@ -711,10 +712,10 @@ Keep this section updated as decisions are made.
 | D098 | Privacy Policy says personal information is not shared with Facebook unless the customer asks for it, and there is no cookie consent question. Check both before the Facebook Pixel is switched on | [?] Owner to decide |
 | D099 | The request named Global Body Start Scripts twice; the third field is built as Global Body End Scripts, before `</body>` | [?] Built this way (P527); owner to confirm |
 | D100 | Who sees the website during maintenance: a permission instead of a Developer role, so it can be given to any role | [?] Built this way (P528); owner to confirm |
-| D101 | Master Catalogue: may its updates replace website details that already have a value? Proposed: yes, except fields staff edited. Would change CLAUDE.md §9 and §10, which only allow filling empty fields | [?] Owner to decide (P533) |
-| D102 | Master Catalogue: keep the website's own departments and categories and link them (proposed), or copy the catalogue's | [?] Owner to decide (P533) |
-| D103 | Master Catalogue: which new products are added by themselves. Proposed: only those that match a BottlePOS item, as drafts | [?] Owner to decide (P533) |
-| D104 | Master Catalogue: how often the import runs. Proposed: nightly and a button, if the request limits allow it | [?] Owner to decide (P533) |
+| D101 | Master Catalogue: may its updates replace website details that already have a value? Proposed: yes, except fields staff edited. Would change CLAUDE.md §9 and §10, which only allow filling empty fields | [?] Owner to decide (P534) |
+| D102 | Master Catalogue: keep the website's own departments and categories and link them (proposed), or copy the catalogue's | [?] Owner to decide (P534) |
+| D103 | Master Catalogue: which new products are added by themselves. Proposed: only those that match a BottlePOS item, as drafts | [?] Owner to decide (P534) |
+| D104 | Master Catalogue: how often the import runs. Proposed: nightly and a button, if the request limits allow it | [?] Owner to decide (P534) |
 
 # Implementation Notes
 
@@ -891,7 +892,8 @@ Add a new entry whenever a meaningful development task is completed.
 | 2026-12-28 | P529, P530 | Integrations renamed; visual editor in four more fields | All 1,197 tests on SQLite pass, run in three separate copies; not run on MySQL, migration up, down and up on SQLite; `pint --test` passed; tried in Chromium |
 | 2026-12-28 | P531 | Guest list as a CSV file | All 1,198 tests on SQLite pass, run in three separate copies; not run on MySQL, migration up, down and up on SQLite; `pint --test` passed; tried in Chromium |
 | 2026-12-28 | P532 | Search with suggestions in the Guests card | All 1,199 tests on SQLite, run in three separate copies: 1,198 pass, and the one that failed passes since its fix; `pint --test` passed; tried in Chromium |
-| 2026-12-28 | P533 | Master Catalogue integration proposal | Documentation only, no code changed, no tests run |
+| 2026-12-28 | P534 | Master Catalogue integration proposal | Documentation only, no code changed, no tests run |
+| 2026-12-29 | P533 | Tag icons on product cards | All 1,200 tests on SQLite, run in parts: 1,197 pass; the 3 date tests of P460 fail, two of them checked on `main` too; not run on MySQL (no database change); `pint --test` passed; Chromium 320/390/768/1440 |
 
 # Instructions for Maintaining This Tracker
 

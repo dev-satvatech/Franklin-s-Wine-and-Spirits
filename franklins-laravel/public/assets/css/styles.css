@@ -2562,6 +2562,79 @@ div.site-footer__contact .icon { margin-top: 3px; }
 
 .product-card__wish { position: absolute; top: 6px; right: 6px; z-index: 1; }
 
+/* Tags under the heart, in the same circle. Three fit beside the image; more start a new column to the left.
+   A tag keeps its 36px place while its pill opens over the image, so nothing on the card moves. */
+.product-card__tags {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  left: 10px;
+  z-index: 1;
+  display: flex;
+  flex-flow: column wrap-reverse;
+  align-content: flex-start;
+  gap: 6px;
+  max-height: 120px;
+  container-type: inline-size;
+  pointer-events: none; /* the image beside the tags stays a link */
+}
+
+.product-card__wish ~ .product-card__tags { top: 52px; }
+
+.product-card__tag { --tag-offset: 0px; position: relative; width: 36px; height: 36px; border-radius: var(--radius-pill); pointer-events: auto; }
+
+.product-card__tag:nth-child(n + 4) { --tag-offset: 42px; }
+
+.product-card__tag:nth-child(n + 7) { --tag-offset: 84px; }
+
+.product-card__tag-pill {
+  position: absolute;
+  top: 0;
+  right: 0;
+  display: grid;
+  grid-template-columns: 0fr 34px;
+  width: max-content; /* not the 36px of its place */
+  max-width: calc(100cqw - var(--tag-offset));
+  height: 36px;
+  color: var(--brand);
+  background: var(--surface);
+  border: 1px solid var(--line);
+  border-radius: var(--radius-pill);
+}
+
+.product-card__tag-name { min-width: 0; overflow: hidden; font-size: 0.8125rem; font-weight: 600; line-height: 34px; white-space: nowrap; opacity: 0; }
+
+.product-card__tag-name span { display: block; padding-left: 10px; overflow: hidden; text-overflow: ellipsis; }
+
+.product-card__tag-icon { display: grid; place-items: center; }
+
+.product-card__tag-icon svg { display: block; width: 20px; height: 20px; }
+
+.product-card__tag:focus { z-index: 1; outline: 0; }
+
+.product-card__tag:focus-visible .product-card__tag-pill { outline: 3px solid var(--accent); outline-offset: 2px; }
+
+.product-card__tag:focus .product-card__tag-pill { grid-template-columns: 1fr 34px; border-color: var(--brand); }
+
+.product-card__tag:focus .product-card__tag-name { opacity: 1; }
+
+/* Narrow cards: a tag of a later column opens over the first one too, so that its name has room */
+@container (max-width: 170px) {
+  .product-card__tag-name { font-size: 0.75rem; }
+  .product-card__tag:is(:focus, :hover) .product-card__tag-pill { right: calc(var(--tag-offset) * -1); min-width: calc(var(--tag-offset) + 36px); max-width: 100cqw; }
+}
+
+@media (hover: hover) {
+  .product-card__tag:hover { z-index: 2; }
+  .product-card__tag:hover .product-card__tag-pill { grid-template-columns: 1fr 34px; border-color: var(--brand); }
+  .product-card__tag:hover .product-card__tag-name { opacity: 1; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .product-card__tag-pill { transition: grid-template-columns 0.25s var(--ease), border-color 0.25s; }
+  .product-card__tag-name { transition: opacity 0.2s; }
+}
+
 /* 44px to tap, 36px to see */
 .wish-btn { display: grid; place-items: center; width: 44px; height: 44px; padding: 0; background: none; border: 0; border-radius: 50%; cursor: pointer; }
 
