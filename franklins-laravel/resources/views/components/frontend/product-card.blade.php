@@ -5,6 +5,7 @@
       product (slug), name, size, image (URL), state (null | 'sale' | 'sold-out'),
       family_id and wish_item_id (the heart; $savedProducts comes from AppServiceProvider),
       rating (App\Support\Rating, null without reviews),
+      tags (active tags of its sizes: name, icon as clean SVG or null),
       srcset (null for images without copies), price and was (formatted), from (true when sizes have different prices).
     Preview cards (config/catalog_preview.php) have no "price": they show the design's
     "[PRICE]" placeholders and take "image" as a sample image name, with $placeholder.
@@ -42,6 +43,14 @@
         <x-frontend.wish-heart /><span class="visually-hidden">Save to wishlist: {{ $card['name'] }}</span>
       </button>
     </form>
+  @endif
+  @if ($card['tags'] ?? [])
+    {{-- Icons under the heart. A tag opens to the left with its name on hover, tap or keyboard focus. The icon is SVG from the tag's record, cleaned by SvgIcon. --}}
+    <ul class="product-card__tags" role="list" aria-label="Product tags">
+      @foreach ($card['tags'] as $tag)
+        <li class="product-card__tag" tabindex="0"><span class="product-card__tag-pill"><span class="product-card__tag-name"><span>{{ $tag['name'] }}</span></span><span class="product-card__tag-icon" aria-hidden="true">{!! $tag['icon'] ?? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 3h9l9 9-9 9-9-9z"/><circle cx="8" cy="8" r="1.5"/></svg>' !!}</span></span></li>
+      @endforeach
+    </ul>
   @endif
   <h3 class="product-card__name"><a href="{{ $url }}">{{ $card['name'] }}</a></h3>
   <p class="product-card__size">{{ $card['size'] }}</p>

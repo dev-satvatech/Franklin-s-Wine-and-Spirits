@@ -42,14 +42,11 @@ class ProductPage
     /** A published family with this slug and at least one size for sale, or null. */
     public function find(string $slug): ?ProductFamily
     {
-        $family = $this->cards->load(ProductFamily::query())
+        return $this->cards->load(ProductFamily::query())
             ->where('product_family_slug', $slug)
             ->where('product_family_status', ProductStatus::Published->value)
             ->with('category.parent')
             ->first();
-        $family?->items->load('activeTags');
-
-        return $family;
     }
 
     /**

@@ -5,11 +5,13 @@ namespace App\Services\Catalog;
 use App\Enums\ProductStatus;
 use App\Models\ProductFamily;
 use App\Models\ProductItem;
+use App\Models\ProductTag;
 use App\Services\Products\ProductImageResolver;
 use App\Support\ProductLabels;
 use App\Support\Rating;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Support\Collection as SupportCollection;
 
 /**
  * Builds the data a product card shows (resources/views/components/frontend/product-card.blade.php).
@@ -17,6 +19,9 @@ use Illuminate\Database\Eloquent\Collection;
  */
 class ProductCardBuilder
 {
+    /** @var array<string, string|null> cleaned icons by their SVG code, as the same few tags are on many cards */
+    private array $icons = [];
+
     public function __construct(private readonly ProductImageResolver $images) {}
 
     /**
@@ -55,6 +60,7 @@ class ProductCardBuilder
             'items.posItems',
             'items.media',
             'items.meta',
+            'items.activeTags',
         ])
             ->withCount(['reviews' => fn ($q) => $q->published()])
             ->withAvg(['reviews' => fn ($q) => $q->published()], 'product_review_rating');
@@ -106,6 +112,26 @@ class ProductCardBuilder
             'wish_item_id' => (int) $cheapest['item']->product_item_id,
             'item_id' => $offers->count() === 1 ? $offers[0]['item']->product_item_id : null,
             'rating' => Rating::from($family->reviews_count, $family->reviews_avg_product_review_rating),
+            'tags' => $this->tags($offers->pluck('item')),
         ];
+    }
+
+    /**
+     * The active tags of every size for sale, each once, with their SVG icon (null without one).
+     *
+     * @param  SupportCollection<int, ProductItem>  $items
+     * @return list<array{name: string, icon: string|null}>
+     */
+    private function tags(SupportCollection $items): array
+    {
+        return $items->flatMap(fn (ProductItem $item) => $item->activeTags)
+            ->unique('product_tag_id')
+            ->sortBy('product_tag_id')
+            ->map(fn (ProductTag $tag) => [
+                'name' => $tag->product_tag_name,
+                'icon' => $this->icons[(string) $tag->product_tag_icon] ??= $tag->iconSvg(),
+            ])
+            ->values()
+            ->all();
     }
 }
