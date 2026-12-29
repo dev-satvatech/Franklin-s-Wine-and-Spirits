@@ -34,7 +34,7 @@
 .policy__sections ol > li + li, .policy__sections ol > li > * + * { margin-top: 12px; }
 
 /* Delivery & Shipping Claims: the cards, fields and messages are the Wedding and Party form's (styles.css). */
-.claim-page { max-width: 80ch; margin: 16px auto 0; }
+.claim-page { margin-top: 16px; }
 .claim-form__note { color: var(--text); }
 .claim-form__star { color: #b42318; }
 .claim-form__alert { font-weight: 700; color: #b42318; }
