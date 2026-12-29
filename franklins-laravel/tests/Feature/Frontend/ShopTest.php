@@ -500,4 +500,28 @@ class ShopTest extends TestCase
         $this->product('Plain Merlot', [[]]);
         $this->get('/product/plain-merlot')->assertOk()->assertDontSee('pdp__tags', false);
     }
+
+    public function test_product_cards_show_the_active_tags_of_every_size_with_their_icons(): void
+    {
+        $icon = fn (string $d) => '<svg viewBox="0 0 24 24" onload="alert(1)"><path d="'.$d.'"/></svg>';
+        $crown = ProductTag::factory()->create(['product_tag_name' => 'Featured', 'product_tag_icon' => $icon('M1 1')]);
+        $cup = ProductTag::factory()->create(['product_tag_name' => 'Award <Winning>', 'product_tag_icon' => $icon('M2 2')]);
+        $plain = ProductTag::factory()->create(['product_tag_name' => 'Local', 'product_tag_icon' => null]);
+        $off = ProductTag::factory()->inactive()->create(['product_tag_name' => 'Switched off']);
+        $this->product('Plain Merlot', [[]]);
+        $listing = '/shop/'.ProductFamily::first()->department->department_slug;
+        $this->get($listing)->assertOk()->assertSee('Plain Merlot')->assertDontSee('product-card__tags', false);
+
+        [$small, $large] = $this->product('Tagged Merlot', [['volume' => 750], ['volume' => 1.5, 'volume_unit' => 'L']])->items()->get()->all();
+        $small->tags()->attach([$crown->getKey(), $plain->getKey(), $off->getKey()]);
+        $large->tags()->attach([$crown->getKey(), $cup->getKey()]);
+
+        $response = $this->get($listing)->assertOk()
+            ->assertSee('<path d="M1 1"/>', false)->assertSee('<path d="M2 2"/>', false)->assertDontSee('alert(1)', false)
+            ->assertDontSee('<Winning>', false)->assertDontSee('Switched off');
+        // Each tag once, below the heart; one without an icon of its own has a plain tag shape.
+        preg_match_all('#product-card__tag-name"><span>(.*?)</span>.*?<svg.*?</svg>#s', $response->getContent(), $tags);
+        $this->assertSame(['Featured', 'Award &lt;Winning&gt;', 'Local'], $tags[1]);
+        $response->assertSeeInOrder(['product-card__wish', 'product-card__tags', 'product-card__name'], false);
+    }
 }
