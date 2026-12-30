@@ -34,6 +34,9 @@
 .table--reviews .col-name { min-width: 150px; }
 .table--reviews .actions { gap: 8px; }
 [data-catalog-list]:not(:has(.row-check:checked)) .bulk { display: none; }
+.bulk__all { display: flex; align-items: center; gap: 8px; min-height: 32px; font-size: 14px; cursor: pointer; }
+.bulk__all[hidden] { display: none; }
+.bulk__all input { width: 16px; height: 16px; margin: 0; accent-color: var(--accent); }
 .stars { color: #B54708; font-size: 15px; letter-spacing: 1px; white-space: nowrap; }
 .stars--low { color: var(--danger); }
 .stars > span { color: var(--border-strong); }

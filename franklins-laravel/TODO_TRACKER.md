@@ -160,6 +160,8 @@ Do not mark a task completed until it has been implemented and tested.
 - [ ] P110 — Implement synchronization error handling.
 - [ ] P111 — Test read-only integration.
 - [ ] P112 — Verify Laravel cannot accidentally update BottlePOS data.
+- [x] P536 — Manual inventory import: staff upload a BottlePOS CSV that updates `pos_items` and creates missing departments, product families and product items, with a limit of X rows for tests (owner request and approval of the [plan](https://claude.ai/artifact/B9gpHXdaS7bbRQHzuMLK4c) 2026-12-30). Note: `/portal/pos-imports` with preview, progress, history, details per import and download of the original file, permission `products.import`; Publish and Hide for many products on the Products page. Owner's decisions: LIQUOR, LIQUEUR, CBD HEMP, MIXERS and SODA go into the existing departments; new products start as drafts; `pos_item_is_active` is the reverse of Do Not Show To Webstore, also as a column comment; every upload is kept and logged; one POS item for a row with several stock codes, one product page per row. See `docs/bottlepos-import.md`. The automatic sync (P095–P111) is separate; the owner will explain it later. Verified 2026-12-30: `PosImportTest`, `BulkPublishTest`, `ImportFileTest`, `ItemSizeTest`; the owner's file of 4,038 rows on MySQL 8.0 (4,000 imported, 38 held back, twice).
+- [x] P537 — CSV import in the background (owner request 2026-12-30): a queued job that the scheduler's queue worker runs, independent of the page; live status with percentage, counts, start and completion time; Cancel import; statuses Pending, Running, Completed, Failed and Cancelled. Note: the history still says Success or Partially Successful for a completed import, as the owner asked in P536. See `docs/bottlepos-import.md`. Verified 2026-12-30: `PosImportTest`; the owner's file on MySQL 8.0 with `schedule:work`: the browser closed, the worker killed at row 3,600, and the import completed by itself 95 seconds later with 4,000 imported and 38 held back; refresh and cancel in Chromium. Windows (WAMP) not tried.
 
 # Phase 8 — Third-Party Catalog Integration
 
@@ -167,8 +169,8 @@ Do not mark a task completed until it has been implemented and tested.
 - [!] P114 — Obtain API documentation. Blocked 2026-12-21: Waiting on P113.
 - [!] P115 — Confirm API authentication. Blocked 2026-12-21: Waiting on P113.
 - [!] P116 — Identify available product fields. Blocked 2026-12-21: Waiting on P113.
-- [ ] P117 — Define UPC/GTIN normalization rules.
-- [ ] P118 — Preserve UPC leading zeroes.
+- [x] P117 — Define UPC/GTIN normalization rules. Note: `GtinNormalizer`, checked against the owner's export 2026-12-30 (P536).
+- [x] P118 — Preserve UPC leading zeroes. Note: codes are text everywhere; the CSV import puts a lost zero back when the check digit fits. Verified 2026-12-30: `GtinNormalizerTest`, `ImportFileTest`, `PosImportTest` (P536).
 - [ ] P119 — Implement exact UPC/GTIN matching.
 - [ ] P120 — Identify duplicate UPC records.
 - [ ] P121 — Identify unmatched records.
@@ -601,7 +603,7 @@ Do not mark a task completed until it has been implemented and tested.
 - [ ] P228 — Confirm production PHP and database versions.
 - [ ] P229 — Prepare production environment configuration.
 - [ ] P230 — Configure production email delivery.
-- [ ] P231 — Configure production queue requirements, if needed.
+- [ ] P231 — Configure production queue requirements, if needed. Note: since P537 the CSV import needs the scheduler's cron line (README 2.4), which starts a queue worker when there is an import. Still to be set up on the live server.
 - [ ] P232 — Configure scheduled synchronization, if approved.
 - [ ] P233 — Configure backups.
 - [ ] P234 — Review production security settings.
@@ -619,7 +621,7 @@ Keep this section updated as decisions are made.
 |---|---|---|
 | D001 | BottlePOS API documentation and access | [?] |
 | D002 | Third-party product catalog provider | [?] |
-| D003 | UPC/GTIN normalization rules. Implemented as proposed in `GtinNormalizer` (GTIN-14, UPC-E expansion for 8-digit codes starting 0/1, check digit required); confirm with a real BottlePOS export (D023) | [/] |
+| D003 | UPC/GTIN normalization rules. Implemented as proposed in `GtinNormalizer` (GTIN-14, UPC-E expansion for 8-digit codes starting 0/1, check digit required); confirm with a real BottlePOS export (D023). The export of 2026-12-30 showed two gaps, both handled since P536: `0000` as a placeholder, and 11-digit codes that lost their leading zero | [/] |
 | D004 | Synchronization frequency | [?] |
 | D005 | Email delivery provider | [?] |
 | D006 | SMS provider: Twilio first, with room for more (owner, 2026-12-24) | [x] Approved (P382, P383) |
@@ -639,7 +641,7 @@ Keep this section updated as decisions are made.
 | D020 | Product table naming and shape: catalog spec (`products`, `store_items`, `product_barcodes`, `stores`, `web_categories`) vs KNOWLEDGE_BASE (`product_items`, `brands`, `categories`, `bottlepos_items`). Approved 2026-12-18: `product_families`, `product_items`, `product_barcodes`, `stores`, `store_items`, `categories`, `brands` | [x] |
 | D021 | Age check rules: date of birth 21+ and ID confirmation at checkout, logged with the order. Approved 2026-12-18: no date of birth stored; checkout keeps `orders.age_confirmed_at`. Exact age-check rules at checkout still to confirm Updated 2026-12-21: owner asked to store `users.user_dob` (hidden from serialisation); checkout age-check rules still to confirm Updated 2026-12-22: the order still keeps no date of birth, but a guest's is saved on the account created for them (P297) | [/] |
 | D022 | Confirm handover values already answer D003, D004, D007 and D011 (GTIN-14 normalisation, nightly + 15-min sync, guest checkout default, delivery towns/fees/hours) | [?] |
-| D023 | Provide the full catalog / PIM spec (27 November 2026) and a sample BottlePOS export with real UPCs | [?] |
+| D023 | Provide the full catalog / PIM spec (27 November 2026) and a sample BottlePOS export with real UPCs. Sample export received 2026-12-30 (P536); the full spec is still missing | [?] |
 | D024 | Designs for login, register, password reset and account pages (none exist in the HTML). Approved 2026-12-21: use the existing site design; built in P069–P074 | [x] |
 | D025 | Routes: confirmation `/order/{number}` vs `/order-confirmation/{reference}`; keep `/weddings-and-parties` in scope; home beer links (craft/domestic/imported/malt) vs beer pills; THC `?mg=` vs `strength` | [?] |
 | D026 | Phone verification required at sign-up or optional. Approved 2026-12-21: phone optional, no phone verification for now; email verification required | [x] |
@@ -896,6 +898,9 @@ Add a new entry whenever a meaningful development task is completed.
 | 2026-12-28 | P534 | Master Catalogue integration proposal | Documentation only, no code changed, no tests run |
 | 2026-12-29 | P533 | Tag icons on product cards | All 1,200 tests on SQLite, run in parts: 1,197 pass; the 3 date tests of P460 fail, two of them checked on `main` too; not run on MySQL (no database change); `pint --test` passed; Chromium 320/390/768/1440 |
 | 2026-12-29 | P535 | Spacing and widths on four pages | All 1,200 tests on SQLite, run in four separate copies: 1,196 pass; the 3 date tests of P460 fail; one `LiveListTest` search test failed once and then passed 15 times out of 15; not run on MySQL (no database change); `pint --test` passed; Chromium 390/768/1440 |
+| 2026-12-30 | P536 | Plan for the BottlePOS CSV import | Documentation only, no code changed, no tests run; the counts in the plan come from the sample file |
+| 2026-12-30 | P536 | BottlePOS CSV import and bulk publish | All 1,268 tests on SQLite, run in four parts side by side: 1,261 passed; 5 collided on the shared test image folder and pass alone, and 2 of `PortalPermissionsTest` pass since the new download page is handled; new tests also on MySQL 8.0, migration up, down and up; the owner's sample file imported on MySQL; `pint --test` passed; Chromium 390/1366 |
+| 2026-12-30 | P537 | CSV import as a background job | All 1,271 tests on SQLite pass, run in four parts with their own storage folder; on MySQL 8.0 the real import, a killed worker, refresh and cancel; `pint --test` passed; Chromium 390/1366. Two small wording changes on the page after the full run: `PosImportTest` run again |
 
 # Instructions for Maintaining This Tracker
 

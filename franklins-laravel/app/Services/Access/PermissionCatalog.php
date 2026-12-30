@@ -35,7 +35,9 @@ class PermissionCatalog
             'payments' => 'View the Payments & tax report',
             'export' => 'Export reports as CSV files',
         ]],
-        'products' => ['Products', ['view' => 'View products', 'edit' => 'Edit products']],
+        'products' => ['Products', [
+            'view' => 'View products', 'edit' => 'Edit products', 'import' => 'Import BottlePOS files and see the import history',
+        ]],
         'departments' => ['Departments', [
             'view' => 'View departments', 'create' => 'Add departments', 'edit' => 'Edit departments', 'delete' => 'Delete departments',
         ]],
@@ -120,6 +122,7 @@ class PermissionCatalog
         'reports.export' => 'Download the reports they may open as CSV files.',
         'products.view' => 'Open the products list and each product, without changing anything.',
         'products.edit' => 'Change the website details, images and sizes of products.',
+        'products.import' => 'Import inventory from a BottlePOS CSV file, see every earlier import and download its file. The files hold cost prices.',
         'departments.view' => 'Open the departments list and each department, without changing anything.',
         'departments.create' => 'Add new departments.',
         'departments.edit' => 'Change existing departments.',

@@ -338,7 +338,7 @@ These are in the design and show on the pages, switched off:
 
 - Resend confirmation email, partial refunds.
 - Choosing a driver by name, and booking Uber or DoorDash couriers.
-- New-order check with sound, Sync now.
+- New-order check with sound. An automatic sync with BottlePOS; inventory comes from a CSV file (`docs/bottlepos-import.md`).
 - The menu pages other than Dashboard, Orders, Customers, Reports, Inquiries, Notifications, Hours & delivery, Settings and Login logs.
 
 Two parts of the design have nothing behind them in this shop: tips and store credit. Tips are left out and store

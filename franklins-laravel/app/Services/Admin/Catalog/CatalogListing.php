@@ -135,6 +135,12 @@ abstract class CatalogListing
             ->when($until, fn (Builder $q) => $q->where($created, '<', $until));
     }
 
+    /** Every row that matches the filters, not only one page. @return list<int> */
+    public function ids(CatalogFilters $filters): array
+    {
+        return $this->filtered($filters)->toBase()->pluck($this->query()->getModel()->getQualifiedKeyName())->all();
+    }
+
     /** @return Builder<TModel> */
     protected function filtered(CatalogFilters $filters, bool $dated = true): Builder
     {

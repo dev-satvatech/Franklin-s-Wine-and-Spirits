@@ -158,7 +158,8 @@ vendor/bin/pint --test    # code style check
    and the code out of public reach.
 6. Make `storage/` and `bootstrap/cache/` writable by the web server.
 7. In cPanel's **Cron Jobs**, add this command for every minute (`* * * * *`), with your own path. It runs Laravel's
-   scheduled tasks, such as deleting login logs older than a year (the time and the number of days are on the Storeback Setting page):
+   scheduled tasks: importing BottlePOS CSV files in the background (`docs/bottlepos-import.md`), and deleting login logs older than a year
+   (the time and the number of days are on the Storeback Setting page):
 
    ```bash
    cd /home/your-account/fws-repo/franklins-laravel && php artisan schedule:run >> /dev/null 2>&1
@@ -244,6 +245,7 @@ Read these files before development:
 | `docs/media-management.md` | Image uploads, folders, copies, placeholders, logo and media settings |
 | `docs/product-content.md` | Who may change product content, validation rules and product images |
 | `docs/catalog-admin.md` | Products, departments, categories, tags and reviews in the Admin Panel |
+| `docs/bottlepos-import.md` | Importing inventory from a BottlePOS CSV file: columns, rules, history |
 | `docs/reviews.md` | Ratings and reviews: rules, approval |
 | `docs/emails.md` | The shared email layout, every email the site sends, adding a new one |
 | `docs/sms.md` | Text message sign-ups, sending from the Admin Panel, connecting an SMS provider |

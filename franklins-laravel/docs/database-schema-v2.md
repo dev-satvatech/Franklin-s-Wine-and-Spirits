@@ -118,8 +118,9 @@ gains `metaValues('award')`, which returns all of them; `metaValue()` returns th
 | Table (prefix) | Columns | Keys and indexes |
 |---|---|---|
 | `pos_items` (`pos_item_`), was `store_items` | id, bottlepos_id, product_item_id (nullable), name, department, price, sale_price, qty_on_hand, is_active, last_seen_at, missed_syncs, row_hash | bottlepos_id unique; product_item_id; is_active |
-| `sync_runs` (`sync_run_`) | as v1 without store_id | started_at |
-| `sync_issues` (`sync_issue_`) | as v1 without store_id; resolved_by becomes `user_id` (nullable) | (status, kind) |
+| `pos_item_codes` (`pos_item_code_`) | id, pos_item_id, pos_item_code: every stock code of an item (P536) | pos_item_code unique; pos_item_id |
+| `sync_runs` (`sync_run_`) | as v1 without store_id. Also the log of CSV imports (P536): user_id, file_name, file_path, file_rows, row_limit, failed_count, products_count, departments_count | started_at |
+| `sync_issues` (`sync_issue_`) | as v1 without store_id; resolved_by becomes `user_id` (nullable); row and is_failure for CSV imports (P536) | (status, kind) |
 
 ### D.3 Customers
 

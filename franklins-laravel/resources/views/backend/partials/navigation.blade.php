@@ -13,7 +13,7 @@
   @endcan
 </nav>
 
-@canany(['products.view', 'departments.view', 'categories.view', 'tags.view', 'brands.view', 'coupons.view', 'reviews.view'])
+@canany(['products.view', 'departments.view', 'categories.view', 'tags.view', 'brands.view', 'coupons.view', 'reviews.view', 'products.import'])
 <nav class="nav-group" aria-label="Catalog">
   <span class="nav-group__label">Catalog</span>
   @can('products.view')
@@ -37,8 +37,8 @@
   @can('reviews.view')
     <x-backend.nav-link label="Reviews" icon="message" route="admin.reviews.index" active="admin.reviews.*" :count="$waitingReviews" count-label="reviews to approve" />
   @endcan
-  @can('products.view')
-    <x-backend.nav-link label="POS sync" icon="refresh" />
+  @can('products.import')
+    <x-backend.nav-link label="POS import" icon="refresh" route="admin.pos-imports.index" active="admin.pos-imports.*" />
   @endcan
 </nav>
 @endcanany

@@ -170,6 +170,7 @@ class ProductListing extends CatalogListing
         $stock = $offers->sum('quantity');
 
         return $this->suggestion($model) + [
+            'id' => $model->getKey(),
             'image' => $this->images->url($model, 'thumb'),
             'brand' => $model->brand?->brand_name,
             'sizes' => $model->items->count(),

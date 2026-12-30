@@ -95,8 +95,14 @@
   var confirmed = null;
 
   /** Asks first, on pages with the confirm dialog. Also used by admin-media.js. */
-  window.AdminConfirm = function (question, yes) {
+  /** words: the note and the button, when it is not about deleting. */
+  window.AdminConfirm = function (question, yes, words) {
     confirmed = yes;
+    var button = dialog.querySelector('[data-confirm-yes]');
+    dialog.querySelector('p').textContent = words ? words.note : 'This can’t be undone.';
+    button.textContent = words ? words.button : 'Delete';
+    button.classList.toggle('btn--danger-outline', !words);
+    button.classList.toggle('btn--primary', !!words);
     document.getElementById('confirm-title').textContent = question;
     dialog.showModal();
   };
@@ -109,7 +115,8 @@
   document.addEventListener('submit', function (e) {
     if (!dialog || !e.target.matches('[data-confirm-form]')) return;
     e.preventDefault();
-    AdminConfirm(e.target.dataset.confirm, function () { e.target.submit(); });
+    var words = e.target.dataset;
+    AdminConfirm(words.confirm, function () { e.target.submit(); }, words.confirmNote && { note: words.confirmNote, button: words.confirmButton });
   });
 
   if (dialog) {
