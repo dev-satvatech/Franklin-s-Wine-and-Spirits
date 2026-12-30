@@ -61,7 +61,12 @@
         <div><dt>Last changed</dt><dd>{{ $p['changed'] }}</dd></div>
       </dl>
     </section>
+    @include('backend.catalog.partials.delete-card', [
+      'can' => 'products.delete', 'url' => route('admin.products.destroy', $family), 'noun' => 'product family', 'name' => $family->product_family_name,
+      'blocked' => $p['blocked'], 'note' => 'The product page and all its product items are deleted.', 'confirm' => 'Delete the product family “'.$family->product_family_name.'”?', 'confirmNote' => $p['goes'],
+    ])
   </div>
 </div>
-@include('backend.partials.confirm-dialog')
+{{-- Who may delete the product already has the dialog, from delete-card. --}}
+@cannot('products.delete')@include('backend.partials.confirm-dialog')@endcannot
 @endsection

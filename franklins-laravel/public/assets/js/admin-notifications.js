@@ -95,14 +95,15 @@
   var confirmed = null;
 
   /** Asks first, on pages with the confirm dialog. Also used by admin-media.js. */
-  /** words: the note and the button, when it is not about deleting. */
+  /** words: the note under the question, and the button when it is not about deleting. */
   window.AdminConfirm = function (question, yes, words) {
     confirmed = yes;
     var button = dialog.querySelector('[data-confirm-yes]');
     dialog.querySelector('p').textContent = words ? words.note : 'This can’t be undone.';
-    button.textContent = words ? words.button : 'Delete';
-    button.classList.toggle('btn--danger-outline', !words);
-    button.classList.toggle('btn--primary', !!words);
+    var other = words && words.button;
+    button.textContent = other || 'Delete';
+    button.classList.toggle('btn--danger-outline', !other);
+    button.classList.toggle('btn--primary', !!other);
     document.getElementById('confirm-title').textContent = question;
     dialog.showModal();
   };

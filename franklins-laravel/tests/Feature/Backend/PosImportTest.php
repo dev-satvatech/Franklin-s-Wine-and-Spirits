@@ -119,6 +119,32 @@ class PosImportTest extends TestCase
         $this->assertSame([0, 1, 0], [$run->refresh()->sync_run_created_count, $run->sync_run_updated_count, $run->sync_run_products_count]);
     }
 
+    public function test_an_import_finds_a_product_staff_created_by_its_upc(): void
+    {
+        $this->postJson('/portal/products', [
+            'product_family_name' => '14 Hands', 'department_id' => Department::first()->getKey(), 'product_family_status' => 'published',
+            'items' => [['upc' => '088586001895', 'product_item_pack_count' => 1]],
+        ])->assertCreated();
+
+        $this->import($this->upload([self::WINE]));
+        $this->assertSame(ProductItem::sole()->getKey(), PosItem::sole()->product_item_id);
+        $this->assertSame('14 Hands', ProductFamily::sole()->product_family_name);
+        $this->get('/portal/products/'.ProductFamily::sole()->getKey())->assertSee('5 in stock')->assertSee('$13.99');
+    }
+
+    public function test_a_deleted_product_comes_back_as_a_draft_with_the_same_file(): void
+    {
+        $this->import($this->upload([self::WINE]));
+        $family = ProductFamily::sole();
+        $family->update(['product_family_status' => ProductStatus::Published]);
+        $this->delete("/portal/products/{$family->getKey()}")->assertSessionHasNoErrors();
+        $this->assertSame([1, 0], [PosItem::count(), ProductFamily::count()]);
+
+        $this->import($this->upload([self::WINE]));
+        $this->assertSame([1, ProductStatus::Draft], [PosItem::count(), ProductFamily::sole()->product_family_status]);
+        $this->assertSame(ProductItem::sole()->getKey(), PosItem::sole()->product_item_id);
+    }
+
     public function test_all_stock_codes_and_upcs_of_a_row_find_the_same_item(): void
     {
         $this->import($this->upload(['1,"5004263874, 5764100214","850042638743, 0000","BUZZ BALL BLUE","200ML","1","4.49","LIQUOR","-28.00, 72.00",0']));

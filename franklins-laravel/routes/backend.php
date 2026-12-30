@@ -167,7 +167,15 @@ Route::middleware(['auth:admin', 'staff', 'cache.headers:no_store;private'])->gr
     // Products, departments, categories, tags, brands, coupons and reviews. See docs/catalog-admin.md.
     Route::controller(ProductController::class)->prefix('/products')->name('products.')->middleware('can:products.view')->group(function () {
         Route::get('/', 'index')->name('index');
+        Route::middleware('can:products.create')->group(function () {
+            Route::get('/create', 'create')->name('create');
+            Route::post('/', 'store')->name('store');
+        });
         Route::get('/{family}', 'show')->whereNumber('family')->name('show');
+        Route::middleware('can:products.delete')->group(function () {
+            Route::delete('/{family}', 'destroy')->whereNumber('family')->name('destroy');
+            Route::delete('/{family}/sizes/{item}', 'destroyItem')->whereNumber(['family', 'item'])->scopeBindings()->name('items.destroy');
+        });
         Route::middleware('can:products.edit')->group(function () {
             Route::post('/bulk', 'bulk')->name('bulk');
             Route::put('/{family}', 'update')->whereNumber('family')->name('update');
@@ -188,8 +196,8 @@ Route::middleware(['auth:admin', 'staff', 'cache.headers:no_store;private'])->gr
         });
     });
 
-    // Brands to choose from on a product's page.
-    Route::get('/brands/search', BrandSearchController::class)->middleware('can:products.edit')->name('brands.search');
+    // Brands to choose from on the pages of a product and of a new one.
+    Route::get('/brands/search', BrandSearchController::class)->middleware('can:products.view')->name('brands.search');
     // Sizes to choose from on a coupon's page.
     Route::get('/coupons/products', [CouponController::class, 'products'])->middleware('can:coupons.view')->name('coupons.products');
 

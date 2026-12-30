@@ -32,6 +32,8 @@ One row is one item, also when its cells hold several values. `ImportMatcher` de
 4. When something conflicts nothing is guessed: the POS item is saved without a product and the row is listed as failed.
    Names are never compared.
 
+A product that staff created by hand is found by its UPC. One that staff deleted comes back as a new draft (`docs/catalog-admin.md`).
+
 An import never changes the name, texts, department, size, images or status of a product that exists.
 
 - **UPCs** are text. `0000` means none. 11 digits get their first zero back when the check digit then fits (`GtinNormalizer`). Other codes are kept, but not matched.
