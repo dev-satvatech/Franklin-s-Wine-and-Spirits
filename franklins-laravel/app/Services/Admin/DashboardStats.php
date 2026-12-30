@@ -153,6 +153,7 @@ class DashboardStats
             null => ['Not connected', 'neutral'],
             SyncRunStatus::Failed => ['Failed', 'danger'],
             SyncRunStatus::Running => ['Running', 'neutral'],
+            SyncRunStatus::Cancelled => ['Cancelled', 'neutral'],
             SyncRunStatus::Partial => ['Rows to check', 'warning'],
             default => ['Healthy', 'success'],
         };

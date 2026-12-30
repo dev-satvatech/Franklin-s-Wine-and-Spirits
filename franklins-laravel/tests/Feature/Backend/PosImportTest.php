@@ -5,6 +5,7 @@ namespace Tests\Feature\Backend;
 use App\Enums\ImportProblem;
 use App\Enums\ProductStatus;
 use App\Enums\SyncRunStatus;
+use App\Jobs\RunCsvImport;
 use App\Models\Category;
 use App\Models\Department;
 use App\Models\PosItem;
@@ -14,9 +15,11 @@ use App\Models\ProductItem;
 use App\Models\Role;
 use App\Models\SyncRun;
 use App\Models\User;
+use App\Services\BottlePos\ImportRunner;
 use App\Services\BottlePos\ImportSaver;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Testing\TestResponse;
 use Mockery;
@@ -53,7 +56,7 @@ class PosImportTest extends TestCase
         $this->get("/portal/pos-imports/{$run->getKey()}")->assertOk()->assertSee('Preview: nothing is saved yet')->assertSee('Import 3 rows')->assertDontSee('Rows that will fail');
         $this->assertSame([0, 0, 0], [PosItem::count(), ProductFamily::count(), ProductBarcode::count()]);
 
-        $this->import($run)->assertJson(['running' => false, 'progress' => ['total' => 3, 'processed' => 3, 'imported' => 3, 'failed' => 0]]);
+        $this->import($run)->assertJson(['progress' => ['name' => 'items.csv', 'active' => false, 'status' => 'Completed', 'total' => 3, 'processed' => 3, 'imported' => 3, 'failed' => 0, 'percent' => 100]]);
 
         $item = PosItem::firstWhere('pos_item_bottlepos_id', '0301313621');
         $this->assertSame(['123 DOS REPOSADO', 'LIQUOR', '69.99', null, 5, true, 0], [$item->pos_item_name, $item->pos_item_department, $item->pos_item_price, $item->pos_item_sale_price, $item->pos_item_qty_on_hand, $item->pos_item_is_active, $item->pos_item_missed_syncs]);
@@ -67,7 +70,7 @@ class PosImportTest extends TestCase
 
         $run->refresh();
         $this->assertSame([SyncRunStatus::Success, 3, 0, 3, 3, 0], [$run->sync_run_status, $run->sync_run_seen_count, $run->sync_run_failed_count, $run->sync_run_created_count, $run->sync_run_products_count, $run->sync_run_departments_count]);
-        $this->get("/portal/pos-imports/{$run->getKey()}")->assertSee('Success')->assertSee('Successfully imported')->assertSee('Import this file again');
+        $this->get("/portal/pos-imports/{$run->getKey()}")->assertSee('Success')->assertSee('Successful records')->assertSee('Import this file again');
     }
 
     public function test_ten_rows_then_all_adds_only_the_rest(): void
@@ -293,42 +296,121 @@ class PosImportTest extends TestCase
         $run = $this->upload([self::BEER]);
 
         $this->get("/portal/pos-imports/{$run->getKey()}")->assertSee('I checked that the file is complete');
-        $this->import($run)->assertUnprocessable()->assertJsonPath('message', fn ($message) => str_contains($message, '1 rows and the last full import had 3'));
+        $this->post("/portal/pos-imports/{$run->getKey()}/import")
+            ->assertSessionHasErrors(['import' => 'This file has 1 rows and the last full import had 3. Check that the file is complete, and tick the box to import it anyway.']);
         $this->assertSame([SyncRunStatus::Uploaded, 0], [$run->refresh()->sync_run_status, $run->sync_run_seen_count]);
 
-        $this->import($run, ['complete' => 1])->assertOk();
+        $this->import($run, ['complete' => 1]);
         $this->assertSame(SyncRunStatus::Success, $run->refresh()->sync_run_status);
     }
 
-    public function test_a_long_file_is_imported_in_batches_that_can_continue(): void
+    public function test_the_import_is_a_background_job_and_the_page_only_shows_how_far_it_is(): void
     {
-        config(['bottlepos.import.rows_per_request' => 2]);
-        $run = $this->upload(array_map(fn (int $i) => "{$i},\"90{$i}\",\"\",\"ITEM {$i}\",\"750ML\",\"1\",\"5\",\"WINE\",\"1\",0", range(1, 5)));
+        Queue::fake();
+        config(['bottlepos.import.rows_per_batch' => 2]);
+        $run = $this->upload($this->lines(5));
+        $page = "/portal/pos-imports/{$run->getKey()}";
 
-        $this->import($run)->assertJson(['running' => true, 'progress' => ['total' => 5, 'processed' => 2]]);
-        $this->get("/portal/pos-imports/{$run->getKey()}")->assertSee('In progress')->assertSee('Continue the import');
+        $this->import($run)->assertJson(['progress' => ['active' => true, 'status' => 'Pending', 'total' => 5, 'processed' => 0, 'percent' => 0, 'started' => '—', 'finished' => '—']]);
+        $this->assertSame(0, PosItem::count());
+
+        // Pressing again, refreshing and asking how far it is start nothing.
+        $this->import($run);
+        $this->get($page)->assertOk()->assertSee('Pending')->assertSee('Cancel import')->assertSee('data-status-url', false)->assertDontSee('data-import-form', false);
+        $this->get('/portal/pos-imports')->assertSee('Import status')->assertSee('data-status-url', false);
+        Queue::assertPushed(RunCsvImport::class, 1);
 
         // One at a time.
         $other = $this->upload([self::BEER]);
-        $this->import($other)->assertUnprocessable()->assertJsonPath('message', 'Another import is in progress. Finish or stop it first.');
+        $this->post("/portal/pos-imports/{$other->getKey()}/import")->assertSessionHasErrors(['import' => 'Another import is in progress. Wait until it is done, or cancel it first.']);
+        $this->post("{$page}/rows", ['rows' => 'all'])->assertConflict();
 
-        $this->post("/portal/pos-imports/{$run->getKey()}/import")->assertRedirect("/portal/pos-imports/{$run->getKey()}"); // without JavaScript
-        $this->import($run)->assertJson(['running' => false, 'progress' => ['processed' => 5]]);
-        $this->import($run)->assertJson(['running' => false, 'progress' => ['processed' => 5]]); // once too often
-        $this->assertSame(5, PosItem::count());
+        app(ImportRunner::class)->advance($run);
+        $this->getJson("{$page}/status")->assertJson(['progress' => ['active' => true, 'status' => 'Running', 'processed' => 2, 'percent' => 40, 'finished' => '—']])
+            ->assertJsonPath('progress.started', fn (string $time) => $time !== '—');
+        $this->get($page)->assertSee('Running');
+        $this->assertSame(2, PosItem::count());
+
+        // The job goes on after the last batch, whoever did it.
+        (new RunCsvImport($run->getKey()))->handle(app(ImportRunner::class));
+        (new RunCsvImport($run->getKey()))->handle(app(ImportRunner::class)); // once too often
+        $this->getJson("{$page}/status")->assertJson(['progress' => ['active' => false, 'status' => 'Completed', 'processed' => 5, 'percent' => 100]]);
+        $this->assertSame([5, 5], [PosItem::count(), $run->refresh()->sync_run_created_count]);
+        $this->get('/portal/pos-imports')->assertDontSee('Import status');
     }
 
-    public function test_an_import_can_be_stopped(): void
+    public function test_a_job_that_worked_long_enough_goes_back_in_the_queue(): void
     {
-        config(['bottlepos.import.rows_per_request' => 1]);
+        Queue::fake();
+        config(['bottlepos.import.rows_per_batch' => 1, 'bottlepos.import.seconds_per_job' => 0]);
+        $run = $this->upload($this->lines(2));
+        $this->import($run);
+
+        $job = (new RunCsvImport($run->getKey()))->withFakeQueueInteractions();
+        $job->handle(app(ImportRunner::class));
+        $job->assertReleased();
+        $this->assertSame([SyncRunStatus::Running, 1], [$run->refresh()->sync_run_status, $run->sync_run_seen_count]);
+
+        $job = (new RunCsvImport($run->getKey()))->withFakeQueueInteractions();
+        $job->handle(app(ImportRunner::class));
+        $job->assertNotReleased();
+        $this->assertSame(SyncRunStatus::Success, $run->refresh()->sync_run_status);
+    }
+
+    public function test_the_scheduler_only_starts_a_worker_for_an_import_and_revives_a_stuck_one(): void
+    {
+        Queue::fake();
+        $runner = app(ImportRunner::class);
+        $run = $this->upload([self::BEER]);
+        $this->assertFalse($runner->hasWork());
+
+        $this->import($run);
+        $this->assertTrue($runner->hasWork());
+        Queue::assertPushed(RunCsvImport::class, 1);
+
+        $this->travel(2)->minutes();
+        $this->getJson("/portal/pos-imports/{$run->getKey()}/status")->assertJsonPath('progress.note', fn (string $note) => str_contains($note, 'has not started this import yet'));
+        $this->travel(2)->minutes();
+        $this->assertTrue($runner->hasWork());
+        $this->assertTrue($runner->hasWork());
+        Queue::assertPushed(RunCsvImport::class, 2); // one new job, not one each minute
+    }
+
+    public function test_an_import_can_be_cancelled(): void
+    {
+        Queue::fake();
+        config(['bottlepos.import.rows_per_batch' => 1]);
         $run = $this->upload([self::BEER, self::WINE]);
         $this->import($run);
-        $this->post("/portal/pos-imports/{$run->getKey()}/stop")->assertRedirect();
+        app(ImportRunner::class)->advance($run);
+        $this->post("/portal/pos-imports/{$run->getKey()}/cancel")->assertRedirect();
 
-        $this->assertSame([SyncRunStatus::Failed, 'Stopped by Morgan Reed. The rows before it were saved.', 1], [$run->refresh()->sync_run_status, $run->sync_run_error_message, $run->imported()]);
-        $this->import($run)->assertJson(['running' => false]);
-        $this->assertSame(1, PosItem::count());
-        $this->import($this->upload([self::BEER], 1))->assertJson(['progress' => ['imported' => 1]]); // the next one can start
+        $this->assertSame([SyncRunStatus::Cancelled, 'Cancelled by Morgan Reed. The rows that were already saved are kept.', 1], [$run->refresh()->sync_run_status, $run->sync_run_error_message, $run->imported()]);
+        $this->assertNotNull($run->sync_run_finished_at);
+        (new RunCsvImport($run->getKey()))->handle(app(ImportRunner::class)); // its job is still in the queue
+        $this->assertSame([1, SyncRunStatus::Cancelled], [PosItem::count(), $run->refresh()->sync_run_status]);
+        $this->get('/portal/pos-imports')->assertSee('Cancelled');
+
+        $next = $this->upload([self::BEER], 1); // the next one can start, and be cancelled before the server gets to it
+        $this->import($next);
+        $this->post("/portal/pos-imports/{$next->getKey()}/cancel");
+        $this->getJson("/portal/pos-imports/{$next->getKey()}/status")->assertJson(['progress' => ['status' => 'Cancelled', 'processed' => 0, 'started' => '—']]);
+        $this->assertSame(0, $next->refresh()->sync_run_seen_count);
+
+        $done = SyncRun::create(['sync_run_type' => 'csv', 'sync_run_status' => 'success', 'sync_run_started_at' => now()]);
+        $this->post("/portal/pos-imports/{$done->getKey()}/cancel");
+        $this->assertSame(SyncRunStatus::Success, $done->refresh()->sync_run_status);
+    }
+
+    public function test_an_import_whose_job_gave_up_is_marked_as_failed(): void
+    {
+        Queue::fake();
+        $run = $this->upload([self::BEER]);
+        $this->import($run);
+        (new RunCsvImport($run->getKey()))->failed(new RuntimeException('secret detail'));
+
+        $this->assertSame(SyncRunStatus::Failed, $run->refresh()->sync_run_status);
+        $this->get("/portal/pos-imports/{$run->getKey()}")->assertSee('because of an error on the server')->assertDontSee('secret detail');
     }
 
     public function test_one_row_that_can_not_be_saved_does_not_stop_the_others(): void
@@ -350,7 +432,7 @@ class PosImportTest extends TestCase
         Storage::disk('local')->delete($run->sync_run_file_path);
 
         $this->get("/portal/pos-imports/{$run->getKey()}")->assertOk()->assertSee('could not be opened')->assertDontSee('Download CSV');
-        $this->import($run)->assertJson(['running' => false]);
+        $this->import($run)->assertJsonPath('progress.active', false);
         $this->assertSame(SyncRunStatus::Failed, $run->refresh()->sync_run_status);
         $this->get("/portal/pos-imports/{$run->getKey()}/download")->assertNotFound();
     }
@@ -363,7 +445,7 @@ class PosImportTest extends TestCase
 
         $this->assertSame([SyncRunStatus::Failed, 0], [$refused->sync_run_status, $refused->sync_run_file_rows]);
         $this->get("/portal/pos-imports/{$refused->getKey()}")->assertOk()->assertSee('not a BottlePOS item file')->assertSee('Download CSV')->assertDontSee('Import this file again');
-        $this->import($refused)->assertJson(['running' => false]);
+        $this->import($refused)->assertJsonPath('progress.active', false);
         $this->post("/portal/pos-imports/{$refused->getKey()}/rows", ['rows' => 'all'])->assertConflict();
 
         $history = $this->get('/portal/pos-imports')->assertOk()->assertSeeInOrder(['orders.csv', 'Failed', '29 &quot;final&quot;.csv', 'Success'], false)->assertSee('Morgan Reed')->assertSee('All rows');
@@ -393,7 +475,9 @@ class PosImportTest extends TestCase
         foreach (['', "/{$run->getKey()}", "/{$run->getKey()}/download"] as $page) {
             $this->get('/portal/pos-imports'.$page)->assertForbidden();
         }
-        $this->import($run)->assertForbidden();
+        $this->post("/portal/pos-imports/{$run->getKey()}/import")->assertForbidden();
+        $this->post("/portal/pos-imports/{$run->getKey()}/cancel")->assertForbidden();
+        $this->getJson("/portal/pos-imports/{$run->getKey()}/status")->assertForbidden();
         $this->get('/portal/dashboard')->assertDontSee('pos-imports', false);
     }
 
@@ -412,6 +496,12 @@ class PosImportTest extends TestCase
         $this->get('/portal/pos-imports')->assertSee('No files yet');
     }
 
+    /** @return list<string> */
+    private function lines(int $count): array
+    {
+        return array_map(fn (int $i) => "{$i},\"90{$i}\",\"\",\"ITEM {$i}\",\"750ML\",\"1\",\"5\",\"WINE\",\"1\",0", range(1, $count));
+    }
+
     /** @param  list<string>  $lines */
     private function upload(array $lines, ?int $limit = null, string $name = 'items.csv', string $header = self::HEADER): SyncRun
     {
@@ -423,9 +513,16 @@ class PosImportTest extends TestCase
         return $run;
     }
 
-    /** @param  array<string, mixed>  $data */
+    /**
+     * Presses Import. The queue is "sync" in the tests, so the background job runs at once.
+     *
+     * @param  array<string, mixed>  $data
+     * @return TestResponse the progress
+     */
     private function import(SyncRun $run, array $data = []): TestResponse
     {
-        return $this->postJson("/portal/pos-imports/{$run->getKey()}/import", $data);
+        $this->post("/portal/pos-imports/{$run->getKey()}/import", $data)->assertRedirect("/portal/pos-imports/{$run->getKey()}")->assertSessionHasNoErrors();
+
+        return $this->getJson("/portal/pos-imports/{$run->getKey()}/status")->assertOk();
     }
 }

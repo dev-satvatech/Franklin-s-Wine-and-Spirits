@@ -4,7 +4,7 @@ Built 2026-12-30 (P536), from the [approved plan](https://claude.ai/artifact/B9g
 (`/portal/pos-imports`), see a preview, and import the first X rows or all of them. Nothing is ever sent to BottlePOS. An automatic sync is not built.
 
 - **Who:** the permission `products.import`. Admins have it; give it to other roles on the Roles page. The files hold cost prices.
-- **After an update:** `php artisan migrate`.
+- **After an update:** `php artisan migrate`. The import needs the scheduler: see Background work.
 - **First real import:** the seeded test products stay in the shop. Hide them first: Products, tick all, "Select all … that match", Hide.
 
 ## Columns
@@ -46,8 +46,21 @@ Category Name. **Warnings** are imported: no valid UPC, a UPC that is not valid 
 
 - Only an import of **all rows** counts items as missing. After two in a row the item becomes inactive; it is never deleted, and comes back when it is in a file again. "First X rows" never does this, whatever X is.
 - A full import whose file has 20% fewer rows than the last full one does not start until staff tick that the file is complete.
-- One import at a time. It runs in requests of at most 200 rows or 8 seconds, so it needs no queue worker. The rows and the position are saved together, so
-  Continue goes on where it stopped. Importing a file twice adds nothing twice.
+- One import at a time. Importing a file twice adds nothing twice.
+
+## Background work
+
+Pressing Import only puts a job in the queue (`App\Jobs\RunCsvImport`, status **Pending**). The server does the rest: refreshing, leaving or closing the page
+changes nothing. The page asks for the status every 2 seconds and shows the same progress again when it is reopened, also on the main POS import page.
+
+- **What must run:** Laravel's scheduler, the cron line of README 2.4. On your own computer keep `php artisan schedule:work` open. Every minute, only while an import
+  waits or runs, it starts a queue worker, so an import starts within a minute. To start at once, a server that allows it can keep `php artisan queue:work` running;
+  restart that with `php artisan queue:restart` after each update.
+- **Queue:** `QUEUE_CONNECTION=database`, as in `.env.example`. With `sync` the import would run inside the page request.
+- **No time limit:** the job goes back in the queue after 40 seconds, so no limit of PHP or the host ends the import. It works in batches of 100 rows; the rows and the
+  position are saved together. When a worker is stopped or the server restarts, the next worker goes on after the last batch, within about 3 minutes.
+- **Cancel import** stops after the batch that is being saved. Saved rows are kept.
+- An import that stays Pending shows a note after 90 seconds: the scheduler is not running.
 
 ## Files and history
 
@@ -57,16 +70,18 @@ same upload again adds a line to the history with the same file. Include that fo
 | Status | When |
 |---|---|
 | Not imported | Uploaded and previewed only |
-| In progress | Not finished: Continue or Stop on its page |
+| Pending | Waiting for the server to start it |
+| Running | Being imported |
 | Success | No row failed |
 | Partially Successful | Some rows failed |
-| Failed | No row was imported, the file was refused, or the import stopped |
+| Failed | No row was imported, the file was refused, or the import stopped after an error |
+| Cancelled | Someone pressed Cancel import |
 
-"Imported" includes rows that had not changed. `sync_issues` has a line for each failed row and warning.
+While it runs the page says Completed for both Success and Partially Successful once every row is done. "Imported" includes rows that had not changed. `sync_issues` has a line for each failed row and warning.
 
 The limits are in `config/bottlepos.php`. A file can be 10 MB; PHP's `upload_max_filesize` and `post_max_size` must allow it too.
 
 ## Code and tests
 
-`app/Services/BottlePos`: `ImportFiles` (storing and opening), `ImportFile` and `ImportRow` (reading), `ImportMatcher` (deciding), `ImportSaver`, `ImportRunner` (batches), `ImportPreview`.
+`app/Services/BottlePos`: `ImportFiles` (storing and opening), `ImportFile` and `ImportRow` (reading), `ImportMatcher` (deciding), `ImportSaver`, `ImportRunner` (queue, batches, cancel), `ImportPreview`.
 Tests: `tests/Feature/Backend/PosImportTest.php`, `tests/Unit/Services/BottlePos/`.

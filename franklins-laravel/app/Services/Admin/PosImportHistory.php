@@ -3,8 +3,10 @@
 namespace App\Services\Admin;
 
 use App\Enums\ImportProblem;
+use App\Enums\SyncRunStatus;
 use App\Models\SyncIssue;
 use App\Models\SyncRun;
+use Carbon\CarbonInterface;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Collection as Rows;
@@ -28,6 +30,44 @@ class PosImportHistory
         $reasons = $this->reasons($page->getCollection());
 
         return $page->setCollection($page->getCollection()->toBase()->map(fn (SyncRun $run) => $this->line($run, $reasons[$run->getKey()] ?? [])));
+    }
+
+    /** The import that waits or runs now, for the top of the page. @return array<string, mixed>|null */
+    public function current(): ?array
+    {
+        $run = SyncRun::query()->csv()->active()->first();
+
+        return $run === null ? null : $this->progress($run);
+    }
+
+    /** What the progress card shows, also as JSON while it runs. @return array<string, mixed> */
+    public function progress(SyncRun $run): array
+    {
+        $status = $run->sync_run_status;
+        $time = fn (?CarbonInterface $at) => $at === null ? '—' : $this->text->local($at)->format('M j, Y, g:i:s A');
+        $quiet = $run->sync_run_updated_at->lt(now()->subSeconds(90));
+
+        return [
+            'id' => $run->getKey(),
+            'name' => $run->sync_run_file_name,
+            'active' => $status->isActive(),
+            'status' => $status->progressLabel(),
+            'pill' => $status->pill(),
+            'total' => $run->rows(),
+            'processed' => $run->sync_run_seen_count,
+            'imported' => $run->imported(),
+            'failed' => $run->sync_run_failed_count,
+            'percent' => $run->percent(),
+            'started' => $status === SyncRunStatus::Pending || ($run->sync_run_seen_count === 0 && $status === SyncRunStatus::Cancelled) ? '—' : $time($run->sync_run_started_at),
+            'finished' => $time($run->sync_run_finished_at),
+            'note' => match (true) {
+                $status === SyncRunStatus::Pending && $quiet => 'The server has not started this import yet. Its scheduler or a queue worker is probably not running: see “Background work” in docs/bottlepos-import.md.',
+                $status === SyncRunStatus::Pending => 'Waiting for the server to start it, usually within a minute. You can leave this page.',
+                $status === SyncRunStatus::Running && $quiet => 'No progress for a while. It goes on by itself as soon as the server’s scheduler or queue worker runs again.',
+                $status === SyncRunStatus::Running => 'It runs on the server. You can refresh or leave this page.',
+                default => '',
+            },
+        ];
     }
 
     /** @return array<string, mixed> */

@@ -1,7 +1,7 @@
 @use('App\Enums\SyncRunStatus')
-{{-- One uploaded file. $run, $row: PosImportHistory::row(), $preview: ImportPreview::for() before the import, or null, $problem: why there is none, $last: the full import that had far more rows, or null, $failures, $warnings --}}
+{{-- One uploaded file. $run, $row: PosImportHistory::row(), $progress: PosImportHistory::progress(), or null before the import, $preview: ImportPreview::for() before the import, or null, $problem: why there is none, $last: the full import that had far more rows, or null, $failures, $warnings --}}
 @extends('backend.layouts.app', ['css' => ['admin-order', 'admin-settings', 'admin-notifications', 'admin-pos-imports'], 'js' => ['admin-pos-imports']])
-@php($running = $row['status'] === SyncRunStatus::Running)
+@php($running = $row['status']->isActive())
 @php($waits = $row['status'] === SyncRunStatus::Uploaded)
 
 @section('title', $waits ? 'Import preview' : 'Import details')
@@ -10,7 +10,7 @@
 @include('backend.partials.breadcrumbs', ['url' => route('admin.pos-imports.index'), 'label' => 'Back to POS import'])
 <div class="page-head">
   <div class="page-head__text">
-    <h1 class="page-head__title pos-title">{{ $row['name'] }} <span class="pill pill--dot pill--{{ $row['status']->pill() }}" data-run-status>{{ $row['status']->label() }}</span></h1>
+    <h1 class="page-head__title pos-title">{{ $row['name'] }} @unless ($running)<span class="pill pill--dot pill--{{ $row['status']->pill() }}">{{ $row['status']->label() }}</span>@endunless</h1>
     <p class="page-head__meta">Uploaded {{ $row['date'] }}, {{ $row['time'] }} by {{ $row['by'] }} @if ($run->sync_run_file_rows > 0)· {{ $run->isFull() ? 'All '.number_format($run->sync_run_file_rows).' rows' : $row['chosen'].' of '.number_format($run->sync_run_file_rows).' rows' }}@endif</p>
   </div>
   <div class="page-head__actions">
@@ -23,7 +23,7 @@
 @endif
 
 @if ($preview)
-  <section class="card" aria-labelledby="preview-title" data-before-import>
+  <section class="card" aria-labelledby="preview-title">
     <h2 class="card__title" id="preview-title">Preview: nothing is saved yet</h2>
     <dl class="pos-counts">
       @foreach ([
@@ -44,17 +44,12 @@
   </section>
 @endif
 
-@if ($running || $preview)
-  <section class="card" aria-label="Import" data-pos-import>
-    <div class="pos-progress" data-progress-box tabindex="-1" @unless ($running) hidden @endunless>
-      <strong data-progress-title role="status">{{ $running ? 'Not finished' : '' }}</strong>
-      <progress max="{{ $run->rows() }}" value="{{ $row['processed'] }}" aria-label="Rows done"></progress>
-      <dl class="pos-counts">
-        @foreach (['total' => ['Rows', $run->rows()], 'processed' => ['Processed', $row['processed']], 'imported' => ['Imported', $row['imported']], 'failed' => ['Failed', $row['failed']]] as $key => [$label, $count])
-          <div><dt>{{ $label }}</dt><dd data-progress="{{ $key }}">{{ number_format($count) }}</dd></div>
-        @endforeach
-      </dl>
-    </div>
+@if ($progress)
+  @include('backend.pos-imports.partials.progress', ['link' => false])
+@endif
+
+@if ($preview)
+  <section class="card" aria-label="Import">
     <form method="post" action="{{ route('admin.pos-imports.import', $run) }}" data-import-form>
       @csrf
       @if ($last)
@@ -63,24 +58,19 @@
             <span>This file has {{ number_format($run->sync_run_file_rows) }} rows and the last full import had {{ number_format($last->sync_run_file_rows) }}. I checked that the file is complete.</span></label>
         </div>
       @endif
-      <div class="settings-form__actions pos-actions">
-        @if ($running)<button type="submit" class="btn btn--secondary" form="stop-import">Stop</button>@endif
-        <button type="submit" class="btn btn--primary">{{ $running ? 'Continue the import' : 'Import '.number_format($run->rows()).' '.Str::plural('row', $run->rows()) }}</button>
+      <div class="pos-actions">
+        <p class="settings-hint">The import runs on the server. You can leave the page after you start it.</p>
+        <button type="submit" class="btn btn--primary" data-busy="Starting…">{{ 'Import '.number_format($run->rows()).' '.Str::plural('row', $run->rows()) }}</button>
       </div>
     </form>
-    @if ($running)
-      <form method="post" action="{{ route('admin.pos-imports.stop', $run) }}" id="stop-import" class="pos-stop">@csrf</form>
-      <p class="settings-hint" data-interrupted>Continue goes on after the last saved row. Stop ends the import and keeps the rows that were saved.</p>
-    @endif
   </section>
 @endif
 
 @if (! $running && ! $waits && $run->sync_run_file_rows > 0)
   <section class="card" aria-labelledby="result-title">
-    <h2 class="card__title" id="result-title">Result</h2>
+    <h2 class="card__title" id="result-title">What changed</h2>
     <dl class="pos-counts">
       @foreach ([
-          'Total processed' => $row['processed'], 'Successfully imported' => $row['imported'], 'Failed' => $row['failed'],
           'Products added' => $run->sync_run_products_count, 'POS items added' => $run->sync_run_created_count, 'POS items changed' => $run->sync_run_updated_count,
           'Departments added' => $run->sync_run_departments_count, 'Made inactive (missing)' => $run->sync_run_deactivated_count,
       ] as $label => $count)
@@ -93,13 +83,15 @@
   </section>
 @endif
 
+@unless ($running)
 @include('backend.pos-imports.partials.issues', ['id' => 'failed-rows', 'title' => $preview ? 'Rows that will fail' : 'Failed rows', 'issues' => $failures,
     'intro' => 'Held back or not saved. Correct them in BottlePOS and import a new file.'])
 @include('backend.pos-imports.partials.issues', ['id' => 'warnings', 'title' => 'Warnings', 'issues' => $warnings,
     'intro' => $preview ? 'These rows will be imported, but are worth a look.' : 'These rows were imported, but are worth a look.'])
+@endunless
 
 @if (! $running && $run->sync_run_file_rows > 0)
-  <section class="card" aria-labelledby="again-title" data-before-import>
+  <section class="card" aria-labelledby="again-title">
     <h2 class="card__title" id="again-title">{{ $waits ? 'Choose other rows' : 'Import this file again' }}</h2>
     @unless ($waits)<p class="settings-hint">Rows that were imported before are updated, never added twice.</p>@endunless
     <form method="post" action="{{ route('admin.pos-imports.rows', $run) }}" class="settings-form">
@@ -108,5 +100,8 @@
       <div class="settings-form__actions"><button type="submit" class="btn btn--secondary">Preview</button></div>
     </form>
   </section>
+@endif
+@if ($running)
+  @include('backend.partials.confirm-dialog')
 @endif
 @endsection

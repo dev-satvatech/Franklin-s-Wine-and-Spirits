@@ -183,7 +183,8 @@ Route::middleware(['auth:admin', 'staff', 'cache.headers:no_store;private'])->gr
             Route::get('/download', 'download')->name('download');
             Route::post('/rows', 'rows')->name('rows');
             Route::post('/import', 'import')->name('import');
-            Route::post('/stop', 'stop')->name('stop');
+            Route::get('/status', 'status')->name('status');
+            Route::post('/cancel', 'cancel')->name('cancel');
         });
     });
 

@@ -1,6 +1,6 @@
 /* Admin Panel: POS import */
 .pos-limit { max-width: 200px; margin-top: 12px; }
-.pos-limit[hidden], .pos-progress[hidden] { display: none; }
+.pos-limit[hidden], [data-progress-note][hidden] { display: none; }
 [data-pos-upload] [type="file"] { width: 100%; max-width: 520px; height: auto; padding: 9px 10px; }
 [data-file-error]:empty { display: none; }
 
@@ -9,13 +9,13 @@
 .pos-counts { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 14px 24px; margin: 0; }
 .pos-counts dt { font-size: 13px; color: var(--subtle); }
 .pos-counts dd { margin: 2px 0 0; font-size: 20px; font-weight: 600; font-variant-numeric: tabular-nums; }
-.pos-progress { display: flex; flex-direction: column; gap: 12px; margin-bottom: 16px; font-size: 14px; }
-.pos-progress:focus { outline: none; }
+.pos-progress { display: flex; flex-direction: column; gap: 12px; font-size: 14px; }
 .pos-progress progress { width: 100%; height: 8px; accent-color: var(--accent); }
-[data-before-import][hidden] { display: none; }
-[data-pos-import] .pos-actions { flex-wrap: wrap; gap: 10px; padding-top: 0; border-top: 0; }
+.pos-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 10px 16px; }
+.pos-actions > .settings-hint { flex: 1 1 240px; margin: 0; }
+.pos-progress__line { display: flex; justify-content: space-between; gap: 16px; overflow-wrap: anywhere; }
+.pos-counts .pos-time dd { font-size: 14px; line-height: 1.6; }
 [data-pos-upload] .edit-field > span:first-child, .pos-limit > span { font-size: 13px; font-weight: 600; color: var(--text-2); }
-.pos-stop { display: none; }
 .pos-check { display: flex; align-items: flex-start; gap: 10px; font-size: 14px; line-height: 1.5; cursor: pointer; }
 .pos-check input { flex: none; width: 20px; height: 20px; margin: 0; accent-color: var(--accent); }
 [data-import-form] .notice { margin-bottom: 14px; }
@@ -44,5 +44,6 @@
   .table--imports .row-actions { flex-direction: row; }
   .table--imports .row-actions > * { flex: 1; }
   .pos-counts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .pos-actions .btn { flex: 1; }
+  .pos-actions > .btn, .pos-actions > form { flex: 1 1 140px; }
+  .pos-actions form .btn { width: 100%; }
 }

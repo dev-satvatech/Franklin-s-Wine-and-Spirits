@@ -4,6 +4,7 @@ namespace App\Services\BottlePos;
 
 use App\Enums\ImportProblem;
 use App\Enums\SyncRunStatus;
+use App\Jobs\RunCsvImport;
 use App\Models\PosItem;
 use App\Models\SyncIssue;
 use App\Models\SyncRun;
@@ -14,46 +15,81 @@ use Illuminate\Support\Facades\Log;
 use Throwable;
 
 /**
- * Imports a stored file, some rows per call, so it needs no queue worker. Each call saves its rows and how far it got together, so
- * an import that was interrupted goes on where it stopped. It only reads the file: nothing is ever sent to BottlePOS.
+ * Imports a stored file in the background (App\Jobs\RunCsvImport), in batches. Each batch saves its rows and how far it got together,
+ * so an import that was interrupted goes on where it stopped. It only reads the file: nothing is ever sent to BottlePOS.
  */
 class ImportRunner
 {
     public function __construct(private readonly ImportFiles $files) {}
 
     /**
-     * Starts the import, or does its next rows.
+     * Hands the import to the background job. An import that already waits or runs is left as it is.
      *
      * @param  bool  $complete  staff checked that a file with far fewer rows than the last one is complete
      *
-     * @throws ImportException when it can't start; nothing was saved then
+     * @throws ImportException when it can't start
      */
-    public function advance(SyncRun $run, bool $complete = false): SyncRun
+    public function queue(SyncRun $run, bool $complete = false): SyncRun
     {
-        try {
-            return DB::transaction(function () use ($run, $complete) {
-                // Two people who press Import together wait for each other here.
-                SyncRun::query()->csv()->orderBy('sync_run_id')->lockForUpdate()->first();
-                $run = SyncRun::query()->csv()->lockForUpdate()->findOrFail($run->getKey());
-                if ($run->sync_run_status === SyncRunStatus::Uploaded) {
-                    $this->start($run, $complete);
-                }
+        return DB::transaction(function () use ($run, $complete) {
+            // Two people who press Import together wait for each other here.
+            SyncRun::query()->csv()->orderBy('sync_run_id')->lockForUpdate()->first();
+            $run = $this->locked($run);
+            if ($run->sync_run_status !== SyncRunStatus::Uploaded) {
+                return $run;
+            }
+            if (SyncRun::query()->active()->exists()) {
+                throw new ImportException('Another import is in progress. Wait until it is done, or cancel it first.');
+            }
+            if (! $complete && $last = $this->shortOf($run)) {
+                throw new ImportException('This file has '.number_format($run->sync_run_file_rows).' rows and the last full import had '.number_format($last->sync_run_file_rows).'. Check that the file is complete, and tick the box to import it anyway.');
+            }
+            $run->update(['sync_run_status' => SyncRunStatus::Pending]);
+            RunCsvImport::dispatch($run->getKey())->afterCommit();
 
-                return $run->sync_run_status === SyncRunStatus::Running ? $this->batch($run) : $run;
-            });
-        } catch (ImportException $e) {
-            throw $e;
-        } catch (Throwable $e) {
-            report($e);
-
-            return $this->fail($run, 'The import stopped because of an error on the server. The rows before it were saved. Import the file again to do the rest.');
-        }
+            return $run;
+        });
     }
 
-    /** Ends an import that is not finished. What it saved stays. */
-    public function stop(SyncRun $run, User $staff): SyncRun
+    /** The next batch, for the background job. An import that was cancelled or is done stays as it is. */
+    public function advance(SyncRun $run): SyncRun
     {
-        return $this->fail($run, 'Stopped by '.$staff->fullName().'. The rows before it were saved.');
+        return DB::transaction(function () use ($run) {
+            $run = $this->locked($run);
+            if ($run->sync_run_status === SyncRunStatus::Pending) {
+                $run->update(['sync_run_status' => SyncRunStatus::Running, 'sync_run_started_at' => now()]);
+                Log::info('CSV import started', ['sync_run_id' => $run->getKey(), 'by_user_id' => $run->user_id, 'rows' => $run->rows()]);
+            }
+
+            return $run->sync_run_status === SyncRunStatus::Running ? $this->batch($run) : $run;
+        });
+    }
+
+    /** Ends an import that waits or runs, after the batch it is saving. What it saved stays. */
+    public function cancel(SyncRun $run, User $staff): SyncRun
+    {
+        return $this->end($run, SyncRunStatus::Cancelled, 'Cancelled by '.$staff->fullName().'. '.self::kept());
+    }
+
+    /** The background job gave up. */
+    public function failed(SyncRun $run): SyncRun
+    {
+        return $this->end($run, SyncRunStatus::Failed, 'The import stopped because of an error on the server. '.self::kept().' Import the file again to do the rest.');
+    }
+
+    /**
+     * Whether there is an import for a worker to do. One that got stuck, because its job was lost, gets a new job: it goes on after
+     * its last batch. The scheduler asks this every minute.
+     */
+    public function hasWork(): bool
+    {
+        $run = SyncRun::query()->csv()->active()->first();
+        if ($run !== null && $run->sync_run_updated_at->lt(now()->subSeconds(config('bottlepos.import.stalled_after')))) {
+            $run->touch();
+            RunCsvImport::dispatch($run->getKey());
+        }
+
+        return $run !== null;
     }
 
     /** The last full import, when this file has far fewer rows. Items that are missing by mistake would go inactive. */
@@ -66,16 +102,14 @@ class ImportRunner
         return $last !== null && $run->sync_run_file_rows <= $last->sync_run_file_rows * config('bottlepos.import.smallest_share') ? $last : null;
     }
 
-    private function start(SyncRun $run, bool $complete): void
+    private function locked(SyncRun $run): SyncRun
     {
-        if (SyncRun::query()->where('sync_run_status', SyncRunStatus::Running)->exists()) {
-            throw new ImportException('Another import is in progress. Finish or stop it first.');
-        }
-        if (! $complete && $last = $this->shortOf($run)) {
-            throw new ImportException('This file has '.number_format($run->sync_run_file_rows).' rows and the last full import had '.number_format($last->sync_run_file_rows).'. Check that the file is complete, and tick the box to import it anyway.');
-        }
-        $run->update(['sync_run_status' => SyncRunStatus::Running, 'sync_run_started_at' => now()]);
-        Log::info('CSV import started', ['sync_run_id' => $run->getKey(), 'by_user_id' => $run->user_id, 'rows' => $run->rows()]);
+        return SyncRun::query()->csv()->lockForUpdate()->findOrFail($run->getKey());
+    }
+
+    private static function kept(): string
+    {
+        return 'The rows that were already saved are kept.';
     }
 
     private function batch(SyncRun $run): SyncRun
@@ -83,11 +117,11 @@ class ImportRunner
         try {
             $file = $this->files->open($run);
         } catch (ImportException $e) {
-            return $this->fail($run, $e->getMessage());
+            return $this->end($run, SyncRunStatus::Failed, $e->getMessage());
         }
 
-        $until = hrtime(true) + config('bottlepos.import.seconds_per_request') * 1_000_000_000;
-        $size = min(config('bottlepos.import.rows_per_request'), $run->rows() - $run->sync_run_seen_count);
+        $until = hrtime(true) + config('bottlepos.import.seconds_per_batch') * 1_000_000_000;
+        $size = min(config('bottlepos.import.rows_per_batch'), $run->rows() - $run->sync_run_seen_count);
         $saver = app(ImportSaver::class);
         $counts = array_fill_keys(['seen', 'failed', 'created', 'updated', 'products', 'departments', 'issue'], 0);
         $seen = $issues = [];
@@ -153,10 +187,13 @@ class ImportRunner
         return $run;
     }
 
-    private function fail(SyncRun $run, string $reason): SyncRun
+    private function end(SyncRun $run, SyncRunStatus $status, string $reason): SyncRun
     {
-        SyncRun::query()->whereKey($run->getKey())->whereIn('sync_run_status', [SyncRunStatus::Uploaded, SyncRunStatus::Running])
-            ->update(['sync_run_status' => SyncRunStatus::Failed, 'sync_run_error_message' => $reason, 'sync_run_finished_at' => now()]);
+        $ended = SyncRun::query()->whereKey($run->getKey())->active()
+            ->update(['sync_run_status' => $status, 'sync_run_error_message' => $reason, 'sync_run_finished_at' => now()]);
+        if ($ended) {
+            Log::info('CSV import ended early', ['sync_run_id' => $run->getKey(), 'status' => $status->value]);
+        }
 
         return $run->refresh();
     }

@@ -1,6 +1,6 @@
 /*
- * Admin Panel POS import: choosing a file and rows, and the import itself. The import's address does some rows each time it is
- * asked, and is asked again until the server says it is done. Without this script the buttons are normal forms.
+ * Admin Panel POS import: choosing a file and rows, and the progress of the import, which runs on the server. Without this script
+ * the buttons are normal forms, and a refresh shows the latest progress.
  */
 (function () {
   'use strict';
@@ -43,61 +43,64 @@
   }
 
   var form = document.querySelector('[data-import-form]');
-  if (!form) return;
-  var area = form.closest('[data-pos-import]');
-  var box = area.querySelector('[data-progress-box]');
-  var title = box.querySelector('[data-progress-title]');
-  var before = Array.from(document.querySelectorAll('[data-before-import]')); // the preview, which is over once the import starts
-  var status = document.querySelector('[data-run-status]');
-  var running = false;
+  if (form) {
+    var start = form.querySelector('[type="submit"]');
+    var words = start.textContent;
+    form.addEventListener('submit', function (e) {
+      if (start.disabled) { e.preventDefault(); return; }
+      start.disabled = true;
+      start.textContent = start.dataset.busy;
+    });
+    window.addEventListener('pageshow', function () { start.disabled = false; start.textContent = words; });
+  }
+
+  /* The import runs on the server. This only asks how far it is, and draws the page again when it is over. */
+  var box = document.querySelector('[data-pos-progress][data-status-url]');
+  if (!box) return;
+  var EVERY = 2000;
+  var tries = 0; // failed in a row
 
   function draw(progress) {
-    box.querySelectorAll('[data-progress]').forEach(function (el) { el.textContent = progress[el.dataset.progress].toLocaleString('en-US'); });
-    var bar = box.querySelector('progress');
-    bar.max = progress.total;
-    bar.value = progress.processed;
-  }
-
-  /** Resolves with the reason when it stopped early. */
-  function next(data) {
-    return AdminAjax.request(form.action, { method: 'POST', body: data }).then(function (r) {
-      if (!r.response.ok || !r.body.progress) return { problem: AdminAjax.problem(r.response, r.body), refused: r.response.status === 422 };
-      draw(r.body.progress);
-      return r.body.running ? next(data) : {};
-    }, function () {
-      return { problem: 'Check your connection.' };
+    box.querySelectorAll('[data-progress]').forEach(function (el) {
+      var value = progress[el.dataset.progress];
+      el.textContent = typeof value === 'number' ? value.toLocaleString('en-US') : value;
     });
+    box.querySelector('progress').value = progress.percent;
+    var pill = box.querySelector('[data-progress-status]');
+    if (pill.textContent !== progress.status) pill.textContent = progress.status; // read out only when it changes
+    pill.className = 'pill pill--dot pill--' + progress.pill;
+    note(progress.note);
   }
 
-  form.addEventListener('submit', function (e) {
-    e.preventDefault();
-    if (running) return;
-    running = true;
-    var data = new FormData(form);
-    var others = Array.from(document.querySelectorAll('[data-before-import] button, [data-pos-import] button'));
-    others.forEach(function (el) { el.disabled = true; });
-    before.forEach(function (el) { el.hidden = true; });
-    var was = status.textContent;
-    status.textContent = 'In progress';
-    form.hidden = true;
-    box.hidden = false;
-    title.textContent = 'Importing… Keep this page open.';
-    box.focus({ preventScroll: true });
-    next(data).then(function (end) {
-      running = false;
-      if (!end.problem) { window.location.reload(); return; }
-      others.forEach(function (el) { el.disabled = false; });
-      form.hidden = false;
-      title.textContent = end.refused ? '' : 'Stopped before the end';
-      if (end.refused) { // nothing was saved
-        box.hidden = true;
-        before.forEach(function (el) { el.hidden = false; });
-        status.textContent = was;
+  function note(text) {
+    var line = box.querySelector('[data-progress-note]');
+    line.textContent = text;
+    line.hidden = text === '';
+  }
+
+  function ask() {
+    if (document.hidden) { wait(); return; } // asked again as soon as the tab shows
+    AdminAjax.request(box.dataset.statusUrl, { method: 'GET' }).then(function (r) {
+      if (!r.response.ok || !r.body.progress) {
+        note(AdminAjax.problem(r.response, r.body) + ' The import itself goes on.');
+        if (r.response.status >= 500 || r.response.status === 429) { tries++; wait(); }
+        return;
       }
-      else form.querySelector('.btn--primary').textContent = 'Continue the import';
-      AdminAjax.toast(end.refused ? 'The import did not start' : 'The import was interrupted', [end.problem + (end.refused ? '' : ' Press Continue to go on where it stopped.')], true);
+      tries = 0;
+      draw(r.body.progress);
+      if (r.body.progress.active) wait(); else window.location.reload();
+    }, function () {
+      tries++;
+      note('No connection. The import itself goes on.');
+      wait();
     });
-  });
+  }
 
-  window.addEventListener('beforeunload', function (e) { if (running) e.preventDefault(); });
+  var timer;
+  function wait() {
+    clearTimeout(timer);
+    timer = setTimeout(ask, Math.min(EVERY * Math.pow(2, tries), 30000));
+  }
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) wait(); });
+  wait();
 })();

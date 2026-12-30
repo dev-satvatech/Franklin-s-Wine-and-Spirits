@@ -69,10 +69,22 @@ class SyncRun extends Model
         $query->where('sync_run_type', self::CSV);
     }
 
+    /** Waiting for or running in the background. There is one at most. @param  Builder<SyncRun>  $query */
+    public function scopeActive(Builder $query): void
+    {
+        $query->whereIn('sync_run_status', [SyncRunStatus::Pending, SyncRunStatus::Running]);
+    }
+
+    /** Whole percents; 100 only when every row is done. */
+    public function percent(): int
+    {
+        return $this->rows() === 0 ? 0 : intdiv($this->sync_run_seen_count * 100, $this->rows());
+    }
+
     /** Not a file that was only uploaded, or refused. @param  Builder<SyncRun>  $query */
     public function scopeStarted(Builder $query): void
     {
-        $query->where('sync_run_status', '!=', SyncRunStatus::Uploaded)
+        $query->whereNotIn('sync_run_status', [SyncRunStatus::Uploaded, SyncRunStatus::Pending])
             ->where(fn (Builder $q) => $q->where('sync_run_type', '!=', self::CSV)->orWhere('sync_run_file_rows', '>', 0));
     }
 

@@ -1,5 +1,5 @@
 @use('Illuminate\Support\Number')
-{{-- Uploading a BottlePOS file, and every earlier one. $runs: PosImportHistory's rows --}}
+{{-- Uploading a BottlePOS file, and every earlier one. $runs: PosImportHistory's rows, $progress: the import that waits or runs now, or null --}}
 @extends('backend.layouts.app', ['css' => ['admin-order', 'admin-settings', 'admin-notifications', 'admin-pos-imports'], 'js' => ['admin-pos-imports']])
 
 @section('title', 'POS import')
@@ -11,6 +11,11 @@
     <p class="page-head__meta">Bring prices, stock and new products in from a BottlePOS CSV file. Nothing is sent to BottlePOS.</p>
   </div>
 </div>
+
+@if ($progress)
+  @include('backend.pos-imports.partials.progress', ['link' => true])
+  @include('backend.partials.confirm-dialog')
+@endif
 
 <section class="card" aria-labelledby="upload-title">
   <h2 class="card__title" id="upload-title">Upload a file</h2>

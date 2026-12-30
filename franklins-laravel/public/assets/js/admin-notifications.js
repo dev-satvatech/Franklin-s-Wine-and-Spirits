@@ -115,7 +115,8 @@
   document.addEventListener('submit', function (e) {
     if (!dialog || !e.target.matches('[data-confirm-form]')) return;
     e.preventDefault();
-    AdminConfirm(e.target.dataset.confirm, function () { e.target.submit(); });
+    var words = e.target.dataset;
+    AdminConfirm(words.confirm, function () { e.target.submit(); }, words.confirmNote && { note: words.confirmNote, button: words.confirmButton });
   });
 
   if (dialog) {

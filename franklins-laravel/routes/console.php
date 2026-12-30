@@ -1,5 +1,6 @@
 <?php
 
+use App\Services\BottlePos\ImportRunner;
 use App\Services\Settings\LogCleanup;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
@@ -12,3 +13,8 @@ Artisan::command('inspire', function () {
 // Login logs past their keeping time (LoginLog::prunable()). Looked at every minute, run at the time chosen on the Storeback Setting page.
 // Needs the scheduler to run on the server: README 2.4.
 Schedule::command('login-logs:clean')->everyMinute()->when(fn () => app(LogCleanup::class)->isDue());
+
+// Works off the background jobs while a CSV import waits or runs, so the server needs no permanent queue worker. One worker stops within
+// about a minute and the next one goes on, which also restarts an import after a crash or a reboot. See docs/bottlepos-import.md.
+Schedule::command('queue:work --stop-when-empty --max-time=50 --timeout=60 --sleep=1')->everyMinute()->runInBackground()
+    ->when(fn () => app(ImportRunner::class)->hasWork());

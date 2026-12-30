@@ -18,12 +18,12 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
-/** Inventory from a BottlePOS CSV file (products.import): upload, preview, import and history. admin-pos-imports.js sends the batches. */
+/** Inventory from a BottlePOS CSV file (products.import): upload, preview, import and history. The import itself runs in the background: App\Jobs\RunCsvImport. */
 class PosImportController extends Controller
 {
     public function index(PosImportHistory $history): View
     {
-        return view('backend.pos-imports.index', ['runs' => $history->paginate()]);
+        return view('backend.pos-imports.index', ['runs' => $history->paginate(), 'progress' => $history->current()]);
     }
 
     public function store(UploadPosFileRequest $request, ImportFiles $files): RedirectResponse
@@ -47,6 +47,7 @@ class PosImportController extends Controller
         return view('backend.pos-imports.show', [
             'run' => $run,
             'row' => $history->row($run),
+            'progress' => $run->sync_run_status !== SyncRunStatus::Uploaded && $run->sync_run_file_rows > 0 ? $history->progress($run) : null,
             'preview' => $planned,
             'problem' => $problem,
             'last' => $planned ? $runner->shortOf($run) : null,
@@ -58,35 +59,36 @@ class PosImportController extends Controller
     public function rows(ChooseRowsRequest $request, SyncRun $run, ImportFiles $files): RedirectResponse
     {
         $this->onlyCsv($run);
-        abort_if($run->sync_run_status === SyncRunStatus::Running || $run->sync_run_file_rows === 0, 409);
+        abort_if($run->sync_run_status->isActive() || $run->sync_run_file_rows === 0, 409);
 
         return redirect()->route('admin.pos-imports.show', $files->choose($run, $request->limit(), $request->user()));
     }
 
-    /** The next rows. The page's script asks again until "running" is false; without it, staff press Continue. */
-    public function import(Request $request, SyncRun $run, ImportRunner $runner): JsonResponse|RedirectResponse
+    /** Hands the import to the background job. From then on the page only shows how far it is. */
+    public function import(Request $request, SyncRun $run, ImportRunner $runner): RedirectResponse
     {
         $this->onlyCsv($run);
         try {
-            $run = $runner->advance($run, $request->boolean('complete'));
+            $runner->queue($run, $request->boolean('complete'));
         } catch (ImportException $e) {
-            return $request->expectsJson()
-                ? response()->json(['message' => $e->getMessage()], 422)
-                : redirect()->route('admin.pos-imports.show', $run)->withErrors(['import' => $e->getMessage()]);
+            return redirect()->route('admin.pos-imports.show', $run)->withErrors(['import' => $e->getMessage()]);
         }
 
-        return $request->expectsJson() ? response()->json([
-            'running' => $run->sync_run_status === SyncRunStatus::Running,
-            'progress' => ['total' => $run->rows(), 'processed' => $run->sync_run_seen_count, 'imported' => $run->imported(), 'failed' => $run->sync_run_failed_count],
-        ]) : redirect()->route('admin.pos-imports.show', $run);
+        return redirect()->route('admin.pos-imports.show', $run);
     }
 
-    public function stop(Request $request, SyncRun $run, ImportRunner $runner): RedirectResponse
+    /** How far the import is. The page's script asks every few seconds; asking changes nothing. */
+    public function status(SyncRun $run, PosImportHistory $history): JsonResponse
     {
         $this->onlyCsv($run);
-        if ($run->sync_run_status === SyncRunStatus::Running) {
-            $runner->stop($run, $request->user());
-        }
+
+        return response()->json(['progress' => $history->progress($run)])->header('Cache-Control', 'no-store');
+    }
+
+    public function cancel(Request $request, SyncRun $run, ImportRunner $runner): RedirectResponse
+    {
+        $this->onlyCsv($run);
+        $runner->cancel($run, $request->user());
 
         return redirect()->route('admin.pos-imports.show', $run);
     }
