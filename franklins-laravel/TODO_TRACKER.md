@@ -160,7 +160,7 @@ Do not mark a task completed until it has been implemented and tested.
 - [ ] P110 — Implement synchronization error handling.
 - [ ] P111 — Test read-only integration.
 - [ ] P112 — Verify Laravel cannot accidentally update BottlePOS data.
-- [?] P536 — Manual inventory import: staff upload a BottlePOS CSV that updates `pos_items` and creates missing departments, product families and product items, with a limit of X rows for tests (owner request 2026-12-30). Note: [plan](https://claude.ai/artifact/B9gpHXdaS7bbRQHzuMLK4c) written from the owner's sample file (4,038 rows), nothing built. Waiting on the owner: which departments the CSV names go to, drafts or live, one POS item for a row with several stock codes, and one product page per row. The automatic sync (P095–P111) is separate; the owner will explain it later.
+- [?] P536 — Manual inventory import: staff upload a BottlePOS CSV that updates `pos_items` and creates missing departments, product families and product items, with a limit of X rows for tests (owner request 2026-12-30). Note: [plan](https://claude.ai/artifact/B9gpHXdaS7bbRQHzuMLK4c) written from the owner's sample file (4,038 rows), nothing built. Decided by the owner 2026-12-30: LIQUOR, LIQUEUR, CBD HEMP, MIXERS and SODA go into the existing departments; new products start as drafts; `pos_item_is_active` is the reverse of Do Not Show To Webstore, also as a column comment; every uploaded CSV is kept and logged, with a history, details per import and a download of the original file. Waiting on the owner: approval of the plan, including one POS item for a row with several stock codes and one product page per row. The automatic sync (P095–P111) is separate; the owner will explain it later.
 
 # Phase 8 — Third-Party Catalog Integration
 
