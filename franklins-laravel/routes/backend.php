@@ -47,6 +47,7 @@ use App\Http\Controllers\Backend\OrderNoteController;
 use App\Http\Controllers\Backend\OrderStatusController;
 use App\Http\Controllers\Backend\PagesController;
 use App\Http\Controllers\Backend\PermissionController;
+use App\Http\Controllers\Backend\PosImportController;
 use App\Http\Controllers\Backend\ProductController;
 use App\Http\Controllers\Backend\ProductSearchController;
 use App\Http\Controllers\Backend\ProfileController;
@@ -168,10 +169,24 @@ Route::middleware(['auth:admin', 'staff', 'cache.headers:no_store;private'])->gr
         Route::get('/', 'index')->name('index');
         Route::get('/{family}', 'show')->whereNumber('family')->name('show');
         Route::middleware('can:products.edit')->group(function () {
+            Route::post('/bulk', 'bulk')->name('bulk');
             Route::put('/{family}', 'update')->whereNumber('family')->name('update');
             Route::put('/{family}/sizes/{item}', 'updateItem')->whereNumber(['family', 'item'])->scopeBindings()->name('items.update');
         });
     });
+    // Inventory from a BottlePOS CSV file. The files hold cost prices. See docs/bottlepos-import.md.
+    Route::controller(PosImportController::class)->prefix('/pos-imports')->name('pos-imports.')->middleware('can:products.import')->group(function () {
+        Route::get('/', 'index')->name('index');
+        Route::post('/', 'store')->middleware('throttle:20,1,pos-import')->name('store');
+        Route::prefix('/{run}')->whereNumber('run')->group(function () {
+            Route::get('/', 'show')->name('show');
+            Route::get('/download', 'download')->name('download');
+            Route::post('/rows', 'rows')->name('rows');
+            Route::post('/import', 'import')->name('import');
+            Route::post('/stop', 'stop')->name('stop');
+        });
+    });
+
     // Brands to choose from on a product's page.
     Route::get('/brands/search', BrandSearchController::class)->middleware('can:products.edit')->name('brands.search');
     // Sizes to choose from on a coupon's page.

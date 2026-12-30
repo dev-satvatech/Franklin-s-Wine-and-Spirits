@@ -9,6 +9,7 @@ namespace App\Services\Catalog;
  * Rules (proposal section 3.6, confirm under D003):
  * - spaces and dashes are removed; any other non-digit makes the code invalid;
  * - 12 (UPC-A), 13 (EAN-13) and 14 (GTIN-14) digits are left-padded to 14;
+ * - 11 digits are a UPC-A that lost its leading zero (as in BottlePOS's CSV files): the zero is put back;
  * - 8 digits starting with 0 or 1 are UPC-E and are expanded to UPC-A first;
  *   other 8-digit codes are EAN-8 and are padded;
  * - the check digit must be correct, otherwise the code is invalid (null).
@@ -33,6 +34,11 @@ class GtinNormalizer
 
         if ($length === 8 && ($code[0] === '0' || $code[0] === '1')) {
             $code = $this->expandUpcE($code);
+            $length = 12;
+        }
+
+        if ($length === 11) {
+            $code = '0'.$code;
             $length = 12;
         }
 

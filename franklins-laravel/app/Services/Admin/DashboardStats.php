@@ -5,6 +5,7 @@ namespace App\Services\Admin;
 use App\Enums\Fulfilment;
 use App\Enums\OrderStatus;
 use App\Enums\ProductStatus;
+use App\Enums\SyncRunStatus;
 use App\Models\Order;
 use App\Models\PosItem;
 use App\Models\ProductFamily;
@@ -146,12 +147,13 @@ class DashboardStats
     /** @return array{state: string, pill: string, last: string, live: int, updated: string} */
     private function sync(): array
     {
-        $run = SyncRun::query()->orderByDesc('sync_run_started_at')->orderByDesc('sync_run_id')->first();
+        $run = SyncRun::query()->started()->orderByDesc('sync_run_started_at')->orderByDesc('sync_run_id')->first();
 
         [$state, $pill] = match ($run?->sync_run_status) {
             null => ['Not connected', 'neutral'],
-            'failed' => ['Failed', 'danger'],
-            'running' => ['Running', 'neutral'],
+            SyncRunStatus::Failed => ['Failed', 'danger'],
+            SyncRunStatus::Running => ['Running', 'neutral'],
+            SyncRunStatus::Partial => ['Rows to check', 'warning'],
             default => ['Healthy', 'success'],
         };
 

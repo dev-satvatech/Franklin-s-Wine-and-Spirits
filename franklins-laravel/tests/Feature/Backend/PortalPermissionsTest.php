@@ -23,6 +23,7 @@ use App\Models\Role;
 use App\Models\SmsMessage;
 use App\Models\StoreEvent;
 use App\Models\StoreEventRsvp;
+use App\Models\SyncRun;
 use App\Models\User;
 use App\Services\Access\PermissionCatalog;
 use App\Services\Inquiries\ClaimStaffRequests;
@@ -38,6 +39,7 @@ use Illuminate\Routing\Middleware\SubstituteBindings;
 use Illuminate\Routing\Middleware\ThrottleRequests;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Testing\TestResponse;
 use PHPUnit\Framework\Attributes\DataProvider;
 use Tests\TestCase;
@@ -132,9 +134,9 @@ class PortalPermissionsTest extends TestCase
 
         return [
             'super admin' => [Role::SUPER_ADMIN, ['orders', 'customers', 'login-logs', 'settings', 'reports/payments', 'users', 'staff', 'roles', 'roles/create', 'permissions', 'permissions/create'], []],
-            'admin' => [Role::ADMIN, ['orders', 'customers', 'login-logs', 'settings', 'hours', 'emails', 'emails/settings', 'reports/payments', 'pages', 'announcements', 'events/settings', 'brands/create', 'users', 'staff', 'roles', 'permissions'], ['roles/create', 'permissions/create']],
+            'admin' => [Role::ADMIN, ['orders', 'customers', 'login-logs', 'settings', 'hours', 'emails', 'emails/settings', 'reports/payments', 'pages', 'announcements', 'events/settings', 'brands/create', 'users', 'staff', 'roles', 'permissions', 'pos-imports'], ['roles/create', 'permissions/create']],
             'shop manager' => [Role::SHOP_MANAGER, ['orders', 'customers', 'reports/sales', 'products', 'brands/create', 'coupons', 'events/create', 'reviews', 'event-inquiries', 'delivery-claims'],
-                ['orders/export', 'reports/payments', 'reports/sales/export', 'login-logs', 'settings', 'hours', 'emails', 'pages', 'announcements', 'sms-notifications', 'events/settings', 'reviews/create', 'users', 'staff', 'roles']],
+                ['orders/export', 'pos-imports', 'reports/payments', 'reports/sales/export', 'login-logs', 'settings', 'hours', 'emails', 'pages', 'announcements', 'sms-notifications', 'events/settings', 'reviews/create', 'users', 'staff', 'roles']],
             'staff' => [Role::STAFF, ['orders', 'products', 'events', 'event-inquiries', 'delivery-claims'],
                 ['customers', 'reports/sales', 'brands', 'coupons', 'reviews', 'events/create', 'products/search?q=a', 'settings', 'orders/export']],
             'only looks' => [[PermissionCatalog::PORTAL, ...$views], ['orders', 'customers', 'reports/sales', 'brands', 'reviews', 'sms-notifications', 'sms-notifications/history'],
@@ -179,7 +181,7 @@ class PortalPermissionsTest extends TestCase
                 }
                 $this->assertTrue($this->allows($person, $route), "{$page} offers {$method} {$address} ({$route->getName()})");
                 if ($method === 'GET' && $route->getName() !== 'admin.notifications.open' && ($visited[$route->getName()] ?? 0) < 2 && ! in_array($address, $queue, true)
-                    && ! str_ends_with($route->getName(), 'export') && $route->getName() !== 'admin.sms.balance') {
+                    && ! str_ends_with($route->getName(), 'export') && ! str_ends_with($route->getName(), 'download') && $route->getName() !== 'admin.sms.balance') {
                     $visited[$route->getName()] = ($visited[$route->getName()] ?? 0) + 1;
                     $queue[] = $address;
                 }
@@ -346,11 +348,23 @@ class PortalPermissionsTest extends TestCase
         StoreEventRsvp::factory()->for(StoreEvent::factory()->rsvp(), 'event')->create();
         StoreEvent::factory()->create(['store_event_status' => 'draft']);
 
+        Storage::fake('local');
+        $this->posImport(['sync_run_status' => 'partial', 'sync_run_seen_count' => 1]);
+        $this->posImport(['sync_run_status' => 'running']);
+        $this->posImport(['sync_run_status' => 'uploaded']);
+
         app(SmsSubscriptions::class)->subscribe('+16155550134', $customer->id, '203.0.113.7', 'Mozilla/5.0');
         SmsMessage::create(['sms_message_provider' => 'fake', 'sms_message_body' => 'Hi'])->recipients()
             ->create(['sms_message_recipient_phone' => '+16155550134', 'sms_message_recipient_status' => 'waiting']);
         $this->post('/login', ['email' => $customer->email, 'password' => 'password']); // a login log
         $this->post('/logout');
+    }
+
+    /** @param  array<string, mixed>  $values */
+    private function posImport(array $values): void
+    {
+        Storage::disk('local')->put('items.csv', "Stock Code,UPC Full,Name,Size,Modifiers Price,Category Name,Qty On Hand,Do Not Show To Webstore\n1,,A,,1,WINE,1,0\n");
+        SyncRun::create($values + ['sync_run_type' => 'csv', 'sync_run_file_name' => 'items.csv', 'sync_run_file_path' => 'items.csv', 'sync_run_file_rows' => 1, 'sync_run_started_at' => now()]);
     }
 
     /** @return Collection<int, \Illuminate\Routing\Route> */

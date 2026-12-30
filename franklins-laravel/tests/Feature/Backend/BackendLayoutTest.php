@@ -16,7 +16,7 @@ class BackendLayoutTest extends TestCase
     public static function pages(): array
     {
         return ['login' => ['/portal/login'], 'dashboard' => ['/portal/dashboard'], 'my profile' => ['/portal/profile'], 'users' => ['/portal/users'], 'orders' => ['/portal/orders'], 'order' => ['/portal/orders/100001'], 'settings' => ['/portal/settings'], 'storeback setting' => ['/portal/storeback/setting'], 'integrations' => ['/portal/storeback/third-party-integrations'], 'hours' => ['/portal/hours'], 'banners' => ['/portal/pages'], 'banner form' => ['/portal/pages/banners/create'], 'pages' => ['/portal/pages?tab=pages'],
-            'event inquiries' => ['/portal/event-inquiries'], 'claims' => ['/portal/delivery-claims']];
+            'pos import' => ['/portal/pos-imports'], 'event inquiries' => ['/portal/event-inquiries'], 'claims' => ['/portal/delivery-claims']];
     }
 
     #[DataProvider('pages')]
@@ -51,7 +51,7 @@ class BackendLayoutTest extends TestCase
         $this->assertMatchesRegularExpression('#<a href="[^"]*/portal/orders" class="nav-link is-active"\s+aria-current="page"#', $html);
         $this->assertMatchesRegularExpression('#<a href="[^"]*/portal/dashboard" class="nav-link"#', $html);
         $this->assertMatchesRegularExpression('#<a href="[^"]*/portal/customers" class="nav-link"#', $html);
-        $this->assertMatchesRegularExpression('#<a class="nav-link" role="link" aria-disabled="true"[^>]*>\s*<svg.*?</svg>\s*<span class="nav-link__label">POS sync</span>#s', $html);
+        $this->assertMatchesRegularExpression('#<a href="[^"]*/portal/pos-imports" class="nav-link"#', $html);
         $this->assertStringNotContainsString('/admin/', str_replace('assets/img/admin/', '', $html));
     }
 
@@ -63,7 +63,7 @@ class BackendLayoutTest extends TestCase
 
         $this->assertSame(1, preg_match('#<nav class="nav-group" aria-label="Catalog">.*?</nav>#s', $html, $menu));
         preg_match_all('#<span class="nav-link__label">(.*?)</span>#', $menu[0], $labels);
-        $this->assertSame(['Products', 'Departments', 'Categories', 'Tags', 'Brands', 'Coupons', 'Reviews', 'POS sync'], $labels[1]);
+        $this->assertSame(['Products', 'Departments', 'Categories', 'Tags', 'Brands', 'Coupons', 'Reviews', 'POS import'], $labels[1]);
     }
 
     public function test_storeback_is_below_storefront_with_its_pages(): void

@@ -6,7 +6,7 @@ Built 2026-12-23 (P418–P422, D079); adding, deleting and images 2026-12-24 (P4
 
 | Page | List | Edit page | Saves to |
 |---|---|---|---|
-| Products | `/portal/products` | `/portal/products/{id}` | `PUT` the same address; `PUT .../sizes/{item id}` for one size and its tags |
+| Products | `/portal/products` | `/portal/products/{id}` | `PUT` the same address; `PUT .../sizes/{item id}` for one size and its tags; `POST /portal/products/bulk` |
 | Departments | `/portal/departments` | `/portal/departments/{id}` | `PUT` the same address |
 | Categories | `/portal/categories` | `/portal/categories/{id}` | `PUT` the same address |
 | Tags | `/portal/tags` | `/portal/tags/{id}` | `PUT` the same address |
@@ -86,10 +86,15 @@ To add a filter, add it to `defineFilters()` and `narrow()` of the list's class.
   put on more products, and saving a size keeps the inactive tags it has.
 - `php artisan db:seed` writes the seeded departments, categories and tags again, over what staff changed.
 
+## Publishing many products
+
+Tick products and press **Publish** or **Hide** (`ProductPublisher`). Ticking a whole page also offers all products that match the filters. Publishing also publishes
+the draft sizes; hidden sizes stay hidden. Hiding leaves drafts as they are.
+
 ## Not built
 
-Adding and deleting products, bulk actions (except for reviews).
+Adding products by hand (new ones come from `docs/bottlepos-import.md`) and deleting them. Bulk actions exist only for products and reviews.
 
 ## Tests
 
-`tests/Feature/Backend/CatalogTest.php`, `BrandsTest.php`, `CouponsTest.php`, `CatalogEditingTest.php`, `MediaTest.php`, `tests/Feature/Backend/ReviewModerationTest.php`.
+`tests/Feature/Backend/CatalogTest.php`, `BrandsTest.php`, `CouponsTest.php`, `CatalogEditingTest.php`, `BulkPublishTest.php`, `MediaTest.php`, `tests/Feature/Backend/ReviewModerationTest.php`.

@@ -1,0 +1,48 @@
+/* Admin Panel: POS import */
+.pos-limit { max-width: 200px; margin-top: 12px; }
+.pos-limit[hidden], .pos-progress[hidden] { display: none; }
+[data-pos-upload] [type="file"] { width: 100%; max-width: 520px; height: auto; padding: 9px 10px; }
+[data-file-error]:empty { display: none; }
+
+.pos-title { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; overflow-wrap: anywhere; }
+.pos-title .pill { font-weight: 600; }
+.pos-counts { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 14px 24px; margin: 0; }
+.pos-counts dt { font-size: 13px; color: var(--subtle); }
+.pos-counts dd { margin: 2px 0 0; font-size: 20px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.pos-progress { display: flex; flex-direction: column; gap: 12px; margin-bottom: 16px; font-size: 14px; }
+.pos-progress:focus { outline: none; }
+.pos-progress progress { width: 100%; height: 8px; accent-color: var(--accent); }
+[data-before-import][hidden] { display: none; }
+[data-pos-import] .pos-actions { flex-wrap: wrap; gap: 10px; padding-top: 0; border-top: 0; }
+[data-pos-upload] .edit-field > span:first-child, .pos-limit > span { font-size: 13px; font-weight: 600; color: var(--text-2); }
+.pos-stop { display: none; }
+.pos-check { display: flex; align-items: flex-start; gap: 10px; font-size: 14px; line-height: 1.5; cursor: pointer; }
+.pos-check input { flex: none; width: 20px; height: 20px; margin: 0; accent-color: var(--accent); }
+[data-import-form] .notice { margin-bottom: 14px; }
+.pos-cut { margin: 0; padding: 14px 20px; font-size: 13px; color: var(--subtle); }
+
+.table--imports { min-width: 1020px; }
+.table--imports th, .table--imports td { padding-left: 10px; padding-right: 10px; }
+.table--imports :is(th, td):first-child { padding-left: 20px; }
+.table--imports :is(th, td):last-child { padding-right: 20px; }
+.table--imports .cell-stack { white-space: nowrap; }
+.table--import-rows { min-width: 720px; }
+.table--imports td, .table--import-rows td { vertical-align: top; }
+.table--imports .col-file { width: 18%; overflow-wrap: anywhere; }
+.table--imports .col-number { font-variant-numeric: tabular-nums; }
+.table--imports .col-errors { width: 22%; font-size: 13px; color: var(--text-2); }
+.table--imports .col-errors span { display: block; }
+.table--imports .row-actions { display: flex; flex-direction: column; gap: 6px; }
+.table--import-rows .col-code { font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.table--import-rows .col-name { width: 28%; overflow-wrap: anywhere; }
+.table--import-rows th:last-child, .table--import-rows td:last-child { width: 48%; text-align: left; }
+
+@media (max-width: 760px) {
+  .table--imports, .table--import-rows { min-width: 0; }
+  .table--imports td { padding-left: 0; padding-right: 0; }
+  .table--imports :is(.col-file, .col-errors), .table--import-rows :is(.col-name, .col-reason) { grid-column: 1 / -1; width: auto !important; }
+  .table--imports .row-actions { flex-direction: row; }
+  .table--imports .row-actions > * { flex: 1; }
+  .pos-counts { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .pos-actions .btn { flex: 1; }
+}

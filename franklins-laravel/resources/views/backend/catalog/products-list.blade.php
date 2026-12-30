@@ -2,10 +2,27 @@
 @if ($rows->isEmpty())
   @include('backend.catalog.partials.empty', ['nouns' => 'products'])
 @else
+  @can('products.edit')
+    {{-- For the ticked rows, whose boxes belong to this form. CSS shows it once a row is ticked. "All" needs the filters in the address, which admin-catalog.js sends. --}}
+    <form method="post" action="{{ route('admin.products.bulk') }}" id="product-bulk" class="bulk" data-product-bulk>
+      @csrf
+      <span class="bulk__count" role="status"><strong data-selected-count>0</strong> selected</span>
+      @if ($rows->total() > $rows->count())
+        <label class="bulk__all" data-all-matching hidden>
+          <input type="checkbox" name="all" value="1"> Select all {{ number_format($rows->total()) }} products that match
+          <input type="hidden" name="total" value="{{ $rows->total() }}">
+        </label>
+      @endif
+      <button type="submit" name="bulk_action" value="publish" class="btn btn--sm btn--secondary">Publish</button>
+      <button type="submit" name="bulk_action" value="hide" class="btn btn--sm btn--secondary">Hide</button>
+      <button type="reset" class="btn btn--sm btn--link">Clear</button>
+    </form>
+  @endcan
   <div class="table-wrap">
     <table class="table table--orders table--catalog">
       <thead>
         <tr>
+          @can('products.edit')<th scope="col" class="col-check"><input type="checkbox" data-check-all form="product-bulk" aria-label="Select every product on this page"></th>@endcan
           <th scope="col">Product</th>
           <th scope="col">Department</th>
           <th scope="col">Price</th>
@@ -19,6 +36,7 @@
       <tbody>
         @foreach ($rows as $row)
           <tr>
+            @can('products.edit')<td class="col-check"><input type="checkbox" class="row-check" name="products[]" value="{{ $row['id'] }}" form="product-bulk" aria-label="Select {{ $row['title'] }}"></td>@endcan
             <td class="col-wide">
               <span class="product-cell">
                 <img src="{{ $row['image'] }}" alt="" width="40" height="48" loading="lazy">

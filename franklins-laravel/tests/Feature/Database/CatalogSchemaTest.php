@@ -3,6 +3,7 @@
 namespace Tests\Feature\Database;
 
 use App\Enums\ProductStatus;
+use App\Enums\SyncRunStatus;
 use App\Models\Brand;
 use App\Models\Category;
 use App\Models\Department;
@@ -204,7 +205,7 @@ class CatalogSchemaTest extends TestCase
             'sync_issue_details' => ['pos_name' => 'HOUSE WINE'],
         ]);
 
-        $this->assertSame('running', $run->fresh()->sync_run_status);
+        $this->assertSame(SyncRunStatus::Running, $run->fresh()->sync_run_status);
         $issue = $run->issues->first()->fresh();
         $this->assertSame('open', $issue->sync_issue_status);
         $this->assertSame(['pos_name' => 'HOUSE WINE'], $issue->sync_issue_details);

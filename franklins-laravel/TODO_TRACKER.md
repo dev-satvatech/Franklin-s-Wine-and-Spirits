@@ -160,7 +160,7 @@ Do not mark a task completed until it has been implemented and tested.
 - [ ] P110 — Implement synchronization error handling.
 - [ ] P111 — Test read-only integration.
 - [ ] P112 — Verify Laravel cannot accidentally update BottlePOS data.
-- [?] P536 — Manual inventory import: staff upload a BottlePOS CSV that updates `pos_items` and creates missing departments, product families and product items, with a limit of X rows for tests (owner request 2026-12-30). Note: [plan](https://claude.ai/artifact/B9gpHXdaS7bbRQHzuMLK4c) written from the owner's sample file (4,038 rows), nothing built. Decided by the owner 2026-12-30: LIQUOR, LIQUEUR, CBD HEMP, MIXERS and SODA go into the existing departments; new products start as drafts; `pos_item_is_active` is the reverse of Do Not Show To Webstore, also as a column comment; every uploaded CSV is kept and logged, with a history, details per import and a download of the original file. Waiting on the owner: approval of the plan, including one POS item for a row with several stock codes and one product page per row. The automatic sync (P095–P111) is separate; the owner will explain it later.
+- [x] P536 — Manual inventory import: staff upload a BottlePOS CSV that updates `pos_items` and creates missing departments, product families and product items, with a limit of X rows for tests (owner request and approval of the [plan](https://claude.ai/artifact/B9gpHXdaS7bbRQHzuMLK4c) 2026-12-30). Note: `/portal/pos-imports` with preview, progress, history, details per import and download of the original file, permission `products.import`; Publish and Hide for many products on the Products page. Owner's decisions: LIQUOR, LIQUEUR, CBD HEMP, MIXERS and SODA go into the existing departments; new products start as drafts; `pos_item_is_active` is the reverse of Do Not Show To Webstore, also as a column comment; every upload is kept and logged; one POS item for a row with several stock codes, one product page per row. See `docs/bottlepos-import.md`. The automatic sync (P095–P111) is separate; the owner will explain it later. Verified 2026-12-30: `PosImportTest`, `BulkPublishTest`, `ImportFileTest`, `ItemSizeTest`; the owner's file of 4,038 rows on MySQL 8.0 (4,000 imported, 38 held back, twice).
 
 # Phase 8 — Third-Party Catalog Integration
 
@@ -168,8 +168,8 @@ Do not mark a task completed until it has been implemented and tested.
 - [!] P114 — Obtain API documentation. Blocked 2026-12-21: Waiting on P113.
 - [!] P115 — Confirm API authentication. Blocked 2026-12-21: Waiting on P113.
 - [!] P116 — Identify available product fields. Blocked 2026-12-21: Waiting on P113.
-- [ ] P117 — Define UPC/GTIN normalization rules.
-- [ ] P118 — Preserve UPC leading zeroes.
+- [x] P117 — Define UPC/GTIN normalization rules. Note: `GtinNormalizer`, checked against the owner's export 2026-12-30 (P536).
+- [x] P118 — Preserve UPC leading zeroes. Note: codes are text everywhere; the CSV import puts a lost zero back when the check digit fits. Verified 2026-12-30: `GtinNormalizerTest`, `ImportFileTest`, `PosImportTest` (P536).
 - [ ] P119 — Implement exact UPC/GTIN matching.
 - [ ] P120 — Identify duplicate UPC records.
 - [ ] P121 — Identify unmatched records.
@@ -619,7 +619,7 @@ Keep this section updated as decisions are made.
 |---|---|---|
 | D001 | BottlePOS API documentation and access | [?] |
 | D002 | Third-party product catalog provider | [?] |
-| D003 | UPC/GTIN normalization rules. Implemented as proposed in `GtinNormalizer` (GTIN-14, UPC-E expansion for 8-digit codes starting 0/1, check digit required); confirm with a real BottlePOS export (D023). The export of 2026-12-30 shows two gaps: `0000` as a placeholder, and 11-digit codes that lost their leading zero (P536) | [/] |
+| D003 | UPC/GTIN normalization rules. Implemented as proposed in `GtinNormalizer` (GTIN-14, UPC-E expansion for 8-digit codes starting 0/1, check digit required); confirm with a real BottlePOS export (D023). The export of 2026-12-30 showed two gaps, both handled since P536: `0000` as a placeholder, and 11-digit codes that lost their leading zero | [/] |
 | D004 | Synchronization frequency | [?] |
 | D005 | Email delivery provider | [?] |
 | D006 | SMS provider: Twilio first, with room for more (owner, 2026-12-24) | [x] Approved (P382, P383) |
@@ -892,6 +892,7 @@ Add a new entry whenever a meaningful development task is completed.
 | 2026-12-29 | P533 | Tag icons on product cards | All 1,200 tests on SQLite, run in parts: 1,197 pass; the 3 date tests of P460 fail, two of them checked on `main` too; not run on MySQL (no database change); `pint --test` passed; Chromium 320/390/768/1440 |
 | 2026-12-29 | P535 | Spacing and widths on four pages | All 1,200 tests on SQLite, run in four separate copies: 1,196 pass; the 3 date tests of P460 fail; one `LiveListTest` search test failed once and then passed 15 times out of 15; not run on MySQL (no database change); `pint --test` passed; Chromium 390/768/1440 |
 | 2026-12-30 | P536 | Plan for the BottlePOS CSV import | Documentation only, no code changed, no tests run; the counts in the plan come from the sample file |
+| 2026-12-30 | P536 | BottlePOS CSV import and bulk publish | All 1,268 tests on SQLite, run in four parts side by side: 1,261 passed; 5 collided on the shared test image folder and pass alone, and 2 of `PortalPermissionsTest` pass since the new download page is handled; new tests also on MySQL 8.0, migration up, down and up; the owner's sample file imported on MySQL; `pint --test` passed; Chromium 390/1366 |
 
 # Instructions for Maintaining This Tracker
 

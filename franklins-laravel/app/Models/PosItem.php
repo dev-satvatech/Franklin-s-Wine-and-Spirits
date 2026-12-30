@@ -7,9 +7,11 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
- * One BottlePOS item. Only the read-only sync writes these fields.
+ * One BottlePOS item. Only the read-only sync writes these fields (App\Services\BottlePos\ImportRunner).
+ * pos_item_is_active is the reverse of BottlePOS's "Do Not Show To Webstore".
  */
 #[Fillable([
     'product_item_id',
@@ -53,5 +55,11 @@ class PosItem extends Model
     public function productItem(): BelongsTo
     {
         return $this->belongsTo(ProductItem::class, 'product_item_id', 'product_item_id');
+    }
+
+    /** Every stock code of the item; pos_item_bottlepos_id is the first one. @return HasMany<PosItemCode, $this> */
+    public function codes(): HasMany
+    {
+        return $this->hasMany(PosItemCode::class, 'pos_item_id', 'pos_item_id');
     }
 }

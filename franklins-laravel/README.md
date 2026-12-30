@@ -244,6 +244,7 @@ Read these files before development:
 | `docs/media-management.md` | Image uploads, folders, copies, placeholders, logo and media settings |
 | `docs/product-content.md` | Who may change product content, validation rules and product images |
 | `docs/catalog-admin.md` | Products, departments, categories, tags and reviews in the Admin Panel |
+| `docs/bottlepos-import.md` | Importing inventory from a BottlePOS CSV file: columns, rules, history |
 | `docs/reviews.md` | Ratings and reviews: rules, approval |
 | `docs/emails.md` | The shared email layout, every email the site sends, adding a new one |
 | `docs/sms.md` | Text message sign-ups, sending from the Admin Panel, connecting an SMS provider |

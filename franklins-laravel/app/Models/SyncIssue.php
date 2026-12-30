@@ -33,6 +33,7 @@ class SyncIssue extends Model
     protected function casts(): array
     {
         return [
+            'sync_issue_is_failure' => 'boolean',
             'sync_issue_details' => 'array',
             'sync_issue_resolved_at' => 'datetime',
         ];

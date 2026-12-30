@@ -94,6 +94,17 @@
         var count = rows.querySelectorAll('.row-check:checked').length;
         if (action === 'delete') AdminConfirm('Delete ' + count + (count === 1 ? ' review?' : ' reviews?'), send);
         else send();
+      } else if (form.matches('[data-product-bulk]')) { // the ticked products, or all that match
+        e.preventDefault();
+        var chosen = new FormData(form);
+        var publish = e.submitter.value === 'publish';
+        chosen.set('bulk_action', e.submitter.value);
+        var sendProducts = function () { change(form, chosen, 'The products were not changed'); };
+        if (!chosen.has('all')) { sendProducts(); return; }
+        AdminConfirm((publish ? 'Publish ' : 'Hide ') + Number(chosen.get('total')).toLocaleString('en-US') + ' products?', sendProducts, {
+          note: publish ? 'They will show on the website, also when they have no image or description yet.' : 'They will no longer show on the website.',
+          button: publish ? 'Publish' : 'Hide',
+        });
       } else if (form.matches('[data-row-delete]')) {
         e.preventDefault();
         AdminConfirm(form.dataset.confirm, function () { change(form, new FormData(form), 'It was not deleted'); });
@@ -106,7 +117,10 @@
     var boxes = Array.from(rows.querySelectorAll('.row-check'));
     var ticked = boxes.filter(function (box) { return box.checked; }).length;
     boxes.forEach(function (box) { box.closest('tr').classList.toggle('is-selected', box.checked); });
-    rows.querySelector('[data-selected-count]').textContent = ticked;
+    var whole = rows.querySelector('[data-all-matching]');
+    if (whole) whole.hidden = false;
+    var every = whole && whole.querySelector('[type="checkbox"]').checked;
+    rows.querySelector('[data-selected-count]').textContent = every ? Number(whole.querySelector('[name="total"]').value).toLocaleString('en-US') : ticked;
     var all = rows.querySelector('[data-check-all]');
     all.checked = ticked === boxes.length;
     all.indeterminate = ticked > 0 && ticked < boxes.length;
@@ -114,7 +128,11 @@
   if (rows) {
     rows.addEventListener('change', function (e) {
       if (e.target.matches('[data-check-all]')) rows.querySelectorAll('.row-check').forEach(function (box) { box.checked = e.target.checked; });
-      if (e.target.matches('[data-check-all], .row-check')) showTicked();
+      // Taking one row out also takes back "all that match".
+      var match = rows.querySelector('[data-all-matching] [type="checkbox"]');
+      if (match && e.target !== match && !e.target.checked) match.checked = false;
+      if (match && e.target === match && match.checked) rows.querySelectorAll('.row-check').forEach(function (box) { box.checked = true; });
+      if (e.target === match || e.target.matches('[data-check-all], .row-check')) showTicked();
     });
     rows.addEventListener('reset', function () { setTimeout(function () { showTicked(); rows.focus({ preventScroll: true }); }); }); // "Clear": the boxes change after this event
     if (rows.querySelector('.row-check:checked')) showTicked(); // kept by the browser after a refresh

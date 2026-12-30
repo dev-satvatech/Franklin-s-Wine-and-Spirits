@@ -14,6 +14,7 @@ class GtinNormalizerTest extends TestCase
         return [
             'UPC-A keeps its leading zero' => ['036000291452', '00036000291452'],
             'UPC-A with spaces and dashes' => ['0-36000 29145-2', '00036000291452'],
+            'UPC-A that lost its leading zero' => ['88586001895', '00088586001895'],
             'EAN-13' => ['4006381333931', '04006381333931'],
             'GTIN-14 unchanged' => ['00036000291452', '00036000291452'],
             'EAN-8 padded' => ['96385074', '00000096385074'],
@@ -34,8 +35,9 @@ class GtinNormalizerTest extends TestCase
             'wrong check digit' => ['036000291453'],
             'letters' => ['ABC123456789'],
             'too short' => ['12345'],
-            'eleven digits' => ['03600029145'],
+            'eleven digits that are not a UPC-A without its zero' => ['03600029145'],
             'too long' => ['000360002914520'],
+            'BottlePOS placeholder' => ['0000'],
             'empty' => [''],
             'null' => [null],
         ];
