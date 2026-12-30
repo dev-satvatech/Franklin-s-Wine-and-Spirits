@@ -160,6 +160,7 @@ Do not mark a task completed until it has been implemented and tested.
 - [ ] P110 — Implement synchronization error handling.
 - [ ] P111 — Test read-only integration.
 - [ ] P112 — Verify Laravel cannot accidentally update BottlePOS data.
+- [?] P536 — Manual inventory import: staff upload a BottlePOS CSV that updates `pos_items` and creates missing departments, product families and product items, with a limit of X rows for tests (owner request 2026-12-30). Note: [plan](https://claude.ai/artifact/B9gpHXdaS7bbRQHzuMLK4c) written from the owner's sample file (4,038 rows), nothing built. Waiting on the owner: which departments the CSV names go to, drafts or live, one POS item for a row with several stock codes, and one product page per row. The automatic sync (P095–P111) is separate; the owner will explain it later.
 
 # Phase 8 — Third-Party Catalog Integration
 
@@ -618,7 +619,7 @@ Keep this section updated as decisions are made.
 |---|---|---|
 | D001 | BottlePOS API documentation and access | [?] |
 | D002 | Third-party product catalog provider | [?] |
-| D003 | UPC/GTIN normalization rules. Implemented as proposed in `GtinNormalizer` (GTIN-14, UPC-E expansion for 8-digit codes starting 0/1, check digit required); confirm with a real BottlePOS export (D023) | [/] |
+| D003 | UPC/GTIN normalization rules. Implemented as proposed in `GtinNormalizer` (GTIN-14, UPC-E expansion for 8-digit codes starting 0/1, check digit required); confirm with a real BottlePOS export (D023). The export of 2026-12-30 shows two gaps: `0000` as a placeholder, and 11-digit codes that lost their leading zero (P536) | [/] |
 | D004 | Synchronization frequency | [?] |
 | D005 | Email delivery provider | [?] |
 | D006 | SMS provider: Twilio first, with room for more (owner, 2026-12-24) | [x] Approved (P382, P383) |
@@ -638,7 +639,7 @@ Keep this section updated as decisions are made.
 | D020 | Product table naming and shape: catalog spec (`products`, `store_items`, `product_barcodes`, `stores`, `web_categories`) vs KNOWLEDGE_BASE (`product_items`, `brands`, `categories`, `bottlepos_items`). Approved 2026-12-18: `product_families`, `product_items`, `product_barcodes`, `stores`, `store_items`, `categories`, `brands` | [x] |
 | D021 | Age check rules: date of birth 21+ and ID confirmation at checkout, logged with the order. Approved 2026-12-18: no date of birth stored; checkout keeps `orders.age_confirmed_at`. Exact age-check rules at checkout still to confirm Updated 2026-12-21: owner asked to store `users.user_dob` (hidden from serialisation); checkout age-check rules still to confirm Updated 2026-12-22: the order still keeps no date of birth, but a guest's is saved on the account created for them (P297) | [/] |
 | D022 | Confirm handover values already answer D003, D004, D007 and D011 (GTIN-14 normalisation, nightly + 15-min sync, guest checkout default, delivery towns/fees/hours) | [?] |
-| D023 | Provide the full catalog / PIM spec (27 November 2026) and a sample BottlePOS export with real UPCs | [?] |
+| D023 | Provide the full catalog / PIM spec (27 November 2026) and a sample BottlePOS export with real UPCs. Sample export received 2026-12-30 (P536); the full spec is still missing | [?] |
 | D024 | Designs for login, register, password reset and account pages (none exist in the HTML). Approved 2026-12-21: use the existing site design; built in P069–P074 | [x] |
 | D025 | Routes: confirmation `/order/{number}` vs `/order-confirmation/{reference}`; keep `/weddings-and-parties` in scope; home beer links (craft/domestic/imported/malt) vs beer pills; THC `?mg=` vs `strength` | [?] |
 | D026 | Phone verification required at sign-up or optional. Approved 2026-12-21: phone optional, no phone verification for now; email verification required | [x] |
@@ -890,6 +891,7 @@ Add a new entry whenever a meaningful development task is completed.
 | 2026-12-28 | P532 | Search with suggestions in the Guests card | All 1,199 tests on SQLite, run in three separate copies: 1,198 pass, and the one that failed passes since its fix; `pint --test` passed; tried in Chromium |
 | 2026-12-29 | P533 | Tag icons on product cards | All 1,200 tests on SQLite, run in parts: 1,197 pass; the 3 date tests of P460 fail, two of them checked on `main` too; not run on MySQL (no database change); `pint --test` passed; Chromium 320/390/768/1440 |
 | 2026-12-29 | P535 | Spacing and widths on four pages | All 1,200 tests on SQLite, run in four separate copies: 1,196 pass; the 3 date tests of P460 fail; one `LiveListTest` search test failed once and then passed 15 times out of 15; not run on MySQL (no database change); `pint --test` passed; Chromium 390/768/1440 |
+| 2026-12-30 | P536 | Plan for the BottlePOS CSV import | Documentation only, no code changed, no tests run; the counts in the plan come from the sample file |
 
 # Instructions for Maintaining This Tracker
 
