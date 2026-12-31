@@ -104,6 +104,16 @@
 .size__body { display: flex; flex-direction: column; gap: 14px; padding: 8px 20px 20px; }
 .size__body h3 { display: flex; align-items: center; gap: 8px; margin: 6px 0 0; font-size: 14px; }
 .size__fields { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 14px; align-items: start; }
+.size__delete { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; margin-top: 6px; padding-top: 14px; border-top: 1px solid var(--border); }
+.size__delete h3 { margin: 0; }
+/* The items of a new product */
+.new-item { display: flex; flex-direction: column; gap: 14px; min-width: 0; padding: 16px; border: 1px solid var(--border); border-radius: var(--radius); }
+.new-item__head { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 36px; }
+.new-item__head h3 { margin: 0; font-size: 14px; }
+.new-item__head h3:focus { outline: none; }
+.new-item__more > summary { padding: 10px 0; font-size: 14px; font-weight: 600; color: var(--accent); cursor: pointer; }
+.new-item__more > .tag-choices { margin-top: 14px; }
+.new-product__actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
 .pos { margin: 0; padding: 14px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface-2); grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); }
 .pos .info__text { margin: 0; overflow-wrap: anywhere; }
 .tag-choices { margin: 0; padding: 0; border: 0; display: flex; flex-wrap: wrap; gap: 0 18px; }

@@ -210,6 +210,36 @@
     show();
   })();
 
+  /* A new product: as many product items as needed, copied from the template. Their numbers in the form only have to differ. */
+  var newItems = document.querySelector('[data-new-items]');
+  if (newItems) {
+    var template = newItems.querySelector('[data-item-template]');
+    var add = newItems.querySelector('[data-item-add]');
+    var items = function () { return Array.from(newItems.querySelectorAll('[data-new-item]')); };
+    var next = items().length + 1000; // never a number that is on the page already
+    var number = function () {
+      items().forEach(function (item, i, all) {
+        item.querySelector('[data-item-number]').textContent = i + 1;
+        item.querySelector('[data-item-remove]').hidden = all.length === 1;
+      });
+      add.hidden = items().length >= 50;
+    };
+    add.addEventListener('click', function () {
+      template.insertAdjacentHTML('beforebegin', template.innerHTML.replace(/__i__/g, next++));
+      number();
+      items().pop().querySelector('input').focus();
+    });
+    newItems.addEventListener('click', function (e) {
+      if (!e.target.closest('[data-item-remove]')) return;
+      var item = e.target.closest('[data-new-item]');
+      var at = items().indexOf(item);
+      item.remove();
+      number();
+      items()[Math.max(0, at - 1)].querySelector('h3').focus();
+    });
+    number();
+  }
+
   document.addEventListener('click', function (e) {
     var open = e.target.closest('[data-dialog-open]');
     if (open) document.getElementById(open.dataset.dialogOpen).showModal();
@@ -221,8 +251,10 @@
     form.querySelectorAll('[data-error]').forEach(function (line) {
       var name = line.dataset.error;
       var key = Object.keys(errors).find(function (k) { return k === name || k.indexOf(name + '.') === 0; });
-      var field = form.elements[name] || form.elements[name + '[]'];
+      var inForm = name.split('.').reduce(function (all, part) { return all + '[' + part + ']'; }); // items.0.upc is items[0][upc]
+      var field = form.elements[inForm] || form.elements[inForm + '[]'];
       line.textContent = key ? errors[key][0] : '';
+      if (key && line.closest('details')) line.closest('details').open = true;
       if (field && field.setAttribute) {
         if (key) field.setAttribute('aria-invalid', 'true');
         else field.removeAttribute('aria-invalid');

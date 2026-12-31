@@ -36,7 +36,8 @@ class PermissionCatalog
             'export' => 'Export reports as CSV files',
         ]],
         'products' => ['Products', [
-            'view' => 'View products', 'edit' => 'Edit products', 'import' => 'Import BottlePOS files and see the import history',
+            'view' => 'View products', 'create' => 'Add products', 'edit' => 'Edit products', 'delete' => 'Delete products',
+            'import' => 'Import BottlePOS files and see the import history',
         ]],
         'departments' => ['Departments', [
             'view' => 'View departments', 'create' => 'Add departments', 'edit' => 'Edit departments', 'delete' => 'Delete departments',
@@ -121,7 +122,9 @@ class PermissionCatalog
         'reports.payments' => 'Open the Payments & tax report.',
         'reports.export' => 'Download the reports they may open as CSV files.',
         'products.view' => 'Open the products list and each product, without changing anything.',
+        'products.create' => 'Add new product families with their product items.',
         'products.edit' => 'Change the website details, images and sizes of products.',
+        'products.delete' => 'Delete product families and product items that are not on an order or in a coupon.',
         'products.import' => 'Import inventory from a BottlePOS CSV file, see every earlier import and download its file. The files hold cost prices.',
         'departments.view' => 'Open the departments list and each department, without changing anything.',
         'departments.create' => 'Add new departments.',
@@ -252,7 +255,7 @@ class PermissionCatalog
                 self::PORTAL,
                 'orders.view', 'orders.process', 'orders.edit', 'orders.cancel', 'orders.notes',
                 'customers.view', 'reports.view',
-                'products.view', 'products.edit',
+                'products.view', 'products.create', 'products.edit',
                 'departments.view', 'departments.create', 'departments.edit',
                 'categories.view', 'categories.create', 'categories.edit',
                 'tags.view', 'tags.create', 'tags.edit',

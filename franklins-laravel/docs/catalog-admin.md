@@ -6,7 +6,7 @@ Built 2026-12-23 (P418–P422, D079); adding, deleting and images 2026-12-24 (P4
 
 | Page | List | Edit page | Saves to |
 |---|---|---|---|
-| Products | `/portal/products` | `/portal/products/{id}` | `PUT` the same address; `PUT .../sizes/{item id}` for one size and its tags; `POST /portal/products/bulk` |
+| Products | `/portal/products` | `/portal/products/{id}` | `PUT` the same address; `PUT .../sizes/{item id}` for one size and its tags; `POST /portal/products/bulk`; `DELETE` the product or `.../sizes/{item id}` |
 | Departments | `/portal/departments` | `/portal/departments/{id}` | `PUT` the same address |
 | Categories | `/portal/categories` | `/portal/categories/{id}` | `PUT` the same address |
 | Tags | `/portal/tags` | `/portal/tags/{id}` | `PUT` the same address |
@@ -16,9 +16,9 @@ Built 2026-12-23 (P418–P422, D079); adding, deleting and images 2026-12-24 (P4
 
 Route names: `admin.products.*`, `admin.departments.*`, `admin.categories.*`, `admin.tags.*`, `admin.brands.*`, `admin.coupons.*`, `admin.reviews.*`.
 
-- **Who:** every part has its own `view`, `create`, `edit` and `delete` permission (`brands.edit`); products have `view` and `edit`,
+- **Who:** every part has its own `view`, `create`, `edit` and `delete` permission (`brands.edit`); products also have `import`,
   reviews `view` and `manage`. Without `edit` a record can be read but not changed.
-- **Adding:** `/portal/{departments,categories,tags,brands,coupons}/create`. Images are added after the first save.
+- **Adding:** `/portal/{products,departments,categories,tags,brands,coupons}/create`. Images are added after the first save.
 - **Deleting:** only admins start with this permission. A department or category must have no products and nothing below it; a tag comes off its
   products, but the ones the home page tabs use can't be deleted. A brand must have no products. Brands and coupons can also be deleted from the list.
 - **Lists** show 25 rows. Search, filters, order and page are in the address, so Back, refresh and a copied link work. The same
@@ -91,10 +91,28 @@ To add a filter, add it to `defineFilters()` and `narrow()` of the list's class.
 Tick products and press **Publish** or **Hide** (`ProductPublisher`). Ticking a whole page also offers all products that match the filters. Publishing also publishes
 the draft sizes; hidden sizes stay hidden. Hiding leaves drafts as they are.
 
+## Creating a product
+
+**Create Product Family** on the Products page (`products.create`, `ProductCreator`): the family and 1 to 50 product items, saved together or not at all. Then its page opens, where images are added.
+
+- **Required:** name, department, and per item a UPC and a pack count. The slug is made from the name.
+- **UPC:** the only thing here that BottlePOS owns otherwise. An import finds the product by it and brings price and stock; until then the item can't be ordered. It must be valid,
+  and not belong to another item. It is saved as the item's GTIN and as a barcode with source `staff`, and can't be changed afterwards.
+- **Status** counts for the product and all its items; a new product starts as a draft.
+
+## Deleting a product or a product item
+
+On the product's page (`products.delete`, `ProductRemover`), after a popup that names it and what goes with it.
+
+- **Not possible** for an item that is on any order or chosen in a coupon, nor for a product with such an item. The button is off and says why; the server checks again. Inactive hides it instead.
+- **The only item** of a product goes with the product, not alone.
+- **Goes along:** images, tags, barcodes, wishlist entries, and with the product its reviews.
+- **Stays:** the BottlePOS record, without a product. In a cart it shows as no longer available. The next import that has the item makes a new draft product for it.
+
 ## Not built
 
-Adding products by hand (new ones come from `docs/bottlepos-import.md`) and deleting them. Bulk actions exist only for products and reviews.
+Adding an item to a product that exists. Deleting many products at once. Bulk actions exist only for products and reviews.
 
 ## Tests
 
-`tests/Feature/Backend/CatalogTest.php`, `BrandsTest.php`, `CouponsTest.php`, `CatalogEditingTest.php`, `BulkPublishTest.php`, `MediaTest.php`, `tests/Feature/Backend/ReviewModerationTest.php`.
+`tests/Feature/Backend/CatalogTest.php`, `BrandsTest.php`, `CouponsTest.php`, `CatalogEditingTest.php`, `BulkPublishTest.php`, `ProductCreateDeleteTest.php`, `MediaTest.php`, `tests/Feature/Backend/ReviewModerationTest.php`.
