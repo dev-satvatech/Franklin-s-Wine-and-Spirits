@@ -184,7 +184,7 @@ class CatalogSchemaTest extends TestCase
 
     public function test_price_and_stock_live_only_on_pos_items(): void
     {
-        foreach (['product_families', 'product_items', 'product_barcodes', 'product_item_meta'] as $table) {
+        foreach (['product_families', 'product_items', 'product_barcodes', 'product_family_meta'] as $table) {
             foreach (Schema::getColumnListing($table) as $column) {
                 $this->assertDoesNotMatchRegularExpression(
                     '/_(price|sale_price|qty_on_hand)$/',

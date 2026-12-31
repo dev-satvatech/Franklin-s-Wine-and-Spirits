@@ -32,7 +32,8 @@ class ProductCreator
         $family['product_family_description'] = RichText::clean($family['product_family_description'] ?? null);
 
         $created = DB::transaction(function () use ($family, $items) {
-            $this->content->updateFamily($created = new ProductFamily, $family, ContentSource::Staff);
+            // Empty fields are left out, here and for the items: only what staff filled in is locked against enrichment.
+            $this->content->updateFamily($created = new ProductFamily, array_filter($family, fn (mixed $value) => $value !== null), ContentSource::Staff);
             foreach ($items as $position => $fields) {
                 $this->addItem($created, $fields + ['product_item_status' => $family['product_family_status'], 'product_item_sort_order' => $position]);
             }
@@ -53,7 +54,6 @@ class ProductCreator
         $item->barcodes()->create([
             'product_barcode_code_raw' => trim($fields['upc']), 'product_barcode_gtin14' => $gtin, 'product_barcode_source' => self::BARCODE_SOURCE,
         ]);
-        // Empty fields are left out: only what staff filled in is locked against enrichment.
         $this->content->updateItem($item, array_filter(Arr::except($fields, ['upc', 'tags']), fn (mixed $value) => $value !== null), ContentSource::Staff);
         $item->tags()->sync($fields['tags'] ?? []);
     }

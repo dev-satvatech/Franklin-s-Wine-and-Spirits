@@ -87,9 +87,9 @@ and FK columns keep the primary key's name (B.1). Standard timestamps are on eve
 | `departments` (`department_`) **new** | id, slug, name, key (added 2026-12-24: the first slug, never changes), thumbnail, banner_img, placeholder_img (added 2026-12-24), short_description, description, meta_title, meta_description, sort_order, is_active | slug and key unique |
 | `categories` (`category_`) | id, **department_id (FK, required)**, parent_category_id (FK → categories, nullable, for subcategories), name, slug, path, key (added 2026-12-24), sort_order, is_active (added 2026-12-23), **thumbnail, banner_img, short_description, description**, meta_title, meta_description | unique(department_id, parent_category_id, slug); path unique (e.g. `spirits/whiskey`) |
 | `brands` (`brand_`) | id, name, slug, **since** (year, smallint), **website**, **short_description**, **description**, **logo_img**, **banner_img**, **license** (text), **meta_title**, **meta_description**, **og_image**, **canonical_url** | slug unique |
-| `product_families` (`product_family_`) | id, **department_id** (required, added 2026-12-21), brand_id, category_id (**nullable**: Wine and THC list products without categories), name, slug, description, tasting_notes, status, meta_title, meta_description | slug unique; (department_id, status); (category_id, status) |
-| `product_items` (`product_item_`) | id, product_family_id, gtin, web_title, **volume, volume_unit, single_volume, single_volume_unit, pack_note**, container, abv, thc_mg, country, state, region, varietal, style, subtype, age_years, status, locked_fields, sort_order | gtin unique; (product_family_id, status) |
-| `product_item_meta` (`product_item_meta_`) | id, product_item_id, key, value (JSON) | **unique removed**; index (product_item_id, key) |
+| `product_families` (`product_family_`) | id, **department_id** (required, added 2026-12-21), brand_id, category_id (**nullable**: Wine and THC list products without categories), name, slug, description, tasting_notes, abv, ibu, thc_mg, country, state, region, varietal, style, origin, brewery, subtype, age_years, locked_fields (moved here from the items 2026-12-31), status, meta_title, meta_description | slug unique; (department_id, status); (category_id, status) |
+| `product_items` (`product_item_`) | id, product_family_id, gtin, **volume, volume_unit, single_volume, single_volume_unit, pack_note**, container, status, sort_order | gtin unique; (product_family_id, status) |
+| `product_family_meta` (`product_family_meta_`) | id, product_family_id, key, value (JSON). Was `product_item_meta` until 2026-12-31 | **unique removed**; index (product_family_id, key) |
 | `product_barcodes` (`product_barcode_`) | id, product_item_id, code_raw, gtin14, kind, source | gtin14 unique; code_raw index |
 
 **Brands, other SEO fields:** `og_image` is the image shown when a link is shared, and `canonical_url` names the
@@ -286,7 +286,7 @@ erDiagram
     categories |o--o{ product_families : groups
     brands ||--o{ product_families : makes
     product_families ||--o{ product_items : "sizes / formats"
-    product_items ||--o{ product_item_meta : "extra info"
+    product_families ||--o{ product_family_meta : "extra info"
     product_items ||--o{ product_tag_map : tagged
     product_tags ||--o{ product_tag_map : "applied to"
     product_items ||--o{ product_barcodes : "identified by"

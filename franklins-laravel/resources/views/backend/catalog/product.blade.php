@@ -29,6 +29,7 @@
             <x-backend.field name="brand_id" label="Brand" wide :options="['' => 'No brand'] + ($family->brand ? [$family->brand_id => $family->brand->brand_name] : [])" :value="$family->brand_id" :data-search-select="route('admin.brands.search')" data-noun="brand" />
             <x-backend.field name="product_family_description" label="Description" optional type="textarea" rows="6" maxlength="20000" :value="$family->product_family_description" data-rich-text />
             <x-backend.field name="product_family_tasting_notes" label="Tasting notes" optional type="textarea" rows="3" maxlength="5000" :value="$family->product_family_tasting_notes" />
+            @include('backend.catalog.partials.family-details')
             <x-backend.field name="product_family_meta_title" label="SEO title" optional wide maxlength="255" :value="$family->product_family_meta_title" />
             <x-backend.field name="product_family_meta_description" label="SEO description" optional type="textarea" rows="2" maxlength="500" :value="$family->product_family_meta_description" />
           </div>

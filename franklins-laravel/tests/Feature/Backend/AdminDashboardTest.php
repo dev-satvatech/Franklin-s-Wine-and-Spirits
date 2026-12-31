@@ -128,7 +128,7 @@ class AdminDashboardTest extends TestCase
         $this->assertSame(['out' => 1, 'images' => 1, 'uncategorized' => 1], $response->viewData('attention'));
         $this->assertSame(1, $response->viewData('sync')['live']);
 
-        $inStock->setMeta('image', 'assets/img/logo.png');
+        $inStock->family->setMeta('image', 'assets/img/logo.png');
         $this->assertSame(0, $this->get('/portal/dashboard')->viewData('attention')['images']);
     }
 }

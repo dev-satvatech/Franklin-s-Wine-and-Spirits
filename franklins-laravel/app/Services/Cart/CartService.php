@@ -249,13 +249,12 @@ class CartService
 
         $items = $cart ? $cart->items()
             ->with([
-                'posItem.productItem.meta',
                 'posItem.productItem.media',
                 'posItem.productItem.family.media',
                 'posItem.productItem.family.department.media',
                 'posItem.productItem.family.category.parent',
                 'posItem.productItem.family.items.media',
-                'posItem.productItem.family.items.meta',
+                'posItem.productItem.family.meta',
             ])
             ->orderBy('cart_item_id')
             ->get() : collect();

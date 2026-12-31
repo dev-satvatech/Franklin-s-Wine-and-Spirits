@@ -23,7 +23,7 @@ use InvalidArgumentException;
 class ProductImageResolver
 {
     /** What to eager load on a family when showing a list of images, so each one doesn't add its own queries. */
-    public const RELATIONS = ['media', 'department.media', 'items.media', 'items.meta'];
+    public const RELATIONS = ['media', 'department.media', 'items.media', 'meta'];
 
     public function __construct(private readonly SiteImages $site) {}
 

@@ -24,7 +24,7 @@ abstract class CatalogRequest extends FormRequest
             $names[$field] = str_replace('_', ' ', $name === 'is_active' ? 'status' : $name);
         }
 
-        return $names;
+        return array_intersect_key(['product_family_abv' => 'ABV', 'product_family_ibu' => 'IBU', 'product_family_thc_mg' => 'THC mg'], $names) + $names;
     }
 
     /** @return array<string, string> */

@@ -95,10 +95,10 @@ class ProductImageTest extends TestCase
         $this->assertSame(asset('assets/img/placeholders/wine.svg'), $this->resolver()->url($family->fresh()));
         $this->assertSame('Sample Red', $this->resolver()->alt($family->fresh()));
 
-        $item->addMeta('image', 'assets/img/products/red-wine-400.webp');
+        $family->addMeta('image', 'assets/img/products/red-wine-400.webp');
         $this->assertSame(asset('assets/img/products/red-wine-400.webp'), $this->resolver()->url($family->fresh()));
 
-        $item->setMeta('image', 'assets/img/products/does-not-exist.webp');
+        $family->setMeta('image', 'assets/img/products/does-not-exist.webp');
         $this->assertSame(asset('assets/img/placeholders/wine.svg'), $this->resolver()->url($family->fresh()));
 
         $this->addImage($item, 'item.jpg');
@@ -109,12 +109,12 @@ class ProductImageTest extends TestCase
     {
         foreach (range(1, 5) as $i) {
             $family = ProductFamily::factory()->create();
-            $item = ProductItem::factory()->create(['product_family_id' => $family->product_family_id]);
-            $item->addMeta('image', 'assets/img/products/vodka-400.webp');
+            ProductItem::factory()->create(['product_family_id' => $family->product_family_id]);
+            $family->addMeta('image', 'assets/img/products/vodka-400.webp');
         }
         $this->addImage(ProductFamily::first());
 
-        $families = ProductFamily::with(['media', 'items.media', 'items.meta', 'department'])->get();
+        $families = ProductFamily::with(['media', 'items.media', 'meta', 'department'])->get();
 
         DB::enableQueryLog();
         foreach ($families as $family) {

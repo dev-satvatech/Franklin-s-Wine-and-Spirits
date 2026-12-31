@@ -49,7 +49,7 @@ class ProductCreateDeleteTest extends TestCase
     /** @param  array<string, mixed>  $changes */
     private function item(array $changes = []): array
     {
-        return $changes + ['upc' => '036000291452', 'product_item_volume' => '750', 'product_item_volume_unit' => 'ml', 'product_item_pack_count' => '1', 'product_item_country' => ''];
+        return $changes + ['upc' => '036000291452', 'product_item_volume' => '750', 'product_item_volume_unit' => 'ml', 'product_item_pack_count' => '1', 'product_item_container' => ''];
     }
 
     /** @return array{ProductFamily, ProductItem, ProductItem} */
@@ -81,7 +81,7 @@ class ProductCreateDeleteTest extends TestCase
         $this->assertSame(['00036000291452', '750.00', 'ml', ProductStatus::Draft], [$small->product_item_gtin, $small->product_item_volume, $small->product_item_volume_unit, $small->product_item_status]);
         $this->assertSame(['00012345678905', '1.75', 1], [$large->product_item_gtin, $large->product_item_volume, $large->product_item_sort_order]);
         $this->assertSame([$tag->getKey()], $small->tags->modelKeys());
-        $this->assertNotContains('product_item_country', $small->product_item_locked_fields);
+        $this->assertNotContains('product_item_container', $family->product_family_locked_fields);
         $this->assertSame(['012345678905', '00012345678905', 'staff'], array_values($large->barcodes()->sole()->only(['product_barcode_code_raw', 'product_barcode_gtin14', 'product_barcode_source'])));
 
         $this->get($response->json('redirect'))->assertOk()->assertSee('Product family created')->assertSee('012345678905');
@@ -127,9 +127,9 @@ class ProductCreateDeleteTest extends TestCase
 
     public function test_what_bottlepos_owns_is_not_taken_from_the_form(): void
     {
-        $this->postJson('/portal/products', $this->form(['items' => [$this->item(['pos_item_price' => 5, 'product_item_locked_fields' => ['x']])]]))->assertCreated();
+        $this->postJson('/portal/products', $this->form(['items' => [$this->item(['pos_item_price' => 5, 'product_family_locked_fields' => ['x']])]]))->assertCreated();
         $this->assertDatabaseEmpty('pos_items');
-        $this->assertNotContains('x', ProductItem::sole()->product_item_locked_fields);
+        $this->assertNotContains('x', ProductFamily::sole()->product_family_locked_fields ?? []);
     }
 
     public function test_one_item_is_deleted_with_what_belongs_to_it(): void

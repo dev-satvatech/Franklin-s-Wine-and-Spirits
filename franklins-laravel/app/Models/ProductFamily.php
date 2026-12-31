@@ -17,7 +17,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
- * One product page with all its sizes. Website content only (PIM-owned).
+ * One product page with all its sizes, and what they have in common, such as ABV and country. Website content only (PIM-owned).
  */
 #[Fillable([
     'department_id',
@@ -27,7 +27,20 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
     'product_family_slug',
     'product_family_description',
     'product_family_tasting_notes',
+    'product_family_abv',
+    'product_family_ibu',
+    'product_family_thc_mg',
+    'product_family_country',
+    'product_family_state',
+    'product_family_region',
+    'product_family_varietal',
+    'product_family_style',
+    'product_family_origin',
+    'product_family_brewery',
+    'product_family_subtype',
+    'product_family_age_years',
     'product_family_status',
+    'product_family_locked_fields',
     'product_family_meta_title',
     'product_family_meta_description',
     'product_family_og_image',
@@ -36,7 +49,10 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 class ProductFamily extends Model implements OwnsImages
 {
     /** @use HasFactory<ProductFamilyFactory> */
-    use HasFactory, HasProductImages;
+    use HasFactory, HasProductImages {
+        builtInImage as private imagePath;
+        forgetBuiltInImage as private forgetImagePath;
+    }
 
     protected $table = 'product_families';
 
@@ -52,7 +68,11 @@ class ProductFamily extends Model implements OwnsImages
     protected function casts(): array
     {
         return [
+            'product_family_abv' => 'decimal:2',
+            'product_family_ibu' => 'decimal:1',
+            'product_family_thc_mg' => 'decimal:2',
             'product_family_status' => ProductStatus::class,
+            'product_family_locked_fields' => 'array',
         ];
     }
 
@@ -60,6 +80,25 @@ class ProductFamily extends Model implements OwnsImages
     {
         return [new ImageSlot(self::IMAGE_COLLECTION, 'Product images', MediaUsage::ProductFamily, self::IMAGE_VERSIONS, multiple: true, column: 'product_family_og_image',
             minWidth: 200, minHeight: 200, hint: 'The first image is the main one. Best at least 800 px high, the bottle on a plain or see-through background.')];
+    }
+
+    /** An image path in the column or the meta: how products got their image before there were uploads. */
+    public function builtInImage(string $slot): ?string
+    {
+        if ($path = $this->imagePath($slot)) {
+            return $path;
+        }
+        $path = $this->metaValue('image');
+
+        // The test products point at a drawing when there is no photo; that is a placeholder, not an image of the product.
+        return is_string($path) && $path !== '' && ! str_starts_with($path, 'assets/img/placeholders/') && is_file(public_path($path)) ? $path : null;
+    }
+
+    public function forgetBuiltInImage(string $slot): void
+    {
+        $this->forgetImagePath($slot);
+        $this->meta()->where('product_family_meta_key', 'image')->delete();
+        $this->unsetRelation('meta');
     }
 
     public function imageFallback(string $slot): ?array
@@ -75,7 +114,8 @@ class ProductFamily extends Model implements OwnsImages
     {
         $query->whereDoesntHave('media')
             ->where(fn ($q) => $q->whereNull('product_family_og_image')->orWhere('product_family_og_image', ''))
-            ->whereDoesntHave('items', fn ($q) => $q->whereHas('media')->orWhereHas('meta', fn ($m) => $m->where('product_item_meta_key', 'image')->where('product_item_meta_value', 'not like', '%/placeholders/%')));
+            ->whereDoesntHave('meta', fn ($q) => $q->where('product_family_meta_key', 'image')->where('product_family_meta_value', 'not like', '%/placeholders/%'))
+            ->whereDoesntHave('items', fn ($q) => $q->whereHas('media'));
     }
 
     /** @return BelongsTo<Department, $this> */
@@ -106,5 +146,54 @@ class ProductFamily extends Model implements OwnsImages
     public function reviews(): HasMany
     {
         return $this->hasMany(ProductReview::class, 'product_family_id', 'product_family_id');
+    }
+
+    /** @return HasMany<ProductFamilyMeta, $this> */
+    public function meta(): HasMany
+    {
+        return $this->hasMany(ProductFamilyMeta::class, 'product_family_id', 'product_family_id');
+    }
+
+    /**
+     * The first value stored under $key, or $default when there is none.
+     * Uses the loaded "meta" relation when present, so eager-loaded listings make no extra query.
+     */
+    public function metaValue(string $key, mixed $default = null): mixed
+    {
+        $row = $this->relationLoaded('meta')
+            ? $this->meta->firstWhere('product_family_meta_key', $key)
+            : $this->meta()->where('product_family_meta_key', $key)->orderBy('product_family_meta_id')->first();
+
+        return $row ? $row->product_family_meta_value : $default;
+    }
+
+    /**
+     * Every value stored under $key, oldest first.
+     *
+     * @return list<mixed>
+     */
+    public function metaValues(string $key): array
+    {
+        $rows = $this->relationLoaded('meta')
+            ? $this->meta->where('product_family_meta_key', $key)->sortBy('product_family_meta_id')
+            : $this->meta()->where('product_family_meta_key', $key)->orderBy('product_family_meta_id')->get();
+
+        return $rows->pluck('product_family_meta_value')->values()->all();
+    }
+
+    /** Add another value under $key (a key may hold many values). */
+    public function addMeta(string $key, mixed $value): ProductFamilyMeta
+    {
+        $this->unsetRelation('meta');
+
+        return $this->meta()->create(['product_family_meta_key' => $key, 'product_family_meta_value' => $value]);
+    }
+
+    /** Replace every value under $key with this one value. */
+    public function setMeta(string $key, mixed $value): ProductFamilyMeta
+    {
+        $this->meta()->where('product_family_meta_key', $key)->delete();
+
+        return $this->addMeta($key, $value);
     }
 }

@@ -27,58 +27,75 @@ class ProductContentTest extends TestCase
         return app(ProductContentService::class);
     }
 
-    public function test_staff_can_edit_content_and_their_item_edits_are_locked(): void
+    public function test_staff_can_edit_content_and_their_edits_are_locked(): void
     {
-        $item = ProductItem::factory()->create(['product_item_abv' => 40, 'product_item_country' => null]);
+        $family = ProductFamily::factory()->create(['product_family_abv' => 40, 'product_family_country' => null]);
 
-        $result = $this->service()->updateItem($item, ['product_item_abv' => 43, 'product_item_country' => 'US'], ContentSource::Staff);
+        $result = $this->service()->updateFamily($family, ['product_family_abv' => 43, 'product_family_country' => 'US'], ContentSource::Staff);
 
-        $item->refresh();
-        $this->assertSame('43.00', $item->product_item_abv);
-        $this->assertSame('US', $item->product_item_country);
-        $this->assertEqualsCanonicalizing(['product_item_abv', 'product_item_country'], $item->product_item_locked_fields);
-        $this->assertEqualsCanonicalizing(['product_item_abv', 'product_item_country'], $result->updated);
+        $family->refresh();
+        $this->assertSame('43.00', $family->product_family_abv);
+        $this->assertSame('US', $family->product_family_country);
+        $this->assertEqualsCanonicalizing(['product_family_abv', 'product_family_country'], $family->product_family_locked_fields);
+        $this->assertEqualsCanonicalizing(['product_family_abv', 'product_family_country'], $result->updated);
+    }
+
+    public function test_item_edits_are_locked_on_the_family(): void
+    {
+        $family = ProductFamily::factory()->create(['product_family_locked_fields' => ['product_family_abv'], 'product_family_updated_at' => '2026-01-01 00:00:00']);
+        [$small, $large] = ProductItem::factory()->count(2)->create(['product_family_id' => $family->getKey(), 'product_item_container' => null, 'product_item_pack_note' => null]);
+
+        $this->service()->updateItem($small, ['product_item_container' => 'bottle'], ContentSource::Staff);
+        $this->service()->updateItem($small, ['product_item_pack_note' => 'Gift box'], ContentSource::Staff);
+
+        $this->assertSame(['product_family_abv', 'product_item_container', 'product_item_pack_note'], $family->fresh()->product_family_locked_fields);
+        $this->assertSame('2026-01-01 00:00:00', $family->fresh()->product_family_updated_at->toDateTimeString());
+
+        // The lock counts for every item of the family.
+        $result = $this->service()->updateItem($large->fresh(), ['product_item_container' => 'can'], ContentSource::Enrichment);
+        $this->assertSame(['product_item_container' => 'locked by staff'], $result->skipped);
+        $this->assertNull($large->fresh()->product_item_container);
     }
 
     public function test_saving_the_same_value_does_not_lock_the_field(): void
     {
-        $item = ProductItem::factory()->create(['product_item_abv' => 40, 'product_item_locked_fields' => null]);
+        $family = ProductFamily::factory()->create(['product_family_abv' => 40, 'product_family_locked_fields' => null]);
 
-        $result = $this->service()->updateItem($item, ['product_item_abv' => '40.00'], ContentSource::Staff);
+        $result = $this->service()->updateFamily($family, ['product_family_abv' => '40.00'], ContentSource::Staff);
 
         $this->assertSame([], $result->updated);
-        $this->assertNull($item->fresh()->product_item_locked_fields);
+        $this->assertNull($family->fresh()->product_family_locked_fields);
     }
 
     public function test_enrichment_only_fills_empty_unlocked_fields(): void
     {
-        $item = ProductItem::factory()->create([
-            'product_item_abv' => 40,
-            'product_item_country' => null,
-            'product_item_region' => null,
-            'product_item_locked_fields' => ['product_item_region'],
+        $family = ProductFamily::factory()->create([
+            'product_family_abv' => 40,
+            'product_family_country' => null,
+            'product_family_region' => null,
+            'product_family_locked_fields' => ['product_family_region'],
         ]);
 
-        $result = $this->service()->updateItem($item, [
-            'product_item_abv' => 50,          // already has a value
-            'product_item_country' => 'US',    // empty: filled
-            'product_item_region' => 'Speyside', // empty but locked by staff
-            'product_item_status' => 'hidden',  // staff only
+        $result = $this->service()->updateFamily($family, [
+            'product_family_abv' => 50,          // already has a value
+            'product_family_country' => 'US',    // empty: filled
+            'product_family_region' => 'Speyside', // empty but locked by staff
+            'product_family_status' => 'hidden',  // staff only
         ], ContentSource::Enrichment);
 
-        $item->refresh();
-        $this->assertSame('40.00', $item->product_item_abv);
-        $this->assertSame('US', $item->product_item_country);
-        $this->assertNull($item->product_item_region);
-        $this->assertNotSame(ProductStatus::Hidden, $item->product_item_status);
-        $this->assertSame(['product_item_country'], $result->updated);
+        $family->refresh();
+        $this->assertSame('40.00', $family->product_family_abv);
+        $this->assertSame('US', $family->product_family_country);
+        $this->assertNull($family->product_family_region);
+        $this->assertNotSame(ProductStatus::Hidden, $family->product_family_status);
+        $this->assertSame(['product_family_country'], $result->updated);
         $this->assertSame([
-            'product_item_abv' => 'already has a value',
-            'product_item_region' => 'locked by staff',
-            'product_item_status' => 'only staff can change this field',
+            'product_family_abv' => 'already has a value',
+            'product_family_region' => 'locked by staff',
+            'product_family_status' => 'only staff can change this field',
         ], $result->skipped);
         // Enrichment never locks anything.
-        $this->assertSame(['product_item_region'], $item->product_item_locked_fields);
+        $this->assertSame(['product_family_region'], $family->product_family_locked_fields);
     }
 
     public function test_enrichment_never_overwrites_approved_family_content(): void
@@ -104,7 +121,7 @@ class ProductContentTest extends TestCase
         PosItem::factory()->create(['product_item_id' => $item->product_item_id, 'pos_item_price' => 19.99, 'pos_item_qty_on_hand' => 7]);
 
         foreach ([ContentSource::Staff, ContentSource::Enrichment] as $source) {
-            foreach (['pos_item_price' => 1, 'pos_item_qty_on_hand' => 99, 'product_item_gtin' => '00000000000000', 'product_item_locked_fields' => []] as $field => $value) {
+            foreach (['pos_item_price' => 1, 'pos_item_qty_on_hand' => 99, 'product_item_gtin' => '00000000000000', 'product_family_locked_fields' => []] as $field => $value) {
                 try {
                     $this->service()->updateItem($item, [$field => $value], $source);
                     $this->fail("{$field} should be protected for {$source->value}");
@@ -122,22 +139,21 @@ class ProductContentTest extends TestCase
 
     public function test_unlock_lets_enrichment_fill_a_field_again(): void
     {
-        $item = ProductItem::factory()->create(['product_item_region' => null, 'product_item_locked_fields' => ['product_item_region']]);
+        $family = ProductFamily::factory()->create(['product_family_region' => null, 'product_family_locked_fields' => ['product_family_region']]);
 
-        $this->service()->unlock($item, ['product_item_region']);
-        $this->service()->updateItem($item->fresh(), ['product_item_region' => 'Kentucky'], ContentSource::Enrichment);
+        $this->service()->unlock($family, ['product_family_region']);
+        $this->service()->updateFamily($family->fresh(), ['product_family_region' => 'Kentucky'], ContentSource::Enrichment);
 
-        $item->refresh();
-        $this->assertSame('Kentucky', $item->product_item_region);
-        $this->assertNull($item->product_item_locked_fields);
+        $family->refresh();
+        $this->assertSame('Kentucky', $family->product_family_region);
+        $this->assertNull($family->product_family_locked_fields);
     }
 
     public function test_invalid_content_is_refused_and_nothing_is_saved(): void
     {
-        $item = ProductItem::factory()->create(['product_item_abv' => 40]);
+        $item = ProductItem::factory()->create(['product_item_volume' => 375]);
 
         foreach ([
-            ['product_item_abv' => 140],
             ['product_item_volume' => 750, 'product_item_volume_unit' => 'gal'],
             ['product_item_volume' => 750, 'product_item_volume_unit' => null],
             ['product_item_pack_count' => 0],
@@ -147,9 +163,12 @@ class ProductContentTest extends TestCase
                 $this->service()->updateItem($item->fresh(), $changes, ContentSource::Staff);
                 $this->fail('Should be invalid: '.json_encode($changes));
             } catch (ValidationException) {
-                $this->assertSame('40.00', $item->fresh()->product_item_abv);
+                $this->assertSame('375.00', $item->fresh()->product_item_volume);
             }
         }
+
+        $this->expectException(ValidationException::class);
+        $this->service()->updateFamily($item->family, ['product_family_abv' => 140], ContentSource::Staff);
     }
 
     public function test_family_rules_check_slug_status_and_category_department(): void
@@ -189,7 +208,7 @@ class ProductContentTest extends TestCase
         foreach (ProductItem::all() as $item) {
             $data = array_map(fn ($v) => $v instanceof \BackedEnum ? $v->value : $v, $item->only(array_keys(ProductContentRules::item())));
             $validator = Validator::make($data, ProductContentRules::item());
-            $this->assertTrue($validator->passes(), $item->product_item_web_title.': '.json_encode($validator->errors()->all()));
+            $this->assertTrue($validator->passes(), $item->product_item_gtin.': '.json_encode($validator->errors()->all()));
         }
     }
 }

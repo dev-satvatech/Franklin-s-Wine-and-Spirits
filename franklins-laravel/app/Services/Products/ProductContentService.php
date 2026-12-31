@@ -16,7 +16,7 @@ use Illuminate\Support\Facades\Validator;
  *
  * - Only PIM-owned fields can be changed. Anything else (price, stock, barcodes, POS fields, keys)
  *   throws ProtectedFieldException.
- * - Staff edits win. On product items, every field staff change is added to locked_fields.
+ * - Staff edits win. Every field staff change, of a family or of its items, is added to the family's locked_fields.
  * - Enrichment (third-party catalogue data) only fills descriptive fields that are empty and not
  *   locked. It never overwrites approved content and never publishes or hides a product.
  */
@@ -26,30 +26,29 @@ class ProductContentService
     public const ENRICHABLE_FAMILY_FIELDS = [
         'product_family_description',
         'product_family_tasting_notes',
+        'product_family_abv',
+        'product_family_ibu',
+        'product_family_thc_mg',
+        'product_family_country',
+        'product_family_state',
+        'product_family_region',
+        'product_family_varietal',
+        'product_family_style',
+        'product_family_origin',
+        'product_family_brewery',
+        'product_family_subtype',
+        'product_family_age_years',
         'product_family_meta_title',
         'product_family_meta_description',
     ];
 
     /** Item fields enrichment may fill when empty and not locked. */
     public const ENRICHABLE_ITEM_FIELDS = [
-        'product_item_web_title',
         'product_item_volume',
         'product_item_volume_unit',
         'product_item_single_volume',
         'product_item_single_volume_unit',
         'product_item_container',
-        'product_item_abv',
-        'product_item_ibu',
-        'product_item_thc_mg',
-        'product_item_country',
-        'product_item_state',
-        'product_item_region',
-        'product_item_varietal',
-        'product_item_style',
-        'product_item_origin',
-        'product_item_brewery',
-        'product_item_subtype',
-        'product_item_age_years',
     ];
 
     /** @param  array<string, mixed>  $changes */
@@ -61,7 +60,7 @@ class ProductContentService
             $source,
             ProductContentRules::family($family),
             self::ENRICHABLE_FAMILY_FIELDS,
-            locked: [],
+            family: $family,
         );
     }
 
@@ -74,34 +73,35 @@ class ProductContentService
             $source,
             ProductContentRules::item(),
             self::ENRICHABLE_ITEM_FIELDS,
-            locked: $item->product_item_locked_fields ?? [],
+            family: $item->family()->firstOrFail(),
         );
     }
 
     /**
-     * Lets enrichment fill these item fields again (staff decision).
+     * Lets enrichment fill these fields again (staff decision). A lock on an item's field counts for all items of the family.
      *
      * @param  list<string>  $fields
      */
-    public function unlock(ProductItem $item, array $fields): void
+    public function unlock(ProductFamily $family, array $fields): void
     {
-        $item->product_item_locked_fields = array_values(array_diff($item->product_item_locked_fields ?? [], $fields)) ?: null;
-        $item->save();
+        $family->product_family_locked_fields = array_values(array_diff($family->product_family_locked_fields ?? [], $fields)) ?: null;
+        $family->save();
     }
 
     /**
      * @param  array<string, mixed>  $changes
      * @param  array<string, mixed>  $rules
      * @param  list<string>  $enrichable
-     * @param  list<string>  $locked
+     * @param  ProductFamily  $family  the one that keeps the locked fields: $model itself, or the family of an item
      */
-    private function apply(Model $model, array $changes, ContentSource $source, array $rules, array $enrichable, array $locked): ContentChangeResult
+    private function apply(Model $model, array $changes, ContentSource $source, array $rules, array $enrichable, ProductFamily $family): ContentChangeResult
     {
         $protected = array_values(array_diff(array_keys($changes), array_keys($rules)));
         if ($protected !== []) {
             throw ProtectedFieldException::for($protected);
         }
 
+        $locked = $family->product_family_locked_fields ?? [];
         $accepted = [];
         $skipped = [];
         foreach ($changes as $field => $value) {
@@ -124,20 +124,35 @@ class ProductContentService
         $current = array_map(fn ($v) => $v instanceof BackedEnum ? $v->value : $v, $model->only(array_keys($rules)));
         Validator::make(array_merge($current, $accepted), $rules)->validate();
 
-        $updated = DB::transaction(function () use ($model, $accepted, $source) {
+        $updated = DB::transaction(function () use ($model, $accepted, $source, $family) {
             $model->fill($accepted);
             $updated = array_keys($model->getDirty());
-
-            if ($source === ContentSource::Staff && $model instanceof ProductItem && $updated !== []) {
-                $model->product_item_locked_fields = array_values(array_unique(array_merge($model->product_item_locked_fields ?? [], $updated)));
+            $locks = $source === ContentSource::Staff ? $updated : [];
+            if ($model === $family) {
+                $this->lock($family, $locks);
             }
-
             $model->save();
+            if ($model !== $family && $locks !== []) {
+                $this->lock($family, $locks);
+                $family->timestamps = false; // its own details did not change
+                $family->save();
+            }
 
             return $updated;
         });
 
         return new ContentChangeResult($updated, $skipped);
+    }
+
+    /** @param  list<string>  $fields */
+    private function lock(ProductFamily $family, array $fields): void
+    {
+        if ($fields === []) {
+            return;
+        }
+        // Read again: someone else may be saving another item of the family.
+        $locked = ($family->exists ? ProductFamily::query()->lockForUpdate()->find($family->getKey())?->product_family_locked_fields : null) ?? [];
+        $family->product_family_locked_fields = array_values(array_unique([...$locked, ...$fields]));
     }
 
     private function isEmpty(mixed $value): bool

@@ -35,8 +35,7 @@
         <div class="size__fields">
           <x-backend.status-switch name="product_item_status" :id="$bag.'-status'" :bag="$bag" :on="ProductStatus::Published->value" :off="$item->product_item_status->whenOff()->value" :value="$item->product_item_status->value" />
           <x-backend.field name="product_item_sort_order" :id="$bag.'-sort'" :bag="$bag" label="Sort order" type="number" min="0" max="65535" required :value="$item->product_item_sort_order" />
-          @include('backend.catalog.partials.item-fields', ['part' => 'main', 'id' => $bag])
-          @include('backend.catalog.partials.item-fields', ['part' => 'more', 'id' => $bag])
+          @include('backend.catalog.partials.item-fields', ['id' => $bag])
         </div>
         <fieldset class="tag-choices">
           <legend>Tags</legend>

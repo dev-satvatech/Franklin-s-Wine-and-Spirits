@@ -24,7 +24,7 @@ class ProductPicker
         }
 
         return ProductItem::query()
-            ->with(['family.department', 'family.category.parent', 'family.media', 'family.items.media', 'family.items.meta', 'media', 'meta', 'posItems'])
+            ->with(['family.department', 'family.category.parent', 'family.media', 'family.items.media', 'family.meta', 'media', 'posItems'])
             ->where('product_item_status', ProductStatus::Published)
             ->whereHas('family', fn (Builder $q) => $q->where('product_family_status', ProductStatus::Published))
             ->whereHas('posItems', fn (Builder $q) => $q->where('pos_item_is_active', true)->where('pos_item_qty_on_hand', '>', 0))

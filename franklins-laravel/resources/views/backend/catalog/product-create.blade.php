@@ -24,6 +24,7 @@
       <x-backend.status-switch name="product_family_status" :on="ProductStatus::Published->value" :off="ProductStatus::Draft->value" :value="ProductStatus::Draft->value" no="Draft" hint="For the product and all its items. A draft is not on the website." />
       <x-backend.field name="product_family_description" label="Description" optional type="textarea" rows="6" maxlength="20000" data-rich-text />
       <x-backend.field name="product_family_tasting_notes" label="Tasting notes" optional type="textarea" rows="3" maxlength="5000" />
+      @include('backend.catalog.partials.family-details', ['family' => null])
       <x-backend.field name="product_family_meta_title" label="SEO title" optional wide maxlength="255" />
       <x-backend.field name="product_family_meta_description" label="SEO description" optional type="textarea" rows="2" maxlength="500" />
     </div>
