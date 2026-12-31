@@ -67,7 +67,7 @@ class OrderEditor
      */
     public function price(Order $order, array $data, bool $lock = false): ?OrderPrice
     {
-        $order->loadMissing('items.productItem.family.department', 'appliedCoupons', 'payments');
+        $order->loadMissing('items.productItem.family.department', 'items.department', 'appliedCoupons', 'payments');
         $kept = $order->items->filter(fn (OrderItem $item) => isset($data['items'][$item->getKey()]));
         $itemsChanged = $data['new_items'] !== [] || $kept->count() !== $order->items->count()
             || $kept->contains(fn (OrderItem $item) => $item->order_item_quantity !== $data['items'][$item->getKey()]);
@@ -76,7 +76,7 @@ class OrderEditor
             return null;
         }
 
-        $lines = [...$kept->map(fn (OrderItem $item) => $this->keptLine($item, $data['items'][$item->getKey()]))->values(), ...$this->newLines($order, $data['new_items'])];
+        $lines = [...$kept->map(fn (OrderItem $item) => $this->keptLine($order, $item, $data['items'][$item->getKey()]))->values(), ...$this->newLines($order, $data['new_items'])];
         if ($lines === []) {
             throw new OrderWorkflowException('An order needs at least one item. To drop everything, cancel the order instead.');
         }
@@ -140,7 +140,7 @@ class OrderEditor
         return $changes;
     }
 
-    private function keptLine(OrderItem $item, int $quantity): CartLine
+    private function keptLine(Order $order, OrderItem $item, int $quantity): CartLine
     {
         if ($quantity > $item->order_item_quantity) {
             $pos = $item->posItem;
@@ -155,7 +155,7 @@ class OrderEditor
         return new CartLine(
             cartItemId: $item->getKey(),
             posItemId: (int) $item->pos_item_id,
-            productItemId: $item->product_item_id,
+            productItemId: $item->product_item_id ?? $this->deletedProduct($order, $item),
             name: $item->order_item_name,
             sizeLabel: (string) $item->order_item_size_label,
             url: null,
@@ -168,8 +168,15 @@ class OrderEditor
             taxRate: $taxable ? $this->tax->rate() : 0.0,
             taxCents: 0,
             problem: null,
-            departmentKey: $item->productItem?->family?->department?->department_key,
+            departmentKey: ($item->productItem?->family?->department ?? $item->department)?->department_key,
         );
+    }
+
+    /** The product item a line had before it was deleted, from the order's promo codes: a code for that product keeps working. */
+    private function deletedProduct(Order $order, OrderItem $item): ?int
+    {
+        return $order->appliedCoupons->flatMap(fn ($coupon) => $coupon->order_applied_coupon_snapshot['lines'] ?? [])
+            ->first(fn (array $line) => $item->pos_item_id !== null && ($line['pos_item_id'] ?? null) === $item->pos_item_id)['product_item_id'] ?? null;
     }
 
     /**

@@ -30,14 +30,15 @@ class ProductDetails
             ->loadCount(['reviews', 'reviews as waiting_count' => fn ($q) => $q->where('product_review_status', ReviewStatus::Pending)]);
 
         $inUse = $this->remover->inUse($family->items->modelKeys());
+        $orders = $this->remover->orders($family->items->modelKeys());
         $sizes = $family->items->sortBy([['product_item_sort_order', 'asc'], ['product_item_id', 'asc']])->map(fn (ProductItem $item) => $this->size($item) + [
             'blocked' => $this->remover->itemProblem($item->getKey(), $inUse, $family->items->count()),
-            'goes' => 'Its images, tags, barcodes and places on wishlists are deleted too. '.$this->afterDeleting($item->posItems->isNotEmpty()),
+            'goes' => 'Its images, tags, barcodes and places on wishlists are deleted too. '.$this->ordersStay(isset($orders[$item->getKey()])).$this->afterDeleting($item->posItems->isNotEmpty()),
         ])->values()->all();
 
         return [
             'blocked' => $this->remover->familyProblem($inUse),
-            'goes' => $this->goesWithFamily($family, array_column($sizes, 'label')),
+            'goes' => $this->goesWithFamily($family, array_column($sizes, 'label'), $orders !== []),
             'added' => $this->when($family->product_family_created_at),
             'changed' => $this->when($family->product_family_updated_at),
             'reviews' => $family->reviews_count,
@@ -78,7 +79,7 @@ class ProductDetails
     }
 
     /** What the popup says goes with the product. @param  list<string>  $labels  of its items */
-    private function goesWithFamily(ProductFamily $family, array $labels): string
+    private function goesWithFamily(ProductFamily $family, array $labels, bool $sold): string
     {
         $shown = array_slice($labels, 0, 5);
         $more = count($labels) - count($shown);
@@ -86,7 +87,12 @@ class ProductDetails
         $items = $count === 0 ? '' : 'This also deletes its '.($count === 1 ? 'product item' : "{$count} product items").' ('.implode(', ', $shown).($more > 0 ? " and {$more} more" : '').')'
             .($family->reviews_count > 0 ? ' and '.number_format($family->reviews_count).' '.Str::plural('review', $family->reviews_count) : '').', with all images, tags, barcodes and places on wishlists. ';
 
-        return $items.$this->afterDeleting($family->items->contains(fn (ProductItem $item) => $item->posItems->isNotEmpty()));
+        return $items.$this->ordersStay($sold).$this->afterDeleting($family->items->contains(fn (ProductItem $item) => $item->posItems->isNotEmpty()));
+    }
+
+    private function ordersStay(bool $sold): string
+    {
+        return $sold ? 'Orders keep their items and prices, but no longer link to the product. ' : '';
     }
 
     private function afterDeleting(bool $inBottlePos): string

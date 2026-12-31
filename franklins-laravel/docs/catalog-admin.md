@@ -105,9 +105,11 @@ the draft sizes; hidden sizes stay hidden. Hiding leaves drafts as they are.
 
 On the product's page (`products.delete`, `ProductRemover`), after a popup that names it and what goes with it.
 
-- **Not possible** for an item that is on any order or chosen in a coupon, nor for a product with such an item. The button is off and says why; the server checks again. Inactive hides it instead.
+- **Not possible** for an item that is chosen in a coupon, nor for a product with such an item. The button is off and says why; the server checks again. Inactive hides it instead.
 - **The only item** of a product goes with the product, not alone.
 - **Goes along:** images, tags, barcodes, wishlist entries, and with the product its reviews.
+- **Orders stay complete** (owner request 2026-12-31): a line keeps its name, size, UPC, prices, tax and the department, category and brand it was sold under. Only its link to the
+  product goes, so it shows the placeholder image and no product link. Reports count it by its name and size. A New or Preparing order can still be edited, and its promo codes still count.
 - **Stays:** the BottlePOS record, without a product. In a cart it shows as no longer available. The next import that has the item makes a new draft product for it.
 
 ## Not built

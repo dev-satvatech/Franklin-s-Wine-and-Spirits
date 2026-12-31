@@ -351,4 +351,32 @@ class OrderEditTest extends TestCase
         $this->getJson(route('admin.products.search', ['q' => 'gin']))->assertUnauthorized();
         $this->assertSame('Pat', $order->fresh()->order_first_name);
     }
+
+    public function test_promo_codes_keep_working_after_the_product_is_deleted(): void
+    {
+        foreach (['department', 'product'] as $for) {
+            $pos = $this->product("House {$for}", 25);
+            $item = $pos->productItem;
+            $order = $this->order(['order_discount_total' => 5, 'order_tax_total' => 4.39, 'order_total' => 49.39], $pos);
+            $order->items()->update(['department_id' => $item->family->department_id, 'order_item_discount_amount' => 5]);
+            $order->appliedCoupons()->create([
+                'order_applied_coupon_code' => 'TEN', 'order_applied_coupon_discount_type' => CouponDiscountType::Percentage, 'order_applied_coupon_discount_value' => 10, 'order_applied_coupon_discount_amount' => 5,
+                'order_applied_coupon_snapshot' => [
+                    'products' => $for === 'product' ? (string) $item->getKey() : null, 'product_type' => $for === 'department' ? $item->family->department->department_key : null,
+                    'lines' => [['pos_item_id' => $pos->getKey(), 'product_item_id' => $item->getKey(), 'discount' => '5.00']],
+                ],
+            ]);
+            $family = $item->family;
+            $item->delete();
+            $family->delete();
+
+            // One less and back: 10% of $25.00, then of $50.00.
+            $line = $order->items()->sole();
+            $this->assertNull($line->product_item_id);
+            foreach ([1 => '2.50', 2 => '5.00'] as $quantity => $discount) {
+                $this->save($order, ['items' => [$line->getKey() => $quantity]])->assertOk();
+                $this->assertSame($discount, $order->fresh()->order_discount_total, "{$for} {$quantity}");
+            }
+        }
+    }
 }

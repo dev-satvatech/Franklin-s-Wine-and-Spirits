@@ -13,17 +13,15 @@ use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 /**
- * Deletes a product family or one of its product items. Orders and coupons point at product items, so what is on one of them can't
- * be deleted. Images, tags, barcodes, wishlist entries and reviews go along. The BottlePOS record stays, without a product: only
- * the import changes those.
+ * Deletes a product family or one of its product items. What a coupon points at can't be deleted. Images, tags, barcodes, wishlist
+ * entries and reviews go along. Orders stay as they are: a line has its own copy of the name, size, UPC and prices, and the database
+ * only takes away its link to the product. The BottlePOS record stays, without a product: only the import changes those.
  */
 class ProductRemover
 {
     /** Why each item can't be deleted, only for those that can't. @param  list<int>  $items  product item IDs @return array<int, string> */
     public function inUse(array $items): array
     {
-        $orders = OrderItem::query()->whereIn('product_item_id', $items)->groupBy('product_item_id')
-            ->selectRaw('product_item_id, COUNT(DISTINCT order_id) AS orders')->toBase()->pluck('orders', 'product_item_id');
         $coupons = [];
         foreach (Coupon::query()->whereNotNull('coupon_products')->orWhereNotNull('coupon_exclude_products')->get() as $coupon) {
             foreach (array_unique([...$coupon->productList(), ...$coupon->excludedProductList()]) as $id) {
@@ -33,16 +31,19 @@ class ProductRemover
 
         $reasons = [];
         foreach ($items as $id) {
-            $uses = array_filter([
-                isset($orders[$id]) ? 'on '.number_format((int) $orders[$id]).' '.Str::plural('order', (int) $orders[$id]) : null,
-                isset($coupons[$id]) ? 'chosen in the '.Str::plural('coupon', count($coupons[$id])).' '.implode(', ', $coupons[$id]) : null,
-            ]);
-            if ($uses !== []) {
-                $reasons[$id] = implode(' and ', $uses);
+            if (isset($coupons[$id])) {
+                $reasons[$id] = 'chosen in the '.Str::plural('coupon', count($coupons[$id])).' '.implode(', ', $coupons[$id]);
             }
         }
 
         return $reasons;
+    }
+
+    /** On how many orders each item is; items on none are left out. @param  list<int>  $items @return array<int, int> */
+    public function orders(array $items): array
+    {
+        return OrderItem::query()->whereIn('product_item_id', $items)->groupBy('product_item_id')
+            ->selectRaw('product_item_id, COUNT(DISTINCT order_id) AS orders')->toBase()->pluck('orders', 'product_item_id')->map(fn ($count) => (int) $count)->all();
     }
 
     /** Why the whole product can't be deleted, or null. @param  array<int, string>  $inUse  of its items */
@@ -51,7 +52,7 @@ class ProductRemover
         return match (count($inUse)) {
             0 => null,
             1 => 'It can’t be deleted: one of its product items is '.reset($inUse).'. Set it to Inactive to hide it.',
-            default => 'It can’t be deleted: '.count($inUse).' of its product items are on orders or chosen in coupons. Set it to Inactive to hide it.',
+            default => 'It can’t be deleted: '.count($inUse).' of its product items are chosen in coupons. Set it to Inactive to hide it.',
         };
     }
 
@@ -65,7 +66,7 @@ class ProductRemover
         };
     }
 
-    /** @throws ValidationException while an item is on an order or in a coupon */
+    /** @throws ValidationException while an item is in a coupon */
     public function deleteFamily(ProductFamily $family, User $staff): void
     {
         $items = DB::transaction(function () use ($family) {
@@ -79,7 +80,7 @@ class ProductRemover
         Log::info('Product deleted', ['product_family_id' => $family->getKey(), 'name' => $family->product_family_name, 'product_item_ids' => $items, 'by_user_id' => $staff->getKey()]);
     }
 
-    /** @throws ValidationException while it is on an order or in a coupon, or the only one */
+    /** @throws ValidationException while it is in a coupon, or the only one */
     public function deleteItem(ProductFamily $family, ProductItem $item, User $staff): void
     {
         DB::transaction(function () use ($family, $item) {
