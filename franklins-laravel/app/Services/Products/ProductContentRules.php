@@ -5,6 +5,7 @@ namespace App\Services\Products;
 use App\Enums\ProductStatus;
 use App\Models\ProductFamily;
 use App\Rules\CategoryInDepartment;
+use App\Support\Countries;
 use Illuminate\Validation\Rule;
 
 /**
@@ -41,7 +42,8 @@ class ProductContentRules
             'product_family_abv' => ['nullable', 'numeric', 'min:0', 'max:100'],
             'product_family_ibu' => ['nullable', 'numeric', 'min:0', 'max:1000'],
             'product_family_thc_mg' => ['nullable', 'numeric', 'min:0', 'max:99999'],
-            'product_family_country' => $text100,
+            // What was typed before there was a list can stay until someone chooses a country.
+            'product_family_country' => ['nullable', 'string', Rule::in([...array_keys(Countries::options()), ...array_filter([$existing?->getOriginal('product_family_country')])])],
             'product_family_state' => $text100,
             'product_family_region' => $text100,
             'product_family_varietal' => $text100,
