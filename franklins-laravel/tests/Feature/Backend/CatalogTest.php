@@ -377,4 +377,42 @@ class CatalogTest extends TestCase
             $this->assertSame($names, $this->found('products', 'sort=name&status=published&'.$filter));
         }
     }
+
+    public function test_the_country_is_chosen_by_name_and_saved_as_a_code(): void
+    {
+        $family = $this->product('Four Roses', ['product_family_country' => 'US']);
+        $page = "/portal/products/{$family->getKey()}";
+
+        $html = $this->get($page)->assertOk()->getContent();
+        $this->assertMatchesRegularExpression('/<select id="product_family_country"[^>]*data-search-select=""/', $html);
+        $this->assertMatchesRegularExpression('/<option value="US"\s+selected\s*>United States</', $html);
+        $this->assertMatchesRegularExpression('/<option value="IN"\s*>India</', $this->get('/portal/products/create')->getContent());
+
+        $this->putJson($page, $this->productForm($family, ['product_family_country' => 'GB']))->assertOk();
+        $this->assertSame('GB', $family->fresh()->product_family_country);
+        $this->assertMatchesRegularExpression('/<option value="GB"\s+selected\s*>United Kingdom</', $this->get($page)->getContent());
+        foreach (['United Kingdom', 'gb', 'ZZ', ['GB', 'US']] as $wrong) {
+            $this->putJson($page, $this->productForm($family, ['product_family_country' => $wrong]))->assertJsonValidationErrors('product_family_country');
+        }
+        $this->putJson($page, $this->productForm($family, ['product_family_country' => '']))->assertOk();
+        $this->assertNull($family->fresh()->product_family_country);
+    }
+
+    public function test_a_country_typed_before_there_was_a_list_is_not_lost(): void
+    {
+        $values = ['france' => 'FR', 'U.S.A.' => 'US', 'uk' => 'GB', 'Åland islands' => 'AX', 'Scotland' => 'Scotland', 'IT' => 'IT'];
+        $families = array_map(fn (string $old) => $this->product($old, ['product_family_country' => $old]), array_keys($values));
+
+        // Also before the migration, the page shows the country and saving keeps it.
+        $this->get("/portal/products/{$families[0]->getKey()}")->assertOk()->assertSee('France');
+
+        (require database_path('migrations/2026_12_31_110000_store_product_countries_as_codes.php'))->up();
+        $this->assertSame(array_values($values), array_map(fn (ProductFamily $family) => $family->fresh()->product_family_country, $families));
+
+        $scotch = $families[4];
+        $page = "/portal/products/{$scotch->getKey()}";
+        $this->get($page)->assertSee('>Scotland</option>', false);
+        $this->putJson($page, $this->productForm($scotch, ['product_family_country' => 'Scotland']))->assertOk();
+        $this->assertSame('Scotland', $scotch->fresh()->product_family_country);
+    }
 }

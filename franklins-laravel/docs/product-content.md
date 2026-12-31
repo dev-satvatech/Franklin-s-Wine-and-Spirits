@@ -32,6 +32,7 @@ Every change to website content (from the Admin Panel, `docs/catalog-admin.md`, 
 - Status: `draft`, `published` or `hidden`.
 - A family's category must be in the family's department (`App\Rules\CategoryInDepartment`).
 - Volume units: `ml`, `l` or `oz` (D039). A unit is required when a volume is given.
+- Country: a code from `config/countries.php`, or the text the product already had.
 - ABV 0–100, IBU 0–1000, pack count 1 or more, age 0–200 years.
 
 All 162 seeded test families and 216 items pass these rules (`ProductContentTest`).

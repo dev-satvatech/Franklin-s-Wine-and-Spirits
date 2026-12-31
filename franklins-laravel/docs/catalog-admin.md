@@ -48,6 +48,8 @@ To add a filter, add it to `defineFilters()` and `narrow()` of the list's class.
   The product page shows them; the forms have no field for them, and `ProductContentService` refuses them.
 - **Product filters:** price is what a shopper pays (the sale price when there is one), and one size must be within both limits.
   Only active BottlePOS records count. A category includes its subcategories.
+- **Country** of a product is a searchable list (Select2) of `config/countries.php`: full names on the page, the code (`US`) in `product_family_country`. A text from before the
+  list that is no country in it, such as Scotland, stays until someone chooses another.
 - **Product details** (ABV, country, type, ...) are on the product and count for all its sizes.
 - **A changed field of a product or a size is locked** against third-party enrichment (`docs/product-content.md`).
 - **Slugs** of departments and categories can be changed. Menus, coupons and `config/shop.php` use a fixed key
