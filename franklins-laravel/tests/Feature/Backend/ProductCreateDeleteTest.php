@@ -16,8 +16,12 @@ use App\Models\ProductItem;
 use App\Models\ProductReview;
 use App\Models\ProductTag;
 use App\Models\User;
+use App\Services\Cart\CartLine;
+use App\Services\Coupons\CouponCalculator;
+use App\Services\Orders\OrderPresenter;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Storage;
 use Tests\TestCase;
 
@@ -186,25 +190,53 @@ class ProductCreateDeleteTest extends TestCase
         $this->get("/portal/products/{$family->getKey()}")->assertNotFound();
     }
 
-    public function test_what_is_on_an_order_or_in_a_coupon_is_not_deleted(): void
+    public function test_deleting_keeps_the_orders_and_only_unlinks_them(): void
     {
-        [$family, $sold, $free] = $this->product();
-        $line = OrderItem::factory()->for(Order::factory())->create(['product_item_id' => $sold->getKey()]);
+        [$family, $sold, $other] = $this->product();
+        $order = Order::factory()->create();
+        $lines = collect([$sold, $other])->map(fn (ProductItem $item) => OrderItem::factory()->for($order)->create([
+            'product_item_id' => $item->getKey(), 'department_id' => $this->department->getKey(), 'order_item_name' => 'Four Roses', 'order_item_size_label' => '750ml', 'order_item_gtin' => '00036000291452',
+        ]));
+        $before = [$order->fresh()->getAttributes(), $lines->map(fn (OrderItem $line) => Arr::except($line->fresh()->getAttributes(), 'product_item_id'))->all()];
         $page = "/portal/products/{$family->getKey()}";
 
-        $this->get($page)->assertSee('It can’t be deleted: it is on 1 order.')->assertSee('one of its product items is on 1 order');
-        $this->from($page)->delete($page)->assertRedirect($page)->assertSessionHasErrors('delete');
-        $this->delete("{$page}/sizes/{$sold->getKey()}")->assertSessionHasErrors('delete');
-        $this->assertSame($sold->getKey(), $line->refresh()->product_item_id);
+        $this->get($page)->assertSee('Orders keep their items and prices')->assertDontSee('It can’t be deleted');
+        $this->delete("{$page}/sizes/{$sold->getKey()}")->assertSessionHasNoErrors();
+        $this->assertSame([null, $other->getKey()], $lines->map(fn (OrderItem $line) => $line->fresh()->product_item_id)->all());
+        $this->delete($page)->assertSessionHasNoErrors()->assertRedirect('/portal/products');
 
-        foreach (['coupon_products', 'coupon_exclude_products'] as $column) {
-            $coupon = Coupon::factory()->create(['coupon_code' => 'SPRING', $column => '999,'.$free->getKey()]);
-            $this->delete("{$page}/sizes/{$free->getKey()}")->assertSessionHasErrors(['delete' => 'It can’t be deleted: it is chosen in the coupon SPRING. Set it to Inactive to hide it.']);
-            $coupon->delete();
+        $this->assertModelMissing($family);
+        $this->assertSame([null, null], $lines->map(fn (OrderItem $line) => $line->fresh()->product_item_id)->all());
+        $this->assertSame($before, [$order->fresh()->getAttributes(), $lines->map(fn (OrderItem $line) => Arr::except($line->fresh()->getAttributes(), 'product_item_id'))->all()]);
+
+        // The order still opens and shows what was sold, for staff, in the email and in the report.
+        $this->get(route('admin.orders.show', $order))->assertOk()->assertSee('Four Roses')->assertSee('00036000291452');
+        $line = app(OrderPresenter::class)->forEmail($order->fresh())['items'][0];
+        $this->assertSame(['Four Roses', '750ml', null, null], [$line['name'], $line['size'], $line['url'], $line['image']]);
+    }
+
+    public function test_a_coupon_only_for_a_deleted_product_works_on_nothing(): void
+    {
+        [$family, $item, $other] = $this->product();
+        $coupon = Coupon::factory()->create(['coupon_code' => 'SPRING', 'coupon_products' => (string) $item->getKey()]);
+        $page = "/portal/products/{$family->getKey()}";
+
+        $this->get($page)->assertSee('It is chosen in the coupon SPRING')->assertDontSee('It can’t be deleted');
+        $this->delete("{$page}/sizes/{$item->getKey()}")->assertSessionHasNoErrors();
+        $this->assertModelMissing($item);
+
+        // An empty list would mean every product.
+        $this->assertSame([(string) $item->getKey()], $coupon->refresh()->productList());
+        $this->get("/portal/coupons/{$coupon->getKey()}")->assertOk()->assertSee("Product {$item->getKey()} (deleted)");
+        foreach ([$other->getKey(), null] as $id) {
+            $line = new CartLine(1, 1, $id, 'Rum', '', null, '', 1000, 1000, 1, 1, 1000, 0.0, 0, null, $this->department->department_key);
+            $this->assertSame(0, app(CouponCalculator::class)->evaluate($coupon, [$line], 1000, null, null, [1 => 1000])->discountCents);
         }
-        $this->delete("{$page}/sizes/{$free->getKey()}")->assertSessionHasNoErrors();
-        $this->assertModelMissing($free);
-        $this->assertModelExists($family);
+
+        $coupon->update(['coupon_products' => null, 'coupon_exclude_products' => (string) $other->getKey()]);
+        $this->delete($page)->assertRedirect('/portal/products')->assertSessionHasNoErrors();
+        $this->assertModelMissing($family);
+        $this->assertModelExists($coupon);
     }
 
     public function test_shop_managers_add_products_but_only_admins_delete_them(): void

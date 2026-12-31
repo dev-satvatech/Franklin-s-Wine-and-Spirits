@@ -124,7 +124,7 @@ class PermissionCatalog
         'products.view' => 'Open the products list and each product, without changing anything.',
         'products.create' => 'Add new product families with their product items.',
         'products.edit' => 'Change the website details, images and sizes of products.',
-        'products.delete' => 'Delete product families and product items that are not on an order or in a coupon.',
+        'products.delete' => 'Delete product families and product items. Orders stay.',
         'products.import' => 'Import inventory from a BottlePOS CSV file, see every earlier import and download its file. The files hold cost prices.',
         'departments.view' => 'Open the departments list and each department, without changing anything.',
         'departments.create' => 'Add new departments.',

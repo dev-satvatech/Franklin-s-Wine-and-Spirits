@@ -77,6 +77,12 @@ class OrderItem extends Model
         return $this->belongsTo(ProductItem::class, 'product_item_id', 'product_item_id');
     }
 
+    /** The one it was sold under. @return BelongsTo<Department, $this> */
+    public function department(): BelongsTo
+    {
+        return $this->belongsTo(Department::class, 'department_id', 'department_id');
+    }
+
     /** @return BelongsToMany<Delivery, $this> */
     public function deliveries(): BelongsToMany
     {
