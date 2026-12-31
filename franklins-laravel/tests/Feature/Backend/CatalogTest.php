@@ -243,8 +243,8 @@ class CatalogTest extends TestCase
         $tag = ProductTag::factory()->create(['product_tag_name' => 'Staff pick']);
         $form = [
             'product_item_status' => 'published', 'product_item_sort_order' => 3, 'product_item_pack_count' => 1, 'product_item_volume' => $item->product_item_volume,
-            'product_item_volume_unit' => 'ml', 'product_item_container' => 'bottle', 'product_item_abv' => '45', 'tags' => [$tag->getKey()],
-            'pos_item_price' => 1, 'pos_item_qty_on_hand' => 999, 'product_item_gtin' => '123', 'product_item_locked_fields' => [],
+            'product_item_volume_unit' => 'ml', 'product_item_container' => 'bottle', 'product_item_pack_note' => 'Gift box', 'tags' => [$tag->getKey()],
+            'pos_item_price' => 1, 'pos_item_qty_on_hand' => 999, 'product_item_gtin' => '123', 'product_family_locked_fields' => [],
         ];
         $url = "/portal/products/{$family->getKey()}/sizes/{$item->getKey()}";
 
@@ -254,9 +254,9 @@ class CatalogTest extends TestCase
         $this->assertNull($item->product_item_gtin);
         $this->assertSame(['Staff pick'], $item->tags()->pluck('product_tag_name')->all());
         // Only what changed is locked against enrichment.
-        $this->assertEqualsCanonicalizing(['product_item_sort_order', 'product_item_abv'], $item->product_item_locked_fields);
+        $this->assertEqualsCanonicalizing(['product_item_sort_order', 'product_item_pack_note'], $item->family->product_family_locked_fields);
 
-        $this->putJson($url, ['product_item_abv' => 200, 'tags' => [999]] + $form)->assertJsonValidationErrors(['product_item_abv', 'tags.0']);
+        $this->putJson($url, ['product_item_pack_count' => 0, 'tags' => [999]] + $form)->assertJsonValidationErrors(['product_item_pack_count', 'tags.0']);
         $this->from('/portal/products')->put($url, ['product_item_pack_count' => 0] + $form)->assertSessionHasErrorsIn('item-'.$item->getKey(), 'product_item_pack_count');
         unset($form['tags']); // nothing ticked
         $this->putJson($url, $form)->assertOk();

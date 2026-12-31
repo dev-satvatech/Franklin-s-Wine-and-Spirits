@@ -3,7 +3,7 @@
 namespace App\Support;
 
 /**
- * Country names for codes stored on products (product_item_country holds ISO 3166-1 alpha-2 codes such
+ * Country names for codes stored on products (product_family_country holds ISO 3166-1 alpha-2 codes such
  * as "US"). The list is config/countries.php.
  */
 final class Countries

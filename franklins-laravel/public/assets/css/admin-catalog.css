@@ -111,8 +111,6 @@
 .new-item__head { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 36px; }
 .new-item__head h3 { margin: 0; font-size: 14px; }
 .new-item__head h3:focus { outline: none; }
-.new-item__more > summary { padding: 10px 0; font-size: 14px; font-weight: 600; color: var(--accent); cursor: pointer; }
-.new-item__more > .tag-choices { margin-top: 14px; }
 .new-product__actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
 .pos { margin: 0; padding: 14px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface-2); grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); }
 .pos .info__text { margin: 0; overflow-wrap: anywhere; }

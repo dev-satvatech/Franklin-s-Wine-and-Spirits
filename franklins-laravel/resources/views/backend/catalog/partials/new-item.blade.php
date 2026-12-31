@@ -10,19 +10,13 @@
   </div>
   <div class="size__fields">
     <x-backend.field :name="'items['.$i.'][upc]'" :id="$id.'-upc'" label="UPC" required maxlength="32" inputmode="numeric" spellcheck="false" />
-    @include('backend.catalog.partials.item-fields', ['part' => 'main', 'id' => $id, 'bag' => 'default', 'item' => null, 'in' => 'items['.$i.']'])
+    @include('backend.catalog.partials.item-fields', ['id' => $id, 'bag' => 'default', 'item' => null, 'in' => 'items['.$i.']'])
   </div>
-  <details class="new-item__more">
-    <summary>More details and tags</summary>
-    <div class="size__fields">
-      @include('backend.catalog.partials.item-fields', ['part' => 'more', 'id' => $id, 'bag' => 'default', 'item' => null, 'in' => 'items['.$i.']'])
-    </div>
-    <fieldset class="tag-choices">
-      <legend>Tags</legend>
-      @foreach ($tags as $tag)
-        <label class="email-check"><input type="checkbox" name="items[{{ $i }}][tags][]" value="{{ $tag->product_tag_id }}" @checked(in_array($tag->product_tag_id, $ticked, true))><x-backend.tag-pill :tag="$tag" /></label>
-      @endforeach
-      <span class="edit-field__error" data-error="items.{{ $i }}.tags">{{ $errors->first("items.{$i}.tags.*") }}</span>
-    </fieldset>
-  </details>
+  <fieldset class="tag-choices">
+    <legend>Tags</legend>
+    @foreach ($tags as $tag)
+      <label class="email-check"><input type="checkbox" name="items[{{ $i }}][tags][]" value="{{ $tag->product_tag_id }}" @checked(in_array($tag->product_tag_id, $ticked, true))><x-backend.tag-pill :tag="$tag" /></label>
+    @endforeach
+    <span class="edit-field__error" data-error="items.{{ $i }}.tags">{{ $errors->first("items.{$i}.tags.*") }}</span>
+  </fieldset>
 </section>

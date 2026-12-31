@@ -6,7 +6,7 @@
 |--------------------------------------------------------------------------
 |
 | ISO 3166-1 alpha-2 code => English short name, for showing product countries (stored as codes,
-| e.g. product_item_country = "US") to shoppers. Generated once from the ICU data in PHP intl so the
+| e.g. product_family_country = "US") to shoppers. Generated once from the ICU data in PHP intl so the
 | app does not need the intl extension at runtime. Read through App\Support\Countries.
 |
 */

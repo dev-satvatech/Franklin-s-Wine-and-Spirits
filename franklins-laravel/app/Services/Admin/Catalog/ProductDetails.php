@@ -49,12 +49,12 @@ class ProductDetails
     /** @return array<string, mixed> */
     public function size(ProductItem $item): array
     {
-        $item->loadMissing(['posItems', 'barcodes', 'tags.media', 'media', 'meta']);
+        $item->loadMissing(['posItems', 'barcodes', 'tags.media', 'media']);
         $offer = ItemOffer::for($item);
 
         return [
             'item' => $item,
-            'label' => ProductLabels::size($item) ?: ($item->product_item_web_title ?? 'Size #'.$item->getKey()),
+            'label' => ProductLabels::size($item) ?: 'Size #'.$item->getKey(),
             'price' => $offer ? ProductLabels::money($offer->price) : 'No price',
             'stock' => match (true) {
                 $offer === null => ['text' => 'Not in BottlePOS', 'css' => 'due'],

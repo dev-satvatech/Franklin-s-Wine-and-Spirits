@@ -82,7 +82,7 @@ class StoreProductRequest extends CatalogRequest
             }
         }
 
-        return ['items.*.upc' => 'UPC', 'items.*.product_item_abv' => 'ABV', 'items.*.product_item_ibu' => 'IBU', 'items.*.product_item_thc_mg' => 'THC mg'] + $names;
+        return ['items.*.upc' => 'UPC'] + $names;
     }
 
     /** @return array<string, string> */

@@ -114,6 +114,9 @@ Indexes: `slug` unique; `(category_id, status)`; `brand_id`.
 This is one sellable size or format, for example 750ml, 1.75L or a 6-pack. Its attributes drive the shop
 filters.
 
+*Changed 2026-12-31 (P540): abv, ibu, thc_mg, country, state, region, varietal, style, origin, brewery, subtype, age_years and locked_fields are now
+columns of `product_families`, and web_title is gone. See `docs/product-content.md`.*
+
 | Column | Type | Owner | Notes |
 |---|---|---|---|
 | product_family_id | FK → product_families | PIM | |
@@ -140,6 +143,8 @@ in CLAUDE.md §11 is known and fixed, and a new attribute is then one small migr
 (for example "can / bottle") maps to `container`; please confirm that.
 
 ### 3.5a `product_item_meta` (added 2026-12-21, owner request)
+*Changed 2026-12-31 (P540): renamed to `product_family_meta`, and it belongs to `product_families`.*
+
 Extra key/value information for one product item, such as awards, serving tips or supplier notes. It is
 PIM-owned, and the sync never writes here.
 
@@ -406,7 +411,7 @@ erDiagram
     categories ||--o{ product_families : groups
     product_families ||--o{ product_items : "sizes / formats"
     product_items ||--o{ product_barcodes : "identified by"
-    product_items ||--o{ product_item_meta : "extra info"
+    product_families ||--o{ product_family_meta : "extra info"
     product_items ||--o{ store_items : "matched by GTIN"
     users ||--o{ carts : owns
     carts ||--o{ cart_items : contains

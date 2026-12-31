@@ -254,7 +254,6 @@
       var inForm = name.split('.').reduce(function (all, part) { return all + '[' + part + ']'; }); // items.0.upc is items[0][upc]
       var field = form.elements[inForm] || form.elements[inForm + '[]'];
       line.textContent = key ? errors[key][0] : '';
-      if (key && line.closest('details')) line.closest('details').open = true;
       if (field && field.setAttribute) {
         if (key) field.setAttribute('aria-invalid', 'true');
         else field.removeAttribute('aria-invalid');

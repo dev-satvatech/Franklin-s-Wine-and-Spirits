@@ -123,7 +123,7 @@ class CouponDetails
 
     private static function name(ProductItem $item): string
     {
-        return implode(' · ', array_unique(array_filter([$item->family->product_family_name, ProductLabels::size($item) ?: $item->product_item_web_title])));
+        return implode(' · ', array_unique(array_filter([$item->family->product_family_name, ProductLabels::size($item)])));
     }
 
     /**

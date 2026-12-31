@@ -106,9 +106,9 @@ class ProductPage
             'currentImage' => $current,
             'placeholder' => $this->images->placeholder($department, 'large'),
             'metaLine' => implode(' · ', array_filter([
-                $item->product_item_subtype,
-                implode(', ', array_filter([$item->product_item_state, Countries::name($item->product_item_country)])),
-                $item->product_item_abv !== null ? ProductLabels::abv($item->product_item_abv).' ABV' : null,
+                $family->product_family_subtype,
+                implode(', ', array_filter([$family->product_family_state, Countries::name($family->product_family_country)])),
+                $family->product_family_abv !== null ? ProductLabels::abv($family->product_family_abv).' ABV' : null,
             ])),
             'optionLabel' => $sizes->contains(fn ($s) => $s['item']->product_item_volume === null) ? 'Option' : 'Size',
             'sizes' => $sizes->map(fn ($s) => array_diff_key($s, ['item' => 1]) + ['image' => $imageOf[$s['item_id']] ?? 0])->all(),
@@ -144,7 +144,7 @@ class ProductPage
         return [
             'item' => $item,
             'item_id' => $item->product_item_id,
-            'label' => ProductLabels::size($item) ?: ($item->product_item_web_title ?? 'Standard'),
+            'label' => ProductLabels::size($item) ?: 'Standard',
             'price' => ProductLabels::money($offer->price),
             'was' => $offer->onSale() ? ProductLabels::money($offer->regular) : null,
             'save' => $offer->onSale() ? ProductLabels::money($offer->regular - $offer->price) : null,
@@ -181,7 +181,7 @@ class ProductPage
     }
 
     /**
-     * Facts about one size for the Details panel, from its website content: label => value (labels:
+     * Facts about one size for the Details panel, from its own website content and the family's: label => value (labels:
      * DETAIL_LABELS). Empty values are left out, never guessed.
      *
      * @return array<string, string>
@@ -195,23 +195,23 @@ class ProductPage
             : ProductLabels::volume($item->product_item_volume, $item->product_item_volume_unit);
 
         return array_filter([
-            'Type' => $item->product_item_subtype,
-            'Varietal' => $item->product_item_varietal,
-            'Style' => $item->product_item_style,
-            'Origin' => $item->product_item_origin,
+            'Type' => $family->product_family_subtype,
+            'Varietal' => $family->product_family_varietal,
+            'Style' => $family->product_family_style,
+            'Origin' => $family->product_family_origin,
             'Brand' => $family->brand?->brand_name,
-            'Brewery' => $item->product_item_brewery,
-            'Country' => Countries::name($item->product_item_country),
-            'State' => $item->product_item_state,
-            'Region' => $item->product_item_region,
-            'Age' => ProductLabels::age($item->product_item_age_years),
+            'Brewery' => $family->product_family_brewery,
+            'Country' => Countries::name($family->product_family_country),
+            'State' => $family->product_family_state,
+            'Region' => $family->product_family_region,
+            'Age' => ProductLabels::age($family->product_family_age_years),
             'Container' => $item->product_item_container !== null ? Str::ucfirst($item->product_item_container) : null,
             'Bottle Size' => $bottleSize,
             // Items not sold by volume, e.g. "10 lb bag".
             'Size' => $bottleSize === null && ! $packed ? $item->product_item_pack_note : null,
-            'Alcohol (ABV)' => ProductLabels::abv($item->product_item_abv),
-            'Bitterness (IBU)' => $item->product_item_ibu !== null ? ProductLabels::number($item->product_item_ibu) : null,
-            'Strength' => ProductLabels::strength($item->product_item_thc_mg),
+            'Alcohol (ABV)' => ProductLabels::abv($family->product_family_abv),
+            'Bitterness (IBU)' => $family->product_family_ibu !== null ? ProductLabels::number($family->product_family_ibu) : null,
+            'Strength' => ProductLabels::strength($family->product_family_thc_mg),
             'Pack' => ProductLabels::pack($item->product_item_pack_count),
         ], fn (?string $value) => $value !== null && trim($value) !== '');
     }

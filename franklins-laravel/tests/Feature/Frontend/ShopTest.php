@@ -36,6 +36,7 @@ class ShopTest extends TestCase
     /**
      * A published family with one published item per entry in $items. Each entry holds item columns
      * (without the product_item_ prefix) plus "price", "sale", "qty" and "active" for its POS record.
+     * Details such as "abv" and "country" go to the family.
      */
     private function product(string $name, array $items, array $family = []): ProductFamily
     {
@@ -57,7 +58,9 @@ class ShopTest extends TestCase
             }
 
             $columns = ['product_item_status' => ProductStatus::Published, 'product_item_volume' => 750, 'product_item_volume_unit' => 'ml', 'product_item_sort_order' => $i];
-            foreach ($data as $key => $value) {
+            $details = array_intersect_key($data, array_flip(['abv', 'ibu', 'thc_mg', 'country', 'state', 'region', 'varietal', 'style', 'origin', 'brewery', 'subtype', 'age_years']));
+            $model->update(array_combine(array_map(fn ($key) => 'product_family_'.$key, array_keys($details)), $details));
+            foreach (array_diff_key($data, $details) as $key => $value) {
                 $columns['product_item_'.$key] = $value;
             }
 
@@ -449,7 +452,7 @@ class ShopTest extends TestCase
         $this->product('Hazy One', [
             ['subtype' => 'Ale', 'style' => 'IPA', 'origin' => 'Craft', 'brewery' => 'Acme Brewing', 'country' => 'US', 'state' => 'Tennessee',
                 'container' => 'can', 'abv' => 6.5, 'ibu' => 45, 'pack_count' => 6, 'volume' => 72, 'volume_unit' => 'oz', 'single_volume' => 12, 'single_volume_unit' => 'oz'],
-            ['container' => 'bottle', 'volume' => 22, 'volume_unit' => 'oz'],
+            ['container' => null, 'volume' => 22, 'volume_unit' => 'oz'],
         ], ['brand_id' => $brand->brand_id, 'product_family_tasting_notes' => 'Mango and pine.']);
 
         $response = $this->get('/product/hazy-one')->assertOk();
@@ -462,10 +465,14 @@ class ShopTest extends TestCase
         $response->assertSee('<dt>Bitterness (IBU)</dt><dd>45</dd>', false)
             ->assertSeeInOrder(['id="tasting-notes">Tasting Notes</h2>', 'Mango and pine.'], false);
 
-        // The other size keeps the same rows, with only its own values; the rest are hidden.
+        // The other size has the same product details, and the rows it has no value for are hidden.
         $other = $this->get('/product/hazy-one?size=22oz')->assertOk();
-        $this->assertSame(['Brand' => 'Acme', 'Container' => 'Bottle', 'Bottle Size' => '22oz', 'Pack' => 'Single'], array_filter($other->viewData('details')));
-        $this->assertMatchesRegularExpression('#<div data-detail="Style"\s+hidden\s*><dt>Style</dt><dd></dd></div>#', $other->getContent());
+        $this->assertSame([
+            'Type' => 'Ale', 'Style' => 'IPA', 'Origin' => 'Craft', 'Brand' => 'Acme', 'Brewery' => 'Acme Brewing',
+            'Country' => 'United States', 'State' => 'Tennessee', 'Bottle Size' => '22oz',
+            'Alcohol (ABV)' => '6.5%', 'Bitterness (IBU)' => '45', 'Pack' => 'Single',
+        ], array_filter($other->viewData('details')));
+        $this->assertMatchesRegularExpression('#<div data-detail="Container"\s+hidden\s*><dt>Container</dt><dd></dd></div>#', $other->getContent());
     }
 
     public function test_details_without_data_are_left_out(): void

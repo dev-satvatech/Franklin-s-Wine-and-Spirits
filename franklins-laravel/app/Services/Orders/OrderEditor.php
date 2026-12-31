@@ -178,7 +178,7 @@ class OrderEditor
      */
     private function newLines(Order $order, array $wanted): array
     {
-        $products = ProductItem::with('family.department', 'family.category.parent', 'family.items', 'posItems', 'meta')->findMany(array_keys($wanted))->keyBy('product_item_id');
+        $products = ProductItem::with('family.department', 'family.category.parent', 'family.items', 'family.meta', 'posItems')->findMany(array_keys($wanted))->keyBy('product_item_id');
         $lines = [];
         foreach ($wanted as $id => $quantity) {
             $pos = isset($products[$id]) ? $this->carts->sellableRecord($products[$id]) : null;

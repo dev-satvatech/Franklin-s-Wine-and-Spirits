@@ -27,12 +27,12 @@ class ShopQuery
 {
     /** Filters that match a text column exactly. */
     private const TEXT_COLUMNS = [
-        'subtype' => 'i.product_item_subtype',
-        'varietal' => 'i.product_item_varietal',
-        'style' => 'i.product_item_origin',
-        'country' => 'i.product_item_country',
-        'state' => 'i.product_item_state',
-        'region' => 'i.product_item_region',
+        'subtype' => 'f.product_family_subtype',
+        'varietal' => 'f.product_family_varietal',
+        'style' => 'f.product_family_origin',
+        'country' => 'f.product_family_country',
+        'state' => 'f.product_family_state',
+        'region' => 'f.product_family_region',
         'brands' => 'b.brand_name',
     ];
 
@@ -214,9 +214,9 @@ class ShopQuery
 
         $numeric = [
             'pack' => ['i.product_item_pack_count', ProductLabels::parsePack(...)],
-            'content' => ['i.product_item_abv', ProductLabels::parseAbv(...)],
-            'strength' => ['i.product_item_thc_mg', ProductLabels::parseStrength(...)],
-            'age' => ['i.product_item_age_years', ProductLabels::parseAge(...)],
+            'content' => ['f.product_family_abv', ProductLabels::parseAbv(...)],
+            'strength' => ['f.product_family_thc_mg', ProductLabels::parseStrength(...)],
+            'age' => ['f.product_family_age_years', ProductLabels::parseAge(...)],
         ];
         foreach ($numeric as $name => [$column, $parse]) {
             if ($name !== $except && $values = $this->parsed($filters->get($name), $parse)) {
@@ -300,9 +300,9 @@ class ShopQuery
             isset(self::TEXT_COLUMNS[$name]) => $this->textCounts($query, self::TEXT_COLUMNS[$name]),
             $name === 'size' => $this->sizeCounts($query),
             $name === 'pack' => $this->numberCounts($query, 'i.product_item_pack_count', ProductLabels::pack(...)),
-            $name === 'content' => $this->numberCounts($query, 'i.product_item_abv', ProductLabels::abv(...)),
-            $name === 'strength' => $this->numberCounts($query, 'i.product_item_thc_mg', ProductLabels::strength(...)),
-            $name === 'age' => $this->numberCounts($query, 'i.product_item_age_years', ProductLabels::age(...)),
+            $name === 'content' => $this->numberCounts($query, 'f.product_family_abv', ProductLabels::abv(...)),
+            $name === 'strength' => $this->numberCounts($query, 'f.product_family_thc_mg', ProductLabels::strength(...)),
+            $name === 'age' => $this->numberCounts($query, 'f.product_family_age_years', ProductLabels::age(...)),
             $name === 'price_range' => $this->priceCounts($query),
             default => [],
         };

@@ -10,8 +10,8 @@ use App\Models\Option;
 use App\Models\PosItem;
 use App\Models\ProductBarcode;
 use App\Models\ProductFamily;
+use App\Models\ProductFamilyMeta;
 use App\Models\ProductItem;
-use App\Models\ProductItemMeta;
 use App\Models\ProductTag;
 use App\Models\Role;
 use App\Models\User;
@@ -38,7 +38,7 @@ class SeederTest extends TestCase
             'product_families' => ProductFamily::count(),
             'product_items' => ProductItem::count(),
             'product_barcodes' => ProductBarcode::count(),
-            'product_item_meta' => ProductItemMeta::count(),
+            'product_family_meta' => ProductFamilyMeta::count(),
             'pos_items' => PosItem::count(),
             'product_tag_map' => DB::table('product_tag_map')->count(),
             'coupons' => Coupon::count(),
@@ -60,7 +60,7 @@ class SeederTest extends TestCase
             'product_families' => 162,
             'product_items' => 216,
             'product_barcodes' => 216,
-            'product_item_meta' => 1818,
+            'product_family_meta' => 1397,
             'pos_items' => 216,
             'product_tag_map' => 186,
             'coupons' => 8,
@@ -124,8 +124,8 @@ class SeederTest extends TestCase
 
         $this->assertSame(0, PosItem::where('pos_item_bottlepos_id', 'not like', 'DUMMY-%')->count());
 
-        foreach (ProductItemMeta::where('product_item_meta_key', 'image')->get() as $meta) {
-            $this->assertFileExists(public_path($meta->product_item_meta_value));
+        foreach (ProductFamilyMeta::where('product_family_meta_key', 'image')->get() as $meta) {
+            $this->assertFileExists(public_path($meta->product_family_meta_value));
         }
     }
 
@@ -138,20 +138,20 @@ class SeederTest extends TestCase
         $this->assertNull($guinness->product_family_tasting_notes);
 
         $item = $guinness->items()->firstOrFail();
-        $this->assertNull($item->product_item_abv);
-        $this->assertSame([], $item->metaValues('ingredients'));
+        $this->assertNull($item->family->product_family_abv);
+        $this->assertSame([], $item->family->metaValues('ingredients'));
 
         $this->assertNull(Brand::where('brand_slug', 'wynk')->value('brand_since'));
         $this->assertSame(0, Brand::whereNotNull('brand_license')->count());
     }
 
-    public function test_some_items_have_repeated_meta_keys_and_several_tags(): void
+    public function test_some_products_have_repeated_meta_keys_and_several_tags(): void
     {
         $this->seed(DatabaseSeeder::class);
 
-        $repeated = ProductItemMeta::select('product_item_id')
-            ->where('product_item_meta_key', 'flavor')
-            ->groupBy('product_item_id')
+        $repeated = ProductFamilyMeta::select('product_family_id')
+            ->where('product_family_meta_key', 'flavor')
+            ->groupBy('product_family_id')
             ->havingRaw('count(*) > 1')
             ->count();
         $this->assertGreaterThan(0, $repeated);

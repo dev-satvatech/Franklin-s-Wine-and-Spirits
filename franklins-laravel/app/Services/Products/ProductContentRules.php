@@ -25,6 +25,8 @@ class ProductContentRules
     /** @return array<string, array<int, mixed>> */
     public static function family(?ProductFamily $existing = null): array
     {
+        $text100 = ['nullable', 'string', 'max:100'];
+
         return [
             'department_id' => ['required', 'integer', Rule::exists('departments', 'department_id')],
             'category_id' => ['nullable', 'integer', Rule::exists('categories', 'category_id'), new CategoryInDepartment],
@@ -36,6 +38,18 @@ class ProductContentRules
             ],
             'product_family_description' => ['nullable', 'string', 'max:20000'],
             'product_family_tasting_notes' => ['nullable', 'string', 'max:5000'],
+            'product_family_abv' => ['nullable', 'numeric', 'min:0', 'max:100'],
+            'product_family_ibu' => ['nullable', 'numeric', 'min:0', 'max:1000'],
+            'product_family_thc_mg' => ['nullable', 'numeric', 'min:0', 'max:99999'],
+            'product_family_country' => $text100,
+            'product_family_state' => $text100,
+            'product_family_region' => $text100,
+            'product_family_varietal' => $text100,
+            'product_family_style' => $text100,
+            'product_family_origin' => $text100,
+            'product_family_brewery' => $text100,
+            'product_family_subtype' => $text100,
+            'product_family_age_years' => ['nullable', 'integer', 'min:0', 'max:200'],
             'product_family_status' => ['required', Rule::enum(ProductStatus::class)],
             'product_family_meta_title' => ['nullable', 'string', 'max:255'],
             'product_family_meta_description' => ['nullable', 'string', 'max:500'],
@@ -47,29 +61,14 @@ class ProductContentRules
     /** @return array<string, array<int, mixed>> */
     public static function item(): array
     {
-        $text100 = ['nullable', 'string', 'max:100'];
-
         return [
-            'product_item_web_title' => ['nullable', 'string', 'max:255'],
             'product_item_volume' => ['nullable', 'numeric', 'min:0', 'max:99999999'],
             'product_item_volume_unit' => ['nullable', 'required_with:product_item_volume', Rule::in(self::VOLUME_UNITS)],
             'product_item_single_volume' => ['nullable', 'numeric', 'min:0', 'max:99999999'],
             'product_item_single_volume_unit' => ['nullable', 'required_with:product_item_single_volume', Rule::in(self::VOLUME_UNITS)],
             'product_item_pack_count' => ['required', 'integer', 'min:1', 'max:1000'],
-            'product_item_pack_note' => $text100,
+            'product_item_pack_note' => ['nullable', 'string', 'max:100'],
             'product_item_container' => ['nullable', 'string', 'max:30'],
-            'product_item_abv' => ['nullable', 'numeric', 'min:0', 'max:100'],
-            'product_item_ibu' => ['nullable', 'numeric', 'min:0', 'max:1000'],
-            'product_item_thc_mg' => ['nullable', 'numeric', 'min:0', 'max:99999'],
-            'product_item_country' => $text100,
-            'product_item_state' => $text100,
-            'product_item_region' => $text100,
-            'product_item_varietal' => $text100,
-            'product_item_style' => $text100,
-            'product_item_origin' => $text100,
-            'product_item_brewery' => $text100,
-            'product_item_subtype' => $text100,
-            'product_item_age_years' => ['nullable', 'integer', 'min:0', 'max:200'],
             'product_item_status' => ['required', Rule::enum(ProductStatus::class)],
             'product_item_sort_order' => ['nullable', 'integer', 'min:0', 'max:65535'],
         ];

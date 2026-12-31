@@ -30,8 +30,8 @@ use Illuminate\Support\Str;
  * brands. For those, facts such as ABV or ingredients are left empty instead of guessed. All
  * other products have made-up "Sample" names and no brand.
  *
- * Images and short descriptions are stored as product_item_meta (keys "image" and
- * "short_description") because the schema has no image columns on families or items yet.
+ * Images and short descriptions are stored as product_family_meta (keys "image" and
+ * "short_description") from before the images could be uploaded.
  */
 class ProductSeeder extends Seeder
 {
@@ -197,7 +197,12 @@ class ProductSeeder extends Seeder
         $slug = 'test-'.Str::slug($group['slug'].'-'.$position.'-'.$name);
         $description = self::DUMMY_NOTE.' Dummy product for development and testing. Not a real listing; price and stock are made up.';
 
-        return ProductFamily::updateOrCreate(
+        $profile = self::PROFILES[$group['profile']];
+        $abv = $branded === null && $profile['abv']
+            ? round($profile['abv'][0] + ($profile['abv'][1] - $profile['abv'][0]) * (($position - 1) / (self::PER_GROUP - 1)), 1)
+            : null;
+
+        $family = ProductFamily::updateOrCreate(
             ['product_family_slug' => $slug],
             [
                 'department_id' => $departments[$group['department']],
@@ -207,12 +212,21 @@ class ProductSeeder extends Seeder
                 'product_family_description' => $description,
                 // Tasting notes are left empty for real products rather than guessed.
                 'product_family_tasting_notes' => $branded ? null : self::DUMMY_NOTE.' Sample tasting notes.',
+                'product_family_abv' => $abv,
+                'product_family_thc_mg' => $branded ? null : ($profile['thc_mg'] ?? null),
+                'product_family_country' => $branded ? null : $profile['country'],
+                ...$this->beerDetails($group, $position, $branded !== null),
+                'product_family_subtype' => $group['profile'] === 'wine' ? (self::WINE_TYPES[$position][0] ?? null) : null,
+                'product_family_varietal' => $group['profile'] === 'wine' ? (self::WINE_TYPES[$position][1] ?? null) : null,
                 'product_family_status' => ProductStatus::Published,
                 'product_family_meta_title' => $name.' (Test data)',
                 'product_family_meta_description' => $description,
                 'product_family_og_image' => $this->image($group, $position),
             ],
         );
+        $this->seedMeta($family, $group, $position, $profile, $abv, $branded !== null);
+
+        return $family;
     }
 
     private function seedItem(GtinNormalizer $gtin, int $sequence, ProductFamily $family, array $group, int $position, int $size, bool $branded): void
@@ -233,10 +247,6 @@ class ProductSeeder extends Seeder
             }
         }
 
-        $abv = (! $branded && $profile['abv'])
-            ? round($profile['abv'][0] + ($profile['abv'][1] - $profile['abv'][0]) * (($position - 1) / (self::PER_GROUP - 1)), 1)
-            : null;
-
         $sizeLabel = $this->sizeLabel($volume, $profile['unit'], $pack) ?: (string) $note;
         $title = trim($family->product_family_name.' '.$sizeLabel);
 
@@ -244,7 +254,6 @@ class ProductSeeder extends Seeder
             ['product_item_gtin' => $gtin14],
             [
                 'product_family_id' => $family->product_family_id,
-                'product_item_web_title' => $title,
                 'product_item_volume' => $volume !== null && $pack > 1 ? $volume * $pack : $volume,
                 'product_item_volume_unit' => $profile['unit'],
                 'product_item_single_volume' => $pack > 1 ? $volume : null,
@@ -252,12 +261,6 @@ class ProductSeeder extends Seeder
                 'product_item_pack_count' => $pack,
                 'product_item_pack_note' => $pack > 1 ? "{$pack}-pack" : $note,
                 'product_item_container' => $profile['container'],
-                'product_item_abv' => $abv,
-                'product_item_thc_mg' => $branded ? null : ($profile['thc_mg'] ?? null),
-                'product_item_country' => $branded ? null : $profile['country'],
-                ...$this->beerDetails($group, $position, $branded),
-                'product_item_subtype' => $group['profile'] === 'wine' ? (self::WINE_TYPES[$position][0] ?? null) : null,
-                'product_item_varietal' => $group['profile'] === 'wine' ? (self::WINE_TYPES[$position][1] ?? null) : null,
                 'product_item_status' => ProductStatus::Published,
                 'product_item_sort_order' => $size * 10,
             ],
@@ -291,7 +294,7 @@ class ProductSeeder extends Seeder
             ],
         );
 
-        $this->seedMeta($item, $group, $position, $profile, $sizeLabel, $abv, $branded);
+        $family->addMeta('packaging', trim(ucfirst($profile['container']).' '.$sizeLabel)); // one for each size
     }
 
     /**
@@ -305,22 +308,21 @@ class ProductSeeder extends Seeder
         $sample = $group['department'] === 'beer' && ! $branded;
 
         return [
-            'product_item_style' => $sample ? $group['label'] : null,
-            'product_item_origin' => $sample ? 'Craft' : null,
-            'product_item_brewery' => $sample ? sprintf('Sample Brewery %02d', $position) : null,
-            'product_item_state' => $sample ? 'Tennessee' : null,
-            'product_item_ibu' => $sample ? 10 + $position * 5 : null,
+            'product_family_style' => $sample ? $group['label'] : null,
+            'product_family_origin' => $sample ? 'Craft' : null,
+            'product_family_brewery' => $sample ? sprintf('Sample Brewery %02d', $position) : null,
+            'product_family_state' => $sample ? 'Tennessee' : null,
+            'product_family_ibu' => $sample ? 10 + $position * 5 : null,
         ];
     }
 
-    /** Meta is rebuilt on every run, so it never piles up; only this seeder's test items are touched. */
-    private function seedMeta(ProductItem $item, array $group, int $position, array $profile, string $sizeLabel, ?float $abv, bool $branded): void
+    /** Meta is rebuilt on every run, so it never piles up; only this seeder's test products are touched. */
+    private function seedMeta(ProductFamily $family, array $group, int $position, array $profile, ?float $abv, bool $branded): void
     {
-        $item->meta()->delete();
+        $family->meta()->delete();
 
-        $item->addMeta('image', $this->image($group, $position));
-        $item->addMeta('short_description', self::DUMMY_NOTE.' Dummy '.strtolower($group['label']).' for testing.');
-        $item->addMeta('packaging', trim(ucfirst($profile['container']).' '.$sizeLabel));
+        $family->addMeta('image', $this->image($group, $position));
+        $family->addMeta('short_description', self::DUMMY_NOTE.' Dummy '.strtolower($group['label']).' for testing.');
 
         // Real products only get the fields above; nothing about the real product is guessed.
         if ($branded) {
@@ -328,19 +330,19 @@ class ProductSeeder extends Seeder
         }
 
         if ($abv !== null) {
-            $item->addMeta('abv', $abv);
+            $family->addMeta('abv', $abv);
         }
-        $item->addMeta('country', $profile['country']);
+        $family->addMeta('country', $profile['country']);
 
-        // Repeated key: some items carry two flavour values.
-        $item->addMeta('flavor', self::FLAVORS[($position - 1) % count(self::FLAVORS)]);
+        // Repeated key: some products carry two flavour values.
+        $family->addMeta('flavor', self::FLAVORS[($position - 1) % count(self::FLAVORS)]);
         if ($position % 2 === 0) {
-            $item->addMeta('flavor', self::FLAVORS[$position % count(self::FLAVORS)]);
+            $family->addMeta('flavor', self::FLAVORS[$position % count(self::FLAVORS)]);
         }
 
-        $item->addMeta('ingredients', [self::DUMMY_NOTE, 'Sample ingredient A', 'Sample ingredient B']);
-        $item->addMeta('tasting_notes', self::DUMMY_NOTE.' Sample tasting notes.');
-        $item->addMeta('serving_suggestion', self::DUMMY_NOTE.' Sample serving suggestion.');
+        $family->addMeta('ingredients', [self::DUMMY_NOTE, 'Sample ingredient A', 'Sample ingredient B']);
+        $family->addMeta('tasting_notes', self::DUMMY_NOTE.' Sample tasting notes.');
+        $family->addMeta('serving_suggestion', self::DUMMY_NOTE.' Sample serving suggestion.');
     }
 
     private function image(array $group, int $position): string

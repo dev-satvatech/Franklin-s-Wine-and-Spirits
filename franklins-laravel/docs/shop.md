@@ -33,16 +33,16 @@ A product is listed only when the family **and** at least one of its items are `
 
 | Query name | Matches | Example |
 |---|---|---|
-| `subtype` | `product_item_subtype` | `?subtype=Red` |
-| `varietal` | `product_item_varietal` | `?varietal=Merlot` |
-| `style` | `product_item_origin` (shown as "Origin") | `?style=Craft` |
+| `subtype` | `product_family_subtype` | `?subtype=Red` |
+| `varietal` | `product_family_varietal` | `?varietal=Merlot` |
+| `style` | `product_family_origin` (shown as "Origin") | `?style=Craft` |
 | `brands` | `brands.brand_name` | `?brands=Barefoot` |
-| `country`, `state`, `region` | the item columns of the same name | `?country=US` |
+| `country`, `state`, `region` | the family columns of the same name | `?country=US` |
 | `size` | unit volume (1.5L = 1500 ml) | `?size=750ml` |
 | `pack` | `product_item_pack_count` | `?pack=6-pack`, `?pack=Single` |
-| `content` | `product_item_abv` | `?content=13.5%25` |
-| `strength` | `product_item_thc_mg` | `?strength=5mg` |
-| `age` | `product_item_age_years` | `?age=12%20years` |
+| `content` | `product_family_abv` | `?content=13.5%25` |
+| `strength` | `product_family_thc_mg` | `?strength=5mg` |
+| `age` | `product_family_age_years` | `?age=12%20years` |
 | `price_range` | effective price in a `config/shop.php` range | `?price_range=Under%20%2415` |
 | `min_price`, `max_price` | effective price | `?min_price=10&max_price=30` |
 | `tag` | an active product tag's key (`product_tag_key`), one at a time, from the tag menu to the right of Sort by | `?tag=best-seller` |

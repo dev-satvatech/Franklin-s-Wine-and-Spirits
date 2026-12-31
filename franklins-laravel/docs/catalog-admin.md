@@ -48,7 +48,8 @@ To add a filter, add it to `defineFilters()` and `narrow()` of the list's class.
   The product page shows them; the forms have no field for them, and `ProductContentService` refuses them.
 - **Product filters:** price is what a shopper pays (the sale price when there is one), and one size must be within both limits.
   Only active BottlePOS records count. A category includes its subcategories.
-- **A changed field of a size is locked** against third-party enrichment (`docs/product-content.md`).
+- **Product details** (ABV, country, type, ...) are on the product and count for all its sizes.
+- **A changed field of a product or a size is locked** against third-party enrichment (`docs/product-content.md`).
 - **Slugs** of departments and categories can be changed. Menus, coupons and `config/shop.php` use a fixed key
   (`department_key`, `category_key`: the first slug), and `ShopLinks` turns it into today's address. The first address leads to the
   new one; an address in between doesn't. Product slugs can be changed, but old links then stop working.

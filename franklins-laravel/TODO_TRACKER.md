@@ -542,6 +542,8 @@ Do not mark a task completed until it has been implemented and tested.
 - [x] P535 — Spacing and widths on four pages (owner request 2026-12-29). Note: 25px above the list on Notifications and Our Deals (on sale); the Delivery & Shipping Claims form and the sign in and create account pages use the full page width; no shadow on the brand panel beside the sign in form. CSS only. Verified 2026-12-29: Chromium 390/768/1440.
 - [x] P538 — Products: Create Product Family with one or more product items on the Products page; delete a product family or one product item on the product's page, after a popup (owner request 2026-12-30). Note: permissions `products.create` (Admin, Shop manager) and `products.delete` (Admin); what is on an order or in a coupon can't be deleted (D105); needs `php artisan migrate` (`2026_12_30_120000`). See `docs/catalog-admin.md`. Verified 2026-12-30: `ProductCreateDeleteTest`, `PosImportTest`; Chromium 390/768/1366.
 - [ ] P539 — Add a product item to a product that exists. Found with P538; not requested yet.
+- [x] P540 — Product details (ABV, country, type and nine more), locked fields and extra information (meta) moved from product items to product families; the items' website title removed (owner request 2026-12-31). Note: needs `php artisan migrate` (`2026_12_31_100000`); the old values stay in `product_item_details_archive`. See `docs/product-content.md`. Verified 2026-12-31: `MoveProductDetailsMigrationTest`, up, down and up again on seeded data (SQLite and MySQL 8.0), full suite; Chromium.
+- [ ] P541 — Check `product_item_details_archive` after the live migration and drop the table. Found with P540.
 - [ ] P310 — Rest of the order page: resend confirmation email, choosing a driver by name, booking couriers (D034), partial refunds.
 - [ ] P308 — New-order check with sound. Export CSV is done (P487).
 - [ ] P309 — Admin pages not designed yet (reports are done, P483–P487): products, categories, POS sync, promotions, staff and roles.
@@ -722,6 +724,7 @@ Keep this section updated as decisions are made.
 | D103 | Master Catalogue: which new products are added by themselves. Proposed: only those that match a BottlePOS item, as drafts | [?] Owner to decide (P534) |
 | D104 | Master Catalogue: how often the import runs. Proposed: nightly and a button, if the request limits allow it | [?] Owner to decide (P534) |
 | D105 | Creating and deleting products: a UPC is required for each new item, because the import finds the product by it; items on any order or in a coupon can't be deleted, only hidden; a deleted product that BottlePOS still has returns as a draft with the next import; shop managers create, only admins delete | [?] Built this way (P538); owner to confirm |
+| D106 | Product details for all sizes: when sizes had different values, the product gets the first published size's value, the others stay in the archive table; a locked item field counts for all sizes of the product | [?] Built this way (P540); owner to confirm |
 
 # Implementation Notes
 
@@ -905,6 +908,7 @@ Add a new entry whenever a meaningful development task is completed.
 | 2026-12-30 | P536 | BottlePOS CSV import and bulk publish | All 1,268 tests on SQLite, run in four parts side by side: 1,261 passed; 5 collided on the shared test image folder and pass alone, and 2 of `PortalPermissionsTest` pass since the new download page is handled; new tests also on MySQL 8.0, migration up, down and up; the owner's sample file imported on MySQL; `pint --test` passed; Chromium 390/1366 |
 | 2026-12-30 | P537 | CSV import as a background job | All 1,271 tests on SQLite pass, run in four parts with their own storage folder; on MySQL 8.0 the real import, a killed worker, refresh and cancel; `pint --test` passed; Chromium 390/1366. Two small wording changes on the page after the full run: `PosImportTest` run again |
 | 2026-12-30 | P538 | Create and delete products | All 1,281 tests on SQLite pass, run in four separate copies; one error message, the bottom space of the page and two import tests were added after that, and `ProductCreateDeleteTest` and `PosImportTest` run again; `ProductCreateDeleteTest` also on MySQL 8.0, migration up, down and up; `pint --test` passed; Chromium 390/768/1366 |
+| 2026-12-31 | P540 | Product details moved from items to families | All 1,288 tests on SQLite pass, run in four separate copies; the website title rule of the migration was narrowed after that and `MoveProductDetailsMigrationTest` run again; that test also on MySQL 8.0; seeded data up, down (identical) and up on MySQL 8.0; 40 website pages compared before and after; `pint --test` passed; Chromium 390/1366 |
 
 # Instructions for Maintaining This Tracker
 

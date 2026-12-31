@@ -53,13 +53,13 @@ class ProductCardBuilder
     {
         return $query->with([
             'media',
+            'meta',
             'department.media',
             'brand',
             'items' => fn ($q) => $q->where('product_item_status', ProductStatus::Published->value)
                 ->orderBy('product_item_sort_order')->orderBy('product_item_id'),
             'items.posItems',
             'items.media',
-            'items.meta',
             'items.activeTags',
         ])
             ->withCount(['reviews' => fn ($q) => $q->published()])
