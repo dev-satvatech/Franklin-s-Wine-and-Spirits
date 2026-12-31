@@ -11,6 +11,7 @@ use App\Events\OrderActivity;
 use App\Models\Coupon;
 use App\Models\Order;
 use App\Models\OrderAddress;
+use App\Models\OrderAppliedCoupon;
 use App\Models\OrderItem;
 use App\Models\PosItem;
 use App\Models\ProductItem;
@@ -172,11 +173,19 @@ class OrderEditor
         );
     }
 
-    /** The product item a line had before it was deleted, from the order's promo codes: a code for that product keeps working. */
+    /**
+     * A product item ID for a line whose product was deleted, so that the order's promo codes count it as they did: the ID it had, from
+     * a code's copy of the lines. A line that isn't there goes by its discount: like a product the code is for, or like one it excludes.
+     */
     private function deletedProduct(Order $order, OrderItem $item): ?int
     {
-        return $order->appliedCoupons->flatMap(fn ($coupon) => $coupon->order_applied_coupon_snapshot['lines'] ?? [])
-            ->first(fn (array $line) => $item->pos_item_id !== null && ($line['pos_item_id'] ?? null) === $item->pos_item_id)['product_item_id'] ?? null;
+        $codes = $order->appliedCoupons->map(fn (OrderAppliedCoupon $coupon) => $coupon->order_applied_coupon_snapshot ?? []);
+        $line = $codes->flatMap(fn (array $code) => $code['lines'] ?? [])
+            ->first(fn (array $line) => $item->pos_item_id !== null && ($line['pos_item_id'] ?? null) === $item->pos_item_id);
+        $list = Money::toCents($item->order_item_discount_amount) > 0 ? 'products' : 'exclude_products';
+        $id = $line['product_item_id'] ?? $codes->flatMap(fn (array $code) => Coupon::splitList($code[$list] ?? null))->first();
+
+        return $id === null ? null : (int) $id;
     }
 
     /**

@@ -64,7 +64,7 @@
     </section>
     @include('backend.catalog.partials.delete-card', [
       'can' => 'products.delete', 'url' => route('admin.products.destroy', $family), 'noun' => 'product family', 'name' => $family->product_family_name,
-      'blocked' => $p['blocked'], 'note' => 'The product page and all its product items are deleted.', 'confirm' => 'Delete the product family “'.$family->product_family_name.'”?', 'confirmNote' => $p['goes'],
+      'blocked' => null, 'note' => 'The product page and all its product items are deleted.', 'confirm' => 'Delete the product family “'.$family->product_family_name.'”?', 'confirmNote' => $p['goes'],
     ])
   </div>
 </div>

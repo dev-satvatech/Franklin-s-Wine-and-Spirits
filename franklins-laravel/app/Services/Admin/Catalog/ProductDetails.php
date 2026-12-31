@@ -29,15 +29,13 @@ class ProductDetails
         $family->load(['items.posItems', 'brand', 'items.barcodes', 'items.tags.media', ...ProductImageResolver::RELATIONS])
             ->loadCount(['reviews', 'reviews as waiting_count' => fn ($q) => $q->where('product_review_status', ReviewStatus::Pending)]);
 
-        $inUse = $this->remover->inUse($family->items->modelKeys());
         $orders = $this->remover->orders($family->items->modelKeys());
         $sizes = $family->items->sortBy([['product_item_sort_order', 'asc'], ['product_item_id', 'asc']])->map(fn (ProductItem $item) => $this->size($item) + [
-            'blocked' => $this->remover->itemProblem($item->getKey(), $inUse, $family->items->count()),
-            'goes' => 'Its images, tags, barcodes and places on wishlists are deleted too. '.$this->ordersStay(isset($orders[$item->getKey()])).$this->afterDeleting($item->posItems->isNotEmpty()),
+            'blocked' => $this->remover->itemProblem($family->items->count()),
+            'goes' => 'Its images, tags, barcodes and places on wishlists are deleted too. '.$this->ordersStay(isset($orders[$item->getKey()])).$this->couponsStay([$item->getKey()]).$this->afterDeleting($item->posItems->isNotEmpty()),
         ])->values()->all();
 
         return [
-            'blocked' => $this->remover->familyProblem($inUse),
             'goes' => $this->goesWithFamily($family, array_column($sizes, 'label'), $orders !== []),
             'added' => $this->when($family->product_family_created_at),
             'changed' => $this->when($family->product_family_updated_at),
@@ -87,12 +85,20 @@ class ProductDetails
         $items = $count === 0 ? '' : 'This also deletes its '.($count === 1 ? 'product item' : "{$count} product items").' ('.implode(', ', $shown).($more > 0 ? " and {$more} more" : '').')'
             .($family->reviews_count > 0 ? ' and '.number_format($family->reviews_count).' '.Str::plural('review', $family->reviews_count) : '').', with all images, tags, barcodes and places on wishlists. ';
 
-        return $items.$this->ordersStay($sold).$this->afterDeleting($family->items->contains(fn (ProductItem $item) => $item->posItems->isNotEmpty()));
+        return $items.$this->ordersStay($sold).$this->couponsStay($family->items->modelKeys()).$this->afterDeleting($family->items->contains(fn (ProductItem $item) => $item->posItems->isNotEmpty()));
     }
 
     private function ordersStay(bool $sold): string
     {
         return $sold ? 'Orders keep their items and prices, but no longer link to the product. ' : '';
+    }
+
+    /** @param  list<int>  $items  product item IDs */
+    private function couponsStay(array $items): string
+    {
+        $codes = $this->remover->coupons($items);
+
+        return $codes === [] ? '' : 'It is chosen in the '.Str::plural('coupon', count($codes)).' '.implode(', ', $codes).': a coupon only for deleted products gives no discount. ';
     }
 
     private function afterDeleting(bool $inBottlePos): string

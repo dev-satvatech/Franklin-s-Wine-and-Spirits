@@ -379,4 +379,19 @@ class OrderEditTest extends TestCase
             }
         }
     }
+
+    public function test_a_deleted_product_a_promo_code_excludes_still_gets_no_discount(): void
+    {
+        $pos = $this->product('House Red', 25);
+        $item = $pos->productItem;
+        $order = $this->order([], $pos);
+        $order->appliedCoupons()->create([
+            'order_applied_coupon_code' => 'TEN', 'order_applied_coupon_discount_type' => CouponDiscountType::Percentage, 'order_applied_coupon_discount_value' => 10, 'order_applied_coupon_discount_amount' => 0,
+            'order_applied_coupon_snapshot' => ['exclude_products' => (string) $item->getKey(), 'lines' => []],
+        ]);
+        $item->delete();
+
+        $this->save($order, ['items' => [$order->items()->sole()->getKey() => 1]])->assertOk();
+        $this->assertSame('0.00', $order->fresh()->order_discount_total);
+    }
 }
