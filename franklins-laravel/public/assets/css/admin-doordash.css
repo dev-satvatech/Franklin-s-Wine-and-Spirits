@@ -1,4 +1,5 @@
 /* Admin Panel: the DoorDash page and a delivery's page */
+.doordash-head, .delivery-page { display: contents; }
 .doordash-switch { display: inline-flex; gap: 4px; align-self: flex-start; padding: 4px; border-radius: var(--radius-sm); background: var(--surface-3); }
 .doordash-switch a { display: inline-flex; align-items: center; min-height: 36px; padding: 0 16px; border-radius: 6px; font-size: 14px; font-weight: 500; color: var(--text-2); }
 .doordash-switch a[aria-current] { background: var(--surface); color: var(--text); font-weight: 600; box-shadow: 0 1px 2px rgb(0 0 0 / .12); }

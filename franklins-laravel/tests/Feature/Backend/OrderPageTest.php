@@ -5,6 +5,8 @@ namespace Tests\Feature\Backend;
 use App\Enums\AddressType;
 use App\Enums\Fulfilment;
 use App\Enums\OrderStatus;
+use App\Enums\PaymentMethod;
+use App\Enums\PaymentStatus;
 use App\Mail\OrderStatusChanged;
 use App\Models\Order;
 use App\Models\User;
@@ -59,6 +61,31 @@ class OrderPageTest extends TestCase
 
         $this->postJson($url, ['status' => 'ready_for_pickup'])->assertOk()->assertJsonPath('details', []);
         $this->postJson($url, ['status' => 'completed'])->assertStatus(422)->assertJsonPath('message', 'Check the customer’s 21+ ID before completing the order.');
+    }
+
+    public function test_cancel_refund_and_a_failed_delivery_work_in_the_background(): void
+    {
+        $this->actingAs(User::factory()->admin()->create(), 'admin'); // a shop manager can't refund
+        $order = Order::factory()->create(['order_status' => OrderStatus::OutForDelivery, 'order_fulfilment' => Fulfilment::Delivery]);
+        $order->payments()->create(['payment_method' => PaymentMethod::Cod, 'payment_status' => PaymentStatus::Paid, 'payment_amount' => 20, 'payment_paid_at' => now()]);
+        $number = $order->order_number;
+
+        $this->postJson(route('admin.orders.delivery-failed', $order), ['reason' => 'Nobody home'])->assertOk()->assertJsonPath('message', "Order #{$number} is now: Ready for pickup.");
+        $html = $this->postJson(route('admin.orders.cancel', $order), ['reason' => 'Customer called'])->assertOk()->assertJsonPath('message', "Order #{$number} is now: Cancelled.")->json('html');
+        $this->assertStringContainsString('Customer called', $html);
+        $this->postJson(route('admin.orders.cancel', $order))->assertUnprocessable()->assertJsonStructure(['message']);
+        $this->postJson(route('admin.orders.refund', $order))->assertJsonValidationErrors('refund_given');
+        $this->postJson(route('admin.orders.refund', $order), ['refund_given' => '1'])->assertOk()->assertJsonPath('message', "Order #{$number} is now: Refunded.");
+    }
+
+    public function test_the_refresh_button_gets_only_the_pages_content(): void
+    {
+        $order = Order::factory()->create(['order_status' => OrderStatus::Received]);
+
+        $response = $this->getJson(route('admin.orders.show', $order))->assertOk()->assertJsonPath('counts', ['open' => 1, 'new' => 1]);
+        $this->assertStringContainsString('no-store', $response->headers->get('Cache-Control')); // the same address is also a page
+        $this->assertStringContainsString("Order #{$order->order_number}", $response->json('html'));
+        $this->assertStringNotContainsString('<html', $response->json('html'));
     }
 
     public function test_the_delivery_method_is_saved_in_the_background(): void

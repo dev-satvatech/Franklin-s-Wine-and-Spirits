@@ -22,8 +22,8 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 
 /**
- * The buttons that change an order's status. The rules are in OrderWorkflow. The order page sends its main button and
- * "Save method" in the background and gets JSON back; everything else is a normal form with a redirect.
+ * The buttons that change an order's status. The rules are in OrderWorkflow. The order page and the orders list send them
+ * in the background and get JSON back; without JavaScript they are normal forms with a redirect.
  */
 class OrderStatusController extends Controller
 {

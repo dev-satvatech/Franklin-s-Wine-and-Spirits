@@ -114,5 +114,13 @@ window.AdminAjax = (function () {
     }
   }
 
-  return { toast: toast, problem: problem, request: request, send: send, query: query, setCounts: setCounts };
+  /** The page's refresh button calls load(done) instead of loading the whole page again. done() stops the button's spinner. */
+  function onRefresh(load) {
+    document.addEventListener('admin:refresh', function (e) {
+      e.preventDefault();
+      load(e.detail);
+    });
+  }
+
+  return { onRefresh: onRefresh, toast: toast, problem: problem, request: request, send: send, query: query, setCounts: setCounts };
 })();
