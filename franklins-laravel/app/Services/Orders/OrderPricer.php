@@ -56,7 +56,7 @@ class OrderPricer
         $tax = $this->tax->deliveryFeeTax($fee);
         foreach ($lines as $i => $line) {
             $off = $line->lineCents - $remaining[$line->cartItemId];
-            $lines[$i] = $line->withDiscount($off, $this->tax->lineTax($line->lineCents - $off, $line->taxRate > 0));
+            $lines[$i] = $line->withDiscount($off, $this->tax->lineTax($line->lineCents - $off, $line->taxRate));
             $tax += $lines[$i]->taxCents;
         }
         $discount = $subtotal - array_sum($remaining);

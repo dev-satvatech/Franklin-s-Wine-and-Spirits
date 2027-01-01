@@ -77,6 +77,8 @@ return [
     | cent; the order's tax is the sum of the line taxes. The delivery fee is not taxed. The same rate applies
     | to pickup and every delivery town. Shelf prices stay before tax.
     |
+    | A department can have its own rate instead (departments.tax, D107); see App\Services\Orders\TaxCalculator::rateFor.
+    |
     | exempt_departments / exempt_categories: slugs of items that are not taxed. Empty for now, ready for
     | future changes (a category exemption also covers its subcategories).
     */

@@ -2,6 +2,7 @@
 
 namespace App\Services\Cart;
 
+use App\Services\Orders\TaxCalculator;
 use App\Support\Money;
 
 /**
@@ -58,6 +59,12 @@ final readonly class CartLine
     public function total(): string
     {
         return Money::format($this->lineCents);
+    }
+
+    /** "7%", shown on the line when the cart has different rates */
+    public function taxRateLabel(): string
+    {
+        return TaxCalculator::percent($this->taxRate);
     }
 
     public function tax(): string

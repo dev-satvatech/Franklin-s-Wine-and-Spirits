@@ -22,6 +22,11 @@
           <x-backend.field name="department_name" label="Name" required maxlength="255" :value="$department->department_name" />
           <x-backend.field name="department_sort_order" label="Sort order" type="number" min="0" max="65535" required :value="$department->department_sort_order" hint="Lower numbers come first." />
           <x-backend.status-switch name="department_is_active" wide :value="(int) $department->department_is_active" hint="An inactive department has no shop page and leaves the menus." />
+          @php($mayTax = Gate::allows('storeback.settings'))
+          <x-backend.field name="tax" label="Department tax rate" wide optional inputmode="decimal" maxlength="10" :disabled="! $mayTax"
+            :value="$department->taxRate()" placeholder="Empty: store tax rate"
+            :hint="'0.07 is 7%. Leave it empty to use the store tax rate. 0 means its products are not taxed.'.($mayTax ? '' : ' Only people who can change the store tax rate can change it.')" />
+          <div class="edit-field--wide" data-part="tax">@include('backend.catalog.partials.department-tax')</div>
         </div>
         @include('backend.catalog.partials.page-fields', ['model' => $department, 'prefix' => 'department'])
       </x-backend.editable>

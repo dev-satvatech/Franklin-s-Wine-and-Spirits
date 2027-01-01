@@ -23,7 +23,7 @@
 @if ($images)
 <td width="76" style="width:76px;padding:12px 12px 12px 0;{{ $line }}vertical-align:top;">@if ($item['image'])<img src="{{ $item['image'] }}" width="64" height="64" alt="" style="display:block;width:64px;height:64px;border:0;">@endif</td>
 @endif
-<td style="padding:12px 12px 12px 0;{{ $line }}vertical-align:top;"><strong style="color:#21161b;">{{ $item['name'] }}</strong>@if ($item['size'])<br>{{ $item['size'] }}@endif<br>Quantity: {{ $item['quantity'] }}<br>Price: {{ $item['unitPrice'] }}<br><span style="color:#5e5257;">Tax: {{ $item['tax'] }}</span></td>
+<td style="padding:12px 12px 12px 0;{{ $line }}vertical-align:top;"><strong style="color:#21161b;">{{ $item['name'] }}</strong>@if ($item['size'])<br>{{ $item['size'] }}@endif<br>Quantity: {{ $item['quantity'] }}<br>Price: {{ $item['unitPrice'] }}<br><span style="color:#5e5257;">Tax: {{ $item['tax'] }}@if (! empty($item['taxRate'])) ({{ $item['taxRate'] }})@endif</span></td>
 <td align="right" style="padding:12px 0;{{ $line }}vertical-align:top;text-align:right;white-space:nowrap;"><strong style="color:#21161b;">{{ $item['total'] }}</strong></td>
 </tr>
 @endforeach

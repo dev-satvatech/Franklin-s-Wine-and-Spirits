@@ -43,6 +43,7 @@ class DepartmentController extends CatalogController
 
         return $this->saved($request, 'Department saved', [
             'head' => view('backend.catalog.partials.department-head', ['department' => $department])->render(),
+            'tax' => view('backend.catalog.partials.department-tax', ['department' => $department])->render(),
         ], route('admin.departments.show', $department));
     }
 

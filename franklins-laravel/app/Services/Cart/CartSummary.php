@@ -2,6 +2,7 @@
 
 namespace App\Services\Cart;
 
+use App\Services\Orders\TaxCalculator;
 use App\Support\Money;
 
 /**
@@ -60,6 +61,12 @@ final readonly class CartSummary
         return '−'.Money::format($this->discountCents);
     }
 
+    /** Whether the lines have different tax rates, so each one shows its own. */
+    public function hasMixedTax(): bool
+    {
+        return $this->taxRateLabel === TaxCalculator::MIXED;
+    }
+
     public function isEmpty(): bool
     {
         return $this->lines === [];
@@ -76,7 +83,7 @@ final readonly class CartSummary
      */
     public function signature(): string
     {
-        $parts = array_map(fn (CartLine $l) => $l->posItemId.':'.$l->quantity.':'.$l->unitCents.':'.$l->discountCents, $this->lines);
+        $parts = array_map(fn (CartLine $l) => $l->posItemId.':'.$l->quantity.':'.$l->unitCents.':'.$l->discountCents.':'.$l->taxRate, $this->lines);
         sort($parts);
         $parts[] = 'coupons:'.implode(',', array_map(fn (AppliedPromo $p) => $p->code.'='.$p->discountCents, $this->promos));
 

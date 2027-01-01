@@ -7,6 +7,7 @@ use App\Enums\MediaUsage;
 use App\Models\Concerns\HasImages;
 use App\Services\Media\ImageSlot;
 use App\Services\Media\SiteImages;
+use App\Services\Settings\StoreSettings;
 use Database\Factories\DepartmentFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -30,6 +31,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
     'department_og_image',
     'department_canonical_url',
     'department_sort_order',
+    'tax',
     'department_is_active',
 ])]
 class Department extends Model implements OwnsImages
@@ -78,12 +80,19 @@ class Department extends Model implements OwnsImages
     {
         return [
             'department_is_active' => 'boolean',
+            'tax' => 'decimal:4',
         ];
     }
 
     public function imageFallback(string $slot): ?array
     {
         return $slot === 'placeholder' ? ['url' => app(SiteImages::class)->placeholder(), 'note' => 'The default placeholder from Settings shows now'] : null;
+    }
+
+    /** Its own sales tax rate (0.07 = 7%). Null: none is set, or a broken one, so the store tax rate counts (TaxCalculator::rateFor). */
+    public function taxRate(): ?float
+    {
+        return StoreSettings::isTaxRate($this->tax) ? (float) $this->tax : null;
     }
 
     /** Whether it has a page on the website. */

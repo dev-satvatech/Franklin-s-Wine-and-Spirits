@@ -3,12 +3,19 @@
 namespace App\Services\Admin\Catalog;
 
 use App\Models\Department;
+use App\Services\Admin\OrderText;
+use App\Services\Orders\TaxCalculator;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 
 /** @extends CatalogListing<Department> */
 class DepartmentListing extends CatalogListing
 {
+    public function __construct(OrderText $text, private readonly TaxCalculator $tax)
+    {
+        parent::__construct($text);
+    }
+
     public function noun(): string
     {
         return 'department';
@@ -69,6 +76,8 @@ class DepartmentListing extends CatalogListing
         return $this->suggestion($model) + [
             'slug' => $model->department_slug,
             'position' => $model->department_sort_order,
+            'tax' => TaxCalculator::percent($model->taxRate() ?? $this->tax->rate()),
+            'ownTax' => $model->taxRate() !== null,
             'categories' => $model->categories_count,
             'categoriesUrl' => route('admin.categories.index', ['department' => $model->getKey()]),
             'products' => $model->product_families_count,

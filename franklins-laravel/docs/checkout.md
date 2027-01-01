@@ -15,14 +15,21 @@ Every store rule is in `config/store.php`. The server enforces them; the pages a
 | Delivery minimum | $40 item subtotal; pickup has no minimum | Storeback Setting page, Delivery rules (starts as `store.delivery.minimum`) |
 | Delivery times | within 1 hour, or a chosen 1-hour window | Storeback Setting page, Delivery rules (starts as `store.delivery.lead_minutes`, `window_minutes`) |
 | Opening and delivery hours | per weekday, store time (Storeback Setting page, Display Timezone; America/Chicago) | `store.store_hours`, `store.delivery_hours` |
-| Tax | 9.75% on every item, per line | Storeback Setting page, Store Settings (starts as `store.tax.rate`) |
+| Tax | per line: the department's own rate, otherwise the store tax rate (9.75%) | The department's page (`departments.tax`); Storeback Setting page, Store Settings (starts as `store.tax.rate`) |
 | Tax exemptions | none yet; lists of department and category slugs | `store.tax.exempt_departments`, `exempt_categories` |
 | Delivery fee taxed | no | `store.tax.delivery_fee_taxable` |
 | New-order email to the store | empty = none sent | Emails, Email settings (starts as `store.order_email`) |
 
-## Tax (D049)
+## Tax (D049, D107)
 
-- Each cart line: `line subtotal × 9.75%`, rounded half up to the cent (`TaxCalculator::lineTax`, worked in whole cents).
+- **Which rate** (`TaxCalculator::rateFor`, the only place that decides it; cart, checkout, order creation and order editing all use it):
+  1. The product's department has a rate (`departments.tax`): that rate. `0` is a rate and means no tax.
+  2. The department has none (`NULL`), or the product has no department: the store tax rate (`store_tax_rate`).
+  A value outside 0 to 0.25 in the database counts as none. The exemption lists in `config/store.php` come before both.
+- Totals show the rate, "Tax (9.75%)". When the lines have different rates they show "Tax (mixed rates)" and every line shows its own.
+- A shopper who is checking out while a rate in their cart changes is asked to look at the order again (`CartSummary::signature`).
+- An order whose items are edited gets today's rates. A deleted product counts in the department it was sold under.
+- Each cart line: `line subtotal × rate`, rounded half up to the cent (`TaxCalculator::lineTax`, worked in whole cents).
 - Order tax = the sum of the line taxes. Example: 3 × $3.33 ($9.99 → $0.97) plus 1 × $3.33 ($0.32) = $1.29.
 - A category exemption also covers its subcategories.
 - Shelf prices (shop and product pages) are before tax. The cart, checkout, confirmation and emails show the

@@ -68,7 +68,7 @@ class OrderEditor
      */
     public function price(Order $order, array $data, bool $lock = false): ?OrderPrice
     {
-        $order->loadMissing('items.productItem.family.department', 'items.department', 'appliedCoupons', 'payments');
+        $order->loadMissing('items.productItem.family.department', 'items.productItem.family.category.parent', 'items.department', 'items.category.parent', 'appliedCoupons', 'payments');
         $kept = $order->items->filter(fn (OrderItem $item) => isset($data['items'][$item->getKey()]));
         $itemsChanged = $data['new_items'] !== [] || $kept->count() !== $order->items->count()
             || $kept->contains(fn (OrderItem $item) => $item->order_item_quantity !== $data['items'][$item->getKey()]);
@@ -151,7 +151,9 @@ class OrderEditor
             }
         }
         $unit = Money::toCents($item->order_item_unit_price);
-        $taxable = (float) $item->order_item_tax_rate > 0;
+        // Where the product is now; a deleted product keeps what was copied onto the line.
+        $family = $item->productItem?->family;
+        $department = $family?->department ?? $item->department;
 
         return new CartLine(
             cartItemId: $item->getKey(),
@@ -166,10 +168,10 @@ class OrderEditor
             quantity: $quantity,
             maxQuantity: $quantity,
             lineCents: $unit * $quantity,
-            taxRate: $taxable ? $this->tax->rate() : 0.0,
+            taxRate: $this->tax->rateFor($department, $family ? $family->category : $item->category),
             taxCents: 0,
             problem: null,
-            departmentKey: ($item->productItem?->family?->department ?? $item->department)?->department_key,
+            departmentKey: $department?->department_key,
         );
     }
 

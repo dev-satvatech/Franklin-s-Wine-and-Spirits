@@ -6,6 +6,7 @@
     @if ($title === \App\Services\Settings\OptionForm::DETAILS)
       <x-backend.image-slot :owner="$site" :name="$site::STORE_IMAGE" />
     @endif
+    @includeWhen($title === \App\Services\Settings\OptionForm::STORE, 'backend.settings.partials.tax-rules')
     <form method="post" action="{{ route('admin.settings.options.update') }}" class="settings-form" novalidate data-settings-form>
       @csrf
       @method('PUT')
