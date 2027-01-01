@@ -19,7 +19,6 @@
             @csrf
             <input type="hidden" name="status" value="{{ $order['next']->value }}">
             <button type="submit" @class(['btn btn--sm', $order['next'] === \App\Enums\OrderStatus::BeingPacked ? 'btn--primary' : 'btn--secondary'])>{{ $order['nextAction'] }}</button>
-            @include('backend.orders.partials.email-customer', ['status' => $order['next'], 'delivery' => $order['delivery'], 'method' => $order['deliveryMethod'], 'number' => $order['number']])
           </form>
         @endif
       @endif

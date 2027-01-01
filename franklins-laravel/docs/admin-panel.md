@@ -80,10 +80,10 @@ page or a double click can't make a wrong change.
 - **Cancelled** voids a payment that was not made yet. A paid one stays paid until it is refunded.
 - **Refunded** records money staff have already given back. It moves no money.
 - Every change is saved in `order_status_changes` with the staff member and time, and shows under Activity.
-- **Email the customer** is a box next to every status button, on the list and the order page, ticked by default. When it
-  is ticked, `OrderStatusNotifier` sends `App\Mail\OrderStatusChanged` after the change is saved, and Activity shows
+- **Status emails are automatic** (D120): `OrderStatusNotifier` sends `App\Mail\OrderStatusChanged` after every saved change, unless that email is
+  switched off on the Emails page (`docs/emails.md`); nobody is asked per order. Staff read in the result whether the customer was emailed, and Activity shows
   "Customer emailed". An email that fails is logged and never undoes the change. Cancel reasons are not in the email.
-  Until SMTP is set up, emails are written to `storage/logs`. An email that is switched off on the Emails page (`docs/emails.md`) is not sent, and staff are told.
+  Until SMTP is set up, emails are written to `storage/logs`.
 - BottlePOS stock and used promo codes are not changed.
 - The customer sees "Being packed" while a delivery is Ready for pickup, because it waits for the driver.
 
@@ -94,7 +94,7 @@ through `OrderWorkflow`, so mixed statuses are fine. The list, tabs and counts a
 
 - Left as they are, and named in the message: orders whose next step is Completed (the 21+ ID check is on the order page),
   finished orders, and orders someone else changed after the page was opened.
-- "Email customers" is ticked by default. Emails go out after all changes are saved; after two failures in a row the rest are
+- Customers are emailed unless that email is switched off on the Emails page. Emails go out after all changes are saved; after two failures in a row the rest are
   not tried.
 - At most one page (25) at a time.
 

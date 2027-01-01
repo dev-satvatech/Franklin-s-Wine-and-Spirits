@@ -38,7 +38,7 @@ Choose DoorDash in the Delivery card while a delivery order is Ready for pickup.
    and its total stay as they are. The booked tip can't be changed here afterwards.
 3. **Confirm booking** or **Cancel**. Only Confirm books. A second click, or a second person, never books a second driver.
 4. The card then shows the status, tracking link, support number, cost and driver. **Refresh status** asks DoorDash. **Cancel booking** works
-   until a driver has accepted, as DoorDash allows; a box decides whether the customer is emailed.
+   until a driver has accepted, as DoorDash allows; the customer is emailed unless “DoorDash: cancelled” is switched off on the Emails page.
 
 - **Unpaid orders can be booked** (D110). The order page says "Payment has not been received yet"; **Payment Received** marks the payment as paid
   with your name and the time. Drivers can't take payments, so customers read on their order that they should call the store to pay.

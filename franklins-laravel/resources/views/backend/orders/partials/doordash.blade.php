@@ -63,10 +63,6 @@
             @csrf
             <h2 class="card__title" id="doordash-cancel-title">Cancel the DoorDash booking?</h2>
             <p>The order itself stays as it is. DoorDash only allows this until a driver has accepted the delivery.</p>
-            @unless ($trip['sandbox'] && ! \App\Enums\DoorDashEnvironment::Sandbox->changesOrders())
-              @php($on = app(\App\Services\Emails\EmailTemplates::class)->enabled(\App\Enums\EmailTemplate::OrderCourierCancelled))
-              <label class="email-check"><input type="checkbox" name="email_customer" value="1" @checked($on) @disabled(! $on)> {{ $on ? 'Email the customer' : 'Email is switched off' }}</label>
-            @endunless
             <div class="dialog__actions">
               <button type="button" class="btn btn--secondary" data-dialog-close>Go back</button>
               <button type="submit" class="btn btn--danger-outline" data-busy="Cancelling…">Cancel booking</button>

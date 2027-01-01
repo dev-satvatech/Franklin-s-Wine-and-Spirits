@@ -11,7 +11,6 @@ class CancelOrderRequest extends FormRequest
     {
         return [
             'reason' => ['nullable', 'string', 'max:500'],
-            'email_customer' => ['sometimes', 'boolean'],
         ];
     }
 }

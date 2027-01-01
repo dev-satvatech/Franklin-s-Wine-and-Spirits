@@ -127,14 +127,14 @@ class DoorDashBooking
     }
 
     /** Only while DoorDash looks for a driver; it refuses later, and then staff call its support. @throws DoorDashException */
-    public function cancel(Delivery $delivery, bool $emailCustomer): void
+    public function cancel(Delivery $delivery): void
     {
         if (! in_array($delivery->delivery_status, [DeliveryStatus::Requested, DeliveryStatus::Assigned], true)) {
             $this->refuse($delivery->delivery_environment, DoorDashAction::Cancellation, $delivery->order, $delivery, 'This delivery can’t be cancelled any more. It is: '.$delivery->delivery_status->label().'.');
         }
 
-        // Before asking: DoorDash's own message about it can be here first.
-        $delivery->update(['delivery_cancel_emails_customer' => $emailCustomer]);
+        // Marks it as cancelled by staff. Before asking: DoorDash's own message about it can be here first.
+        $delivery->update(['delivery_cancel_emails_customer' => true]);
         try {
             $data = $this->client->cancel($delivery->delivery_environment, $delivery->delivery_external_delivery_id, $delivery->order?->order_number);
         } catch (DoorDashException $e) {

@@ -87,7 +87,6 @@ class OrderDetails
             'courier' => $this->courier($order->deliveries->whereNull('delivery_environment')->sortByDesc('delivery_id')->first()),
             'doordash' => $delivery ? $this->doorDash($order) : null,
             'driverBooked' => $driver,
-            'driverReturned' => $trips->first()?->delivery_environment !== null && $trips->first()->delivery_status === DeliveryStatus::Returned,
             'deliveredByDoorDash' => $order->statusChanges->contains(fn ($c) => $c->order_status_change_to === OrderStatus::Completed && $c->order_status_change_source === OrderWorkflow::DOORDASH),
             'hasAlcohol' => DoorDashRequest::hasAlcohol($order),
             'method' => $order->order_delivery_method?->value ?? $trips->first()?->partner->delivery_partner_code,

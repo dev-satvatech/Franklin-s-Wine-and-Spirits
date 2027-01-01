@@ -16,7 +16,6 @@ class AdvanceOrderRequest extends FormRequest
         return [
             'status' => ['required', Rule::enum(OrderStatus::class)],
             'id_checked' => ['sometimes', 'boolean'],
-            'email_customer' => ['sometimes', 'boolean'],
             'delivery_method' => ['nullable', Rule::enum(DeliveryMethod::class)],
         ];
     }

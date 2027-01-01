@@ -22,7 +22,6 @@
       @csrf
       <h2 class="card__title" id="send-again-title">Send order #{{ $o['number'] }} again?</h2>
       <p>The order goes back to Ready for pickup. Then choose who delivers it in the Delivery card{{ $o['doordash'] ? ', or book another DoorDash driver there' : '' }}. Nothing is booked yet.</p>
-      @include('backend.orders.partials.email-customer', ['status' => \App\Enums\OrderStatus::ReadyForPickup, 'delivery' => true, 'again' => true])
       <div class="dialog__actions">
         <button type="button" class="btn btn--secondary" data-dialog-close>Go back</button>
         <button type="submit" class="btn btn--primary">Send again</button>

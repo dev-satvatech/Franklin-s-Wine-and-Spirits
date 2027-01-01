@@ -272,13 +272,12 @@ class EmailTemplatesTest extends TestCase
         $order = fn (OrderStatus $status) => Order::factory()->create(['order_status' => $status, 'order_fulfilment' => Fulfilment::Pickup]);
 
         $one = $order(OrderStatus::Received);
-        $this->get(route('admin.orders.show', $one))->assertOk()->assertSeeText('switched off');
-        $this->post(route('admin.orders.advance', $one), ['status' => 'being_packed', 'email_customer' => '1'])->assertSessionHasNoErrors();
+        $this->post(route('admin.orders.advance', $one), ['status' => 'being_packed'])->assertSessionHasNoErrors();
         $this->assertSame(OrderStatus::BeingPacked, $one->fresh()->order_status);
         $this->assertNull($one->statusChanges()->sole()->order_status_change_emailed_at);
 
         $new = $order(OrderStatus::Received);
-        $this->postJson('/portal/orders/bulk/next-status', ['orders' => [$new->order_number => 'received', $one->order_number => 'being_packed'], 'email_customer' => '1'])
+        $this->postJson('/portal/orders/bulk/next-status', ['orders' => [$new->order_number => 'received', $one->order_number => 'being_packed']])
             ->assertOk()->assertJsonPath('details', ['1 customer email sent', '1 customer not emailed, because that email is switched off']);
 
         Mail::assertSent(OrderStatusChanged::class, 1); // "ready for pickup" is still on

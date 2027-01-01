@@ -21,7 +21,6 @@ class BulkNextStatusRequest extends FormRequest
                 }
             }],
             'orders.*' => ['required', Rule::enum(OrderStatus::class)],
-            'email_customer' => ['sometimes', 'boolean'],
         ];
     }
 

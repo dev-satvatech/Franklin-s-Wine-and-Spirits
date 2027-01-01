@@ -47,7 +47,7 @@ class OrderPageTest extends TestCase
         Order::factory()->create(['order_status' => OrderStatus::Received]);
         $url = route('admin.orders.advance', $order);
 
-        $response = $this->postJson($url, ['status' => 'being_packed', 'email_customer' => '1'])->assertOk()
+        $response = $this->postJson($url, ['status' => 'being_packed'])->assertOk()
             ->assertJsonPath('message', "Order #{$order->order_number} is now: Preparing.")
             ->assertJsonPath('details', ['The customer was emailed at sam@example.com.'])
             ->assertJsonPath('counts', ['open' => 2, 'new' => 1]);
@@ -55,11 +55,11 @@ class OrderPageTest extends TestCase
         Mail::assertSent(OrderStatusChanged::class, 1);
 
         // The same button again, from an old page or a second press: refused, nothing sent.
-        $this->postJson($url, ['status' => 'being_packed', 'email_customer' => '1'])->assertStatus(422)->assertJsonStructure(['message']);
+        $this->postJson($url, ['status' => 'being_packed'])->assertStatus(422)->assertJsonStructure(['message']);
         $this->assertSame([OrderStatus::BeingPacked, 1], [$order->fresh()->order_status, $order->statusChanges()->count()]);
         Mail::assertSent(OrderStatusChanged::class, 1);
 
-        $this->postJson($url, ['status' => 'ready_for_pickup'])->assertOk()->assertJsonPath('details', []);
+        $this->postJson($url, ['status' => 'ready_for_pickup'])->assertOk()->assertJsonPath('details', ['The customer was emailed at sam@example.com.']);
         $this->postJson($url, ['status' => 'completed'])->assertStatus(422)->assertJsonPath('message', 'Check the customer’s 21+ ID before completing the order.');
     }
 

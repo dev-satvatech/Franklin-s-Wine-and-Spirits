@@ -13,7 +13,6 @@ class RefundOrderRequest extends FormRequest
         return [
             'refund_given' => ['accepted'],
             'reason' => ['nullable', 'string', 'max:500'],
-            'email_customer' => ['sometimes', 'boolean'],
         ];
     }
 
