@@ -66,14 +66,14 @@ class DoorDashBookingTest extends DoorDashTestCase
         $this->get(route('admin.orders.show', $order))->assertSee('Looking for a driver')->assertSee('86313')->assertSee('https://www.doordash.com/drive/portal/track/abc')->assertSee('By Morgan Reed')->assertDontSee('Get DoorDash rate');
     }
 
-    public function test_staff_enter_the_drivers_tip_starting_from_the_customers(): void
+    public function test_staff_can_enter_a_tip_for_the_driver(): void
     {
         $order = $this->order(['order_tip_amount' => 6]);
         $html = $this->rate($order)->assertOk()->json('html');
-        $this->assertStringContainsString('name="tip" type="text" inputmode="decimal" maxlength="12" autocomplete="off" form="doordash-book" value="6.00"', $html);
+        $this->assertStringContainsString('name="tip" type="text" inputmode="decimal" maxlength="12" autocomplete="off" form="doordash-book" placeholder="0.00"', $html);
         $this->assertStringContainsString('data-without-tip="1000" data-customer="1100" data-customer-tip="600"', $html);
-        $this->assertStringContainsString('<dd data-rate-cost>$16.00</dd>', $html);
-        $this->assertStringContainsString('<dd data-rate-difference>−$5.00</dd>', $html);
+        $this->assertStringContainsString('<dd data-rate-cost>$10.00</dd>', $html);
+        $this->assertStringContainsString('<dd data-rate-difference>$1.00</dd>', $html);
 
         foreach (['abc', '-1', '1.234', '500.01'] as $wrong) {
             $this->book($order, ['tip' => $wrong])->assertUnprocessable()->assertJsonPath('message', 'Enter a tip of up to $500.00, or 0 for no tip.');
@@ -94,8 +94,10 @@ class DoorDashBookingTest extends DoorDashTestCase
 
     public function test_a_booking_without_a_tip_sends_none(): void
     {
-        $order = $this->order();
-        $this->booked($order);
+        // Left empty, also when the customer left one.
+        $order = $this->order(['order_tip_amount' => 6]);
+        $this->rate($order);
+        $this->book($order, ['tip' => ''])->assertOk();
         Http::assertSent(fn (Request $request) => str_ends_with($request->url(), '/accept') && $request->data() === ['tip' => 0]);
         $this->assertSame('0.00', $this->trip($order)->delivery_tip);
         $this->get(route('admin.orders.show', $order))->assertDontSee('With a driver tip');

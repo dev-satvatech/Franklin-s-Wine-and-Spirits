@@ -33,7 +33,7 @@ Choose DoorDash in the Delivery card while a delivery order is Ready for pickup.
 
 1. **Get DoorDash rate**: the fee, tax, what the customer paid for delivery, the difference, and the pickup and drop-off times. DoorDash keeps
    a rate for 5 minutes; the box counts down and then offers a new one.
-2. **Driver tip** starts at the tip the customer left at checkout and can be changed, $0 to $500 (`store.tip.max`). More than the customer left shows a
+2. **Driver tip** is optional and starts empty, which is no tip; at most $500 (`store.tip.max`). The customer's tip is shown below it. More than the customer left shows a
    warning with what the store adds, but can be booked. It is sent to DoorDash with the booking and saved as `deliveries.delivery_tip`; the order
    and its total stay as they are. The booked tip can't be changed here afterwards.
 3. **Confirm booking** or **Cancel**. Only Confirm books. A second click, or a second person, never books a second driver.

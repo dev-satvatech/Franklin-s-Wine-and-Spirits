@@ -21,10 +21,8 @@ class DoorDashText
         $return = Money::toCents($delivery->delivery_return_fee);
         $customer = Money::toCents($delivery->order->order_delivery_fee);
         $customerTip = Money::toCents($delivery->order->order_tip_amount);
-        // A rate has no tip yet: staff start from what the customer left.
-        $rate = $delivery->delivery_status === DeliveryStatus::Quoted;
-        $tip = $rate ? $customerTip : Money::toCents($delivery->delivery_tip);
-        $cost = $delivery->costCents() + ($rate ? $tip : 0);
+        $tip = Money::toCents($delivery->delivery_tip);
+        $cost = $delivery->costCents();
         $difference = $customer + $customerTip - $cost;
 
         return [
@@ -43,10 +41,9 @@ class DoorDashText
             'tax' => $tax > 0 ? Money::format($tax) : null,
             'returnFee' => $return > 0 ? Money::format($return) : null,
             'tip' => $tip > 0 ? Money::format($tip) : null,
-            'tipTyped' => Money::toDecimal($tip),
             'customerTip' => Money::format($customerTip),
-            // For the order page, which adds the tip up while it is typed.
-            'cents' => ['withoutTip' => $cost - $tip, 'customer' => $customer + $customerTip, 'customerTip' => $customerTip],
+            // For a rate, which has no tip yet: the order page adds it up while it is typed.
+            'cents' => ['withoutTip' => $cost, 'customer' => $customer + $customerTip, 'customerTip' => $customerTip],
             'cost' => Money::format($cost),
             'customerFee' => $customer > 0 ? Money::format($customer) : 'Free',
             'difference' => ($difference < 0 ? '−' : '').Money::format(abs($difference)),

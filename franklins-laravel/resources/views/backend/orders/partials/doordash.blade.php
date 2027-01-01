@@ -87,9 +87,9 @@
         <div><dt>DoorDash fee</dt><dd>{{ $rate['fee'] }}</dd></div>
         @if ($rate['tax'])<div><dt>Tax</dt><dd>{{ $rate['tax'] }}</dd></div>@endif
         <div class="rate__tip">
-          <dt><label for="driver-tip">Driver tip</label></dt>
+          <dt><label for="driver-tip">Driver tip (optional)</label></dt>
           <dd>
-            <span class="rate__money">$<input id="driver-tip" name="tip" type="text" inputmode="decimal" maxlength="12" autocomplete="off" form="doordash-book" value="{{ $rate['tipTyped'] }}" aria-describedby="driver-tip-note"
+            <span class="rate__money">$<input id="driver-tip" name="tip" type="text" inputmode="decimal" maxlength="12" autocomplete="off" form="doordash-book" placeholder="0.00" aria-describedby="driver-tip-note"
               data-tip data-without-tip="{{ $rate['cents']['withoutTip'] }}" data-customer="{{ $rate['cents']['customer'] }}" data-customer-tip="{{ $rate['cents']['customerTip'] }}" data-max="{{ $d['maxTip'] }}" data-message="{{ $d['tipMessage'] }}"></span>
           </dd>
         </div>

@@ -47,7 +47,7 @@ Every store rule is in `config/store.php`. The server enforces them; the pages a
 - When staff edit an order's items the tip stays the same amount. The percentage is then no longer shown next to it.
 - With the switch off the card is hidden and a tip that is sent is ignored. A shopper who is checking out while it changes is asked to
   look at the order again (`CartSummary::signature`). Placed orders keep their tip.
-- It is where staff start from when they enter the driver's tip for a DoorDash booking (`docs/doordash.md`).
+- It is not sent to DoorDash by itself: staff can enter a driver tip when they book (`docs/doordash.md`).
 
 ## How a cart works
 

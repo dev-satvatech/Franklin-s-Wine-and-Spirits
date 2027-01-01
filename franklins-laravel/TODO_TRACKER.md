@@ -751,7 +751,7 @@ Keep this section updated as decisions are made.
 | D115 | DoorDash: only Admins book drivers, see costs, the report and the logs, and record payments at first; other roles can get each permission | [?] Built this way (P547); owner to confirm |
 | D116 | DoorDash: log lines are kept 90 days; deliveries and costs stay | [?] Built this way (P547); owner to confirm |
 | D117 | Tip: percentages count on the item subtotal before promo codes, delivery and tax; a tip is not taxed; a custom tip is at most $500, and 0 is how a customer leaves no tip; 10% is chosen at first for pickup too; staff edits keep the amount; staff enter the driver's tip themselves when they book DoorDash (D118) | 10% at first and the choices: requested by the owner 2027-01-01 (P555); the rest [?] built this way, owner to confirm |
-| D118 | DoorDash driver tip: entered when booking, starts at the customer's tip, at most $500; higher than the customer's tip shows a warning and can be booked; the difference in costs and reports counts both tips | Entering it, the warning and the report: owner 2027-01-01 (P556); the starting amount, the limit and the difference [?] built this way, owner to confirm |
+| D118 | DoorDash driver tip: optional when booking and empty at first, at most $500; higher than the customer's tip shows a warning and can be booked; the difference in costs and reports counts both tips | Entering it, empty at first, the warning and the report: owner 2027-01-01 (P556); the limit and the difference [?] built this way, owner to confirm |
 
 # Implementation Notes
 
