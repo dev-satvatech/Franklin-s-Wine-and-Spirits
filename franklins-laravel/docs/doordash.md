@@ -75,6 +75,10 @@ secret of that environment, compared in constant time, otherwise 401 and nothing
 `doordash:check` runs every 5 minutes and asks about deliveries that are under way without news. `doordash:clean` runs daily and deletes old log lines and
 rates nobody booked.
 
+**The simulator says delivered, but the order doesn't move?** Look at Logs, Sandbox. A refused webhook (HTTP 401) says what is wrong with the secret:
+paste the webhook secret of the same environment in the portal again. No webhook line at all means DoorDash doesn't reach the address. **Refresh
+status** on the order then catches up at once; the cron job does the same after about 10 minutes without news.
+
 ## Logs
 
 DoorDash page > Logs (`doordash.logs`): rate requests, bookings, cancellations, status checks, webhooks, order updates, emails and connection

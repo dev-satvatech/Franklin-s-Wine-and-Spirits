@@ -62,7 +62,7 @@ class DeliveryUpdater
                 $trip->events()->create([
                     'delivery_event_key' => $eventKey,
                     'delivery_event_partner_status' => mb_substr($word, 0, 60),
-                    'delivery_event_occurred_at' => self::time($data['updated_at'] ?? $data['created_at'] ?? null) ?? now(),
+                    'delivery_event_occurred_at' => self::happenedAt($to, $data, $eventKey !== null),
                 ]);
             }
             $trip->delivery_checked_at = now();
@@ -71,7 +71,7 @@ class DeliveryUpdater
             }
             if ($moves) {
                 $trip->delivery_status = $to;
-                $this->stamp($trip, $data);
+                $this->stamp($trip, $data, self::happenedAt($to, $data, $eventKey !== null));
             }
             $trip->save();
 
@@ -176,9 +176,8 @@ class DeliveryUpdater
     }
 
     /** When it happened, and what a return costs. @param  array<string, mixed>  $data */
-    private function stamp(Delivery $trip, array $data): void
+    private function stamp(Delivery $trip, array $data, CarbonImmutable $now): void
     {
-        $now = self::time($data['updated_at'] ?? $data['created_at'] ?? null) ?? CarbonImmutable::now();
         if (in_array($trip->delivery_status, [DeliveryStatus::PickedUp, DeliveryStatus::Delivered, DeliveryStatus::Returning, DeliveryStatus::Returned], true)) {
             $trip->delivery_picked_up_at ??= self::time($data['pickup_time_actual'] ?? null) ?? $now;
         }
@@ -191,6 +190,21 @@ class DeliveryUpdater
         if (in_array($trip->delivery_status, [DeliveryStatus::Returning, DeliveryStatus::Returned], true)) {
             $trip->delivery_return_fee ??= Money::toDecimal((int) round($trip->feeCents() * (float) config('doordash.return_fee_rate')));
         }
+    }
+
+    /**
+     * When the driver picked up or delivered, as far as DoorDash says so. A webhook also has the time of its event. In an answer those
+     * two fields are about the whole delivery, such as when it was booked, so there it is now.
+     *
+     * @param  array<string, mixed>  $data
+     */
+    private static function happenedAt(?DeliveryStatus $to, array $data, bool $webhook): CarbonImmutable
+    {
+        return self::time(match ($to) {
+            DeliveryStatus::PickedUp => $data['pickup_time_actual'] ?? null,
+            DeliveryStatus::Delivered => $data['dropoff_time_actual'] ?? null,
+            default => null,
+        }) ?? ($webhook ? self::time($data['updated_at'] ?? $data['created_at'] ?? null) : null) ?? CarbonImmutable::now();
     }
 
     /** DoorDash's times are in UTC. null for what is not a time of this century. */

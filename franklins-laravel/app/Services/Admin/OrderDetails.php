@@ -11,6 +11,7 @@ use App\Models\Delivery;
 use App\Models\Order;
 use App\Models\User;
 use App\Services\DoorDash\DoorDashBooking;
+use App\Services\DoorDash\DoorDashRequest;
 use App\Services\DoorDash\DoorDashSettings;
 use App\Services\DoorDash\DoorDashWords;
 use App\Services\Orders\OrderEditor;
@@ -43,7 +44,7 @@ class OrderDetails
     public function for(Order $order): array
     {
         $order->load([
-            'items.productItem.family' => fn ($q) => $q->with(ProductImageResolver::RELATIONS),
+            'items.department', 'items.productItem.family' => fn ($q) => $q->with(ProductImageResolver::RELATIONS),
             'addresses', 'payments', 'appliedCoupons', 'deliveries.partner', 'deliveries.events', 'deliveries.bookedBy', 'payments.recordedBy', 'user', 'statusChanges.user', 'staffNotes.user', 'edits.user', 'idCheckedBy',
         ]);
         $details = $this->presenter->details($order);
@@ -85,6 +86,7 @@ class OrderDetails
             'driverBooked' => $driver,
             'driverReturned' => $trips->first()?->delivery_environment !== null && $trips->first()->delivery_status === DeliveryStatus::Returned,
             'deliveredByDoorDash' => $order->statusChanges->contains(fn ($c) => $c->order_status_change_to === OrderStatus::Completed && $c->order_status_change_source === OrderWorkflow::DOORDASH),
+            'hasAlcohol' => DoorDashRequest::hasAlcohol($order),
             'method' => $order->order_delivery_method?->value ?? $trips->first()?->partner->delivery_partner_code,
             'canChooseMethod' => Gate::allows('orders.process') && OrderWorkflow::canChooseMethod($order) && ! $driver,
             'activity' => $this->activity($order),

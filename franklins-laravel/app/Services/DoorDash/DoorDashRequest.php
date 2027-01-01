@@ -78,7 +78,7 @@ class DoorDashRequest
                 'barcode' => $item->order_item_gtin,
                 'price' => Money::toCents($item->order_item_unit_price),
             ]))->values()->all(),
-            'order_contains' => ['alcohol' => $this->hasAlcohol($order)],
+            'order_contains' => ['alcohol' => self::hasAlcohol($order)],
             // Handed over in person, and back to the store when that fails: nobody without a valid 21+ ID gets it.
             'contactless_dropoff' => false,
             'action_if_undeliverable' => 'return_to_pickup',
@@ -86,7 +86,7 @@ class DoorDashRequest
     }
 
     /** Everything counts as alcohol that is not known to be something else. */
-    private function hasAlcohol(Order $order): bool
+    public static function hasAlcohol(Order $order): bool
     {
         return $order->items->contains(fn (OrderItem $item) => ! in_array($item->department?->department_key, config('doordash.non_alcohol_departments'), true));
     }

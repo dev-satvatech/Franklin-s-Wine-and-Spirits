@@ -2,6 +2,7 @@
 
 namespace App\Services\Admin;
 
+use App\Enums\DeliveryMethod;
 use App\Enums\Fulfilment;
 use App\Enums\PaymentStatus;
 use App\Models\Order;
@@ -51,7 +52,11 @@ class OrderText
             PaymentStatus::Paid => ['state' => 'Paid', 'label' => 'Paid', 'pill' => 'success', 'css' => 'paid'],
             PaymentStatus::Voided => ['state' => 'Voided', 'label' => 'Voided', 'pill' => 'danger', 'css' => 'refunded'],
             PaymentStatus::Refunded => ['state' => 'Refunded', 'label' => 'Refunded', 'pill' => 'danger', 'css' => 'refunded'],
-            default => ['state' => 'Due', 'label' => $order->order_fulfilment === Fulfilment::Delivery ? 'Pay at door' : 'Pay at pickup', 'pill' => 'neutral', 'css' => 'due'],
+            default => ['state' => 'Due', 'label' => match (true) {
+                $order->order_fulfilment !== Fulfilment::Delivery => 'Pay at pickup',
+                $order->order_delivery_method === DeliveryMethod::DoorDash => 'Pay the store', // its drivers take no money
+                default => 'Pay at door',
+            }, 'pill' => 'neutral', 'css' => 'due'],
         };
     }
 
