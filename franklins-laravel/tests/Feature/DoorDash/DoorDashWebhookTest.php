@@ -20,6 +20,7 @@ use App\Services\Emails\EmailSamples;
 use App\Services\Emails\EmailTemplates;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Mail;
+use PHPUnit\Framework\Attributes\DataProvider;
 use RuntimeException;
 
 class DoorDashWebhookTest extends DoorDashTestCase
@@ -244,6 +245,55 @@ class DoorDashWebhookTest extends DoorDashTestCase
         $this->assertSame(1, DoorDashLog::where('doordash_log_http_status', 401)->where('doordash_log_environment', 'production')->count()); // one line, not three
         $this->webhook($trip, 'DASHER_CONFIRMED', secret: 'Basic '.$this->secret(DoorDashEnvironment::Production))->assertOk();
         $this->postJson('/webhooks/doordash/moon')->assertNotFound();
+    }
+
+    /** @param  callable(string): string  $header */
+    #[DataProvider('waysToSendTheSecret')]
+    public function test_the_secret_is_known_in_every_form_the_portal_may_send(callable $header): void
+    {
+        $trip = $this->booked();
+        $this->webhook($trip, 'DASHER_CONFIRMED', secret: $header($this->secret(DoorDashEnvironment::Production)))->assertOk();
+        $this->assertSame(DeliveryStatus::Assigned, $trip->refresh()->delivery_status);
+    }
+
+    /** @return array<string, array{callable(string): string}> */
+    public static function waysToSendTheSecret(): array
+    {
+        return [
+            'as typed' => [fn (string $s) => $s],
+            'with spaces' => [fn (string $s) => "  {$s} "],
+            'bearer' => [fn (string $s) => 'Bearer '.$s],
+            'the whole header' => [fn (string $s) => 'Authorization: Basic '.$s],
+            'encoded' => [fn (string $s) => 'Basic '.base64_encode($s)],
+            'encoded with a user name' => [fn (string $s) => 'Basic '.base64_encode("doordash:{$s}")],
+            'encoded as the user name' => [fn (string $s) => 'Basic '.base64_encode("{$s}:")],
+        ];
+    }
+
+    /** @param  callable(self): string  $sent */
+    #[DataProvider('wrongSecrets')]
+    public function test_the_log_says_why_a_message_was_refused(callable $sent, string $words): void
+    {
+        $trip = $this->booked();
+        $secret = $sent($this);
+        $this->webhook($trip, 'DASHER_CONFIRMED', secret: $secret)->assertUnauthorized();
+
+        $message = DoorDashLog::where('doordash_log_http_status', 401)->sole()->doordash_log_message;
+        $this->assertStringContainsString($words, $message);
+        $this->assertStringEndsWith('once in 10 minutes.', $message); // it fits the column
+        if ($secret !== '') {
+            $this->assertStringNotContainsString($secret, $message);
+        }
+    }
+
+    /** @return array<string, array{callable(self): string, string}> */
+    public static function wrongSecrets(): array
+    {
+        return [
+            'none' => [fn (self $test) => '', 'without a secret'],
+            'of Sandbox' => [fn (self $test) => $test->secret(DoorDashEnvironment::Sandbox), 'with the Sandbox secret'],
+            'another' => [fn (self $test) => 'Basic '.base64_encode('me:guess-9182'), 'with a wrong secret'],
+        ];
     }
 
     public function test_unknown_deliveries_and_events_are_logged_and_answered(): void

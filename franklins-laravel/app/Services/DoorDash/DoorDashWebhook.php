@@ -21,18 +21,57 @@ class DoorDashWebhook
     public function isGenuine(Request $request, DoorDashEnvironment $environment): bool
     {
         $secret = $this->settings->webhookSecret($environment);
-        $sent = preg_replace('/^(Basic|Bearer)\s+/i', '', (string) $request->header('Authorization'));
-        if ($secret !== '' && hash_equals($secret, $sent)) {
+        $sent = self::sentSecrets((string) $request->header('Authorization'));
+        if (self::has($sent, $secret)) {
             return true;
         }
 
         // Enough to see that the secret in the DoorDash portal is wrong, without letting strangers fill the log.
         RateLimiter::attempt('doordash-refused:'.$environment->value, 1, fn () => $this->log->write(
             $environment, DoorDashAction::Webhook, DoorDashLogStatus::Failed,
-            'Refused a message with a wrong secret. If it came from DoorDash, copy the secret of the Integrations page to the DoorDash portal again.', more: ['http_status' => 401],
+            $this->whyRefused($sent, $environment).' Until then, DoorDash’s updates don’t arrive. This is listed once in 10 minutes.', more: ['http_status' => 401],
         ), 600);
 
         return false;
+    }
+
+    /**
+     * The secret as it may arrive: as typed in the DoorDash portal, with "Basic" in front, or encoded the way Basic Auth does, with or without a user name.
+     *
+     * @return list<string>
+     */
+    private static function sentSecrets(string $header): array
+    {
+        $plain = trim(preg_replace('/^(Authorization:\s*)?((Basic|Bearer)\s+)?/i', '', trim($header)));
+        $decoded = (string) base64_decode($plain, true);
+
+        return array_values(array_filter([$plain, $decoded, str_contains($decoded, ':') ? explode(':', $decoded, 2)[1] : '', rtrim($decoded, ':')], fn (string $secret) => $secret !== ''));
+    }
+
+    /** @param  list<string>  $sent */
+    private static function has(array $sent, string $secret): bool
+    {
+        $found = false;
+        foreach ($sent as $one) {
+            $found = ($secret !== '' && hash_equals($secret, $one)) || $found;
+        }
+
+        return $found;
+    }
+
+    /** What to do about it, without the secret that was sent. @param  list<string>  $sent */
+    private function whyRefused(array $sent, DoorDashEnvironment $environment): string
+    {
+        $name = $environment->label();
+        foreach (DoorDashEnvironment::cases() as $other) {
+            if ($other !== $environment && self::has($sent, $this->settings->webhookSecret($other))) {
+                return "Refused a message: it came to the {$name} address with the {$other->label()} secret. In the DoorDash portal, use the address and the secret of the same environment.";
+            }
+        }
+
+        return $sent === []
+            ? "Refused a message without a secret. In the DoorDash portal, edit the {$name} webhook, choose Basic Auth and paste the {$name} webhook secret of the Integrations page. If it is there already, the web server drops the Authorization header."
+            : "Refused a message with a wrong secret. In the DoorDash portal, edit the {$name} webhook and paste the {$name} webhook secret of the Integrations page again. It is not the signing secret, and an older webhook secret stops working when a new one is made.";
     }
 
     /** @param  array<string, mixed>  $payload @throws Throwable after logging it: with an error for an answer, DoorDash sends the event again */
