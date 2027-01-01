@@ -33,8 +33,11 @@ Choose DoorDash in the Delivery card while a delivery order is Ready for pickup.
 
 1. **Get DoorDash rate**: the fee, tax, what the customer paid for delivery, the difference, and the pickup and drop-off times. DoorDash keeps
    a rate for 5 minutes; the box counts down and then offers a new one.
-2. **Confirm booking** or **Cancel**. Only Confirm books. A second click, or a second person, never books a second driver.
-3. The card then shows the status, tracking link, support number, cost and driver. **Refresh status** asks DoorDash. **Cancel booking** works
+2. **Driver tip** is optional and starts empty, which is no tip; at most $500 (`store.tip.max`). The customer's tip is shown below it. More than the customer left shows a
+   warning with what the store adds, but can be booked. It is sent to DoorDash with the booking and saved as `deliveries.delivery_tip`; the order
+   and its total stay as they are. The booked tip can't be changed here afterwards.
+3. **Confirm booking** or **Cancel**. Only Confirm books. A second click, or a second person, never books a second driver.
+4. The card then shows the status, tracking link, support number, cost and driver. **Refresh status** asks DoorDash. **Cancel booking** works
    until a driver has accepted, as DoorDash allows; a box decides whether the customer is emailed.
 
 - **Unpaid orders can be booked** (D110). The order page says "Payment has not been received yet"; **Payment Received** marks the payment as paid
@@ -91,7 +94,8 @@ that can't be saved never stops a booking.
 ## The report
 
 Reports > DoorDash (`reports.doordash`): one row per order, by the day the driver was booked: what the customer was charged for delivery, what
-DoorDash charged for all its trips with tax, and the difference. A cancelled or refunded order counts as $0 from the customer. DoorDash doesn't
+DoorDash charged for all its trips with tax and driver tips, and the difference. The customer's tip and the driver tip have their own columns; the
+difference counts both. A cancelled or refunded order counts as $0 from the customer. DoorDash doesn't
 send the fee for a returned order, so 60% of the delivery fee is used and marked "estimated". Compare with DoorDash's invoice.
 
 ## Permissions

@@ -257,8 +257,8 @@ class ReportsTest extends TestCase
         $workflow = app(OrderWorkflow::class);
         $asap = $this->order('2026-12-22 19:00:00'); // 90 minutes ago, 1 PM
         $this->complete($asap);
-        $this->complete($this->order('2026-12-21 19:00:00', attributes: ['order_scheduled_for' => '2026-12-22 20:00:00']));
-        $workflow->cancel($this->order('2026-12-22 19:10:00'), $this->admin, 'Out of stock');
+        $this->complete($this->order('2026-12-21 19:00:00', attributes: ['order_scheduled_for' => '2026-12-22 20:00:00', 'order_tip_amount' => 4.25]));
+        $workflow->cancel($this->order('2026-12-22 19:10:00', attributes: ['order_tip_amount' => 9]), $this->admin, 'Out of stock');
         $workflow->cancel($this->order('2026-12-22 19:20:00'), $this->admin, 'out of stock ');
         $delivery = $this->order('2026-12-22 20:00:00', attributes: ['order_fulfilment' => 'delivery']);
         foreach ([OrderStatus::BeingPacked, OrderStatus::ReadyForPickup, OrderStatus::OutForDelivery] as $status) {
@@ -269,7 +269,7 @@ class ReportsTest extends TestCase
         $report = $this->report('orders');
         $this->assertSame(['Orders placed' => '5', 'Cancelled' => '40%', 'Failed deliveries' => '1', 'Time to complete' => '1 hr 30 min'], $this->cards($report));
         [$days, $statuses, $methods, $reasons] = $report->tables;
-        $this->assertSame(['placed' => 5, 'pickup' => 4, 'delivery' => 1, 'open' => 1, 'completed' => 2, 'cancelled' => 2, 'refunded' => 0], $days->totals);
+        $this->assertSame(['placed' => 5, 'pickup' => 4, 'delivery' => 1, 'open' => 1, 'completed' => 2, 'cancelled' => 2, 'refunded' => 0, 'tips' => 425], $days->totals);
         $this->assertSame(['Ready for pickup' => 1, 'Completed' => 2, 'Cancelled' => 2], $this->rows($statuses, 'orders'));
         $this->assertSame(['Not chosen' => 1], $this->rows($methods, 'orders'));
         $this->assertSame([['Out of stock', 'Cancelled', 2], ['Nobody home', 'Delivery failed', 1]], array_map(fn ($r) => [$r['reason'], $r['what'], $r['times']], $reasons->rows));

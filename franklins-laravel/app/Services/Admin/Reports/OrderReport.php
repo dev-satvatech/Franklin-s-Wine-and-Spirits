@@ -7,6 +7,7 @@ use App\Enums\Fulfilment;
 use App\Enums\OrderStatus;
 use App\Services\Admin\OrderFilters;
 use App\Services\Admin\OrderStatusView;
+use App\Support\Money;
 use Carbon\CarbonImmutable;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Collection;
@@ -56,8 +57,9 @@ class OrderReport implements ReportSource
         $period = $filters->period;
         $is = fn (OrderStatus $status) => "SUM(CASE WHEN order_status = '{$status->value}' THEN 1 ELSE 0 END)";
         $sums = 'COUNT(*) AS placed, SUM(CASE WHEN order_fulfilment = \'delivery\' THEN 1 ELSE 0 END) AS delivery, '
-            .$is(OrderStatus::Completed).' AS completed, '.$is(OrderStatus::Cancelled).' AS cancelled, '.$is(OrderStatus::Refunded).' AS refunded';
-        $names = ['placed', 'pickup', 'delivery', 'open', 'completed', 'cancelled', 'refunded'];
+            .$is(OrderStatus::Completed).' AS completed, '.$is(OrderStatus::Cancelled).' AS cancelled, '.$is(OrderStatus::Refunded).' AS refunded, '
+            ."SUM(CASE WHEN order_status IN ('cancelled', 'refunded') THEN 0 ELSE order_tip_amount END) AS tips";
+        $names = ['placed', 'pickup', 'delivery', 'open', 'completed', 'cancelled', 'refunded', 'tips'];
         $days = $this->figures->byDay($this->figures->placed($period, $filters->type), 'order_placed_at', $sums, $period, fn (array $row) => [
             'placed' => (int) $row['placed'],
             'pickup' => $row['placed'] - $row['delivery'],
@@ -66,6 +68,7 @@ class OrderReport implements ReportSource
             'completed' => (int) $row['completed'],
             'cancelled' => (int) $row['cancelled'],
             'refunded' => (int) $row['refunded'],
+            'tips' => Money::toCents($row['tips']),
         ]);
         $rows = [];
         foreach ($period->buckets() as $key => $bucket) {
@@ -79,9 +82,11 @@ class OrderReport implements ReportSource
         return new ReportTable(
             title: 'Orders by '.$period->unit(),
             columns: ['period' => ['label' => ucfirst($period->unit()), 'type' => 'text']]
-                + array_combine($names, array_map(fn ($label) => ['label' => $label, 'type' => 'count'], ['Placed', 'Pickup', 'Delivery', 'Still open', 'Completed', 'Cancelled', 'Refunded'])),
+                + array_combine(array_slice($names, 0, 7), array_map(fn ($label) => ['label' => $label, 'type' => 'count'], ['Placed', 'Pickup', 'Delivery', 'Still open', 'Completed', 'Cancelled', 'Refunded']))
+                + ['tips' => ['label' => 'Tips', 'type' => 'money']],
             rows: $rows,
             totals: array_combine($names, array_map(fn ($name) => array_sum(array_column($rows, $name)), $names)),
+            note: 'Tips are what customers added at checkout, without cancelled and refunded orders. What was given to DoorDash drivers is in the DoorDash report.',
         );
     }
 

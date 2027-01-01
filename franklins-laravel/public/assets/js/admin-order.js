@@ -6,11 +6,15 @@
   var toast = AdminAjax.toast, problem = AdminAjax.problem, request = AdminAjax.request, setCounts = AdminAjax.setCounts;
   var isDirty = function () { return false; };
 
-  /** Put new content in the page. A note that is still being written stays. */
+  function money(cents) { return '$' + (cents / 100).toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ','); }
+
+  /** Put new content in the page. A note that is still being written and a tip that was typed stay. */
   function replace(html) {
     var note = root.querySelector('#note'); // only for who may write notes
     var type = root.querySelector('#note-type');
+    var tip = root.querySelector('[data-tip]');
     root.innerHTML = html;
+    if (tip && root.querySelector('[data-tip]')) root.querySelector('[data-tip]').value = tip.value;
     if (note && root.querySelector('#note')) {
       root.querySelector('#note').value = note.value;
       root.querySelector('#note-type').value = type.value;
@@ -148,6 +152,7 @@
 
     var rate = root.querySelector('[data-rate-seconds]');
     if (!rate) return;
+    driverTip(rate);
     var until = Date.now() + rate.dataset.rateSeconds * 1000;
     var tick = function () {
       var left = Math.max(0, Math.ceil((until - Date.now()) / 1000));
@@ -160,6 +165,32 @@
     };
     countdown = setInterval(tick, 1000);
     tick();
+  }
+
+  /** What the store pays with the tip that is typed. More than the customer left gives a warning, but can be booked. */
+  function driverTip(rate) {
+    var input = rate.querySelector('[data-tip]');
+    var warning = rate.querySelector('[data-tip-warning]');
+    var left = Number(input.dataset.customerTip);
+    var paint = function () {
+      var typed = input.value.replace(/[\s,$]/g, '') || '0'; // TipCalculator::customCents() reads it the same way
+      var tip = /^(\d+(\.\d{1,2})?|\.\d{1,2})$/.test(typed) ? Math.round(Number(typed) * 100) : null;
+      if (tip !== null && tip > Number(input.dataset.max)) tip = null;
+      input.setCustomValidity(tip === null ? input.dataset.message : '');
+      input.setAttribute('aria-invalid', tip === null ? 'true' : 'false');
+      var cost = Number(input.dataset.withoutTip) + tip;
+      var difference = Number(input.dataset.customer) - cost;
+      rate.querySelector('[data-rate-cost]').textContent = tip === null ? '—' : money(cost);
+      rate.querySelector('[data-rate-difference]').textContent = tip === null ? '—' : (difference < 0 ? '−' : '') + money(Math.abs(difference));
+      var text = '';
+      if (tip === null) text = input.dataset.message;
+      else if (tip > left && left === 0) text = 'The customer left no tip, so the store pays this ' + money(tip) + '. You can still book.';
+      else if (tip > left) text = 'This is more than the ' + money(left) + ' tip on the order. The store pays the other ' + money(tip - left) + '. You can still book.';
+      warning.hidden = !text;
+      if (warning.lastElementChild.textContent !== text) warning.lastElementChild.textContent = text;
+    };
+    input.addEventListener('input', paint);
+    paint();
   }
 
   function editMode() {
@@ -178,7 +209,6 @@
     var original = '', initial = '', priced = '', previewing = null, searching = null, timer, searchTimer;
 
     var state = function () { return new URLSearchParams(new FormData(form)).toString(); };
-    var money = function (cents) { return '$' + (cents / 100).toFixed(2).replace(/\B(?=(\d{3})+(?!\d))/g, ','); };
     var plural = function (n, word) { return n + ' ' + word + (n === 1 ? '' : 's'); };
 
     function show(on) {

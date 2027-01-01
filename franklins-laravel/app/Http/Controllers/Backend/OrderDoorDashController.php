@@ -9,6 +9,7 @@ use App\Models\Delivery;
 use App\Models\Order;
 use App\Services\DoorDash\DoorDashBooking;
 use App\Services\DoorDash\DoorDashException;
+use App\Services\Orders\TipCalculator;
 use Closure;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -39,12 +40,17 @@ class OrderDoorDashController extends Controller
         });
     }
 
-    public function book(Request $request, Order $order): RedirectResponse|JsonResponse
+    public function book(Request $request, Order $order, TipCalculator $tips): RedirectResponse|JsonResponse
     {
-        $rate = (int) $request->validate(['rate' => ['required', 'integer']])['rate'];
+        $data = $request->validate([
+            'rate' => ['required', 'integer'],
+            // Left empty is no tip.
+            'tip' => ['nullable', fn (string $attribute, mixed $value, Closure $fail) => $tips->customCents($value) === null ? $fail($tips->customMessage()) : null],
+        ]);
+        $tip = $tips->customCents($data['tip'] ?? 0);
 
-        return $this->run($request, $order, function () use ($request, $order, $rate) {
-            $this->booking->book($order, $rate, $request->user());
+        return $this->run($request, $order, function () use ($request, $order, $data, $tip) {
+            $this->booking->book($order, (int) $data['rate'], $request->user(), $tip);
 
             return 'The DoorDash driver is booked.';
         });

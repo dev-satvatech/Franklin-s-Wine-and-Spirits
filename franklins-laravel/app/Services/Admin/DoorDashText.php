@@ -20,7 +20,10 @@ class DoorDashText
         $tax = Money::toCents($delivery->delivery_tax);
         $return = Money::toCents($delivery->delivery_return_fee);
         $customer = Money::toCents($delivery->order->order_delivery_fee);
+        $customerTip = Money::toCents($delivery->order->order_tip_amount);
+        $tip = Money::toCents($delivery->delivery_tip);
         $cost = $delivery->costCents();
+        $difference = $customer + $customerTip - $cost;
 
         return [
             'id' => $delivery->getKey(),
@@ -37,9 +40,13 @@ class DoorDashText
             'fee' => Money::format($fee),
             'tax' => $tax > 0 ? Money::format($tax) : null,
             'returnFee' => $return > 0 ? Money::format($return) : null,
+            'tip' => $tip > 0 ? Money::format($tip) : null,
+            'customerTip' => Money::format($customerTip),
+            // For a rate, which has no tip yet: the order page adds it up while it is typed.
+            'cents' => ['withoutTip' => $cost, 'customer' => $customer + $customerTip, 'customerTip' => $customerTip],
             'cost' => Money::format($cost),
             'customerFee' => $customer > 0 ? Money::format($customer) : 'Free',
-            'difference' => ($customer < $cost ? '−' : '').Money::format(abs($customer - $cost)),
+            'difference' => ($difference < 0 ? '−' : '').Money::format(abs($difference)),
             'pickupEta' => $this->time($delivery->delivery_pickup_eta),
             'dropoffEta' => $this->time($delivery->delivery_dropoff_eta),
             'pickedUp' => $this->time($delivery->delivery_picked_up_at),
