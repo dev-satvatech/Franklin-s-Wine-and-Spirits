@@ -24,7 +24,7 @@ class OrderPresenter
     public function __construct(
         private readonly FulfilmentSlots $slots,
         private readonly ProductImageResolver $images,
-        private readonly StoreSettings $settings,
+        private readonly TaxCalculator $tax,
         private readonly StoreDetails $store,
     ) {}
 
@@ -45,6 +45,8 @@ class OrderPresenter
         // The customer's line has no separate step for a delivery that is packed and waits for its driver.
         $status = $delivery && $order->order_status === OrderStatus::ReadyForPickup ? OrderStatus::BeingPacked : $order->order_status;
         $current = array_search($status, $steps, true);
+
+        $taxRate = $this->tax->labelFor($order->items->pluck('order_item_tax_rate'));
 
         return [
             'number' => '#'.$order->order_number,
@@ -72,13 +74,15 @@ class OrderPresenter
                 'quantity' => $item->order_item_quantity,
                 'total' => Money::format(Money::toCents($item->order_item_line_total)),
                 'tax' => Money::format(Money::toCents($item->order_item_tax_amount)),
+                // Only when the order has different rates.
+                'taxRate' => $taxRate === TaxCalculator::MIXED ? TaxCalculator::percent((float) $item->order_item_tax_rate) : null,
             ])->all(),
             'itemCount' => (int) $order->items->sum('order_item_quantity'),
             'subtotal' => Money::format(Money::toCents($order->order_subtotal)),
             'promos' => $this->promos($order),
             'fee' => Money::toCents($order->order_delivery_fee) === 0 ? 'Free' : Money::format(Money::toCents($order->order_delivery_fee)),
             'tax' => Money::format(Money::toCents($order->order_tax_total)),
-            'taxRate' => $this->rateLabel($order),
+            'taxRate' => $taxRate,
             'total' => Money::format(Money::toCents($order->order_total)),
             'notes' => $order->order_notes,
         ];
@@ -192,14 +196,5 @@ class OrderPresenter
         }
 
         return $promos;
-    }
-
-    /** The rate charged, from the order lines ("9.75%"); today's rate if the lines carry none. */
-    private function rateLabel(Order $order): string
-    {
-        $rate = (float) ($order->items->max('order_item_tax_rate') ?? 0);
-        $rate = $rate > 0 ? $rate : $this->settings->taxRate();
-
-        return rtrim(rtrim(number_format($rate * 100, 3, '.', ''), '0'), '.').'%';
     }
 }

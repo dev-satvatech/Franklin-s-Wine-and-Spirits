@@ -80,7 +80,7 @@
         @foreach ($o['items'] as $item)
           <li class="mini-item">
             <span class="mini-item__img"><img src="{{ $item['image'] }}" alt="" width="200" height="200"><span class="mini-item__qty">{{ $item['quantity'] }}</span></span>
-            <span class="mini-item__info"><span class="mini-item__name">{{ $item['name'] }}</span><span class="mini-item__meta">{{ $item['size'] }}</span><span class="mini-item__meta mini-item__tax">Tax {{ $item['tax'] }}</span></span>
+            <span class="mini-item__info"><span class="mini-item__name">{{ $item['name'] }}</span><span class="mini-item__meta">{{ $item['size'] }}</span><span class="mini-item__meta mini-item__tax">Tax {{ $item['tax'] }}@if (! empty($item['taxRate'])) ({{ $item['taxRate'] }})@endif</span></span>
             <span class="mini-item__price">{{ $item['total'] }}</span>
           </li>
         @endforeach

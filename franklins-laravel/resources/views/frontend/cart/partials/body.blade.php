@@ -32,7 +32,7 @@
               <p class="cart-item__unit">
                 @if ($line->onSale())<span class="visually-hidden">Sale price </span>@endif{{ $line->unit() }} each
                 @if ($line->onSale()) <s><span class="visually-hidden">Regular price </span>{{ $line->regular() }}</s>@endif
-                · Tax {{ $line->tax() }}
+                · Tax {{ $line->tax() }}@if ($summary->hasMixedTax()) ({{ $line->taxRateLabel() }})@endif
               </p>
               @if ($line->problem)
                 <p class="cart-item__oos">{{ $line->problem }}</p>
@@ -150,7 +150,7 @@
         <li><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-cash"></use></svg><span>Pay at pickup or pay the driver, with cash or card.</span></li>
         <li><svg class="icon" aria-hidden="true" focusable="false" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="14" rx="2"/><circle cx="9" cy="11" r="2"/><path d="M6 16c.6-1.6 1.7-2.4 3-2.4s2.4.8 3 2.4M14 10h4M14 14h3"/></svg><span>21+ only. We check ID at pickup and at the door.</span></li>
       </ul>
-      <p class="summary__fine">Delivery to {{ $deliveryRules->townList() }}.@if ($deliveryRules->minimum() !== '') {{ $deliveryRules->minimum() }} for delivery.@endif Shelf prices are before tax; {{ $summary->taxRateLabel }} tax is added to each item.</p>
+      <p class="summary__fine">Delivery to {{ $deliveryRules->townList() }}.@if ($deliveryRules->minimum() !== '') {{ $deliveryRules->minimum() }} for delivery.@endif Shelf prices are before tax; @if ($summary->hasMixedTax()) each item is taxed at the rate shown next to it. @else {{ $summary->taxRateLabel }} tax is added to each item. @endif</p>
     </aside>
   </div>
   @endif

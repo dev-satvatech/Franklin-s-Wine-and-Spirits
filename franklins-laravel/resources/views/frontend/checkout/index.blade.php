@@ -192,7 +192,7 @@
         @foreach ($summary->lines as $line)
           <li class="mini-item" data-mini-item>
             <span class="mini-item__img"><img src="{{ $line->image }}" alt="" width="200" height="200"><span class="mini-item__qty" data-mini-qty>{{ $line->quantity }}</span></span>
-            <span class="mini-item__info"><span class="mini-item__name">{{ $line->name }}</span><span class="mini-item__meta">{{ $line->sizeLabel }} · {{ $line->unit() }} each</span><span class="mini-item__meta mini-item__tax">Tax {{ $line->tax() }}</span></span>
+            <span class="mini-item__info"><span class="mini-item__name">{{ $line->name }}</span><span class="mini-item__meta">{{ $line->sizeLabel }} · {{ $line->unit() }} each</span><span class="mini-item__meta mini-item__tax">Tax {{ $line->tax() }}@if ($summary->hasMixedTax()) ({{ $line->taxRateLabel() }})@endif</span></span>
             <span class="mini-item__price" data-mini-total>{{ $line->total() }}</span>
           </li>
         @endforeach
@@ -214,7 +214,7 @@
       @guest
         <p class="summary__fine">We'll set up an account with your email so you can see this order later. If you already have one, the order goes there.</p>
       @endguest
-      <p class="summary__fine">By placing your order you agree to our <a href="{{ route('policy', 'terms-and-conditions') }}">terms</a> and <a href="{{ route('policy', 'fulfillment-policy') }}">fulfillment policy</a>. You pay when you collect your order or when it arrives. Tax is {{ $summary->taxRateLabel }} on each item; the delivery fee is not taxed.</p>
+      <p class="summary__fine">By placing your order you agree to our <a href="{{ route('policy', 'terms-and-conditions') }}">terms</a> and <a href="{{ route('policy', 'fulfillment-policy') }}">fulfillment policy</a>. You pay when you collect your order or when it arrives. @if ($summary->hasMixedTax()) Each item is taxed at the rate shown next to it; @else Tax is {{ $summary->taxRateLabel }} on each item; @endif the delivery fee is not taxed.</p>
     </aside>
   </form>
 

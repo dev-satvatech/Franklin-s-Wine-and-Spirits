@@ -557,6 +557,8 @@ Do not mark a task completed until it has been implemented and tested.
 - [x] P188 — Define tax calculation requirements. Note: owner decision D049 (2026-12-21), written up in `docs/phase-10-checkout-plan.md` "Tax". Verified: recorded as given; implementation is tested in Phase 10.
 - [x] P189 — Define tax storage requirements. Note: `order_items.order_item_tax_rate` (decimal 6,4) and `order_item_tax_amount` (decimal 10,2) added by migration `2026_12_21_120000_add_tax_to_order_items_table`; `orders.order_tax_total` is the sum of line taxes. Verified: `CartCheckoutTest` 25/25 and `FulfilmentSlotsTest` 5/5; full suite 212/212 on SQLite, Feature suite 194/194 on MySQL 8; `pint --test` passed; Chromium at 360 and 1280 px (add from card and product page, quantity, pickup/delivery switch, error summary, order placed, confirmation; no script errors).
 - [x] P190 — Obtain approval before tax implementation. Note: owner approved the 9.75% itemised rule on 2026-12-21 (D049). Verified: owner message in the project thread.
+- [x] P544 — Department tax rates (owner request 2027-01-01, D107). Note: nullable `departments.tax` (`php artisan migrate`, `2027_01_01_100000`); `TaxCalculator::rateFor` decides the rate for the cart, checkout, order creation and order editing; field on the department page that shows the store rate when it is empty (owner request, same day), column in the list, explanation on the Store Settings card; totals say "mixed rates" when lines differ and each line shows its own. Verified 2027-01-01: `DepartmentTaxTest`; all 1,310 tests on SQLite run in four separate copies: 1,307 pass, and the other 3 (P545) fail the same way without this change; migration up, down and up on MySQL 8; `pint --test` passed; Chromium 390 and 1440.
+- [ ] P545 — Three tests fail between midnight UTC and midnight in the store's time zone, because they take "today" in UTC: `DealsPageTest::test_lists_only_coupons_that_can_be_used_today`, `RegistrationTest::test_exactly_21_today_can_register`, `PromoCodeTest::test_empty_unknown_inactive_and_expired_codes_are_refused`. Found with P544.
 - [ ] P191 — Identify future payment methods.
 - [ ] P192 — Evaluate payment gateway requirements.
 - [ ] P193 — Obtain approval before online payment integration.
@@ -727,6 +729,8 @@ Keep this section updated as decisions are made.
 | D104 | Master Catalogue: how often the import runs. Proposed: nightly and a button, if the request limits allow it | [?] Owner to decide (P534) |
 | D105 | Creating and deleting products: a UPC is required for each new item, because the import finds the product by it; items on orders and in coupons can be deleted since 2026-12-31 (owner request, P542): orders stay complete and only lose the link, a coupon only for deleted products gives no discount; a deleted product that BottlePOS still has returns as a draft with the next import; shop managers create, only admins delete | [?] Built this way (P538); owner to confirm |
 | D106 | Product details for all sizes: when sizes had different values, the product gets the first published size's value, the others stay in the archive table; a locked item field counts for all sizes of the product | [?] Built this way (P540); owner to confirm |
+| D107 | Department tax rates: the department's own rate comes before the store tax rate; empty means the store rate; the column is named `tax`, as the owner wrote it, without the prefix of the naming convention | Requested by the owner 2027-01-01 (P544) |
+| D108 | Department tax rates: 0 counts as a set rate (no tax); only people who may change the store tax rate can change them, so shop managers see them locked; an order whose items are edited gets today's department rate | [?] Built this way (P544); owner to confirm |
 
 # Implementation Notes
 
@@ -913,6 +917,7 @@ Add a new entry whenever a meaningful development task is completed.
 | 2026-12-31 | P540 | Product details moved from items to families | All 1,288 tests on SQLite pass, run in four separate copies; the website title rule of the migration was narrowed after that and `MoveProductDetailsMigrationTest` run again; that test also on MySQL 8.0; seeded data up, down (identical) and up on MySQL 8.0; 40 website pages compared before and after; `pint --test` passed; Chromium 390/1366 |
 | 2026-12-31 | P542 | Deleting products that are on orders or in coupons | All 1,291 tests on SQLite pass, run in four separate copies; `pint --test` passed; Chromium 1366: a sold product deleted, its order the same before and after; a product in a coupon deleted |
 | 2026-12-31 | P543 | Country list on the product page | All 1,293 tests on SQLite pass, run in four separate copies; one attribute of the field was corrected after that and `CatalogTest` and `ProductCreateDeleteTest` run again; migration on MySQL 8.0; `pint --test` passed; Chromium 390 and 1366 |
+| 2027-01-01 | P544 | Department tax rates | All 1,310 tests on SQLite run in four separate copies: 1,307 pass, and the other 3 (P545) fail the same way without this change; migration up, down and up on MySQL 8; `pint --test` passed; Chromium 390 and 1440 |
 
 # Instructions for Maintaining This Tracker
 

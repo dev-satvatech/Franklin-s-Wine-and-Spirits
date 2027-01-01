@@ -21,8 +21,11 @@ class OptionForm
     /** The group with a page of its own, Hours & delivery. */
     public const HOURS = 'Hours and holidays';
 
+    /** The group whose card also explains how tax is worked out. */
+    public const STORE = 'Store Settings';
+
     /** The groups on Storeback's Setting page. */
-    public const STOREBACK = ['Store Settings', 'Delivery rules', 'Media Management'];
+    public const STOREBACK = [self::STORE, 'Delivery rules', 'Media Management'];
 
     /** The group whose card also has the store image. */
     public const DETAILS = 'Store details';
@@ -33,14 +36,14 @@ class OptionForm
         'Delivery rules' => '/^delivery_/',
         'Links and map' => '/^store_.*_url$/',
         'Address' => '/^store_(address|city|state|postal|country)/',
-        'Store Settings' => '/^store_(tax_rate|timezone)$/',
+        self::STORE => '/^store_(tax_rate|timezone)$/',
         self::DETAILS => '/^store_/',
         'Media Management' => '/^media_/',
         'Maintenance Mode' => '/^maintenance_/',
     ];
 
     /** The order of the cards; groups named after a first word come after these. */
-    private const ORDER = [self::DETAILS, 'Store Settings', 'Address', 'Delivery rules', 'Media Management', 'Links and map', 'Social links', 'Maintenance Mode'];
+    private const ORDER = [self::DETAILS, self::STORE, 'Address', 'Delivery rules', 'Media Management', 'Links and map', 'Social links', 'Maintenance Mode'];
 
     private const OTHER = 'Other settings';
 

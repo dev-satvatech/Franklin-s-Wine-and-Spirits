@@ -323,7 +323,7 @@ class CartService
             $tax = 0;
             foreach ($lines as $i => $line) {
                 $off = $line->lineCents - $remaining[$line->cartItemId];
-                $lines[$i] = $line->withDiscount($off, $this->tax->lineTax($line->lineCents - $off, $line->taxRate > 0));
+                $lines[$i] = $line->withDiscount($off, $this->tax->lineTax($line->lineCents - $off, $line->taxRate));
                 $discount += $off;
                 $tax += $lines[$i]->taxCents;
             }
@@ -351,7 +351,7 @@ class CartService
             taxCents: $tax,
             totalCents: $subtotal - $discount + $fee + $tax,
             blockers: $blockers,
-            taxRateLabel: $this->tax->rateLabel(),
+            taxRateLabel: $this->tax->labelFor(array_map(fn (CartLine $l) => $l->taxRate, $lines)),
             freeDeliveryRemainingCents: $freeRemaining,
             discountCents: $discount,
             promos: $promos,
@@ -392,8 +392,7 @@ class CartService
             default => null,
         };
 
-        $categories = array_values(array_filter([$family?->category?->category_key, $family?->category?->parent?->category_key]));
-        $taxable = $this->tax->isTaxable($family?->department?->department_key, $categories);
+        $taxRate = $this->tax->rateFor($family?->department, $family?->category);
 
         return new CartLine(
             cartItemId: $item->cart_item_id,
@@ -408,8 +407,8 @@ class CartService
             quantity: $quantity,
             maxQuantity: max(1, min((int) config('store.max_quantity', 12), $stock)),
             lineCents: $lineCents,
-            taxRate: $taxable ? $this->tax->rate() : 0.0,
-            taxCents: $this->tax->lineTax($lineCents, $taxable),
+            taxRate: $taxRate,
+            taxCents: $this->tax->lineTax($lineCents, $taxRate),
             problem: $problem,
             departmentKey: $family?->department?->department_key,
         );

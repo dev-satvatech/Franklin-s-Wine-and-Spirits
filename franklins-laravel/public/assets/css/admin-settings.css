@@ -19,6 +19,12 @@
 /* The option's key in the database, next to its name. */
 .settings-fields code { font-family: ui-monospace, Consolas, monospace; font-size: 12px; font-weight: 400; color: var(--subtle); overflow-wrap: anywhere; }
 
+/* How tax is worked out, on the Store Settings card */
+.tax-rules { margin: 0; }
+.tax-rules p { margin: 4px 0 0; }
+.tax-rules ul { margin: 4px 0 0; padding-left: 18px; list-style: disc; }
+.tax-rules a { text-decoration: underline; }
+
 /* On/off switch: a button (cache) or a label with a checkbox (settings) */
 .switch {
   display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-height: 44px; padding: 8px 14px;

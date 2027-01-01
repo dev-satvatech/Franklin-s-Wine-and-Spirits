@@ -4,6 +4,7 @@ namespace App\Services\Settings;
 
 use App\Models\Option;
 use App\Rules\RichTextMax;
+use App\Rules\TaxRate;
 use App\Services\Media\MediaSettings;
 use App\Support\RichText;
 use Closure;
@@ -220,11 +221,7 @@ class OptionField
     private function numberRules(): array
     {
         if ($this->key === StoreSettings::TAX_RATE) {
-            return [function (string $attribute, mixed $value, Closure $fail) {
-                if (! StoreSettings::isTaxRate($value)) {
-                    $fail('Enter a rate from 0 to '.StoreSettings::MAX_TAX_RATE.' with at most four decimals. 0.0975 is 9.75%.');
-                }
-            }];
+            return [new TaxRate];
         }
         $limits = DeliveryRules::NUMBERS[$this->key] ?? (isset(MediaSettings::FIELDS[$this->key]['min']) ? MediaSettings::FIELDS[$this->key] + ['money' => false] : null);
 

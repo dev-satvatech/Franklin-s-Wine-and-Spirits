@@ -6,11 +6,13 @@ use App\Enums\AddressType;
 use App\Models\Coupon;
 use App\Models\Order;
 use App\Models\OrderAddress;
+use App\Services\Cart\CartLine;
 use App\Services\Coupons\CouponCalculator;
 use App\Services\Orders\FulfilmentSlots;
 use App\Services\Orders\OrderEditor;
 use App\Services\Orders\OrderPresenter;
 use App\Services\Orders\OrderPrice;
+use App\Services\Orders\TaxCalculator;
 use App\Services\Settings\DeliveryRules;
 use App\Support\Money;
 use Carbon\CarbonImmutable;
@@ -23,6 +25,7 @@ class OrderEditForm
         private readonly OrderPresenter $presenter,
         private readonly CouponCalculator $coupons,
         private readonly DeliveryRules $rules,
+        private readonly TaxCalculator $tax,
     ) {}
 
     /** @return array<string, mixed> */
@@ -74,7 +77,7 @@ class OrderEditForm
             'promos' => $promos,
             'fee' => $price->feeCents === 0 ? 'Free' : Money::format($price->feeCents),
             'tax' => Money::format($price->taxCents),
-            'taxRate' => $o['taxRate'],
+            'taxRate' => $this->tax->labelFor(array_map(fn (CartLine $l) => $l->taxRate, $price->lines)),
             'total' => Money::format($price->totalCents),
             'delivery' => $delivery,
         ];

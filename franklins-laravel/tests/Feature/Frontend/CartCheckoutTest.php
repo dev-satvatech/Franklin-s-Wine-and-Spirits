@@ -221,10 +221,10 @@ class CartCheckoutTest extends TestCase
         $tax = app(TaxCalculator::class);
 
         $this->assertSame('9.75%', $tax->rateLabel());
-        $this->assertSame(292, $tax->lineTax(2999));   // 2.924025
-        $this->assertSame(1, $tax->lineTax(10));       // 0.975
-        $this->assertSame(5, $tax->lineTax(50));       // 4.875
-        $this->assertSame(0, $tax->lineTax(2999, taxable: false));
+        $this->assertSame(292, $tax->lineTax(2999, 0.0975));   // 2.924025
+        $this->assertSame(1, $tax->lineTax(10, 0.0975));       // 0.975
+        $this->assertSame(5, $tax->lineTax(50, 0.0975));       // 4.875
+        $this->assertSame(0, $tax->lineTax(2999, 0.0));
         $this->assertSame(0, $tax->deliveryFeeTax(500));
     }
 

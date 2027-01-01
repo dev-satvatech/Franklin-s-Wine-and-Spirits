@@ -170,7 +170,7 @@ class PermissionCatalog
         'storefront.hours' => 'Change the opening hours and holidays.',
         'storefront.settings' => 'Change the logo, store details, address, links and social links.',
         'storefront.maintenance' => 'Use the website as normal while Maintenance Mode is on, to test it. They have to be signed in to the Admin Panel in the same browser. Everyone else sees the maintenance page.',
-        'storeback.settings' => 'Change the tax rate, time zone, delivery rules, media and cache settings.',
+        'storeback.settings' => 'Change the store tax rate, time zone, delivery rules, media and cache settings. With "Edit departments", also the department tax rates.',
         'storeback.integrations' => 'Change the connection to the SMS provider and, on the Settings page, the global scripts and tracking codes. Those can run anything on the website.',
         'storeback.emails' => 'Change the words of the emails the website sends, and turn them on or off.',
         'storeback.email-settings' => 'Change the sender, the mail server and the store’s own email addresses.',
