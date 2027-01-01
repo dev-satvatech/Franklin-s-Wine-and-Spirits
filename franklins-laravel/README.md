@@ -158,8 +158,8 @@ vendor/bin/pint --test    # code style check
    and the code out of public reach.
 6. Make `storage/` and `bootstrap/cache/` writable by the web server.
 7. In cPanel's **Cron Jobs**, add this command for every minute (`* * * * *`), with your own path. It runs Laravel's
-   scheduled tasks: importing BottlePOS CSV files in the background (`docs/bottlepos-import.md`), and deleting login logs older than a year
-   (the time and the number of days are on the Storeback Setting page):
+   scheduled tasks: importing BottlePOS CSV files in the background (`docs/bottlepos-import.md`), asking DoorDash about deliveries under way
+   (`docs/doordash.md`), and deleting login logs older than a year (the time and the number of days are on the Storeback Setting page):
 
    ```bash
    cd /home/your-account/fws-repo/franklins-laravel && php artisan schedule:run >> /dev/null 2>&1
@@ -249,6 +249,7 @@ Read these files before development:
 | `docs/reviews.md` | Ratings and reviews: rules, approval |
 | `docs/emails.md` | The shared email layout, every email the site sends, adding a new one |
 | `docs/sms.md` | Text message sign-ups, sending from the Admin Panel, connecting an SMS provider |
+| `docs/doordash.md` | Booking DoorDash drivers: setup, Sandbox and Production, statuses, webhooks, logs, report |
 | `docs/notifications.md` | Website notifications, staff notifications about orders, staff announcements |
 | `docs/inquiries.md` | Event inquiries and delivery claims: statuses, notes, emails, who may see a claim |
 | `docs/events.md` | Tastings & Events: the events page and calendar, RSVP, managing events |

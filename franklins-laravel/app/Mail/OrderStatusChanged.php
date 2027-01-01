@@ -24,7 +24,14 @@ class OrderStatusChanged extends TemplateMail
 
     protected function values(): EmailValues
     {
-        return EmailContent::order(app(OrderPresenter::class)->forEmail($this->order), $this->statusLabel());
+        return EmailContent::order(app(OrderPresenter::class)->forEmail($this->order), $this->statusLabel(), trackingUrl: $this->trackingUrl());
+    }
+
+    /** Where the customer can follow the DoorDash driver who has the order. */
+    private function trackingUrl(): ?string
+    {
+        return $this->status !== OrderStatus::OutForDelivery ? null
+            : $this->order->deliveries()->holdingOrder()->latest('delivery_id')->first()?->trackingUrl();
     }
 
     /** The new status in the words of the email. */

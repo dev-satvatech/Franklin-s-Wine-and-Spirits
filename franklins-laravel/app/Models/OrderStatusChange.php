@@ -8,11 +8,12 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 /**
- * One status change made by staff, kept as history. Written only by OrderWorkflow.
+ * One status change, made by staff or reported by DoorDash (the source), kept as history. Written only by OrderWorkflow.
  */
 #[Fillable([
     'order_id',
     'user_id',
+    'order_status_change_source',
     'order_status_change_from',
     'order_status_change_to',
     'order_status_change_note',

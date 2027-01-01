@@ -19,7 +19,7 @@ use Illuminate\Support\Facades\DB;
  * Delivery: received, being packed, ready for pickup, out for delivery, completed.
  * Pickup:   received, being packed, ready for pickup, completed.
  * One step at a time, never back, except that a delivery that failed at the door goes back to ready for pickup (D058).
- * An order can be cancelled until it goes out for delivery. A completed or cancelled order
+ * An order can be cancelled until it goes out for delivery, and not while a DoorDash driver is booked for it. A completed or cancelled order
  * whose payment is marked paid can be refunded.
  *
  * Nothing is written to BottlePOS and no money is moved: the shop only takes cash or card in person, so a refund
@@ -27,6 +27,9 @@ use Illuminate\Support\Facades\DB;
  */
 class OrderWorkflow
 {
+    /** order_status_change_source: what DoorDash reported, not staff. */
+    public const DOORDASH = 'doordash';
+
     /** The only statuses an order can be cancelled from: once it is out for delivery it can't be. */
     public const CANCELLABLE = [OrderStatus::Received, OrderStatus::BeingPacked, OrderStatus::ReadyForPickup];
 
@@ -93,6 +96,9 @@ class OrderWorkflow
             if (! self::canCancel($order)) {
                 throw new OrderWorkflowException("Order #{$order->order_number} can’t be cancelled. Only New, Preparing and Ready for pickup orders can be.");
             }
+            if ($order->deliveries()->holdingOrder()->exists()) {
+                throw new OrderWorkflowException('A DoorDash driver is booked for this order. Cancel the booking in the Delivery card first.');
+            }
             $this->movePayments($order, PaymentStatus::Pending, PaymentStatus::Voided);
 
             return true;
@@ -105,13 +111,16 @@ class OrderWorkflow
         return $order->order_fulfilment === Fulfilment::Delivery && $order->order_status === OrderStatus::ReadyForPickup;
     }
 
-    /** Saves who will deliver the order. It does not contact Uber or DoorDash. @throws OrderWorkflowException */
+    /** Saves who will deliver the order. It does not contact Uber or DoorDash (App\Services\DoorDash\DoorDashBooking does). @throws OrderWorkflowException */
     public function chooseMethod(Order $order, DeliveryMethod $method): void
     {
         DB::transaction(function () use ($order, $method) {
             $locked = Order::query()->lockForUpdate()->findOrFail($order->getKey());
             if (! self::canChooseMethod($locked)) {
                 throw new OrderWorkflowException('The delivery method can only be chosen while a delivery order is Ready for pickup.');
+            }
+            if ($method !== DeliveryMethod::DoorDash && $locked->deliveries()->holdingOrder()->exists()) {
+                throw new OrderWorkflowException('A DoorDash driver is booked for this order. Cancel the booking first.');
             }
             $locked->order_delivery_method = $method;
             $locked->save();
@@ -137,6 +146,44 @@ class OrderWorkflow
         return $this->change($order, OrderStatus::ReadyForPickup, $staff, 'Delivery failed'.($reason ? ': '.$reason : ''), fn (Order $order) => self::canReturn($order));
     }
 
+    /**
+     * What a DoorDash driver did with the order: picked it up or delivered it. An order that is not one step before $to stays as it is.
+     * Nobody of the store checked an ID or took money, so neither is recorded: a payment that is due stays due.
+     */
+    public function courierMoved(Order $order, OrderStatus $to): ?OrderStatusChange
+    {
+        $from = match ($to) {
+            OrderStatus::OutForDelivery => OrderStatus::ReadyForPickup,
+            OrderStatus::Completed => OrderStatus::OutForDelivery,
+        };
+        if ($order->order_fulfilment !== Fulfilment::Delivery || $order->order_status !== $from) {
+            return null;
+        }
+
+        return $this->change($order, $to, null, null, fn (Order $order) => $order->order_status === $from, self::DOORDASH);
+    }
+
+    /** The customer paid an order that DoorDash delivers: at the store or by phone, because its drivers take no money. */
+    public static function canRecordPayment(Order $order): bool
+    {
+        return ! in_array($order->order_status, [OrderStatus::Cancelled, OrderStatus::Refunded], true)
+            && $order->payments->contains('payment_status', PaymentStatus::Pending);
+    }
+
+    /** "Payment Received". Changes only the payment, whatever the delivery does. @throws OrderWorkflowException */
+    public function recordPayment(Order $order, User $staff): void
+    {
+        DB::transaction(function () use ($order, $staff) {
+            $locked = Order::query()->lockForUpdate()->findOrFail($order->getKey());
+            if (! self::canRecordPayment($locked)) {
+                throw new OrderWorkflowException("Order #{$locked->order_number} has no payment to record. Someone else may have done it already.");
+            }
+            $this->movePayments($locked, PaymentStatus::Pending, PaymentStatus::Paid, ['payment_paid_at' => now(), 'payment_recorded_by' => $staff->getKey()]);
+        });
+
+        $order->refresh();
+    }
+
     /** Record that staff gave the whole payment back. @throws OrderWorkflowException */
     public function refund(Order $order, User $staff, ?string $reason = null): OrderStatusChange
     {
@@ -156,9 +203,9 @@ class OrderWorkflow
      *
      * @param  callable(Order): bool  $apply  checks the rule on the locked order and makes the other changes; false = not allowed
      */
-    private function change(Order $order, OrderStatus $to, User $staff, ?string $note, callable $apply): OrderStatusChange
+    private function change(Order $order, OrderStatus $to, ?User $staff, ?string $note, callable $apply, ?string $source = null): OrderStatusChange
     {
-        $change = DB::transaction(function () use ($order, $to, $staff, $note, $apply) {
+        $change = DB::transaction(function () use ($order, $to, $staff, $note, $apply, $source) {
             $locked = Order::query()->lockForUpdate()->findOrFail($order->getKey());
             $from = $locked->order_status;
 
@@ -170,7 +217,8 @@ class OrderWorkflow
             $locked->save();
 
             return $locked->statusChanges()->create([
-                'user_id' => $staff->getKey(),
+                'user_id' => $staff?->getKey(),
+                'order_status_change_source' => $source,
                 'order_status_change_from' => $from,
                 'order_status_change_to' => $to,
                 'order_status_change_note' => $note,

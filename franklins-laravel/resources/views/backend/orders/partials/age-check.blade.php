@@ -7,8 +7,13 @@
   </div>
   @if ($o['idChecked'])
     <p class="id-card__text">Valid 21+ ID checked: {{ $o['idChecked'] }}</p>
+  @elseif ($o['deliveredByDoorDash'])
+    <p class="id-card__text">Delivered by DoorDash, whose driver checks the 21+ ID at the door. Nobody of the store checked it.</p>
   @else
-    <p class="id-card__text">Check a valid 21+ photo ID {{ $o['delivery'] ? 'at the door' : 'at pickup' }} before handing over the order. The order can’t be completed until this is ticked.</p>
+    @if ($o['driverBooked'])
+      <p class="id-card__text">DoorDash’s driver checks the ID at the door, and the order completes by itself when DoorDash reports the delivery.</p>
+    @endif
+    <p class="id-card__text">{{ $o['driverBooked'] ? 'If you complete the order yourself instead, check' : 'Check' }} a valid 21+ photo ID {{ $o['delivery'] ? 'at the door' : 'at pickup' }} before handing over the order. The order can’t be completed until this is ticked.</p>
     <label class="id-card__check" @unless ($handover) title="You can tick this when the order is handed over" @endunless>
       <input type="checkbox" name="id_checked" value="1" form="next-step" data-id-check @if ($handover) required @else disabled @endif>
       Valid 21+ ID checked

@@ -312,3 +312,22 @@
 .dialog__field input[aria-invalid="true"] { border-color: var(--danger-dot); }
 .dialog__error { display: block; font-size: 13px; color: var(--danger); }
 #account-title:focus { outline: none; }
+
+/* ---------- DoorDash ---------- */
+.doordash { gap: 12px; margin-top: 14px; }
+.partner[hidden], .doordash__actions [hidden] { display: none; }
+.doordash__pills, .doordash__actions, .doordash__actions form { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.partner__status { flex-wrap: wrap; gap: 8px; }
+.rate { border-color: var(--accent); background: var(--surface); }
+.rate__title { margin: 0; font-size: 15px; font-weight: 600; }
+.rate__sums { margin: 0; display: flex; flex-direction: column; gap: 8px; font-size: 14px; }
+.rate__sums div { display: flex; justify-content: space-between; gap: 16px; }
+.rate__sums dt { color: var(--muted); }
+.rate__sums dd { margin: 0; font-weight: 500; font-variant-numeric: tabular-nums; }
+.rate__sums .rate__total { padding-top: 8px; border-top: 1px solid var(--border); font-size: 16px; }
+.rate__sums .rate__total dt, .rate__sums .rate__total dd { font-weight: 600; color: var(--text); }
+.rate [data-rate-left] { font-variant-numeric: tabular-nums; color: var(--text); }
+.pay-note { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 12px; padding: 12px 14px; border: 1px solid #FEDF89; border-radius: var(--radius); background: var(--warning-soft); color: #93370D; font-size: 14px; }
+.pay-note > svg { flex: none; width: 20px; height: 20px; }
+.pay-note__text { flex: 1 1 220px; display: flex; flex-direction: column; gap: 2px; }
+@media print { .doordash { display: none !important; } }

@@ -1,6 +1,6 @@
 {{--
   The delivery method can be chosen while the order is Ready for pickup. The choices belong to the "next step" form, so
-  "Out for delivery" saves them too. Nothing is sent to Uber or DoorDash (D034).
+  "Out for delivery" saves them too. That sends nothing to Uber or DoorDash; a DoorDash driver is booked in the part below.
 --}}
 <section class="card" data-view aria-labelledby="delivery-title">
   <div class="card__head">
@@ -42,12 +42,16 @@
     @if ($o['canChooseMethod'])
       <div class="method__save">
         <button type="submit" form="next-step" formaction="{{ route('admin.orders.delivery-method', $o['number']) }}" class="btn btn--sm btn--secondary">Save method</button>
-        <span class="info__muted">Book Uber or DoorDash in their own app. This page only saves your choice.</span>
+        <span class="info__muted">{{ $o['doordash']['canBook'] ?? false ? 'Saves your choice only. Book DoorDash below, and Uber in its own app.' : 'Saves your choice only. Uber and DoorDash are booked in their own app.' }}</span>
       </div>
+    @elseif ($o['driverBooked'])
+      <span class="info__muted">A DoorDash driver is booked. Cancel the booking to choose another method.</span>
     @elseif (Gate::allows('orders.process') && in_array($o['status'], [\App\Enums\OrderStatus::Received, \App\Enums\OrderStatus::BeingPacked], true))
       <span class="info__muted">You can choose this once the order is Ready for pickup.</span>
     @endif
   </div>
+
+  @includeWhen($o['doordash'], 'backend.orders.partials.doordash', ['d' => $o['doordash']])
 
   @if ($courier = $o['courier'])
     <div class="method-panel">

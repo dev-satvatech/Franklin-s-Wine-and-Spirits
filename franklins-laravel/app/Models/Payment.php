@@ -17,6 +17,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
     'payment_status',
     'payment_amount',
     'payment_paid_at',
+    'payment_recorded_by',
     'payment_reference',
 ])]
 class Payment extends Model
@@ -38,6 +39,12 @@ class Payment extends Model
             'payment_amount' => 'decimal:2',
             'payment_paid_at' => 'datetime',
         ];
+    }
+
+    /** Who pressed "Payment Received"; null when it was marked paid by completing the order. @return BelongsTo<User, $this> */
+    public function recordedBy(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'payment_recorded_by', 'id');
     }
 
     /** @return BelongsTo<Order, $this> */

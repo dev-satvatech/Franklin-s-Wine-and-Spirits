@@ -48,7 +48,7 @@ The second tab (`MailSettings`, options `mail_*`):
   The password is never shown again or logged, and an empty password field keeps the saved one only for the same host and username. Saving
   signs in to the server first; details that don't work are not saved. After `APP_KEY` changes the details can't be read: emails go
   through `.env` until they are entered again, and the page says so.
-- **Emails to the store** (`StoreSettings`). Order Email (`store_order_email`): new orders and delivery claims; empty: no new-order emails, and claims
+- **Emails to the store** (`StoreSettings`). Order Email (`store_order_email`): new orders, delivery claims and orders that DoorDash brings back; empty: no such emails, and claims
   go to `store_email`. Events / Enquiry Email (`store_events_email`): event inquiries and bookings; empty: they go to `store_email`.
 
 `AppServiceProvider` puts these settings over `config/mail.php` the first time a request uses the mailer. With `MAIL_MAILER=log` and no
@@ -60,6 +60,7 @@ server entered, emails are only written to `storage/logs/laravel.log`; the Email
 |---|---|---|
 | Order confirmation | customer | `Mail\OrderPlaced` |
 | Being packed, Ready for pickup, Packed for delivery, Out for delivery, Picked up, Delivered, Delivery failed, Order cancelled, Order refunded | customer | `Mail\OrderStatusChanged` |
+| DoorDash: driver cancelled, order being returned, order back at the store | customer | `Mail\CourierUpdate`, see `docs/doordash.md` |
 | Booking confirmed | guest | `Mail\EventRsvpConfirmed` |
 | Event changed, Event cancelled | guest | `Mail\EventRsvpUpdated` |
 | Note on an event inquiry, Note on a claim, Claim resolved, Claim rejected, see `docs/inquiries.md` | customer | `Mail\InquiryNoteMail` |
@@ -68,6 +69,7 @@ server entered, emails are only written to `storage/logs/laravel.log`; the Email
 | Finish your account (after a guest order) | customer | `Notifications\FinishYourAccount` with `AccountEmails` |
 | New web order | store | `Mail\OrderPlaced` (`forStore`) |
 | New claim | store | `Mail\DeliveryClaimReceived` |
+| DoorDash: order being returned, order back at the store | store | `Mail\CourierUpdate` |
 | New event inquiry | store | `Mail\EventEnquiryReceived` |
 | New booking, Booking cancelled | store | `Mail\EventRsvpReceived` |
 

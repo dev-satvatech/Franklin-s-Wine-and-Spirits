@@ -3,12 +3,16 @@
 namespace App\Services\Admin;
 
 use App\Enums\DeliveryStatus;
+use App\Enums\DoorDashEnvironment;
 use App\Enums\Fulfilment;
 use App\Enums\OrderNoteType;
 use App\Enums\OrderStatus;
 use App\Models\Delivery;
 use App\Models\Order;
 use App\Models\User;
+use App\Services\DoorDash\DoorDashBooking;
+use App\Services\DoorDash\DoorDashSettings;
+use App\Services\DoorDash\DoorDashWords;
 use App\Services\Orders\OrderEditor;
 use App\Services\Orders\OrderPresenter;
 use App\Services\Orders\OrderWorkflow;
@@ -30,6 +34,9 @@ class OrderDetails
         private readonly OrderPresenter $presenter,
         private readonly OrderEditForm $form,
         private readonly CustomerHistory $history,
+        private readonly DoorDashText $doorDash,
+        private readonly DoorDashBooking $booking,
+        private readonly DoorDashSettings $doorDashSettings,
     ) {}
 
     /** Also what the signed-in person may do with it now. @return array<string, mixed> */
@@ -37,12 +44,15 @@ class OrderDetails
     {
         $order->load([
             'items.productItem.family' => fn ($q) => $q->with(ProductImageResolver::RELATIONS),
-            'addresses', 'payments', 'appliedCoupons', 'deliveries.partner', 'deliveries.events', 'user', 'statusChanges.user', 'staffNotes.user', 'edits.user', 'idCheckedBy',
+            'addresses', 'payments', 'appliedCoupons', 'deliveries.partner', 'deliveries.events', 'deliveries.bookedBy', 'payments.recordedBy', 'user', 'statusChanges.user', 'staffNotes.user', 'edits.user', 'idCheckedBy',
         ]);
         $details = $this->presenter->details($order);
         $delivery = $order->order_fulfilment === Fulfilment::Delivery;
         $placed = $this->text->local($order->order_placed_at);
         [$start, $due] = $this->window($order, $placed);
+        // A Sandbox trip on the live website is only a test, and a rate is no trip.
+        $trips = $order->deliveries->sortByDesc('delivery_id')->filter(fn (Delivery $trip) => $trip->delivery_environment === null || ($trip->delivery_environment->changesOrders() && $trip->delivery_booked_at !== null));
+        $driver = $trips->contains(fn (Delivery $trip) => $trip->delivery_environment !== null && $trip->delivery_status->isActive());
 
         foreach ($order->items->values() as $i => $item) {
             $details['items'][$i] += ['id' => $item->getKey(), 'productId' => $item->product_item_id, 'cents' => Money::toCents($item->order_item_unit_price), 'upc' => $item->order_item_gtin, 'posId' => $item->order_item_bottlepos_id];
@@ -70,13 +80,17 @@ class OrderDetails
             'within' => DeliveryRules::duration(DeliveryRules::minutesOf($order)),
             'scheduled' => $order->order_scheduled_for !== null,
             'steps' => $this->steps($order, $placed),
-            'courier' => $this->courier($order->deliveries->sortByDesc('delivery_id')->first()),
-            'method' => $order->order_delivery_method?->value ?? $order->deliveries->sortByDesc('delivery_id')->first()?->partner->delivery_partner_code,
-            'canChooseMethod' => Gate::allows('orders.process') && OrderWorkflow::canChooseMethod($order),
+            'courier' => $this->courier($order->deliveries->whereNull('delivery_environment')->sortByDesc('delivery_id')->first()),
+            'doordash' => $delivery ? $this->doorDash($order) : null,
+            'driverBooked' => $driver,
+            'driverReturned' => $trips->first()?->delivery_environment !== null && $trips->first()->delivery_status === DeliveryStatus::Returned,
+            'deliveredByDoorDash' => $order->statusChanges->contains(fn ($c) => $c->order_status_change_to === OrderStatus::Completed && $c->order_status_change_source === OrderWorkflow::DOORDASH),
+            'method' => $order->order_delivery_method?->value ?? $trips->first()?->partner->delivery_partner_code,
+            'canChooseMethod' => Gate::allows('orders.process') && OrderWorkflow::canChooseMethod($order) && ! $driver,
             'activity' => $this->activity($order),
             'paidAt' => ($paid = $order->payments->sortByDesc('payment_id')->first()?->payment_paid_at) ? $this->text->local($paid)->format('M j, g:i A') : null,
             'canReturn' => Gate::allows('orders.process') && OrderWorkflow::canReturn($order),
-            'canCancel' => OrderWorkflow::canCancel($order),
+            'canCancel' => OrderWorkflow::canCancel($order) && ! $driver,
             'canRefund' => OrderWorkflow::canRefund($order),
             'idChecked' => $order->order_id_checked_at ? implode(' · ', array_filter([$this->staffName($order->idCheckedBy), $this->text->local($order->order_id_checked_at)->format('M j, g:i A')])) : null,
             'phoneHref' => $order->order_phone,
@@ -138,7 +152,34 @@ class OrderDetails
         return $user ? trim($user->user_first_name.' '.$user->user_last_name) : null;
     }
 
-    /** @return array<string, string|null>|null the latest courier trip, if one was ever requested */
+    /**
+     * The DoorDash part of the Delivery card: a rate that can be booked, the latest trip, or the button to ask for a rate.
+     *
+     * @return array<string, mixed>|null null: nothing to show
+     */
+    private function doorDash(Order $order): ?array
+    {
+        $booked = $order->deliveries->whereNotNull('delivery_environment')->sortByDesc('delivery_id');
+        $trip = $booked->first(fn (Delivery $d) => $d->delivery_status !== DeliveryStatus::Quoted);
+        $environment = $this->doorDashSettings->environment();
+        $mayBook = Gate::allows('doordash.book') && $this->doorDashSettings->enabled() && OrderWorkflow::canChooseMethod($order)
+            && ! $booked->contains(fn (Delivery $d) => $d->delivery_environment === $environment && $d->delivery_status->isActive());
+        $rate = $mayBook ? $booked->first(fn (Delivery $d) => $d->isOpenQuote() && $d->delivery_environment === $environment) : null;
+        if (! $mayBook && $trip === null) {
+            return null;
+        }
+
+        return [
+            'canBook' => $mayBook,
+            'problem' => $mayBook && $rate === null ? $this->booking->problem($order) : null,
+            'rate' => $rate ? $this->doorDash->trip($rate->setRelation('order', $order)) : null,
+            'trip' => $trip ? $this->doorDash->trip($trip->setRelation('order', $order)) : null,
+            'sandbox' => $environment === DoorDashEnvironment::Sandbox,
+            'unpaid' => OrderWorkflow::canRecordPayment($order),
+        ];
+    }
+
+    /** @return array<string, string|null>|null the latest trip of a courier that was not booked from here, if there is one */
     private function courier(?Delivery $trip): ?array
     {
         if ($trip === null) {
@@ -154,10 +195,8 @@ class OrderDetails
             'status' => match ($trip->delivery_status) {
                 DeliveryStatus::Requested => 'Courier requested',
                 DeliveryStatus::Assigned => 'Courier assigned',
-                DeliveryStatus::PickedUp => 'Picked up',
-                DeliveryStatus::Delivered => 'Delivered',
-                DeliveryStatus::Cancelled => 'Cancelled',
                 DeliveryStatus::Failed => 'Failed',
+                default => $trip->delivery_status->label(),
             },
             'trackUrl' => preg_match('#^https?://#i', $url) ? $url : null,
             'pickupEta' => $time($trip->delivery_pickup_eta),
@@ -177,7 +216,9 @@ class OrderDetails
 
         foreach ($order->statusChanges as $change) {
             $text = OrderStatusView::label($change->order_status_change_to);
-            if ($name = $this->staffName($change->user)) {
+            if ($change->order_status_change_source === OrderWorkflow::DOORDASH) {
+                $text .= ' by DoorDash';
+            } elseif ($name = $this->staffName($change->user)) {
                 $text .= ' by '.$name;
             }
             $text .= $change->order_status_change_note ? ' · '.$change->order_status_change_note : '';
@@ -191,12 +232,18 @@ class OrderDetails
             $events->push([$note->order_staff_note_body, $note->order_staff_note_created_at, $note->order_staff_note_type, $this->staffName($note->user)]);
         }
         foreach ($order->payments as $payment) {
-            $events->push(['Payment received · '.Money::format(Money::toCents($payment->payment_amount)), $payment->payment_paid_at]);
+            $name = $this->staffName($payment->recordedBy);
+            $events->push(['Payment received'.($name ? ' by '.$name : '').' · '.Money::format(Money::toCents($payment->payment_amount)), $payment->payment_paid_at]);
         }
         foreach ($order->deliveries as $trip) {
             $name = $trip->partner->delivery_partner_name;
+            $test = $trip->isSandbox() ? ' (Sandbox)' : '';
+            if ($trip->delivery_booked_at && ! in_array($trip->delivery_status, [DeliveryStatus::Booking, DeliveryStatus::Failed], true)) {
+                $by = $this->staffName($trip->bookedBy);
+                $events->push([$name.$test.': driver booked'.($by ? ' by '.$by : '').' · '.Money::format($trip->feeCents() + Money::toCents($trip->delivery_tax)), $trip->delivery_booked_at]);
+            }
             foreach ($trip->events as $event) {
-                $events->push([$name.': '.$event->delivery_event_partner_status, $event->delivery_event_occurred_at]);
+                $events->push([$name.$test.': '.($trip->delivery_environment ? DoorDashWords::status($event->delivery_event_partner_status) : $event->delivery_event_partner_status), $event->delivery_event_occurred_at]);
             }
         }
 

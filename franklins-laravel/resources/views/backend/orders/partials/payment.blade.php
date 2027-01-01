@@ -5,7 +5,7 @@
   </div>
   <div class="pay-card">
     <x-backend.icon name="card" />
-    <span class="cell-stack"><span class="cell-strong">{{ $o['delivery'] ? 'Pay at door' : 'Pay at pickup' }}</span><small>{{ $o['paidAt'] ? 'Paid '.$o['paidAt'] : 'Cash or card' }} · {{ $o['total'] }}</small></span>
+    <span class="cell-stack"><span class="cell-strong">{{ $o['delivery'] ? ($o['method'] === 'doordash' ? 'Pay the store' : 'Pay at door') : 'Pay at pickup' }}</span><small>{{ $o['paidAt'] ? 'Paid '.$o['paidAt'] : 'Cash or card' }} · {{ $o['total'] }}</small></span>
   </div>
   <dl class="kv" data-view>
     <div><dt>Billing address</dt><dd>

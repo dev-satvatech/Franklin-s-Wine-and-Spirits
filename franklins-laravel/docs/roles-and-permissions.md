@@ -37,6 +37,8 @@ Who counts as staff is a permission too: `portal.access` opens the Admin Panel (
 - Rules of the store are not permissions and bind a Super Admin too: the order of statuses, the 21+ ID check, no account buttons
   on a staff account (gate `manage-customer`), no changes to the details of someone who may do more (gate `edit-user`).
 
+DoorDash (`doordash.*`, `reports.doordash`) and Payment Received (`orders.payments`) start with Admins only (D115).
+
 `PortalPermissionsTest` fails when a portal route has no permission, when a role can open an address it shouldn't, and when a page offers
 a link or button the person may not use.
 

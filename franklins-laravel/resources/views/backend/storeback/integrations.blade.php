@@ -17,4 +17,8 @@
 <section class="card" id="sms-provider-card" aria-labelledby="sms-title" data-panel>
   @include('backend.settings.partials.sms')
 </section>
+
+<section class="card" id="doordash-card" aria-labelledby="doordash-title" data-panel>
+  @include('backend.settings.partials.doordash')
+</section>
 @endsection

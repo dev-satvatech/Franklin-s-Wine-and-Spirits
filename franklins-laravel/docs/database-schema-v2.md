@@ -178,8 +178,7 @@ gains `metaValues('award')`, which returns all of them; `metaValue()` returns th
 I recommend keeping deliveries in **their own table** rather than putting the partner and status on `orders`. If a
 courier cancels and the order is re-booked with the other partner, both attempts are kept, and orders stay free
 of courier details. Both DoorDash Drive and Uber Direct work with an ID we choose, a status and a tracking link, so
-one table fits both. **API keys are never stored in the database**; they go in `.env`. Nothing calls Uber or
-DoorDash until their integration is approved (D034).
+one table fits both. Uber is not connected. DoorDash was approved on 2027-01-01 (D034, D.12).
 
 ---
 
@@ -275,6 +274,23 @@ no limit), changed_at (last change its guests may need to hear about).
 email (nullable, unique per event), phone, guests, status (enum `EventRsvpStatus`), age_confirmed_at, emailed_at, cancelled_at.
 
 All columns have their table's singular name in front. There is no payment or order behind an RSVP. See `docs/events.md`.
+
+### D.12 DoorDash driver booking (added 2027-01-01, owner request, tracker P547)
+
+| Table | New columns |
+|---|---|
+| `deliveries` | environment (`sandbox`, `production`; empty: not booked from the Admin Panel), support_reference, dasher_name, tax, return_fee (estimated), quote_expires_at, booked_at, booked_by (FK to users, nullable), checked_at (last news), cancel_emails_customer; index (environment, booked_at). A row starts as a rate and becomes the delivery when it is booked |
+| `delivery_events` | key: unique with delivery_id, so the same webhook is saved once |
+| `order_status_changes` | source: `doordash` when no staff member changed the order |
+| `payments` | recorded_by (FK to users, nullable): who pressed Payment Received |
+
+**`doordash_logs`** (`doordash_log_`): environment, action, status, order_number, delivery_id (the ID given to DoorDash, text), user_id (FK, nullable),
+http_status, duration_ms, message, error_code, error, request and response (JSON, without credentials and with shortened phone numbers), created_at.
+No foreign key to orders or deliveries: a line stays readable when they are gone. Indexes on (environment, created_at), (environment, action,
+status), order_number and delivery_id. Lines are deleted after 90 days.
+
+The credentials and webhook secrets are in `options`, encrypted with `APP_KEY` (this replaces "API keys go in `.env`" for DoorDash, because
+admins manage them in the Admin Panel). See `docs/doordash.md`.
 
 ## E. Relationships
 

@@ -36,7 +36,7 @@
         @endcan
         <button type="button" role="menuitem" disabled title="Coming later">Resend confirmation email</button>
         @can('orders.cancel')
-          <button type="button" role="menuitem" class="is-danger" @if ($o['canCancel']) data-dialog-open="cancel-dialog" @else disabled title="Only New, Preparing and Ready for pickup orders can be cancelled" @endif>Cancel order</button>
+          <button type="button" role="menuitem" class="is-danger" @if ($o['canCancel']) data-dialog-open="cancel-dialog" @else disabled title="{{ $o['driverBooked'] ? 'Cancel the DoorDash booking first' : 'Only New, Preparing and Ready for pickup orders can be cancelled' }}" @endif>Cancel order</button>
         @endcan
       </div>
     </div>

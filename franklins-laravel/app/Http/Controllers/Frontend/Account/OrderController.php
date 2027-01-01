@@ -38,6 +38,7 @@ class OrderController extends Controller
 
         return view('frontend.account.orders.show', [
             'o' => $presenter->details($order),
+            'courier' => $presenter->courier($order),
             'reviewUrl' => $store->all()['google_review_url'],
         ]);
     }

@@ -5,6 +5,9 @@
   @can('orders.view')
     <x-backend.nav-link label="Orders" icon="bag" route="admin.orders.index" active="admin.orders.*" :count="$queue->open()" count-label="open orders" />
   @endcan
+  @can('doordash.view')
+    <x-backend.nav-link label="DoorDash" icon="truck" route="admin.doordash.index" active="admin.doordash.*" />
+  @endcan
   @can('customers.view')
     <x-backend.nav-link label="Customers" icon="customers" route="admin.customers.index" active="admin.customers.*" />
   @endcan

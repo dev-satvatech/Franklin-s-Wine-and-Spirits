@@ -546,7 +546,10 @@ Do not mark a task completed until it has been implemented and tested.
 - [ ] P541 — Check `product_item_details_archive` after the live migration and drop the table. Found with P540.
 - [x] P542 — Products on orders and in coupons can be deleted (owner request 2026-12-31). Note: orders keep all their data, only the link to the product goes; a coupon keeps the deleted item in its list, so it works on nothing instead of on everything. See `docs/catalog-admin.md`. Verified 2026-12-31: `ProductCreateDeleteTest`, `OrderEditTest`, full suite, Chromium.
 - [x] P543 — Country of a product: a searchable list with full names, one choice, saved as a code (owner request 2026-12-31). Note: `php artisan migrate` (`2026_12_31_110000`) turns country names typed before into codes. See `docs/catalog-admin.md`. Verified 2026-12-31: `CatalogTest`, full suite, Chromium.
-- [ ] P310 — Rest of the order page: resend confirmation email, choosing a driver by name, booking couriers (D034), partial refunds.
+- [ ] P310 — Rest of the order page: resend confirmation email, choosing a driver by name, booking Uber couriers (D034; DoorDash is done, P547), partial refunds.
+- [x] P547 — DoorDash driver booking (owner request 2027-01-01, D034, D110–D116). Note: Integrations card with Sandbox and Production credentials (encrypted), rate and booking on the order page, Payment Received, webhooks that complete the order on delivery, five customer and two store emails, a background check every 5 minutes, DoorDash page with deliveries and logs, report tab with CSV, the driver on the customer's order page; `php artisan migrate` (`2027_01_01_120000`); see `docs/doordash.md`. Verified 2027-01-01 against a stand-in for DoorDash, not the real one: `tests/Feature/DoorDash` (58 tests); all 1,377 tests on SQLite run in four separate copies pass; the 56 DoorDash tests of that moment also on MySQL 8; migration up, down and up on MySQL 8; four simultaneous confirmations book one driver and five simultaneous equal webhooks change the order once; `pint --test` passed; Chromium 390 and 1280.
+- [!] P548 — Run the whole flow against DoorDash's real Sandbox, then the production demo. Blocked: needs the store's Sandbox credentials and a public https address for the webhook.
+- [?] P549 — Sentence at checkout about sharing the customer's details with DoorDash, for its ID check (DoorDash asks for consent). Needs wording approved by the owner. Needed before Production.
 - [ ] P308 — New-order check with sound. Export CSV is done (P487).
 - [ ] P309 — Admin pages not designed yet (reports are done, P483–P487): products, categories, POS sync, promotions, staff and roles.
 
@@ -661,7 +664,7 @@ Keep this section updated as decisions are made.
 | D031 | Product filter attributes as fixed columns on `product_items` (recommended) or a generic attribute/value table; confirm the `content` filter maps to `container`. Approved 2026-12-18: filter attributes are fixed columns on `product_items`; `content` filter maps to `container` | [x] |
 | D032 | Carts stored in the database (recommended) or only in the session. Approved 2026-12-18: carts stored in the database | [x] |
 | D033 | Weddings and parties enquiries: store in a table or only email the store. Owner chose both on 2026-12-22 (P274) | [x] |
-| D034 | DoorDash delivery integration (owner chose DoorDash as delivery partner on 2026-12-18; tables proposed in `docs/database-proposal.md` §4.6–4.8): DoorDash Drive account and API access, when a delivery is requested, who pays the fee, alcohol ID check process, delivery area and hours. API integration needs separate approval | [?] |
+| D034 | DoorDash delivery integration (owner chose DoorDash as delivery partner on 2026-12-18; tables proposed in `docs/database-proposal.md` §4.6–4.8): DoorDash Drive account and API access, when a delivery is requested, who pays the fee, alcohol ID check process, delivery area and hours. API integration needs separate approval DoorDash part approved 2027-01-01 ("Start to implement", P547); Uber still needs approval | [x] |
 | D035 | Schema v2 rollout: edit existing migrations + `migrate:fresh` (recommended; deletes data in that database) or add rename/alter migrations. Approved 2026-12-21: migrations edited in place + `migrate:fresh` (owner confirmed no real data) | [x] |
 | D036 | Column prefix style: full singular table name (`brand_name`, recommended) or short code (`brd_name`). Approved 2026-12-21: full singular table-name prefix | [x] |
 | D037 | Prefix scope: project tables prefixed; Laravel framework tables and the auth columns of `users` kept standard (recommended), or prefix `users` fully. Approved 2026-12-21: framework tables and `users` auth columns stay standard | [x] |
@@ -733,6 +736,13 @@ Keep this section updated as decisions are made.
 | D107 | Department tax rates: the department's own rate comes before the store tax rate; empty means the store rate; the column is named `tax`, as the owner wrote it, without the prefix of the naming convention | Requested by the owner 2027-01-01 (P544) |
 | D108 | Department tax rates: 0 counts as a set rate (no tax); only people who may change the store tax rate can change them, so shop managers see them locked; an order whose items are edited gets today's department rate | [?] Built this way (P544); owner to confirm |
 | D109 | `store_tax_rate` and `departments.tax` are percentages (replaces the fractions of D049, D074 and D107). Numbers between 0 and 1 are refused, because they are most likely the old way of writing a rate | Requested by the owner 2027-01-01 (P546); the refusal was chosen while building |
+| D110 | DoorDash: unpaid orders can be booked; the page shows "Payment has not been received yet" with a "Payment Received" button, and nothing else marks the payment as paid except completing by hand | [x] Owner 2027-01-01 (P547) |
+| D111 | DoorDash: its delivery report completes the order without the store's 21+ tick and is recorded as "Delivered by DoorDash", never as an ID check by staff | [?] Built this way (P547); owner to confirm |
+| D112 | DoorDash: orders with THC products can't be booked until DoorDash confirms in writing that it delivers them | [?] Built this way (P547); owner to confirm |
+| D113 | DoorDash: its pickup report moves the order to Out for delivery | [?] Built this way (P547); owner to confirm |
+| D114 | DoorDash emails: picked up, delivered, cancelled, returning and returned to the customer; returning and returned also to the store's Order Email | [x] Owner 2027-01-01 (P547) |
+| D115 | DoorDash: only Admins book drivers, see costs, the report and the logs, and record payments at first; other roles can get each permission | [?] Built this way (P547); owner to confirm |
+| D116 | DoorDash: log lines are kept 90 days; deliveries and costs stay | [?] Built this way (P547); owner to confirm |
 
 # Implementation Notes
 
@@ -921,6 +931,7 @@ Add a new entry whenever a meaningful development task is completed.
 | 2026-12-31 | P543 | Country list on the product page | All 1,293 tests on SQLite pass, run in four separate copies; one attribute of the field was corrected after that and `CatalogTest` and `ProductCreateDeleteTest` run again; migration on MySQL 8.0; `pint --test` passed; Chromium 390 and 1366 |
 | 2027-01-01 | P544 | Department tax rates | All 1,310 tests on SQLite run in four separate copies: 1,307 pass, and the other 3 (P545) fail the same way without this change; migration up, down and up on MySQL 8; `pint --test` passed; Chromium 390 and 1440 |
 | 2027-01-01 | P546 | Tax rates in percent | All 1,314 tests on SQLite run in four separate copies: 1,311 pass, the other 3 are P545; migration with saved rates up, down and up on MySQL 8; `pint --test` passed; Chromium 390 and 1440 |
+| 2027-01-01 | P547 | DoorDash driver booking | All 1,377 tests on SQLite run in four separate copies pass; 56 DoorDash tests and the migration up, down and up on MySQL 8; simultaneous bookings and webhooks on MySQL 8; `pint --test` passed; Chromium 390 and 1280 against a stand-in for DoorDash |
 
 # Instructions for Maintaining This Tracker
 
