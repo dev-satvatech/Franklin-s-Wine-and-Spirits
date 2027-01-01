@@ -250,7 +250,7 @@ class SettingsTest extends TestCase
         $this->put('/portal/settings/cache', ['enabled' => 1])->assertRedirect('/portal/storeback/setting')->assertSessionHas('status', 'Caching is on.');
         $this->post('/portal/settings/media')->assertRedirect('/portal/storeback/setting');
         $this->put('/portal/settings/sms', ['provider' => ''])->assertRedirect('/portal/storeback/third-party-integrations')->assertSessionHas('status', 'SMS sending is off.');
-        $this->from('/portal/storeback/setting')->put('/portal/settings/options', ['options' => [$this->id('store_tax_rate') => '0.05']])->assertRedirect('/portal/storeback/setting');
+        $this->from('/portal/storeback/setting')->put('/portal/settings/options', ['options' => [$this->id('store_tax_rate') => '5']])->assertRedirect('/portal/storeback/setting');
     }
 
     // Cache -------------------------------------------------------------------------------------------

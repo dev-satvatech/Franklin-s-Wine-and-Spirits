@@ -23,7 +23,7 @@ class TaxCalculator
 
     public function __construct(private readonly StoreSettings $settings) {}
 
-    /** The store tax rate, for everything without a rate of its own. */
+    /** The store tax rate, for everything without a rate of its own. Rates here are fractions (0.0975); they are saved in percent. */
     public function rate(): float
     {
         return $this->settings->taxRate();

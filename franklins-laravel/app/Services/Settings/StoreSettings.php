@@ -30,12 +30,14 @@ class StoreSettings
     public const FIELDS = [
         self::ORDER_EMAIL => ['label' => 'Order Email', 'hint' => 'Gets new orders and delivery claims. Empty: no new-order emails, and claims go to the store email.'],
         self::EVENTS_EMAIL => ['label' => 'Events / Enquiry Email', 'hint' => 'Gets event inquiries and event bookings. Empty: they go to the store email.'],
-        self::TAX_RATE => ['label' => 'Store Tax Rate', 'hint' => '0.0975 is 9.75%. For products without a department tax rate. Counts for new orders, and for old ones when their items are edited.'],
+        self::TAX_RATE => ['label' => 'Store Tax Rate (%)', 'hint' => 'In percent: 9.75 is 9.75%, 0 is no tax. For products without a department tax rate. Counts for new orders, and for old ones when their items are edited.'],
         self::TIMEZONE => ['label' => 'Display Timezone', 'hint' => 'For every date and time on the website, in emails and here. Opening hours, pickup and delivery times are in this zone too.'],
     ];
 
-    /** Low enough to refuse 9.75 or 0.975 typed for 0.0975. */
-    public const MAX_TAX_RATE = 0.25;
+    /** In percent. 0 is allowed too; anything else below 1 is a fraction typed by mistake, 0.07 for 7. */
+    public const MIN_TAX_RATE = 1;
+
+    public const MAX_TAX_RATE = 25;
 
     public function __construct(private readonly StoreDetails $details, private readonly OptionService $options) {}
 
@@ -82,18 +84,24 @@ class StoreSettings
         });
     }
 
-    /** 0.0975 = 9.75%. An empty or broken value counts as the config's rate, never as 0%. */
+    /** The rate to calculate with: 0.0975 when 9.75 (percent) is saved. An empty or broken value counts as the config's rate, never as 0%. */
     public function taxRate(): float
     {
         $rate = $this->details->raw()[self::TAX_RATE] ?? null;
 
-        return self::isTaxRate($rate) ? (float) $rate : (float) config('store.tax.rate');
+        return self::taxFraction($rate) ?? (float) config('store.tax.rate') / 100;
     }
 
-    /** A number from 0 to MAX_TAX_RATE with at most four decimals, as order lines keep it. */
+    /** 9.75 (percent, as it is entered and saved) => 0.0975 (as it is calculated with and kept on order lines). Null: not a rate. */
+    public static function taxFraction(mixed $percent): ?float
+    {
+        return self::isTaxRate($percent) ? round($percent / 100, 4) : null;
+    }
+
+    /** A percentage: 0, or MIN_TAX_RATE to MAX_TAX_RATE with at most two decimals. */
     public static function isTaxRate(mixed $rate): bool
     {
-        return is_numeric($rate) && $rate >= 0 && $rate <= self::MAX_TAX_RATE && abs(round((float) $rate, 4) - (float) $rate) < 1e-9;
+        return is_numeric($rate) && ($rate == 0 || $rate >= self::MIN_TAX_RATE) && $rate <= self::MAX_TAX_RATE && abs(round((float) $rate, 2) - (float) $rate) < 1e-9;
     }
 
     /**

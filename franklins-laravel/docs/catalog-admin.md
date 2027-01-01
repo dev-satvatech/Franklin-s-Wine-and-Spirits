@@ -84,7 +84,7 @@ To add a filter, add it to `defineFilters()` and `narrow()` of the list's class.
   parent, and one with products or subcategories can't move to another department. `category_path` follows the parent.
 - **Inactive category** (`category_is_active`): no shop page and no links to it in menus, home page, footer and shop
   (`App\Services\Catalog\ShopLinks`). Its products stay for sale in their department.
-- **Department tax rate** (`departments.tax`, owner request 2027-01-01): on the department's page, 0 to 0.25 with at most four decimals. Empty:
+- **Department tax rate** (`departments.tax`, owner request 2027-01-01): on the department's page, in percent (7 is 7%), with the same limits as the store tax rate. Empty:
   the store tax rate. The page and the list say which of the two a department uses. Changing it needs `storeback.settings` as well as
   `departments.edit`, because that is the permission for the store tax rate; others see it locked. Rules: `docs/checkout.md`, Tax.
 - **Inactive department:** the same for the department page. **Inactive tag** (`product_tag_is_active`, a switch on the

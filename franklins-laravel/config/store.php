@@ -83,7 +83,7 @@ return [
     | future changes (a category exemption also covers its subcategories).
     */
     'tax' => [
-        'rate' => 0.0975,
+        'rate' => 9.75, // percent
         'exempt_departments' => [],
         'exempt_categories' => [],
         'delivery_fee_taxable' => false,

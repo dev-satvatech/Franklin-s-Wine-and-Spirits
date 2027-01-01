@@ -80,7 +80,7 @@ class Department extends Model implements OwnsImages
     {
         return [
             'department_is_active' => 'boolean',
-            'tax' => 'decimal:4',
+            'tax' => 'decimal:2',
         ];
     }
 
@@ -89,10 +89,10 @@ class Department extends Model implements OwnsImages
         return $slot === 'placeholder' ? ['url' => app(SiteImages::class)->placeholder(), 'note' => 'The default placeholder from Settings shows now'] : null;
     }
 
-    /** Its own sales tax rate (0.07 = 7%). Null: none is set, or a broken one, so the store tax rate counts (TaxCalculator::rateFor). */
+    /** Its own sales tax rate to calculate with: 0.07 when "tax" is 7 (percent). Null: none is set, or a broken one, so the store tax rate counts (TaxCalculator::rateFor). */
     public function taxRate(): ?float
     {
-        return StoreSettings::isTaxRate($this->tax) ? (float) $this->tax : null;
+        return StoreSettings::taxFraction($this->tax);
     }
 
     /** Whether it has a page on the website. */
