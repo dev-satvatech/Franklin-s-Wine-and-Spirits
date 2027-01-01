@@ -10,6 +10,7 @@ use App\Services\Admin\DoorDashListing;
 use App\Services\DoorDash\DoorDashBooking;
 use App\Services\DoorDash\DoorDashException;
 use App\Services\DoorDash\DoorDashSettings;
+use App\Services\Settings\StoreSettings;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
@@ -38,33 +39,52 @@ class DoorDashController extends Controller
     public function show(Delivery $delivery): View
     {
         $this->mustBeBooked($delivery);
+
+        return view('backend.doordash.show', $this->content($delivery));
+    }
+
+    /** @return array<string, mixed> */
+    private function content(Delivery $delivery): array
+    {
         $delivery->load(['order.addresses', 'bookedBy']);
 
-        return view('backend.doordash.show', [
+        return [
             'd' => $this->listing->delivery($delivery),
             'address' => $delivery->order->shippingAddress(),
             'timeline' => $this->listing->timeline($delivery),
             'logs' => Gate::allows('doordash.logs') ? $this->listing->logsOf($delivery) : null,
-        ]);
+        ];
     }
 
     /** "Refresh status" */
-    public function refresh(Delivery $delivery, DoorDashBooking $booking): RedirectResponse
+    public function refresh(Request $request, Delivery $delivery, DoorDashBooking $booking): RedirectResponse|JsonResponse
     {
         $this->mustBeBooked($delivery);
         $back = redirect()->route('admin.doordash.show', $delivery);
         try {
-            return $back->with('status', 'DoorDash status: '.$booking->refresh($delivery)->delivery_status->label().'.');
+            $message = 'DoorDash status: '.$booking->refresh($delivery)->delivery_status->label().'.';
         } catch (DoorDashException $e) {
-            return $back->withErrors(['doordash' => $e->getMessage()]);
+            return $request->expectsJson()
+                ? response()->json(['message' => $e->getMessage()], 422)
+                : $back->withErrors(['doordash' => $e->getMessage()]);
         }
+
+        return $request->expectsJson()
+            ? response()->json(['message' => $message, 'html' => view('backend.doordash.partials.delivery', $this->content($delivery->refresh()))->render()])
+            : $back->with('status', $message);
     }
 
     private function page(Request $request, string $tab, DoorDashFilters $filters, mixed $rows): View|JsonResponse
     {
+        $data = ['tab' => $tab, 'filters' => $filters, 'rows' => $rows];
+
         return $request->wantsJson()
-            ? response()->json(['list' => view("backend.doordash.partials.{$tab}", ['rows' => $rows, 'filters' => $filters])->render()])
-            : view('backend.doordash.index', ['tab' => $tab, 'filters' => $filters, 'rows' => $rows]);
+            ? response()->json([
+                'switch' => view('backend.doordash.partials.switch', $data)->render(),
+                'list' => view("backend.doordash.partials.{$tab}", $data)->render(),
+                'updated' => 'Updated '.now(StoreSettings::timezone())->format('g:i A'),
+            ])
+            : view('backend.doordash.index', $data);
     }
 
     private function mustBeBooked(Delivery $delivery): void

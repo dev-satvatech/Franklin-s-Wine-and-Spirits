@@ -59,6 +59,8 @@ class DoorDashPagesTest extends DoorDashTestCase
             $this->assertStringNotContainsString($test->delivery_external_delivery_id, $production);
         }
         $this->get(route('admin.doordash.index'))->assertSee('These are tests');
+        $this->assertStringContainsString('These are tests', $this->getJson(route('admin.doordash.index', ['environment' => 'sandbox']))->json('switch'));
+        $this->assertStringNotContainsString('These are tests', $this->getJson(route('admin.doordash.index', ['environment' => 'production']))->json('switch'));
     }
 
     public function test_a_deliverys_page_has_its_timeline_costs_and_logs(): void
@@ -71,6 +73,13 @@ class DoorDashPagesTest extends DoorDashTestCase
             ->assertSee('A driver accepted the delivery')->assertSee('Customer not available')->assertSee('$5.85')->assertSee('$15.85')->assertSee('86313')->assertSee('100 Main Street, Apt 4')->assertSee('Logs of this delivery');
         $this->answers['GET'] = [['delivery_status' => 'returned']];
         $this->post(route('admin.doordash.refresh', $trip))->assertRedirect()->assertSessionHas('status', 'DoorDash status: Returned.');
+
+        // In the background: the page's new content, or why not.
+        $html = $this->postJson(route('admin.doordash.refresh', $trip))->assertOk()->assertJsonPath('message', 'DoorDash status: Returned.')->json('html');
+        $this->assertStringContainsString('Logs of this delivery', $html);
+        $this->assertStringNotContainsString('<html', $html);
+        $this->answers['GET'] = [['message' => 'down'], 500];
+        $this->postJson(route('admin.doordash.refresh', $trip))->assertUnprocessable()->assertJsonStructure(['message']);
 
         $order = $this->order();
         $this->rate($order);

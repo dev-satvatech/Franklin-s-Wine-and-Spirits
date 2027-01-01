@@ -18,26 +18,51 @@
     start();
   }
 
-  // Notes, the main status button, "Save method" and the DoorDash buttons are sent in the background, one at a time: until the answer is
+  // Notes, the main status button, "Save method", the DoorDash buttons and the boxes for cancel, refund and a failed delivery are sent in the background, one at a time: until the answer is
   // here, no button on the page can send anything else.
   var sending = false;
+  /** Returns the function that ends it. */
+  function lock() {
+    var locked = Array.from(root.querySelectorAll('[type="submit"], [data-edit-start], [data-dialog-open]')).filter(function (b) { return !b.disabled; });
+    sending = true;
+    locked.forEach(function (b) { b.disabled = true; });
+    return function () {
+      sending = false;
+      locked.forEach(function (b) { b.disabled = false; });
+    };
+  }
+
+  AdminAjax.onRefresh(function (done) {
+    if (sending) { done(); return; }
+    var free = lock();
+    request(window.location.pathname, { cache: 'no-store' }).then(function (r) {
+      free();
+      done();
+      if (!r.response.ok) { toast('The order was not refreshed', [problem(r.response, r.body)], true); return; }
+      replace(r.body.html);
+      setCounts(r.body.counts);
+      root.querySelector('[data-refresh]').focus();
+    }).catch(function () {
+      free();
+      done();
+      toast('The order was not refreshed', ['Check your connection and try again.'], true);
+    });
+  });
+
   root.addEventListener('submit', function (e) {
     var form = e.target;
     if (!form.matches('[data-ajax]')) return;
     e.preventDefault();
     if (sending) return;
-    sending = true;
 
     var button = e.submitter || root.querySelector('[data-next]');
     var url = button.getAttribute('formaction') || form.getAttribute('action');
     var data = new FormData(form);
     var label = button.textContent;
-    var locked = Array.from(root.querySelectorAll('[type="submit"], [data-edit-start]')).filter(function (b) { return !b.disabled; });
-    locked.forEach(function (b) { b.disabled = true; });
+    var unlock = lock();
     button.textContent = button.dataset.busy || 'Saving…';
     var free = function () {
-      sending = false;
-      locked.forEach(function (b) { b.disabled = false; });
+      unlock();
       button.textContent = label;
     };
     var isNote = form.dataset.ajax === 'note';

@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Backend;
 
+use App\Http\Controllers\Backend\Concerns\AnswersWithOrder;
 use App\Http\Controllers\Controller;
 use App\Models\Order;
 use App\Models\User;
@@ -20,6 +21,8 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class OrderController extends Controller
 {
+    use AnswersWithOrder;
+
     /** The list of index() as a CSV file, on one page. Needs orders.export (the route's can: check). */
     public function export(Request $request, OrderExport $export): StreamedResponse
     {
@@ -61,9 +64,11 @@ class OrderController extends Controller
             : view('backend.orders.index', $data);
     }
 
-    /** /portal/orders/100001. The route finds the order by its order number; an unknown number is a 404. */
-    public function show(Order $order, OrderDetails $details): View
+    /** /portal/orders/100001. The route finds the order by its order number; an unknown number is a 404. The refresh button asks for JSON. */
+    public function show(Request $request, Order $order, OrderDetails $details): View|JsonResponse
     {
-        return view('backend.orders.show', ['o' => $details->for($order)]);
+        return $request->wantsJson()
+            ? response()->json($this->content($order))->header('Cache-Control', 'no-store, private')
+            : view('backend.orders.show', ['o' => $details->for($order)]);
     }
 }

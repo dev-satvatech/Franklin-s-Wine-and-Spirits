@@ -1,4 +1,4 @@
-/* Admin Panel orders list: tabs and filters without reloading (admin-list.js), row selection and "Next Status". */
+/* Admin Panel orders list: tabs and filters without reloading (admin-list.js), row selection, "Next Status" and the status button in each row. */
 (function () {
   'use strict';
 
@@ -45,8 +45,19 @@
     if (e.target.id === 'check-all') setAll(e.target.checked);
     else if (e.target.matches('.row-check')) update();
   });
-  // While the ticked orders are being saved, no row can be changed on its own.
-  list.addEventListener('submit', function (e) { if (sending) { e.preventDefault(); e.stopPropagation(); } });
+  /** Nothing else can be sent or ticked until the answer is there. Returns the function that ends it. */
+  function lock(pressed, busy) {
+    var label = pressed.textContent;
+    var fields = Array.from(document.querySelectorAll('[data-bulk] button, [data-bulk] input, [data-order-list] button, [data-order-list] input')).filter(function (f) { return !f.disabled; });
+    sending = true;
+    fields.forEach(function (f) { f.disabled = true; });
+    pressed.textContent = busy;
+    return function () {
+      sending = false;
+      fields.forEach(function (f) { f.disabled = false; });
+      pressed.textContent = label;
+    };
+  }
   if (bulk) bulk.querySelector('[data-clear-selection]').addEventListener('click', function () { setAll(false); });
 
   var customer = document.querySelector('[data-order-customer]');
@@ -80,17 +91,11 @@
     var shown = window.location.search;
     var data = new FormData(bulk);
     checks().forEach(function (c) { if (c.checked) data.append('orders[' + c.value + ']', c.dataset.status); });
-    var fields = Array.from(document.querySelectorAll('[data-bulk] button, [data-bulk] input, [data-order-list] input'));
-    var lock = function (on) {
-      sending = on;
-      fields.forEach(function (f) { f.disabled = on; });
-      button.textContent = on ? 'Updating…' : 'Next Status';
-    };
-    lock(true);
+    var free = lock(button, 'Updating…');
 
     // The page's own address goes along, to get the same tab, filters and page back.
     AdminAjax.request(bulk.action + shown, { method: 'POST', body: data }).then(function (r) {
-      lock(false);
+      free();
       if (!r.response.ok) { AdminAjax.toast('The orders were not changed', [AdminAjax.problem(r.response, r.body)], true); return; }
       // Another tab or filter was opened in the meantime: this answer's list is not the one to show.
       var moved = window.location.search !== shown;
@@ -107,10 +112,32 @@
       var current = tabs.querySelector('[aria-current]');
       if (current) current.focus({ preventScroll: true });
     }).catch(function () {
-      lock(false);
+      free();
       // The answer got lost, so the change may have been saved after all.
       AdminAjax.toast('No answer from the server', ['Check your connection, then refresh the page to see what was saved.'], true);
     });
   });
+
+  // The status button in a row: the order is changed in the background, then the list is loaded again with its tab, filters and page.
+  list.addEventListener('submit', function (e) {
+    var row = e.target;
+    if (!row.matches('[data-row-action]')) return;
+    e.preventDefault();
+    if (sending || orders.busy()) return;
+    var data = new FormData(row);
+    var free = lock(row.querySelector('[type="submit"]'), 'Updating…');
+    AdminAjax.request(row.action, { method: 'POST', body: data }).then(function (r) {
+      free();
+      if (r.response.ok) AdminAjax.toast(r.body.message, r.body.details);
+      else AdminAjax.toast('The order was not changed', [AdminAjax.problem(r.response, r.body)], true);
+      // Refused: somebody else may have changed the order, so the row is out of date too.
+      if (r.response.ok || r.response.status === 422) orders.reload(function () { list.focus({ preventScroll: true }); });
+    }).catch(function () {
+      free();
+      AdminAjax.toast('No answer from the server', ['Check your connection, then refresh the page to see if it was saved.'], true);
+    });
+  });
+
+  AdminAjax.onRefresh(function (done) { if (sending) done(); else orders.reload(null, done); });
   update();
 })();

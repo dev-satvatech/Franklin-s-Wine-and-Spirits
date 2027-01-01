@@ -15,7 +15,7 @@
           {{-- Handing over needs the ID check, which is on the order page. --}}
           <a href="{{ $order['url'] }}#id-check" class="btn btn--sm btn--secondary">{{ $order['nextAction'] }}</a>
         @else
-          <form method="post" class="actions__form" action="{{ route('admin.orders.advance', $order['number']) }}" data-once>
+          <form method="post" class="actions__form" action="{{ route('admin.orders.advance', $order['number']) }}" data-once data-row-action>
             @csrf
             <input type="hidden" name="status" value="{{ $order['next']->value }}">
             <button type="submit" @class(['btn btn--sm', $order['next'] === \App\Enums\OrderStatus::BeingPacked ? 'btn--primary' : 'btn--secondary'])>{{ $order['nextAction'] }}</button>

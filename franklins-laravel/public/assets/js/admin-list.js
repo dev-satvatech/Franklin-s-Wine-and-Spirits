@@ -10,7 +10,7 @@
  *   draw:     function (body): puts a new answer on the page,
  *   leaving:  function (), optional: the list is about to change,
  *   synced:   function (), optional: the form was set from the address
- * }) returns { open(query), reload(), busy() }
+ * }) returns { open(query), reload(focus, done), busy() }; both of reload() are optional functions, and done is called however it went
  */
 window.AdminList = function (options) {
   'use strict';
@@ -51,7 +51,7 @@ window.AdminList = function (options) {
   }
 
   /** focus: put the keyboard focus on the list, because the link that was pressed is replaced. */
-  function load(focus) {
+  function load(focus, done) {
     if (running) running.abort();
     var controller = running = new AbortController();
     if (options.leaving) options.leaving();
@@ -76,7 +76,7 @@ window.AdminList = function (options) {
       setBusy(false);
       status.textContent = '';
       fail('Check your connection and try again.');
-    });
+    }).finally(function () { if (done) done(); });
   }
 
   /** Shows another query ("?status=new&q=maria", or "") and adds it to the browser's history. */
@@ -109,7 +109,7 @@ window.AdminList = function (options) {
     if (!link || (link.closest('[data-live-search]') && !link.matches('[data-filter-link]')) || e.defaultPrevented || e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
     if (link.origin !== window.location.origin || link.pathname !== window.location.pathname) return;
     e.preventDefault();
-    open(link.search, link.closest('.tabs') ? focusTab : focusList);
+    open(link.search, link.closest('.tabs') ? focusTab : link.closest('[data-list-switch]') ? focusSwitch : focusList);
     sync();
   });
 
@@ -123,6 +123,10 @@ window.AdminList = function (options) {
   function focusTab() {
     var tab = options.area.querySelector('.tabs [aria-current]');
     if (tab) tab.focus({ preventScroll: true });
+  }
+  function focusSwitch() {
+    var chosen = options.area.querySelector('[data-list-switch] [aria-current]');
+    if (chosen) chosen.focus({ preventScroll: true });
   }
   function focusList() {
     list.focus({ preventScroll: true });
@@ -141,7 +145,7 @@ window.AdminList = function (options) {
 
   return {
     open: function (from) { openForm(from); sync(); },
-    reload: function () { load(); },
+    reload: load,
     busy: function () { return running !== null; }
   };
 };

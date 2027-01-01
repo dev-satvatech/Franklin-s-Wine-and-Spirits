@@ -1,4 +1,3 @@
-@use('App\Enums\DoorDashEnvironment')
 @use('App\Services\Admin\DateChoice')
 @use('App\Services\Admin\DoorDashFilters')
 {{-- The DoorDash page, one template for both tabs. $tab: "deliveries" or "logs", $filters: DoorDashFilters, $rows: a page of DoorDashListing's rows. --}}
@@ -22,22 +21,9 @@
   </div>
 </div>
 
-<nav class="tabs" aria-label="DoorDash">
-  <a class="tab" href="{{ route('admin.doordash.index', ['environment' => $environment]) }}" @unless ($isLogs) aria-current="page" @endunless>Deliveries</a>
-  @can('doordash.logs')
-    <a class="tab" href="{{ route('admin.doordash.logs', ['environment' => $environment]) }}" @if ($isLogs) aria-current="page" @endif>Logs</a>
-  @endcan
-</nav>
-
-{{-- Plain links: switching shows a different set, so the page is loaded again with its filters empty. --}}
-<nav class="doordash-switch" aria-label="Environment">
-  @foreach ([DoorDashEnvironment::Production, DoorDashEnvironment::Sandbox] as $each)
-    <a href="{{ route($address, ['environment' => $each]) }}" @if ($each === $environment) aria-current="true" @endif>{{ $each->label() }}</a>
-  @endforeach
-</nav>
-@if ($environment === DoorDashEnvironment::Sandbox)
-  <p class="doordash-sandbox" role="note"><span class="pill pill--warning">Sandbox</span> These are tests. No driver came and nothing was charged.</p>
-@endif
+<div class="doordash-head" data-doordash-switch>
+  @include('backend.doordash.partials.switch')
+</div>
 
 <section class="card card--table" aria-label="{{ $isLogs ? 'DoorDash logs' : 'DoorDash deliveries' }}">
   {{-- A plain GET form. admin-doordash.js applies it without reloading: when a choice changes, or on Enter or Apply. --}}

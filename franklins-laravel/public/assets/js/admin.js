@@ -52,7 +52,10 @@
   document.addEventListener('click', function (e) {
     var refresh = e.target.closest('[data-refresh]');
     if (!refresh) return;
+    if (refresh.classList.contains('is-spinning')) return;
     refresh.classList.add('is-spinning');
-    window.location.reload();
+    // A page that can load only its content does that (AdminAjax.onRefresh); any other page is loaded again.
+    var done = function () { refresh.classList.remove('is-spinning'); };
+    if (document.dispatchEvent(new CustomEvent('admin:refresh', { cancelable: true, detail: done }))) window.location.reload();
   });
 })();

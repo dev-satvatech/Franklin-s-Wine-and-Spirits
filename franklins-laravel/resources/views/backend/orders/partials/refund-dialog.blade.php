@@ -1,5 +1,5 @@
 <dialog class="dialog" id="refund-dialog" aria-labelledby="refund-title">
-  <form method="post" action="{{ route('admin.orders.refund', $o['number']) }}" class="dialog__form" data-once>
+  <form method="post" action="{{ route('admin.orders.refund', $o['number']) }}" class="dialog__form" data-once data-ajax="status" data-failed="The refund was not recorded">
     @csrf
     <h2 class="card__title" id="refund-title">Refund order #{{ $o['number'] }}?</h2>
     <p>This records a full refund of {{ $o['total'] }}. It does not move any money, and it can’t be undone.</p>

@@ -1,5 +1,5 @@
 <dialog class="dialog" id="delivery-failed-dialog" aria-labelledby="delivery-failed-title">
-  <form method="post" action="{{ route('admin.orders.delivery-failed', $o['number']) }}" class="dialog__form" data-once>
+  <form method="post" action="{{ route('admin.orders.delivery-failed', $o['number']) }}" class="dialog__form" data-once data-ajax="status" data-failed="The order was not changed">
     @csrf
     <h2 class="card__title" id="delivery-failed-title">Delivery of order #{{ $o['number'] }} failed?</h2>
     <p>The order goes back to Ready for pickup. From there it can be sent out again or cancelled.</p>
