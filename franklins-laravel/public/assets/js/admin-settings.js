@@ -80,6 +80,13 @@
     });
   });
 
+  // DoorDash: a switch to Production has to be confirmed.
+  document.addEventListener('change', function (e) {
+    if (!e.target.matches('[data-doordash-form] [name="environment"]')) return;
+    var confirm = e.target.form.querySelector('[data-confirm-production]');
+    if (confirm) confirm.hidden = e.target.value !== 'production';
+  });
+
   // A closed day keeps its times on screen, in grey, in case it is opened again.
   document.addEventListener('change', function (e) {
     if (!e.target.matches('[data-hours-closed]')) return;

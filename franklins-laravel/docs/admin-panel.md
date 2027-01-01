@@ -16,6 +16,7 @@ The staff area at `/portal`, converted from `html templates/Admin-panel/`. The d
 | Change an order | `POST /portal/orders/{order_number}/status`, `/cancel`, `/refund`, `/delivery-failed` | `admin.orders.advance`, `.cancel`, `.refund`, `.delivery-failed` | `Backend\OrderStatusController` |
 | Edit order | `PUT /portal/orders/{order_number}/edit`, `POST .../edit/preview`, `GET /portal/products/search` | `admin.orders.edit.update`, `.edit.preview`, `admin.products.search` | `Backend\OrderEditController`, `ProductSearchController` |
 | Delivery method, notes | `POST /portal/orders/{order_number}/delivery-method`, `/notes` | `admin.orders.delivery-method`, `.notes.store` | `Backend\OrderStatusController`, `OrderNoteController` |
+| DoorDash drivers | `POST /portal/orders/{order_number}/doordash/rate`, `/book`, `/forget-rate`, `/{delivery}/cancel`, `/{delivery}/refresh`; `GET /portal/doordash`, `/logs`, `/deliveries/{delivery}` | `admin.orders.doordash.*`, `admin.doordash.*` | `Backend\OrderDoorDashController`, `DoorDashController`, see `docs/doordash.md` |
 | Orders as a CSV file | `GET /portal/orders/export` | `admin.orders.export` | `Backend\OrderController@export` |
 | Reports | `GET /portal/reports/{report}`, `.../export` | `admin.reports.show`, `.export` | `Backend\ReportController`, see `docs/reports.md` |
 | Order details | `GET /portal/orders/{order_number}` | `admin.orders.show` | `Backend\OrderController@show` |
@@ -42,7 +43,7 @@ Routes are in `routes/backend.php`. The number in the order address is `orders.o
 
 - Accounts with a role that has the `portal.access` permission: Super Admin, Admin, Shop manager and Staff (`docs/roles-and-permissions.md`). Everyone else gets the same "incorrect"
   message as a wrong password.
-- Shop managers can't refund or export orders, can't export reports or open the Payments & tax report, can't change customer accounts, can't delete inquiries or claims, can't change reviews, can't open Pages & Banners or Emails, Settings, Hours & delivery, Storeback or Login logs, can't manage notifications, and won't manage staff accounts when that page is built. These limits
+- Shop managers can't refund or export orders, can't book DoorDash drivers, see their costs or mark payments as received, can't export reports or open the Payments & tax and DoorDash reports, can't change customer accounts, can't delete inquiries or claims, can't change reviews, can't open Pages & Banners or Emails, Settings, Hours & delivery, Storeback or Login logs, can't manage notifications, and won't manage staff accounts when that page is built. These limits
   are permissions, checked on the route as well as on the page.
 - The Admin Panel has its own guard (`admin` in `config/auth.php`) on the same table. Signing in to the shop never
   opens the Admin Panel, and signing out of one leaves the other signed in.
@@ -161,7 +162,7 @@ The cards are on four pages, each card on one of them. All of them save to the `
 | Storefront, Hours & delivery | Hours and holidays |
 | Storefront, Settings | Logo and placeholder, Store details, Address, Links and map, Social links, Maintenance Mode, and any new option |
 | Storeback, Setting | Store Settings, Delivery rules, Media Management (`OptionForm::STOREBACK`), Media Library, Cache, Automatic Log Cleanup |
-| Storeback, Integrations | SMS provider (`docs/sms.md`) |
+| Storeback, Integrations | SMS provider (`docs/sms.md`), DoorDash (`docs/doordash.md`) |
 
 **Delivery rules** is a card on Storeback's Setting page: towns, fee, free from, minimum order, delivered within, length of a delivery time and
 days to choose from (options `delivery_*`). The cart, checkout, Edit order and every page that mentions delivery ask
@@ -296,8 +297,8 @@ with the account, email, IP address, browser, device, time and, for a failed one
 ## Delivery method
 
 On a delivery order, staff choose Self delivery, Uber or DoorDash while the order is Ready for pickup. "Save method" saves
-it on its own, and "Out for delivery" saves it too. It is kept in `orders.order_delivery_method`. It is a record only: no
-courier is booked, because the Uber and DoorDash connections are not approved (D034).
+it on its own, and "Out for delivery" saves it too. It is kept in `orders.order_delivery_method`. For Uber it is a
+record only. With DoorDash, staff can see the rate and book a driver right there: `docs/doordash.md`.
 
 ## Notes
 

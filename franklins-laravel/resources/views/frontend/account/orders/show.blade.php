@@ -1,4 +1,4 @@
-{{-- Order Details. $o: App\Services\Orders\OrderPresenter::details() --}}
+{{-- Order Details. $o: App\Services\Orders\OrderPresenter::details(). $courier: OrderPresenter::courier(), the DoorDash driver or null --}}
 @extends('frontend.account.layout')
 
 @section('title', 'Order '.$o['number'].' | Franklin\'s Wine and Spirits')
@@ -18,6 +18,18 @@
           <li><p>{{ $note['text'] }}</p><small>{{ $note['time'] }}</small></li>
         @endforeach
       </ul>
+    </section>
+  @endif
+
+  @if ($courier)
+    <section class="panel account-card" aria-labelledby="o-courier">
+      <h2 class="account-card__title" id="o-courier">Delivery by DoorDash</h2>
+      <dl class="account-facts">
+        @if ($courier['pickup'])<div><dt>{{ $courier['pickupLabel'] }}</dt><dd>{{ $courier['pickup'] }}</dd></div>@endif
+        @if ($courier['dropoff'])<div><dt>{{ $courier['dropoffLabel'] }}</dt><dd>{{ $courier['dropoff'] }}</dd></div>@endif
+        @if ($courier['support'])<div><dt>Support number</dt><dd>{{ $courier['support'] }}</dd></div>@endif
+      </dl>
+      @if ($courier['trackUrl'])<p><a href="{{ $courier['trackUrl'] }}" target="_blank" rel="noopener">Track your delivery</a></p>@endif
     </section>
   @endif
 

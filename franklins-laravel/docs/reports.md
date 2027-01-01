@@ -1,6 +1,6 @@
 # Reports
 
-`/portal/reports` in the Admin Panel. Five reports share one page: Sales, Products, Orders, Payments & tax, Coupons.
+`/portal/reports` in the Admin Panel. Six reports share one page: Sales, Products, Orders, Payments & tax, Coupons, DoorDash.
 
 | What | Where |
 |---|---|
@@ -13,7 +13,7 @@ A new report needs a class that implements `ReportSource` and a line in each `ma
 
 ## Who may see what
 
-- `reports.view` opens Sales, Products, Orders and Coupons. Payments & tax needs `reports.payments`.
+- `reports.view` opens Sales, Products, Orders and Coupons. Payments & tax needs `reports.payments`, DoorDash `reports.doordash`.
 - CSV files need `reports.export` or `orders.export`. Every export is written to the Laravel log with who made it.
 
 ## What the figures mean
@@ -24,6 +24,7 @@ A new report needs a class that implements `ReportSource` and a line in each `ma
 - Orders counts every status. **Time to complete** leaves out orders for a chosen time, because those are meant to wait.
 - Payments & tax counts a payment on the day staff **completed** the order, and a refund on the day they recorded it.
   "Still to collect" is right now, whatever the period.
+- DoorDash counts an order on the day its first driver was booked, and only Production deliveries (`docs/doordash.md`).
 - Days are the store's days (Display Timezone). Weeks start on Sunday.
 - A period that is still running is compared with the same part of the one before it. "Today" is compared with the same weekday last week.
 - One row per day up to 31 days, per week up to 183 days, then per month.
@@ -49,4 +50,4 @@ The main table of the report with every row, or the orders list with its tab, se
 
 ## Not in the reports
 
-Profit (no BottlePOS cost, P270), in-store sales, website visits, courier costs (D034). Customers, Stock and Activity reports are P488.
+Profit (no BottlePOS cost, P270), in-store sales, website visits, Uber costs (D034). Customers, Stock and Activity reports are P488.

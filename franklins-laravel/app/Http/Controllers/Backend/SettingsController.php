@@ -8,6 +8,7 @@ use App\Http\Requests\Backend\Settings\UpdateLogCleanupRequest;
 use App\Http\Requests\Backend\Settings\UpdateOptionsRequest;
 use App\Http\Requests\Backend\Settings\UpdateSmsProviderRequest;
 use App\Http\Requests\Backend\Settings\UpdateTrackingRequest;
+use App\Services\DoorDash\DoorDashSettings;
 use App\Services\Media\MediaLibrary;
 use App\Services\Media\SiteImages;
 use App\Services\Settings\CacheSettings;
@@ -65,9 +66,9 @@ class SettingsController extends Controller
         ]);
     }
 
-    public function integrations(): View
+    public function integrations(DoorDashSettings $doordash): View
     {
-        return view('backend.storeback.integrations', ['sms' => $this->sms]);
+        return view('backend.storeback.integrations', ['sms' => $this->sms, 'doordash' => $doordash]);
     }
 
     public function updateOptions(UpdateOptionsRequest $request): RedirectResponse|JsonResponse

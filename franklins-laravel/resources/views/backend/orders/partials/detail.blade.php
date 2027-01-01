@@ -36,7 +36,7 @@
         @endcan
         <button type="button" role="menuitem" disabled title="Coming later">Resend confirmation email</button>
         @can('orders.cancel')
-          <button type="button" role="menuitem" class="is-danger" @if ($o['canCancel']) data-dialog-open="cancel-dialog" @else disabled title="Only New, Preparing and Ready for pickup orders can be cancelled" @endif>Cancel order</button>
+          <button type="button" role="menuitem" class="is-danger" @if ($o['canCancel']) data-dialog-open="cancel-dialog" @else disabled title="{{ $o['driverBooked'] ? 'Cancel the DoorDash booking first' : 'Only New, Preparing and Ready for pickup orders can be cancelled' }}" @endif>Cancel order</button>
         @endcan
       </div>
     </div>
@@ -44,7 +44,7 @@
       <button type="button" class="btn btn--secondary" data-dialog-open="delivery-failed-dialog">Delivery failed</button>
     @endif
     @if ($o['next'])
-      @include('backend.orders.partials.email-customer', ['form' => 'next-step', 'status' => $o['next'], 'delivery' => $o['delivery']])
+      @include('backend.orders.partials.email-customer', ['form' => 'next-step', 'status' => $o['next'], 'delivery' => $o['delivery'], 'method' => $o['deliveryMethod']])
       <button type="submit" form="next-step" class="btn btn--primary" data-next>{{ match ($o['nextAction']) { 'Accept' => 'Accept order', 'Delivered' => 'Mark delivered', 'Picked up' => 'Mark picked up', default => $o['nextAction'] } }}</button>
     @endif
   </div>

@@ -30,6 +30,8 @@ use App\Http\Controllers\Backend\CustomerController;
 use App\Http\Controllers\Backend\DashboardController;
 use App\Http\Controllers\Backend\DeliveryClaimController;
 use App\Http\Controllers\Backend\DepartmentController;
+use App\Http\Controllers\Backend\DoorDashController;
+use App\Http\Controllers\Backend\DoorDashSettingsController;
 use App\Http\Controllers\Backend\EmailSettingsController;
 use App\Http\Controllers\Backend\EmailTemplateController;
 use App\Http\Controllers\Backend\EventController;
@@ -42,6 +44,7 @@ use App\Http\Controllers\Backend\NotificationController;
 use App\Http\Controllers\Backend\NotificationTypeController;
 use App\Http\Controllers\Backend\OrderBulkController;
 use App\Http\Controllers\Backend\OrderController;
+use App\Http\Controllers\Backend\OrderDoorDashController;
 use App\Http\Controllers\Backend\OrderEditController;
 use App\Http\Controllers\Backend\OrderNoteController;
 use App\Http\Controllers\Backend\OrderStatusController;
@@ -104,6 +107,15 @@ Route::middleware(['auth:admin', 'staff', 'cache.headers:no_store;private'])->gr
                 Route::post('/delivery-failed', [OrderStatusController::class, 'deliveryFailed'])->name('delivery-failed');
                 Route::post('/delivery-method', [OrderStatusController::class, 'deliveryMethod'])->name('delivery-method');
             });
+            // The DoorDash part of the Delivery card: App\Services\DoorDash\DoorDashBooking.
+            Route::prefix('/doordash')->name('doordash.')->middleware(['can:doordash.book', 'throttle:30,1,doordash'])->controller(OrderDoorDashController::class)->group(function () {
+                Route::post('/rate', 'rate')->name('rate');
+                Route::post('/forget-rate', 'forgetRate')->name('forget-rate');
+                Route::post('/book', 'book')->name('book');
+                Route::post('/{delivery}/cancel', 'cancel')->whereNumber('delivery')->name('cancel');
+                Route::post('/{delivery}/refresh', 'refresh')->whereNumber('delivery')->name('refresh');
+            });
+            Route::post('/payment-received', [OrderStatusController::class, 'paymentReceived'])->middleware('can:orders.payments')->name('payment-received');
             Route::post('/cancel', [OrderStatusController::class, 'cancel'])->middleware('can:orders.cancel')->name('cancel');
             Route::post('/refund', [OrderStatusController::class, 'refund'])->middleware('can:orders.refund')->name('refund');
             Route::post('/notes', [OrderNoteController::class, 'store'])->middleware('can:orders.notes')->name('notes.store');
@@ -114,6 +126,14 @@ Route::middleware(['auth:admin', 'staff', 'cache.headers:no_store;private'])->gr
             });
         });
     });
+    // DoorDash: every booked delivery, and the log. Sandbox and Production are separate views (?environment=). See docs/doordash.md.
+    Route::prefix('/doordash')->name('doordash.')->middleware('can:doordash.view')->controller(DoorDashController::class)->group(function () {
+        Route::get('/', 'index')->name('index');
+        Route::get('/logs', 'logs')->middleware('can:doordash.logs')->name('logs');
+        Route::get('/deliveries/{delivery}', 'show')->whereNumber('delivery')->name('show');
+        Route::post('/deliveries/{delivery}/refresh', 'refresh')->whereNumber('delivery')->middleware('throttle:30,1,doordash')->name('refresh');
+    });
+
     // Products to add to an order that is being edited.
     Route::get('/products/search', ProductSearchController::class)->middleware('can:orders.edit')->name('products.search');
 
@@ -269,6 +289,11 @@ Route::middleware(['auth:admin', 'staff', 'cache.headers:no_store;private'])->gr
         // For three pages with a permission each: UpdateOptionsRequest asks for the one of every option that is sent.
         Route::put('/options', [SettingsController::class, 'updateOptions'])->name('options.update');
         Route::put('/sms', [SettingsController::class, 'updateSms'])->middleware(['can:storeback.integrations', 'throttle:20,1,settings-sms'])->name('sms.update');
+        Route::prefix('/doordash')->name('doordash.')->middleware(['can:storeback.integrations', 'throttle:20,1,settings-doordash'])->controller(DoorDashSettingsController::class)->group(function () {
+            Route::put('/', 'update')->name('update');
+            Route::post('/{environment}/test', 'test')->name('test');
+            Route::post('/{environment}/webhook-secret', 'renewWebhookSecret')->name('webhook-secret');
+        });
         // The codes run on every customer page, which is more than the other settings of that page can do.
         Route::put('/tracking', [SettingsController::class, 'updateTracking'])->middleware(['can:storefront.settings', 'can:storeback.integrations'])->name('tracking.update');
         Route::middleware('can:storeback.settings')->group(function () {

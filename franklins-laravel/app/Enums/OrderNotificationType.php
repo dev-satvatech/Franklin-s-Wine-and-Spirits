@@ -14,6 +14,8 @@ enum OrderNotificationType: string implements StaffNotificationType
     case Updated = 'order_updated';
     case StatusChanged = 'order_status_changed';
     case DeliveryFailed = 'order_delivery_failed';
+    case CourierCancelled = 'order_courier_cancelled';
+    case CourierReturning = 'order_courier_returning';
     case Cancelled = 'order_cancelled';
     case Refunded = 'order_refunded';
 
@@ -35,6 +37,8 @@ enum OrderNotificationType: string implements StaffNotificationType
             self::Updated => 'Order updated',
             self::StatusChanged => 'Order status changed',
             self::DeliveryFailed => 'Delivery failed',
+            self::CourierCancelled => 'DoorDash delivery cancelled',
+            self::CourierReturning => 'DoorDash return',
             self::Cancelled => 'Order cancelled',
             self::Refunded => 'Order refunded',
         };
@@ -47,6 +51,8 @@ enum OrderNotificationType: string implements StaffNotificationType
             self::Updated => 'Staff saved changes with Edit order: items, contact details, time or address.',
             self::StatusChanged => 'An order moved to its next step, such as Preparing or Completed.',
             self::DeliveryFailed => 'A delivery came back to the store.',
+            self::CourierCancelled => 'DoorDash cancelled a booked driver. The order is not cancelled.',
+            self::CourierReturning => 'A DoorDash driver could not deliver an order and brings it back, or is back.',
             self::Cancelled => 'Staff cancelled an order.',
             self::Refunded => 'An admin recorded a refund.',
         };
@@ -57,7 +63,7 @@ enum OrderNotificationType: string implements StaffNotificationType
     {
         return match ($this) {
             self::Created => 'success',
-            self::DeliveryFailed, self::Cancelled, self::Refunded => 'danger',
+            self::DeliveryFailed, self::CourierCancelled, self::CourierReturning, self::Cancelled, self::Refunded => 'danger',
             default => 'neutral',
         };
     }

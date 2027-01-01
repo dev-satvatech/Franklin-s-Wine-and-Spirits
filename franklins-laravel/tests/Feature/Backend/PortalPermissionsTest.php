@@ -2,6 +2,10 @@
 
 namespace Tests\Feature\Backend;
 
+use App\Enums\DeliveryStatus;
+use App\Enums\DoorDashAction;
+use App\Enums\DoorDashEnvironment;
+use App\Enums\DoorDashLogStatus;
 use App\Enums\OrderNotificationType;
 use App\Enums\OrderStatus;
 use App\Enums\PartyInquiryNotificationType;
@@ -26,6 +30,8 @@ use App\Models\StoreEventRsvp;
 use App\Models\SyncRun;
 use App\Models\User;
 use App\Services\Access\PermissionCatalog;
+use App\Services\DoorDash\DoorDashLogger;
+use App\Services\DoorDash\DoorDashSettings;
 use App\Services\Inquiries\ClaimStaffRequests;
 use App\Services\Media\ImageOwners;
 use App\Services\Notifications\NotificationTypes;
@@ -134,9 +140,9 @@ class PortalPermissionsTest extends TestCase
 
         return [
             'super admin' => [Role::SUPER_ADMIN, ['orders', 'customers', 'login-logs', 'settings', 'reports/payments', 'users', 'staff', 'roles', 'roles/create', 'permissions', 'permissions/create'], []],
-            'admin' => [Role::ADMIN, ['orders', 'customers', 'login-logs', 'settings', 'hours', 'emails', 'emails/settings', 'reports/payments', 'pages', 'announcements', 'events/settings', 'brands/create', 'users', 'staff', 'roles', 'permissions', 'pos-imports'], ['roles/create', 'permissions/create']],
+            'admin' => [Role::ADMIN, ['orders', 'customers', 'login-logs', 'settings', 'hours', 'emails', 'emails/settings', 'reports/payments', 'pages', 'announcements', 'events/settings', 'brands/create', 'users', 'staff', 'roles', 'permissions', 'pos-imports', 'doordash', 'doordash/logs', 'reports/doordash'], ['roles/create', 'permissions/create']],
             'shop manager' => [Role::SHOP_MANAGER, ['orders', 'customers', 'reports/sales', 'products', 'brands/create', 'coupons', 'events/create', 'reviews', 'event-inquiries', 'delivery-claims'],
-                ['orders/export', 'pos-imports', 'reports/payments', 'reports/sales/export', 'login-logs', 'settings', 'hours', 'emails', 'pages', 'announcements', 'sms-notifications', 'events/settings', 'reviews/create', 'users', 'staff', 'roles']],
+                ['doordash', 'doordash/logs', 'reports/doordash', 'orders/export', 'pos-imports', 'reports/payments', 'reports/sales/export', 'login-logs', 'settings', 'hours', 'emails', 'pages', 'announcements', 'sms-notifications', 'events/settings', 'reviews/create', 'users', 'staff', 'roles']],
             'staff' => [Role::STAFF, ['orders', 'products', 'events', 'event-inquiries', 'delivery-claims'],
                 ['customers', 'reports/sales', 'brands', 'coupons', 'reviews', 'events/create', 'products/search?q=a', 'settings', 'orders/export']],
             'only looks' => [[PermissionCatalog::PORTAL, ...$views], ['orders', 'customers', 'reports/sales', 'brands', 'reviews', 'sms-notifications', 'sms-notifications/history'],
@@ -343,6 +349,14 @@ class PortalPermissionsTest extends TestCase
             $order = $this->order(['order_status' => $status, 'user_id' => $customer->id]);
         }
         $order->items()->update(['product_item_id' => $item->getKey()]);
+        app(DoorDashSettings::class)->save(true, DoorDashEnvironment::Production, ['production' => ['developer_id' => 'developer', 'key_id' => 'key-of-it', 'signing_secret' => 'c2lnbmluZy1zZWNyZXQtMDAwMQ']]);
+        foreach ([DeliveryStatus::Requested, DeliveryStatus::Delivered] as $status) {
+            $this->order(['order_status' => OrderStatus::ReadyForPickup, 'order_fulfilment' => 'delivery'])->deliveries()->create([
+                'delivery_partner_id' => 1, 'delivery_environment' => 'production', 'delivery_external_delivery_id' => 'trip-'.$status->value, 'delivery_status' => $status,
+                'delivery_fee_quoted' => 9.75, 'delivery_booked_at' => now(),
+            ]);
+        }
+        app(DoorDashLogger::class)->write(DoorDashEnvironment::Production, DoorDashAction::Booking, DoorDashLogStatus::Success, 'Booked', $order->order_number, 'trip-delivered');
         EventEnquiry::factory()->create();
         DeliveryClaim::factory()->create(['user_id' => $customer->id, 'delivery_claim_order_number' => (string) $order->order_number]);
         StoreEventRsvp::factory()->for(StoreEvent::factory()->rsvp(), 'event')->create();

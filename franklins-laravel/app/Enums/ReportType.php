@@ -3,6 +3,7 @@
 namespace App\Enums;
 
 use App\Services\Admin\Reports\CouponReport;
+use App\Services\Admin\Reports\DoorDashReport;
 use App\Services\Admin\Reports\OrderReport;
 use App\Services\Admin\Reports\PaymentReport;
 use App\Services\Admin\Reports\ProductReport;
@@ -17,6 +18,7 @@ enum ReportType: string
     case Orders = 'orders';
     case Payments = 'payments';
     case Coupons = 'coupons';
+    case DoorDash = 'doordash';
 
     public function label(): string
     {
@@ -26,6 +28,7 @@ enum ReportType: string
             self::Orders => 'Orders',
             self::Payments => 'Payments & tax',
             self::Coupons => 'Coupons',
+            self::DoorDash => 'DoorDash',
         };
     }
 
@@ -37,13 +40,18 @@ enum ReportType: string
             self::Orders => 'How website orders were handled, by the day they were placed. Every status counts.',
             self::Payments => 'Money by the day staff took it, and refunds by the day staff recorded them.',
             self::Coupons => 'Orders placed with a promo code, without cancelled and refunded orders.',
+            self::DoorDash => 'What customers paid for delivery and what DoorDash charged the store, by the day the driver was booked.',
         };
     }
 
     /** The permission to open it, besides the one for all reports. */
     public function permission(): string
     {
-        return $this === self::Payments ? 'reports.payments' : 'reports.view';
+        return match ($this) {
+            self::Payments => 'reports.payments',
+            self::DoorDash => 'reports.doordash',
+            default => 'reports.view',
+        };
     }
 
     /** @return class-string<ReportSource> */
@@ -55,6 +63,7 @@ enum ReportType: string
             self::Orders => OrderReport::class,
             self::Payments => PaymentReport::class,
             self::Coupons => CouponReport::class,
+            self::DoorDash => DoorDashReport::class,
         };
     }
 

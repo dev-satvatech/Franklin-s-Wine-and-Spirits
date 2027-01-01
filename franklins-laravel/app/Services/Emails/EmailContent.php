@@ -11,8 +11,11 @@ final class EmailContent
     /**
      * @param  array<string, mixed>  $o  OrderPresenter::forEmail()
      * @param  string|null  $status  the words of the status box, for an email about a status
+     * @param  string|null  $trackingUrl  DoorDash's page where the customer can follow the driver
+     * @param  string|null  $reason  DoorDash's words, only for the store
+     * @param  string|null  $adminUrl  the order in the Admin Panel, only for the store
      */
-    public static function order(array $o, ?string $status = null, bool $inAccount = false): EmailValues
+    public static function order(array $o, ?string $status = null, bool $inAccount = false, ?string $trackingUrl = null, ?string $reason = null, ?string $deliveryId = null, ?string $adminUrl = null): EmailValues
     {
         $unpaid = collect($o['payments'])->contains('due', true);
 
@@ -28,11 +31,15 @@ final class EmailContent
             'order_type_title' => $o['whenTitle'],
             'requested_time' => $o['when'],
             'how_to_pay' => $o['payment'],
+            'delivery_id' => (string) $deliveryId,
+            'delivery_reason' => $reason ?: 'DoorDash gave no reason.',
         ], [
             'status_box' => $status === null ? '' : self::block('status-box', ['label' => 'Order status', 'status' => $status]),
-            'payment_due' => $unpaid ? self::block('payment-due', ['delivery' => $o['delivery'], 'total' => $o['total']]) : '',
+            'payment_due' => $unpaid ? self::block('payment-due', ['delivery' => $o['delivery'], 'total' => $o['total'], 'instead' => ($o['courierTakesMoney'] ?? true) ? null : $o['payment']]) : '',
             'id_check' => self::block('id-check', ['where' => $o['idWhere']]),
             'order_details' => self::block('order-details', ['o' => $o]),
+            'tracking_button' => $trackingUrl ? self::button('Track your delivery', $trackingUrl) : '',
+            'order_button' => $adminUrl ? self::button('Open the order', $adminUrl) : '',
             'account_note' => $inAccount ? self::block('account-note') : '',
         ]);
     }

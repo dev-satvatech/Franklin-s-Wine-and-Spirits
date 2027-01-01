@@ -2,6 +2,8 @@
 
 namespace App\Services\Orders;
 
+use App\Enums\DeliveryMethod;
+use App\Enums\DeliveryStatus;
 use App\Enums\Fulfilment;
 use App\Enums\OrderStatus;
 use App\Enums\PaymentMethod;
@@ -27,6 +29,12 @@ class OrderPresenter
         private readonly TaxCalculator $tax,
         private readonly StoreDetails $store,
     ) {}
+
+    /** How to pay for an order that DoorDash delivers. */
+    public static function payTheStore(string $phone): string
+    {
+        return "DoorDash delivers this order, and its drivers can’t take payments. Call us at {$phone} to pay.";
+    }
 
     /** @return array<string, mixed> */
     public function present(Order $order): array
@@ -59,7 +67,10 @@ class OrderPresenter
                 ? implode(', ', array_filter([$address->order_address_line_1, $address->order_address_line_2, $address->order_address_city.', '.$address->order_address_state.' '.$address->order_address_postal_code]))
                 : config('store.name').', '.$this->store->all()['address'],
             'idWhere' => $delivery ? 'at the door' : 'at pickup',
-            'payment' => $delivery ? 'Pay the driver when your order arrives (cash or card).' : 'Pay at pickup (cash or card).',
+            // DoorDash's drivers take no money.
+            'courierTakesMoney' => $takesMoney = $order->order_delivery_method !== DeliveryMethod::DoorDash,
+            'payment' => $delivery && ! $takesMoney ? self::payTheStore($this->store->all()['phone'])
+                : ($delivery ? 'Pay the driver when your order arrives (cash or card).' : 'Pay at pickup (cash or card).'),
             'cancelled' => $order->order_status === OrderStatus::Cancelled,
             'refunded' => $order->order_status === OrderStatus::Refunded,
             'steps' => array_map(fn (OrderStatus $s, int $i) => [
@@ -126,7 +137,7 @@ class OrderPresenter
             ])->all(),
             'payments' => $order->payments->map(fn (Payment $payment) => [
                 'method' => match ($payment->payment_method) {
-                    PaymentMethod::Cod => $o['delivery'] ? 'Cash on delivery (pay the driver)' : 'Pay at pickup',
+                    PaymentMethod::Cod => $o['delivery'] ? ($o['courierTakesMoney'] ? 'Cash on delivery (pay the driver)' : 'Pay the store') : 'Pay at pickup',
                 },
                 'status' => match ($payment->payment_status) {
                     PaymentStatus::Pending => 'Not paid yet',
@@ -139,6 +150,30 @@ class OrderPresenter
                 'reference' => $payment->payment_reference,
             ])->all(),
         ] + $o;
+    }
+
+    /**
+     * The DoorDash driver on the customer's order page: pickup, drop-off, the number DoorDash's support asks for and the tracking
+     * link. Null without a driver, when the order comes back, and for a Sandbox test on the live website.
+     *
+     * @return array<string, string|null>|null
+     */
+    public function courier(Order $order): ?array
+    {
+        $trip = $order->deliveries()->whereNotNull('delivery_booked_at')->latest('delivery_id')->first();
+        if (! $trip?->delivery_environment?->changesOrders() || ! in_array($trip->delivery_status, [DeliveryStatus::Requested, DeliveryStatus::Assigned, DeliveryStatus::PickedUp, DeliveryStatus::Delivered], true)) {
+            return null;
+        }
+        $time = fn ($at) => $at?->timezone(StoreSettings::timezone())->format('F j, g:i A');
+
+        return [
+            'pickupLabel' => $trip->delivery_picked_up_at ? 'Picked up' : 'Estimated pickup',
+            'pickup' => $time($trip->delivery_picked_up_at ?? $trip->delivery_pickup_eta),
+            'dropoffLabel' => $trip->delivery_delivered_at ? 'Delivered' : 'Estimated delivery',
+            'dropoff' => $time($trip->delivery_delivered_at ?? $trip->delivery_dropoff_eta),
+            'support' => $trip->delivery_support_reference,
+            'trackUrl' => $trip->trackingUrl(),
+        ];
     }
 
     /**

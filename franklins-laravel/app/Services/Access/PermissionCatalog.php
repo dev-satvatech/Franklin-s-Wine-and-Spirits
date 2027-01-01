@@ -23,8 +23,14 @@ class PermissionCatalog
             'edit' => 'Edit orders',
             'cancel' => 'Cancel orders',
             'notes' => 'Write notes on orders',
+            'payments' => 'Record that the customer paid',
             'refund' => 'Refund orders',
             'export' => 'Export orders as a CSV file',
+        ]],
+        'doordash' => ['DoorDash', [
+            'view' => 'View DoorDash deliveries',
+            'book' => 'Book and cancel DoorDash drivers',
+            'logs' => 'View the DoorDash logs',
         ]],
         'customers' => ['Customers', [
             'view' => 'View customers',
@@ -33,6 +39,7 @@ class PermissionCatalog
         'reports' => ['Reports', [
             'view' => 'View reports',
             'payments' => 'View the Payments & tax report',
+            'doordash' => 'View the DoorDash report',
             'export' => 'Export reports as CSV files',
         ]],
         'products' => ['Products', [
@@ -114,12 +121,17 @@ class PermissionCatalog
         'orders.edit' => 'Change the items, contact details, time, address and promo codes of new and preparing orders.',
         'orders.cancel' => 'Cancel an order, until it is out for delivery.',
         'orders.notes' => 'Add internal notes to an order.',
+        'orders.payments' => 'Press “Payment Received” on an order that DoorDash delivers, after the customer paid the store. It moves no money.',
         'orders.refund' => 'Record that a paid order was refunded. It moves no money.',
         'orders.export' => 'Download the orders list, with its filters, as a CSV file.',
+        'doordash.view' => 'Open the DoorDash page with every delivery, its costs and its tracking.',
+        'doordash.book' => 'Ask for DoorDash rates, book a driver from an order’s page and cancel the booking. Each booking costs the store money.',
+        'doordash.logs' => 'See everything the website and DoorDash sent each other. It has customers’ names and addresses.',
         'customers.view' => 'Open the customers list and each customer’s details, addresses and orders.',
         'customers.manage' => 'Set a new password, send password and verification emails, and block or unblock an account. Never on staff accounts.',
-        'reports.view' => 'Open the reports, except Payments & tax.',
+        'reports.view' => 'Open the reports, except Payments & tax and DoorDash.',
         'reports.payments' => 'Open the Payments & tax report.',
+        'reports.doordash' => 'Open the DoorDash report: what customers paid for delivery and what DoorDash charged.',
         'reports.export' => 'Download the reports they may open as CSV files.',
         'products.view' => 'Open the products list and each product, without changing anything.',
         'products.create' => 'Add new product families with their product items.',
@@ -171,7 +183,7 @@ class PermissionCatalog
         'storefront.settings' => 'Change the logo, store details, address, links and social links.',
         'storefront.maintenance' => 'Use the website as normal while Maintenance Mode is on, to test it. They have to be signed in to the Admin Panel in the same browser. Everyone else sees the maintenance page.',
         'storeback.settings' => 'Change the store tax rate, time zone, delivery rules, media and cache settings. With "Edit departments", also the department tax rates.',
-        'storeback.integrations' => 'Change the connection to the SMS provider and, on the Settings page, the global scripts and tracking codes. Those can run anything on the website.',
+        'storeback.integrations' => 'Change the connections to the SMS provider and DoorDash and, on the Settings page, the global scripts and tracking codes. Those can run anything on the website.',
         'storeback.emails' => 'Change the words of the emails the website sends, and turn them on or off.',
         'storeback.email-settings' => 'Change the sender, the mail server and the store’s own email addresses.',
         'storeback.login-logs' => 'See who signed in, or tried to, on the website and the Admin Panel.',
@@ -229,6 +241,7 @@ class PermissionCatalog
         $needed = match ($name) {
             'storeback.delete-login-logs' => 'storeback.login-logs',
             'access.assign-roles' => 'access.view-staff',
+            'doordash.book' => 'orders.view', // the buttons are on the order's page
             'access.manage-roles', 'access.manage-permissions' => 'access.view-roles',
             default => explode('.', $name)[0].'.view',
         };

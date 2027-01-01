@@ -49,8 +49,8 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->redirectUsersTo(fn (Request $request) => $request->is('portal', 'portal/*') ? route('admin.dashboard') : route('account'));
     })
     ->withExceptions(function (Exceptions $exceptions): void {
-        // The SMS provider's details, which can hold a secret, never go in the session when the form is shown again.
-        $exceptions->dontFlash('sms_details');
+        // The details of the SMS provider and DoorDash, which hold secrets, never go in the session when the form is shown again.
+        $exceptions->dontFlash(['sms_details', 'credentials']);
 
         $exceptions->shouldRenderJsonWhen(
             fn (Request $request) => $request->is('api/*') || $request->expectsJson(),

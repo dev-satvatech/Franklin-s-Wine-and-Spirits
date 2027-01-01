@@ -1,0 +1,66 @@
+<?php
+
+namespace App\Services\DoorDash;
+
+use App\Enums\DoorDashAction;
+use App\Enums\DoorDashEnvironment;
+use App\Enums\DoorDashLogStatus;
+use App\Models\Delivery;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\RateLimiter;
+use Throwable;
+
+/**
+ * What DoorDash tells about its deliveries. It signs nothing, but sends the secret of the Integrations page in the Authorization
+ * header. Each environment has its own address and secret, and only reaches its own deliveries.
+ */
+class DoorDashWebhook
+{
+    public function __construct(private readonly DoorDashSettings $settings, private readonly DeliveryUpdater $updater, private readonly DoorDashLogger $log) {}
+
+    public function isGenuine(Request $request, DoorDashEnvironment $environment): bool
+    {
+        $secret = $this->settings->webhookSecret($environment);
+        $sent = preg_replace('/^(Basic|Bearer)\s+/i', '', (string) $request->header('Authorization'));
+        if ($secret !== '' && hash_equals($secret, $sent)) {
+            return true;
+        }
+
+        // Enough to see that the secret in the DoorDash portal is wrong, without letting strangers fill the log.
+        RateLimiter::attempt('doordash-refused:'.$environment->value, 1, fn () => $this->log->write(
+            $environment, DoorDashAction::Webhook, DoorDashLogStatus::Failed,
+            'Refused a message with a wrong secret. If it came from DoorDash, copy the secret of the Integrations page to the DoorDash portal again.', more: ['http_status' => 401],
+        ), 600);
+
+        return false;
+    }
+
+    /** @param  array<string, mixed>  $payload @throws Throwable after logging it: with an error for an answer, DoorDash sends the event again */
+    public function receive(DoorDashEnvironment $environment, array $payload): void
+    {
+        $text = fn (string $key) => is_scalar($payload[$key] ?? null) ? trim((string) $payload[$key]) : '';
+        $event = mb_substr($text('event_name') ?: $text('event_type'), 0, 60);
+        $id = $text('external_delivery_id');
+        $delivery = $id === '' ? null : Delivery::query()->with('order')->where('delivery_environment', $environment)->where('delivery_external_delivery_id', $id)->first();
+        $write = fn (DoorDashLogStatus $status, string $message, array $more = []) => $this->log->write(
+            $environment, DoorDashAction::Webhook, $status, ($event === '' ? 'No event name' : $event).'. '.$message, $delivery?->order?->order_number, $id ?: null, $more + ['request' => $payload],
+        );
+
+        if ($event === '' || $delivery === null) {
+            $write(DoorDashLogStatus::Ignored, $event === '' ? 'Nothing was changed.' : 'This delivery was not booked here.', ['http_status' => 200]);
+
+            return;
+        }
+
+        try {
+            // The same event has the same times each time it is sent.
+            $times = $text('created_at').'|'.$text('updated_at');
+            $key = hash('sha256', strtolower($event).'|'.($times === '|' ? json_encode($payload) : $times));
+            $update = $this->updater->apply($delivery, $event, $payload, $key);
+        } catch (Throwable $e) {
+            $write(DoorDashLogStatus::Failed, 'Could not be processed. DoorDash will send it again.', ['http_status' => 500, 'error' => $e::class]);
+            throw $e;
+        }
+        $write($update->moved() ? DoorDashLogStatus::Success : DoorDashLogStatus::Ignored, $update->message, ['http_status' => 200]);
+    }
+}

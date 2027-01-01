@@ -15,6 +15,7 @@
 .settings-row { display: flex; gap: 8px; }
 .settings-row input { flex: 1; min-width: 0; }
 .settings-hint { display: block; font-size: 13px; color: var(--subtle); }
+.edit-field__caption { font-size: 13px; font-weight: 600; color: var(--text-2); }
 .settings-json { font-family: ui-monospace, Consolas, monospace !important; font-size: 13px !important; }
 /* The option's key in the database, next to its name. */
 .settings-fields code { font-family: ui-monospace, Consolas, monospace; font-size: 12px; font-weight: 400; color: var(--subtle); overflow-wrap: anywhere; }
@@ -86,3 +87,24 @@
   .hours__day .edit-field__error { grid-column: 1 / -1; }
   .settings-form__actions .btn { width: 100%; }
 }
+
+/* DoorDash */
+#doordash-card { scroll-margin-top: 96px; }
+.doordash-env, .doordash-credentials { margin: 0; padding: 0; border: 0; min-width: 0; }
+.doordash-env legend { padding: 0 0 6px; font-size: 13px; font-weight: 600; color: var(--text-2); }
+.doordash-env__choices { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.doordash-env__choice { display: flex !important; align-items: flex-start; gap: 10px; min-height: 44px; padding: 10px 12px; border: 1px solid var(--border-strong); border-radius: var(--radius-sm); cursor: pointer; }
+.doordash-env__choice:has(input:checked) { border-color: var(--accent); background: var(--accent-soft); }
+.doordash-env__choice:has(input:focus-visible) { box-shadow: var(--focus-ring); }
+.edit-field .doordash-env__choice input { flex: none; width: 18px; height: 18px; margin: 1px 0 0; padding: 0; accent-color: var(--accent); }
+.doordash-env__choice span { display: flex; flex-direction: column; gap: 2px; }
+.doordash-env__choice strong { font-size: 14px; color: var(--text); }
+.doordash-env__choice small { font-size: 12px; font-weight: 400; color: var(--muted); }
+.doordash-credentials, .doordash-connection { padding-top: 16px; border-top: 1px solid var(--border); }
+.doordash-credentials legend { float: left; width: 100%; margin-bottom: 12px; padding: 0; }
+.doordash-credentials .settings-fields { clear: both; grid-template-columns: repeat(3, minmax(0, 1fr)); }
+.doordash-credentials legend, .doordash-connection__title { font-size: 15px; font-weight: 600; color: var(--text); }
+.doordash-connection { display: flex; flex-direction: column; gap: 12px; }
+.doordash-connection__buttons { display: flex; flex-wrap: wrap; gap: 8px; }
+@media (max-width: 900px) { .doordash-credentials .settings-fields { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 480px) { .doordash-env__choices { grid-template-columns: minmax(0, 1fr); } }

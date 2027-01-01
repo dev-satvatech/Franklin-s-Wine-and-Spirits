@@ -1,6 +1,7 @@
 <?php
 
 use App\Services\BottlePos\ImportRunner;
+use App\Services\DoorDash\DeliveryWatch;
 use App\Services\Settings\LogCleanup;
 use Illuminate\Foundation\Inspiring;
 use Illuminate\Support\Facades\Artisan;
@@ -18,3 +19,7 @@ Schedule::command('login-logs:clean')->everyMinute()->when(fn () => app(LogClean
 // about a minute and the next one goes on, which also restarts an import after a crash or a reboot. See docs/bottlepos-import.md.
 Schedule::command('queue:work --stop-when-empty --max-time=50 --timeout=60 --sleep=1')->everyMinute()->runInBackground()
     ->when(fn () => app(ImportRunner::class)->hasWork());
+
+// Open DoorDash deliveries without news for a while, and old log lines. See docs/doordash.md.
+Schedule::command('doordash:check')->everyFiveMinutes()->withoutOverlapping(15)->when(fn () => app(DeliveryWatch::class)->hasWork());
+Schedule::command('doordash:clean')->dailyAt('09:30');

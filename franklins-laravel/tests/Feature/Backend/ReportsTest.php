@@ -126,7 +126,7 @@ class ReportsTest extends TestCase
         $this->actingAs(User::factory()->shopManager()->create(), 'admin');
         foreach (ReportType::cases() as $report) {
             $page = $this->get("/portal/reports/{$report->value}");
-            $report === ReportType::Payments ? $page->assertForbidden() : $page->assertOk()->assertDontSee('Export CSV')->assertDontSee('/portal/reports/payments');
+            in_array($report, [ReportType::Payments, ReportType::DoorDash], true) ? $page->assertForbidden() : $page->assertOk()->assertDontSee('Export CSV')->assertDontSee('/portal/reports/payments');
             $this->get("/portal/reports/{$report->value}/export")->assertForbidden();
         }
         $this->get('/portal/orders/export')->assertForbidden();

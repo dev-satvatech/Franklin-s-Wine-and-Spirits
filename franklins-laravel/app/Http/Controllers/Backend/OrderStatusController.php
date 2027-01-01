@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Backend;
 
+use App\Http\Controllers\Backend\Concerns\AnswersWithOrder;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Backend\Orders\AdvanceOrderRequest;
 use App\Http\Requests\Backend\Orders\CancelOrderRequest;
@@ -10,8 +11,6 @@ use App\Http\Requests\Backend\Orders\DeliveryMethodRequest;
 use App\Http\Requests\Backend\Orders\RefundOrderRequest;
 use App\Models\Order;
 use App\Models\OrderStatusChange;
-use App\Services\Admin\OrderDetails;
-use App\Services\Admin\OrderQueue;
 use App\Services\Admin\OrderStatusView;
 use App\Services\Emails\EmailResult;
 use App\Services\Orders\OrderStatusNotifier;
@@ -28,11 +27,11 @@ use Illuminate\Http\Request;
  */
 class OrderStatusController extends Controller
 {
+    use AnswersWithOrder;
+
     public function __construct(
         private readonly OrderWorkflow $workflow,
         private readonly OrderStatusNotifier $notifier,
-        private readonly OrderDetails $details,
-        private readonly OrderQueue $queue,
     ) {}
 
     public function advance(AdvanceOrderRequest $request, Order $order): RedirectResponse|JsonResponse
@@ -62,10 +61,23 @@ class OrderStatusController extends Controller
         try {
             $this->workflow->chooseMethod($order, $request->deliveryMethod());
         } catch (OrderWorkflowException $e) {
-            return $this->failed($request, redirect()->route('admin.orders.show', $order), $e);
+            return $this->failed($request, redirect()->route('admin.orders.show', $order), $e->getMessage());
         }
 
         return $this->done($request, $order, redirect()->route('admin.orders.show', $order), 'Delivery method saved: '.$request->deliveryMethod()->label().'.');
+    }
+
+    /** "Payment Received": the customer paid an order that DoorDash delivers. */
+    public function paymentReceived(Request $request, Order $order): RedirectResponse|JsonResponse
+    {
+        $back = redirect()->route('admin.orders.show', $order);
+        try {
+            $this->workflow->recordPayment($order, $request->user());
+        } catch (OrderWorkflowException $e) {
+            return $this->failed($request, $back, $e->getMessage());
+        }
+
+        return $this->done($request, $order, $back, "The payment of order #{$order->order_number} is marked as received.");
     }
 
     /**
@@ -81,7 +93,7 @@ class OrderStatusController extends Controller
         try {
             $saved = $change();
         } catch (OrderWorkflowException $e) {
-            return $this->failed($request, $back, $e);
+            return $this->failed($request, $back, $e->getMessage());
         }
 
         $email = ! $request->boolean('email_customer') ? null : match ($this->notifier->send($saved)) {
@@ -91,27 +103,5 @@ class OrderStatusController extends Controller
         };
 
         return $this->done($request, $order, $back, "Order #{$order->order_number} is now: ".OrderStatusView::label($order->order_status).'.', $email);
-    }
-
-    private function failed(Request $request, RedirectResponse $back, OrderWorkflowException $e): RedirectResponse|JsonResponse
-    {
-        return $request->expectsJson()
-            ? response()->json(['message' => $e->getMessage()], 422)
-            : $back->withErrors(['order' => $e->getMessage()]);
-    }
-
-    /** In the background: the message, the page's new content and the order counts in the side menu and header. */
-    private function done(Request $request, Order $order, RedirectResponse $back, string $message, ?string $detail = null): RedirectResponse|JsonResponse
-    {
-        if (! $request->expectsJson()) {
-            return $back->with('status', trim($message.' '.$detail));
-        }
-
-        return response()->json([
-            'message' => $message,
-            'details' => array_filter([$detail]),
-            'html' => view('backend.orders.partials.detail', ['o' => $this->details->for($order)])->render(),
-            'counts' => ['open' => $this->queue->open(), 'new' => $this->queue->count('new')],
-        ]);
     }
 }

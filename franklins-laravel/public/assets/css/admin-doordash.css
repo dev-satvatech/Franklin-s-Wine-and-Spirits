@@ -1,0 +1,23 @@
+/* Admin Panel: the DoorDash page and a delivery's page */
+.doordash-switch { display: inline-flex; gap: 4px; align-self: flex-start; padding: 4px; border-radius: var(--radius-sm); background: var(--surface-3); }
+.doordash-switch a { display: inline-flex; align-items: center; min-height: 36px; padding: 0 16px; border-radius: 6px; font-size: 14px; font-weight: 500; color: var(--text-2); }
+.doordash-switch a[aria-current] { background: var(--surface); color: var(--text); font-weight: 600; box-shadow: 0 1px 2px rgb(0 0 0 / .12); }
+.doordash-switch a:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+.doordash-sandbox { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0; font-size: 14px; color: var(--text-2); }
+
+@media (min-width: 761px) { .table--doordash { min-width: 860px; } }
+.table--doordash td { vertical-align: top; }
+.table--doordash .col-id { overflow-wrap: anywhere; }
+.table--doordash-log th:last-child, .table--doordash-log td:last-child { text-align: left; }
+.table--doordash-log .col-log { width: 42%; overflow-wrap: anywhere; }
+.col-log .is-failed { color: var(--danger); }
+.col-log summary { display: inline-block; padding: 6px 0; font-size: 13px; color: var(--accent-hover); cursor: pointer; }
+.col-log summary:hover { text-decoration: underline; }
+.col-log dl { margin: 0; display: grid; gap: 4px; font-size: 13px; }
+.col-log dt { margin-top: 6px; font-weight: 600; color: var(--text-2); }
+.col-log dd { margin: 0; min-width: 0; }
+.col-log pre { max-height: 320px; margin: 0; padding: 12px; overflow: auto; border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface-2); font: 12px/1.5 ui-monospace, Consolas, monospace; white-space: pre-wrap; overflow-wrap: anywhere; }
+
+.doordash-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; align-items: start; }
+@media (max-width: 900px) { .doordash-grid { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 760px) { .table--doordash-log .col-log { grid-column: 1 / -1; width: auto; } }

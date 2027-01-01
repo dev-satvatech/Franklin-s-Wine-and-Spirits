@@ -25,6 +25,7 @@ class OrderText
             'url' => route('admin.orders.show', $order),
             'placed' => $this->ago($order->order_placed_at),
             'delivery' => $delivery,
+            'deliveryMethod' => $order->order_delivery_method,
             'town' => $delivery ? $order->shippingAddress()?->order_address_city : 'In store',
             'customer' => trim($order->order_first_name.' '.$order->order_last_name),
             'email' => $order->order_email,

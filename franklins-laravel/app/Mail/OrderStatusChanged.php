@@ -18,13 +18,20 @@ class OrderStatusChanged extends TemplateMail
 
     public function template(): EmailTemplate
     {
-        return EmailTemplate::forOrderStatus($this->status, $this->order->order_fulfilment, $this->deliveryFailed)
+        return EmailTemplate::forOrderStatus($this->status, $this->order->order_fulfilment, $this->deliveryFailed, $this->order->order_delivery_method)
             ?? throw new InvalidArgumentException('There is no email about the status '.$this->status->value);
     }
 
     protected function values(): EmailValues
     {
-        return EmailContent::order(app(OrderPresenter::class)->forEmail($this->order), $this->statusLabel());
+        return EmailContent::order(app(OrderPresenter::class)->forEmail($this->order), $this->statusLabel(), trackingUrl: $this->trackingUrl());
+    }
+
+    /** Where the customer can follow the DoorDash driver who has the order. */
+    private function trackingUrl(): ?string
+    {
+        return $this->status !== OrderStatus::OutForDelivery ? null
+            : $this->order->deliveries()->holdingOrder()->latest('delivery_id')->first()?->trackingUrl();
     }
 
     /** The new status in the words of the email. */

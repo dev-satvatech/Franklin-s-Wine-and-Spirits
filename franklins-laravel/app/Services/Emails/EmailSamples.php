@@ -3,6 +3,7 @@
 namespace App\Services\Emails;
 
 use App\Enums\EmailTemplate as T;
+use App\Services\Orders\OrderPresenter;
 use App\Services\Settings\StoreDetails;
 use App\Services\Settings\StoreSettings;
 use Carbon\CarbonImmutable;
@@ -24,6 +25,12 @@ class EmailSamples
             T::OrderPickedUp => EmailContent::order($this->order(false, 'Paid on '.$this->day()->format('F j, Y')), 'Picked up'),
             T::OrderDelivered => EmailContent::order($this->order(true, 'Paid on '.$this->day()->format('F j, Y')), 'Delivered'),
             T::OrderDeliveryFailed => EmailContent::order($this->order(true), 'Delivery failed'),
+            T::OrderCourierPickedUp => EmailContent::order($this->doorDashOrder(), 'Out for delivery', trackingUrl: url('/').'#sample-tracking'),
+            T::OrderCourierDelivered => EmailContent::order($this->doorDashOrder('Paid on '.$this->day()->format('F j, Y')), 'Delivered'),
+            T::OrderCourierCancelled => EmailContent::order($this->doorDashOrder(), 'DoorDash delivery cancelled'),
+            T::OrderCourierReturning => EmailContent::order($this->doorDashOrder(), 'Coming back to our store'),
+            T::OrderCourierReturned => EmailContent::order($this->doorDashOrder(), 'Back at our store'),
+            T::StoreCourierReturning, T::StoreCourierReturned => EmailContent::order($this->doorDashOrder(), reason: 'Customer not available', deliveryId: '100123-sample', adminUrl: url('/').'#sample-order'),
             T::OrderCancelled => EmailContent::order($this->order(false, 'Voided'), 'Cancelled'),
             T::OrderRefunded => EmailContent::order($this->order(false, 'Refunded'), 'Refunded'),
             T::BookingConfirmed, T::EventChanged => $this->booking(),
@@ -80,6 +87,15 @@ class EmailSamples
             'payments' => [['method' => $delivery ? 'Cash on delivery (pay the driver)' : 'Pay at pickup', 'status' => $paid, 'due' => $paid === 'Not paid yet']],
             'notes' => null,
         ];
+    }
+
+    /** @return array<string, mixed> an order whose driver takes no money */
+    private function doorDashOrder(string $paid = 'Not paid yet'): array
+    {
+        $order = $this->order(true, $paid);
+        $order['payments'][0]['method'] = 'Pay the store';
+
+        return ['courierTakesMoney' => false, 'payment' => OrderPresenter::payTheStore($this->store->all()['phone'])] + $order;
     }
 
     private function booking(bool $canCancel = true, bool $forStore = false): EmailValues

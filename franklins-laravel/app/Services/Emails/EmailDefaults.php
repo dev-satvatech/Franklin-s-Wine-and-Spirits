@@ -30,6 +30,11 @@ final class EmailDefaults
             T::OrderPickedUp => self::status('your order was picked up', '<p>Thank you for shopping with us.</p>'),
             T::OrderDelivered => self::status('your order was delivered', '<p>Thank you for shopping with us.</p>'),
             T::OrderDeliveryFailed => self::status('we could not deliver your order', '<p>It is back at our store. Please call us to arrange what happens next.</p>'),
+            T::OrderCourierPickedUp => self::status('your order is on its way', '<p>A DoorDash driver has your order.</p><p>{{tracking_button}}</p><p>{{payment_due}}</p><p>{{id_check}}</p>'),
+            T::OrderCourierDelivered => self::status('your order was delivered', '<p>DoorDash delivered it. Thank you for shopping with us.</p>'),
+            T::OrderCourierCancelled => self::status('your DoorDash delivery was cancelled', '<p>Only the delivery with DoorDash was cancelled, not your order. We are arranging another delivery.</p>'),
+            T::OrderCourierReturning => self::status('your order is coming back to our store', '<p>The DoorDash driver could not deliver your order and is bringing it back to our store.</p>'),
+            T::OrderCourierReturned => self::status('your order is back at our store', '<p>The DoorDash driver could not deliver it. Please call us to arrange what happens next.</p>'),
             T::OrderCancelled => self::status('your order was cancelled', '<p>Nothing more will happen with this order.</p>'),
             T::OrderRefunded => self::status('your order was refunded', '<p>We refunded the full amount of {{order_total}}.</p>'),
 
@@ -81,6 +86,8 @@ final class EmailDefaults
                 'New web order #{{order_number}}',
                 '<p><strong>{{order_type_title}}:</strong> {{requested_time}}</p><p><strong>Payment:</strong> {{how_to_pay}}</p><p>{{id_check}}</p><p>{{order_details}}</p>',
             ),
+            T::StoreCourierReturning => self::returned('DoorDash is bringing order #{{order_number}} back', 'The driver could not deliver the order and is on the way back to the store.'),
+            T::StoreCourierReturned => self::returned('DoorDash brought order #{{order_number}} back', 'Check that the order is complete. Then press “Delivery failed” on the order to send it again or cancel it.'),
             T::StoreNewClaim => self::words(
                 'New {{claim_method}} claim: order {{order_number}}',
                 'New delivery or shipping claim',
@@ -102,6 +109,17 @@ final class EmailDefaults
             'Order #{{order_number}}: '.$news,
             '{{first_name}}, '.$news.'.',
             '<p>{{status_box}}</p><p>Order <strong>#{{order_number}}</strong> at {{store_name}}.</p>'.$text.'<p>{{order_details}}</p><p>Questions? Call us at {{store_phone}}.</p>',
+        );
+    }
+
+    /** To the store, about an order that DoorDash could not deliver. */
+    private static function returned(string $title, string $text): EmailWords
+    {
+        return self::words(
+            $title,
+            $title,
+            '<p>'.$text.'</p><p><strong>Reason:</strong> {{delivery_reason}}</p><p><strong>DoorDash delivery ID:</strong> {{delivery_id}}</p>'
+            .'<p><strong>Customer:</strong> {{customer_name}}, {{customer_phone}}</p><p>{{order_button}}</p><p>{{order_details}}</p>',
         );
     }
 

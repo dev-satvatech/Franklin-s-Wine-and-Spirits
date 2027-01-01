@@ -18,7 +18,7 @@
     start();
   }
 
-  // Notes, the main status button and "Save method" are sent in the background, one at a time: until the answer is
+  // Notes, the main status button, "Save method" and the DoorDash buttons are sent in the background, one at a time: until the answer is
   // here, no button on the page can send anything else.
   var sending = false;
   root.addEventListener('submit', function (e) {
@@ -34,18 +34,23 @@
     var label = button.textContent;
     var locked = Array.from(root.querySelectorAll('[type="submit"], [data-edit-start]')).filter(function (b) { return !b.disabled; });
     locked.forEach(function (b) { b.disabled = true; });
-    button.textContent = 'Saving…';
+    button.textContent = button.dataset.busy || 'Saving…';
     var free = function () {
       sending = false;
       locked.forEach(function (b) { b.disabled = false; });
       button.textContent = label;
     };
     var isNote = form.dataset.ajax === 'note';
-    var failed = isNote ? 'The note was not added' : 'The order was not changed';
+    var failed = isNote ? 'The note was not added' : form.dataset.failed || 'The order was not changed';
 
     request(url, { method: 'POST', body: data }).then(function (r) {
       free();
-      if (!r.response.ok) { toast(failed, [problem(r.response, r.body)], true); return; }
+      if (!r.response.ok) {
+        if (form.closest('dialog')) form.closest('dialog').close(); // messages go behind an open box
+        if (r.body.html) { replace(r.body.html); setCounts(r.body.counts); root.querySelector('[data-heading]').focus(); }
+        toast(failed, [problem(r.response, r.body)], true);
+        return;
+      }
       if (isNote) {
         root.querySelector('[data-timeline]').innerHTML = r.body.timeline;
         root.querySelector('#note').value = '';
@@ -98,7 +103,38 @@
       paint();
     }
 
+    doorDash();
     if (root.querySelector('#edit-order')) editMode();
+  }
+
+  // The DoorDash part shows while DoorDash is the chosen method, and a rate counts down until it can't be booked any more.
+  var countdown;
+  function doorDash() {
+    clearInterval(countdown);
+    var choice = root.querySelector('[data-doordash-choice]');
+    if (choice) {
+      var show = function () {
+        var chosen = root.querySelector('[name="delivery_method"]:checked');
+        choice.hidden = !chosen || chosen.value !== 'doordash';
+      };
+      root.querySelectorAll('[name="delivery_method"]').forEach(function (radio) { radio.addEventListener('change', show); });
+      show();
+    }
+
+    var rate = root.querySelector('[data-rate-seconds]');
+    if (!rate) return;
+    var until = Date.now() + rate.dataset.rateSeconds * 1000;
+    var tick = function () {
+      var left = Math.max(0, Math.ceil((until - Date.now()) / 1000));
+      rate.querySelector('[data-rate-left]').textContent = Math.floor(left / 60) + ':' + String(left % 60).padStart(2, '0');
+      if (left > 0) return;
+      clearInterval(countdown);
+      rate.querySelector('[data-rate-valid]').hidden = true;
+      rate.querySelector('[data-rate-book]').hidden = true;
+      rate.querySelector('[data-rate-expired]').hidden = false;
+    };
+    countdown = setInterval(tick, 1000);
+    tick();
   }
 
   function editMode() {
