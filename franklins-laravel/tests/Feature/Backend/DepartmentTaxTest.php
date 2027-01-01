@@ -213,6 +213,17 @@ class DepartmentTaxTest extends TestCase
         $this->assertSame('0.0800', Department::where('department_slug', 'cider')->sole()->tax);
     }
 
+    public function test_the_field_shows_the_store_rate_that_counts_when_it_is_empty(): void
+    {
+        $url = "/portal/departments/{$this->beer->getKey()}";
+        $this->get($url)->assertOk()->assertSee('placeholder="0.0975 (store tax rate)"', false)->assertSeeText('If empty, the store tax rate (store_tax_rate) is used: 0.0975, which is 9.75%.');
+
+        app(OptionService::class)->set('store_tax_rate', 0.09);
+        request()->attributes->remove('store_options');
+        $this->get($url)->assertSee('placeholder="0.09 (store tax rate)"', false)->assertSeeText('is used: 0.09, which is 9%.');
+        $this->get('/portal/departments/create')->assertOk()->assertSee('placeholder="0.09 (store tax rate)"', false);
+    }
+
     public function test_the_list_shows_which_departments_use_the_store_rate(): void
     {
         $this->get('/portal/departments?sort=name')->assertOk()->assertSeeTextInOrder(['Beer', '9.75%', 'Store default', 'Wine', '7%', 'Department rate']);
