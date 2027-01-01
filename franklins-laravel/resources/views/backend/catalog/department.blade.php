@@ -24,9 +24,9 @@
           <x-backend.status-switch name="department_is_active" wide :value="(int) $department->department_is_active" hint="An inactive department has no shop page and leaves the menus." />
           @inject('tax', 'App\Services\Orders\TaxCalculator')
           @php($mayTax = Gate::allows('storeback.settings'))
-          <x-backend.field name="tax" label="Department tax rate" wide optional inputmode="decimal" maxlength="10" :disabled="! $mayTax"
-            :value="$department->taxRate()" :placeholder="$tax->rate().' (store tax rate)'"
-            :hint="'0.07 is 7%. If empty, the store tax rate (store_tax_rate) is used: '.$tax->rate().', which is '.$tax->rateLabel().'. 0 means its products are not taxed.'.($mayTax ? '' : ' Only people who can change the store tax rate can change it.')" />
+          <x-backend.field name="tax" label="Department tax rate (%)" type="number" min="0" :max="\App\Services\Settings\StoreSettings::MAX_TAX_RATE" step="0.01" wide optional :disabled="! $mayTax"
+            :value="$department->taxRate() === null ? null : (float) $department->tax" :placeholder="rtrim($tax->rateLabel(), '%').' (store tax rate)'"
+            :hint="'If left empty, the default store tax rate ('.$tax->rateLabel().') will be used. 0 means its products are not taxed.'.($mayTax ? '' : ' Only people who can change the store tax rate can change it.')" />
           <div class="edit-field--wide" data-part="tax">@include('backend.catalog.partials.department-tax')</div>
         </div>
         @include('backend.catalog.partials.page-fields', ['model' => $department, 'prefix' => 'department'])

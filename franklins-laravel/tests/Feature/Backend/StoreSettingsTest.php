@@ -84,7 +84,7 @@ class StoreSettingsTest extends TestCase
     public function test_the_emails_are_on_the_email_settings_tab_only(): void
     {
         $this->get('/portal/storeback/setting')->assertOk()
-            ->assertSeeInOrder(['Store Settings', 'Store Tax Rate', 'value="0.0975"', 'Delivery rules'], false)
+            ->assertSeeInOrder(['Store Settings', 'Store Tax Rate', 'min="0" max="100" step="0.01"', 'value="9.75"', 'Delivery rules'], false)
             ->assertDontSeeText('Order Email')->assertDontSeeText('Enquiry Email');
         $this->get('/portal/settings')->assertOk()->assertDontSeeText('Order Email')->assertDontSeeText('Enquiry Email')->assertDontSeeText('events email');
 
@@ -141,7 +141,7 @@ class StoreSettingsTest extends TestCase
         $this->fillCart();
         $old = $this->signature();
 
-        $this->save(['store_tax_rate' => '0.05'])->assertOk();
+        $this->save(['store_tax_rate' => '5'])->assertOk();
         $this->get(route('checkout'))->assertSee('$105.00');
 
         // A shopper who still sees the old tax has to look again first.
@@ -153,15 +153,15 @@ class StoreSettingsTest extends TestCase
         $this->assertSame(['5.00', '105.00', '0.0500'], [(string) $order->order_tax_total, (string) $order->order_total, (string) $order->items->sole()->order_item_tax_rate]);
 
         // Placed orders keep their rate.
-        $this->save(['store_tax_rate' => '0.1'])->assertOk();
+        $this->save(['store_tax_rate' => '10'])->assertOk();
         $this->assertSame('105.00', (string) $order->fresh()->order_total);
     }
 
     /** @return array<string, array{0: mixed}> */
     public static function wrongRates(): array
     {
-        return ['empty' => [''], 'spaces' => ['  '], 'null' => [null], 'text' => ['abc'], 'percent' => ['9.75'], 'with sign' => ['9.75%'],
-            'one zero short' => ['0.975'], 'negative' => ['-0.01'], 'five decimals' => ['0.09755'], 'list' => [['0.05']]];
+        return ['empty' => [''], 'spaces' => ['  '], 'null' => [null], 'text' => ['abc'], 'fraction' => ['0.0975'], 'with sign' => ['9.75%'],
+            'below one' => ['0.5'], 'too high' => ['100.01'], 'negative' => ['-1'], 'three decimals' => ['9.755'], 'list' => [['5']]];
     }
 
     #[DataProvider('wrongRates')]
@@ -174,7 +174,7 @@ class StoreSettingsTest extends TestCase
 
     public function test_a_broken_tax_rate_in_the_database_never_becomes_zero(): void
     {
-        foreach (['', null, 'abc', [], true, 9.75, -1] as $broken) {
+        foreach (['', null, 'abc', [], true, 0.0975, 101, -1] as $broken) {
             app(OptionService::class)->set('store_tax_rate', $broken);
             $this->assertSame(0.0975, $this->settings()->taxRate(), json_encode($broken));
             $this->assertSame('9.75%', app(TaxCalculator::class)->rateLabel());
@@ -209,7 +209,7 @@ class StoreSettingsTest extends TestCase
             $this->assertSame(0.0925, app(OptionService::class)->get('store_tax_rate'));
             $migration->down();
             $migration->up();
-            $this->assertSame(0.0975, app(OptionService::class)->get('store_tax_rate'));
+            $this->assertSame(9.75, app(OptionService::class)->get('store_tax_rate'));
         } finally {
             $_SERVER = $before + array_diff_key($_SERVER, $keys);
             $_ENV = $beforeEnv + array_diff_key($_ENV, $keys);

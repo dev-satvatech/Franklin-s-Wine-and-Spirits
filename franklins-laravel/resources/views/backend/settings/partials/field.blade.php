@@ -53,7 +53,7 @@
           @endforeach
         </select>
       @else
-        <input id="{{ $id }}" name="{{ $name }}" type="{{ $control }}" @if ($control === 'number') step="any" @endif value="{{ $value }}" autocomplete="off" aria-describedby="{{ $id }}-help" @error($path) aria-invalid="true" @enderror>
+        <input id="{{ $id }}" name="{{ $name }}" type="{{ $control }}" @if ($field->key === \App\Services\Settings\StoreSettings::TAX_RATE) min="0" max="{{ \App\Services\Settings\StoreSettings::MAX_TAX_RATE }}" step="0.01" @elseif ($control === 'number') step="any" @endif value="{{ $value }}" autocomplete="off" aria-describedby="{{ $id }}-help" @error($path) aria-invalid="true" @enderror>
       @endif
     @endif
     <span id="{{ $id }}-help">

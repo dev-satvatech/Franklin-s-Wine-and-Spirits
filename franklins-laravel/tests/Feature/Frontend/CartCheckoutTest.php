@@ -41,7 +41,7 @@ class CartCheckoutTest extends TestCase
     {
         parent::setUp();
         Mail::fake();
-        config(['store.tax.rate' => 0.0975, 'store.order_email' => null]);
+        config(['store.tax.rate' => 9.75, 'store.order_email' => null]);
         $this->spirits = Department::factory()->create(['department_slug' => 'spirits', 'department_name' => 'Spirits']);
     }
 

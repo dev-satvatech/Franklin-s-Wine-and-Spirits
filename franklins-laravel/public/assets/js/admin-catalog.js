@@ -271,6 +271,16 @@
     form.addEventListener('submit', function (e) {
       e.preventDefault();
       if (saving) return;
+      // The browser sends a number field with other text in it as empty, and an empty tax rate or price has a meaning of its own.
+      var notNumbers = {};
+      Array.from(form.elements).forEach(function (field) {
+        if (field.validity && field.validity.badInput) notNumbers[field.name.replace(/\[/g, '.').replace(/\]/g, '')] = ['Enter a number.'];
+      });
+      if (Object.keys(notNumbers).length) {
+        showErrors(form, notNumbers);
+        AdminAjax.toast('Not saved', ['Check the fields marked in red.'], true);
+        return;
+      }
       saving = true;
       var button = form.querySelector('[type="submit"]');
       var label = button.textContent;

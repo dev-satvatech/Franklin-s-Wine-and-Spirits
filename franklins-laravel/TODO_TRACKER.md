@@ -559,6 +559,7 @@ Do not mark a task completed until it has been implemented and tested.
 - [x] P190 — Obtain approval before tax implementation. Note: owner approved the 9.75% itemised rule on 2026-12-21 (D049). Verified: owner message in the project thread.
 - [x] P544 — Department tax rates (owner request 2027-01-01, D107). Note: nullable `departments.tax` (`php artisan migrate`, `2027_01_01_100000`); `TaxCalculator::rateFor` decides the rate for the cart, checkout, order creation and order editing; field on the department page that shows the store rate when it is empty (owner request, same day), column in the list, explanation on the Store Settings card; totals say "mixed rates" when lines differ and each line shows its own. Verified 2027-01-01: `DepartmentTaxTest`; all 1,310 tests on SQLite run in four separate copies: 1,307 pass, and the other 3 (P545) fail the same way without this change; migration up, down and up on MySQL 8; `pint --test` passed; Chromium 390 and 1440.
 - [ ] P545 — Three tests fail between midnight UTC and midnight in the store's time zone, because they take "today" in UTC: `DealsPageTest::test_lists_only_coupons_that_can_be_used_today`, `RegistrationTest::test_exactly_21_today_can_register`, `PromoCodeTest::test_empty_unknown_inactive_and_expired_codes_are_refused`. Found with P544.
+- [x] P546 — Tax rates entered and saved in percent: 9.75, 7, 0 (owner request 2027-01-01, D109). Note: `php artisan migrate` (`2027_01_01_110000`) turns saved fractions into percentages and makes `departments.tax` decimal(5,2); both are number fields up to 100 (owner request, same day); order lines keep the fraction. Verified 2027-01-01: `DepartmentTaxTest`, `StoreSettingsTest`; all 1,314 tests on SQLite run in four separate copies: 1,311 pass, the other 3 are P545; migration with saved rates up, down and up on MySQL 8; `pint --test` passed; Chromium 390 and 1440.
 - [ ] P191 — Identify future payment methods.
 - [ ] P192 — Evaluate payment gateway requirements.
 - [ ] P193 — Obtain approval before online payment integration.
@@ -731,6 +732,7 @@ Keep this section updated as decisions are made.
 | D106 | Product details for all sizes: when sizes had different values, the product gets the first published size's value, the others stay in the archive table; a locked item field counts for all sizes of the product | [?] Built this way (P540); owner to confirm |
 | D107 | Department tax rates: the department's own rate comes before the store tax rate; empty means the store rate; the column is named `tax`, as the owner wrote it, without the prefix of the naming convention | Requested by the owner 2027-01-01 (P544) |
 | D108 | Department tax rates: 0 counts as a set rate (no tax); only people who may change the store tax rate can change them, so shop managers see them locked; an order whose items are edited gets today's department rate | [?] Built this way (P544); owner to confirm |
+| D109 | `store_tax_rate` and `departments.tax` are percentages (replaces the fractions of D049, D074 and D107). Numbers between 0 and 1 are refused, because they are most likely the old way of writing a rate | Requested by the owner 2027-01-01 (P546); the refusal was chosen while building |
 
 # Implementation Notes
 
@@ -918,6 +920,7 @@ Add a new entry whenever a meaningful development task is completed.
 | 2026-12-31 | P542 | Deleting products that are on orders or in coupons | All 1,291 tests on SQLite pass, run in four separate copies; `pint --test` passed; Chromium 1366: a sold product deleted, its order the same before and after; a product in a coupon deleted |
 | 2026-12-31 | P543 | Country list on the product page | All 1,293 tests on SQLite pass, run in four separate copies; one attribute of the field was corrected after that and `CatalogTest` and `ProductCreateDeleteTest` run again; migration on MySQL 8.0; `pint --test` passed; Chromium 390 and 1366 |
 | 2027-01-01 | P544 | Department tax rates | All 1,310 tests on SQLite run in four separate copies: 1,307 pass, and the other 3 (P545) fail the same way without this change; migration up, down and up on MySQL 8; `pint --test` passed; Chromium 390 and 1440 |
+| 2027-01-01 | P546 | Tax rates in percent | All 1,314 tests on SQLite run in four separate copies: 1,311 pass, the other 3 are P545; migration with saved rates up, down and up on MySQL 8; `pint --test` passed; Chromium 390 and 1440 |
 
 # Instructions for Maintaining This Tracker
 
