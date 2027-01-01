@@ -19,7 +19,7 @@ class OrderStatusNotifier
         $result = $this->emails->send($order->order_email, new OrderStatusChanged(
             $order,
             $change->order_status_change_to,
-            deliveryFailed: $change->order_status_change_from === OrderStatus::OutForDelivery && $change->order_status_change_to === OrderStatus::ReadyForPickup,
+            sendingAgain: $change->order_status_change_from === OrderStatus::DeliveryFailed && $change->order_status_change_to === OrderStatus::ReadyForPickup,
         ), ['order' => $order->order_number]);
 
         if ($result === EmailResult::Sent) {

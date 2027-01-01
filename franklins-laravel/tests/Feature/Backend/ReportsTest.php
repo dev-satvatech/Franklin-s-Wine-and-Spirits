@@ -264,17 +264,22 @@ class ReportsTest extends TestCase
         foreach ([OrderStatus::BeingPacked, OrderStatus::ReadyForPickup, OrderStatus::OutForDelivery] as $status) {
             $workflow->advance($delivery, $status, $this->admin);
         }
-        $workflow->returnToStore($delivery, $this->admin, 'Nobody home');
+        $workflow->failDelivery($delivery, $this->admin, 'Nobody home');
 
         $report = $this->report('orders');
         $this->assertSame(['Orders placed' => '5', 'Cancelled' => '40%', 'Failed deliveries' => '1', 'Time to complete' => '1 hr 30 min'], $this->cards($report));
         [$days, $statuses, $methods, $reasons] = $report->tables;
         $this->assertSame(['placed' => 5, 'pickup' => 4, 'delivery' => 1, 'open' => 1, 'completed' => 2, 'cancelled' => 2, 'refunded' => 0, 'tips' => 425], $days->totals);
-        $this->assertSame(['Ready for pickup' => 1, 'Completed' => 2, 'Cancelled' => 2], $this->rows($statuses, 'orders'));
+        $this->assertSame(['Delivery failed' => 1, 'Completed' => 2, 'Cancelled' => 2], $this->rows($statuses, 'orders'));
         $this->assertSame(['Not chosen' => 1], $this->rows($methods, 'orders'));
         $this->assertSame([['Out of stock', 'Cancelled', 2], ['Nobody home', 'Delivery failed', 1]], array_map(fn ($r) => [$r['reason'], $r['what'], $r['times']], $reasons->rows));
         $this->assertSame(['Tuesday · 4', 'Monday · 1'], [$report->charts[0]['points'][2]['title'], $report->charts[0]['points'][1]['title']]);
         $this->assertSame('1 PM to 2 PM · 4', $report->charts[1]['points'][13]['title']);
+
+        // Before the status existed, a failed delivery went straight back to Ready for pickup.
+        $delivery->statusChanges()->where('order_status_change_to', 'delivery_failed')->update(['order_status_change_to' => 'ready_for_pickup', 'order_status_change_note' => 'Delivery failed: Nobody home']);
+        $old = $this->report('orders');
+        $this->assertSame(['1', 'Nobody home'], [$this->cards($old)['Failed deliveries'], $old->tables[3]->rows[1]['reason']]);
 
         // The numbers open the same orders in the list.
         $link = collect($statuses->rows)->firstWhere('status', 'Cancelled')['urls']['orders'];

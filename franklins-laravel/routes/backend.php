@@ -105,6 +105,7 @@ Route::middleware(['auth:admin', 'staff', 'cache.headers:no_store;private'])->gr
             Route::middleware('can:orders.process')->group(function () {
                 Route::post('/status', [OrderStatusController::class, 'advance'])->name('advance');
                 Route::post('/delivery-failed', [OrderStatusController::class, 'deliveryFailed'])->name('delivery-failed');
+                Route::post('/send-again', [OrderStatusController::class, 'sendAgain'])->name('send-again');
                 Route::post('/delivery-method', [OrderStatusController::class, 'deliveryMethod'])->name('delivery-method');
             });
             // The DoorDash part of the Delivery card: App\Services\DoorDash\DoorDashBooking.

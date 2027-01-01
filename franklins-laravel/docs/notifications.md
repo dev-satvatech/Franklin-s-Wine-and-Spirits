@@ -35,7 +35,7 @@ table `notifications`). A failure is logged and never stops the order. Nothing i
 | Order created | an order is placed on the website | admins, shop managers |
 | Order updated | Edit order is saved with a change | admins, shop managers |
 | Order status changed | an order moves to its next step | nobody (off) |
-| Delivery failed | an order comes back to the store | admins, shop managers |
+| Delivery failed | staff mark a delivery as failed; DoorDash's have the next two types | admins, shop managers |
 | DoorDash delivery cancelled | DoorDash cancels a delivery | admins, shop managers |
 | DoorDash order coming back | the driver returns the order, and again when it is back | admins, shop managers |
 | Order cancelled | staff cancel an order | admins, shop managers |

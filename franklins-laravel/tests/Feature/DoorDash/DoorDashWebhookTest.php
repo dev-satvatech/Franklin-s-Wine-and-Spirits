@@ -43,7 +43,8 @@ class DoorDashWebhookTest extends DoorDashTestCase
 
         $cancelled = $this->order(['user_id' => $customer->getKey()]);
         $this->webhook($this->booked($cancelled), 'DELIVERY_CANCELLED')->assertOk();
-        $this->actingAs($customer, 'web')->get(route('account.orders.show', $cancelled->order_number))->assertOk()->assertDontSee('Delivery by DoorDash');
+        $this->actingAs($customer, 'web')->get(route('account.orders.show', $cancelled->order_number))->assertOk()->assertDontSee('Delivery by DoorDash')->assertSee('Delivery failed');
+        $this->get(route('order.confirmation', $cancelled->order_number))->assertOk()->assertSee('The delivery of this order did not work out');
     }
 
     public function test_a_sandbox_driver_on_the_live_website_is_not_shown_to_the_customer(): void
@@ -121,19 +122,57 @@ class DoorDashWebhookTest extends DoorDashTestCase
         Mail::assertSentCount(1);
     }
 
-    public function test_a_cancelled_delivery_leaves_the_order_and_tells_staff_and_the_customer(): void
+    public function test_a_cancelled_delivery_is_a_failed_delivery_and_tells_staff_and_the_customer(): void
     {
         $order = $this->order();
         $trip = $this->booked($order);
         $this->webhook($trip, 'DELIVERY_CANCELLED', ['cancellation_reason' => 'no_available_dashers'])->assertOk();
 
         $this->assertSame([DeliveryStatus::Cancelled, 'No available dashers'], [$trip->refresh()->delivery_status, $trip->delivery_cancel_reason]);
-        $this->assertSame(OrderStatus::ReadyForPickup, $order->refresh()->order_status);
+        $this->assertSame(OrderStatus::DeliveryFailed, $order->refresh()->order_status);
         Mail::assertSentCount(1);
         Mail::assertSent(CourierUpdate::class, fn (CourierUpdate $mail) => $mail->hasTo('maria@example.com') && ! $mail->forStore);
         $notification = $this->staff->notifications()->where('type', OrderNotificationType::CourierCancelled->value)->sole();
         $this->assertStringContainsString('No available dashers', $notification->data['body']);
+        $this->assertStringContainsString('Press “Send again” or “Cancel order”', $notification->data['body']);
+        $this->assertSame(0, $this->staff->notifications()->where('type', OrderNotificationType::DeliveryFailed->value)->count()); // one is enough
+        $this->get(route('admin.orders.show', $order))->assertSee('Delivery failed by DoorDash · No available dashers')->assertDontSee('Get DoorDash rate');
+
+        $this->travel(1)->minutes();
+        $this->post(route('admin.orders.send-again', $order), ['email_customer' => '1'])->assertSessionHasNoErrors();
+        Mail::assertSentCount(2);
         $this->get(route('admin.orders.show', $order))->assertSee('Get DoorDash rate');
+
+        // Late news about the first driver leaves an order alone that was sent again.
+        $this->webhook($trip, 'DELIVERY_RETURNED')->assertOk();
+        $this->assertSame([DeliveryStatus::Returned, OrderStatus::ReadyForPickup], [$trip->refresh()->delivery_status, $order->refresh()->order_status]);
+
+        $second = $this->booked($order);
+        $this->webhook($second, 'DASHER_PICKED_UP')->assertOk();
+        $this->webhook($second, 'DELIVERY_CANCELLED')->assertOk();
+        $this->assertSame(OrderStatus::DeliveryFailed, $order->refresh()->order_status);
+        $this->post(route('admin.orders.cancel', $order))->assertSessionHasNoErrors();
+        $this->assertSame(OrderStatus::Cancelled, $order->refresh()->order_status);
+    }
+
+    public function test_a_booking_that_staff_cancel_leaves_the_order_ready(): void
+    {
+        $order = $this->order();
+        $trip = $this->booked($order);
+        $trip->update(['delivery_cancel_emails_customer' => true]);
+        $this->webhook($trip, 'DELIVERY_CANCELLED')->assertOk();
+
+        $this->assertSame([DeliveryStatus::Cancelled, OrderStatus::ReadyForPickup], [$trip->refresh()->delivery_status, $order->refresh()->order_status]);
+        $this->get(route('admin.orders.show', $order))->assertSee('Get DoorDash rate');
+    }
+
+    public function test_an_order_that_goes_another_way_is_not_failed_by_doordash(): void
+    {
+        $order = $this->order();
+        $trip = $this->booked($order);
+        $order->refresh()->forceFill(['order_delivery_method' => DeliveryMethod::Self, 'order_status' => OrderStatus::OutForDelivery])->save();
+        $this->webhook($trip, 'DELIVERY_CANCELLED')->assertOk();
+        $this->assertSame(OrderStatus::OutForDelivery, $order->refresh()->order_status);
     }
 
     public function test_a_return_tells_the_customer_and_the_store_and_never_completes_the_order(): void
@@ -148,7 +187,7 @@ class DoorDashWebhookTest extends DoorDashTestCase
         $this->webhook($trip, 'DELIVERY_RETURNED');
         $this->webhook($trip, 'DASHER_DROPPED_OFF'); // old news
 
-        $this->assertSame([DeliveryStatus::Returned, OrderStatus::OutForDelivery], [$trip->refresh()->delivery_status, $order->refresh()->order_status]);
+        $this->assertSame([DeliveryStatus::Returned, OrderStatus::DeliveryFailed], [$trip->refresh()->delivery_status, $order->refresh()->order_status]);
         $this->assertSame(1585, $trip->costCents());
         foreach ([DeliveryStatus::Returning, DeliveryStatus::Returned] as $status) {
             Mail::assertSent(CourierUpdate::class, fn (CourierUpdate $mail) => $mail->status === $status && $mail->forStore && $mail->hasTo('orders@example.com'));
@@ -157,9 +196,10 @@ class DoorDashWebhookTest extends DoorDashTestCase
         Mail::assertSentCount(5);
         $this->assertSame(2, $this->staff->notifications()->where('type', OrderNotificationType::CourierReturning->value)->count());
 
-        $page = $this->get(route('admin.orders.show', $order))->assertSee('The order is back at the store')->assertSee('The customer was already told');
-        $this->assertMatchesRegularExpression('/id="delivery-failed-dialog".*?name="email_customer" value="1"\s*>/s', preg_replace('/\s+>/', '>', $page->getContent()));
-        $this->post(route('admin.orders.delivery-failed', $order))->assertSessionHasNoErrors();
+        $this->assertSame(1, $order->statusChanges()->where('order_status_change_to', OrderStatus::DeliveryFailed)->count());
+
+        $this->get(route('admin.orders.show', $order))->assertSee('Reason: Customer not available')->assertSee('send-again-dialog')->assertSee('cancel-dialog')->assertDontSee('delivery-failed-dialog');
+        $this->post(route('admin.orders.send-again', $order))->assertSessionHasNoErrors();
         $this->rate($order)->assertOk();
     }
 
@@ -210,8 +250,9 @@ class DoorDashWebhookTest extends DoorDashTestCase
         $pickedUp->assertSeeInHtml('A DoorDash driver has your order')->assertSeeInHtml('https://www.doordash.com/drive/portal/track/abc')->assertSeeInHtml('can’t take payments')->assertDontSeeInHtml('To pay the driver');
         (new CourierUpdate($trip, DeliveryStatus::Cancelled))->assertHasSubject("Order #{$order->order_number}: your DoorDash delivery was cancelled")->assertSeeInHtml('not your order');
         (new CourierUpdate($trip, DeliveryStatus::Returning))->assertSeeInHtml('bringing it back to our store')->assertDontSeeInHtml('Customer not available');
+        (new CourierUpdate($trip, DeliveryStatus::Returned, forStore: true))->assertSeeInHtml('press “Send again” to deliver it again, or “Cancel order” to cancel it');
         foreach ([DeliveryStatus::Returning, DeliveryStatus::Returned] as $status) {
-            (new CourierUpdate($trip, $status, forStore: true))->assertSeeInHtml('Customer not available')->assertSeeInHtml($trip->delivery_external_delivery_id)->assertSeeInHtml(route('admin.orders.show', $order))->assertSeeInHtml('#'.$order->order_number);
+            (new CourierUpdate($trip, $status, forStore: true))->assertDontSeeInHtml('press “Delivery failed”')->assertSeeInHtml('Customer not available')->assertSeeInHtml($trip->delivery_external_delivery_id)->assertSeeInHtml(route('admin.orders.show', $order))->assertSeeInHtml('#'.$order->order_number);
         }
     }
 

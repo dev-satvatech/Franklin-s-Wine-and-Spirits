@@ -70,7 +70,8 @@ class OrderPageTest extends TestCase
         $order->payments()->create(['payment_method' => PaymentMethod::Cod, 'payment_status' => PaymentStatus::Paid, 'payment_amount' => 20, 'payment_paid_at' => now()]);
         $number = $order->order_number;
 
-        $this->postJson(route('admin.orders.delivery-failed', $order), ['reason' => 'Nobody home'])->assertOk()->assertJsonPath('message', "Order #{$number} is now: Ready for pickup.");
+        $this->postJson(route('admin.orders.delivery-failed', $order), ['reason' => 'Nobody home'])->assertOk()->assertJsonPath('message', "Order #{$number} is now: Delivery failed.");
+        $this->postJson(route('admin.orders.send-again', $order))->assertOk()->assertJsonPath('message', "Order #{$number} is now: Ready for pickup.");
         $html = $this->postJson(route('admin.orders.cancel', $order), ['reason' => 'Customer called'])->assertOk()->assertJsonPath('message', "Order #{$number} is now: Cancelled.")->json('html');
         $this->assertStringContainsString('Customer called', $html);
         $this->postJson(route('admin.orders.cancel', $order))->assertUnprocessable()->assertJsonStructure(['message']);

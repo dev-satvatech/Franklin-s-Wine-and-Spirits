@@ -25,6 +25,7 @@ class EmailSamples
             T::OrderPickedUp => EmailContent::order($this->order(false, 'Paid on '.$this->day()->format('F j, Y')), 'Picked up'),
             T::OrderDelivered => EmailContent::order($this->order(true, 'Paid on '.$this->day()->format('F j, Y')), 'Delivered'),
             T::OrderDeliveryFailed => EmailContent::order($this->order(true), 'Delivery failed'),
+            T::OrderSendingAgain => EmailContent::order($this->order(true), 'Sending again'),
             T::OrderCourierPickedUp => EmailContent::order($this->doorDashOrder(), 'Out for delivery', trackingUrl: url('/').'#sample-tracking'),
             T::OrderCourierDelivered => EmailContent::order($this->doorDashOrder('Paid on '.$this->day()->format('F j, Y')), 'Delivered'),
             T::OrderCourierCancelled => EmailContent::order($this->doorDashOrder(), 'DoorDash delivery cancelled'),

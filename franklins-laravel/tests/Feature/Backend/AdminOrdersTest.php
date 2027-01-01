@@ -52,20 +52,21 @@ class AdminOrdersTest extends TestCase
             $this->order(100001 + $i, ['order_status' => $status]);
         }
 
-        $this->assertCount(7, $this->listed([]));
-        $this->assertCount(7, $this->listed(['status' => 'nonsense']));
+        $this->assertCount(8, $this->listed([]));
+        $this->assertCount(8, $this->listed(['status' => 'nonsense']));
         $this->assertMatchesRegularExpression('/status=all" class="tab"\s+aria-current="page"/', $this->get('/portal/orders')->getContent());
         $this->assertSame([100001], $this->listed(['status' => 'new']));
         $this->assertSame([100002], $this->listed(['status' => 'preparing']));
         $this->assertSame([100003], $this->listed(['status' => 'ready']));
         $this->assertSame([100004], $this->listed(['status' => 'out_for_delivery']));
-        $this->assertSame([100005], $this->listed(['status' => 'completed']));
-        $this->assertSame([100006], $this->listed(['status' => 'cancelled']));
-        $this->assertSame([100007], $this->listed(['status' => 'refunded']));
-        $this->assertCount(7, $this->listed(['status' => 'all']));
+        $this->assertSame([100005], $this->listed(['status' => 'delivery_failed']));
+        $this->assertSame([100006], $this->listed(['status' => 'completed']));
+        $this->assertSame([100007], $this->listed(['status' => 'cancelled']));
+        $this->assertSame([100008], $this->listed(['status' => 'refunded']));
+        $this->assertCount(8, $this->listed(['status' => 'all']));
 
-        // Side menu: four orders are still open.
-        $this->get('/portal/orders')->assertSee('4 open orders');
+        // Side menu: five orders are still open.
+        $this->get('/portal/orders')->assertSee('5 open orders');
     }
 
     public function test_every_tab_shows_a_count_that_matches_its_list(): void
@@ -75,9 +76,9 @@ class AdminOrdersTest extends TestCase
         }
 
         $counts = fn (array $query) => $this->get('/portal/orders?'.http_build_query($query))->assertOk()->viewData('counts');
-        $this->assertSame(['new' => 1, 'preparing' => 0, 'ready' => 0, 'out_for_delivery' => 0, 'completed' => 2, 'cancelled' => 1, 'refunded' => 1, 'all' => 5], $counts([]));
-        $this->assertSame(8, substr_count($this->get('/portal/orders')->getContent(), 'class="tab__count'));
-        $this->get('/portal/orders')->assertSeeInOrder(['aria-label="Order status"', 'All orders', 'New', 'Preparing', 'Ready for pickup', 'Out for delivery', 'Completed', 'Cancelled', 'Refunded', '</nav>'], false);
+        $this->assertSame(['new' => 1, 'preparing' => 0, 'ready' => 0, 'out_for_delivery' => 0, 'delivery_failed' => 0, 'completed' => 2, 'cancelled' => 1, 'refunded' => 1, 'all' => 5], $counts([]));
+        $this->assertSame(9, substr_count($this->get('/portal/orders')->getContent(), 'class="tab__count'));
+        $this->get('/portal/orders')->assertSeeInOrder(['aria-label="Order status"', 'All orders', 'New', 'Preparing', 'Ready for pickup', 'Out for delivery', 'Delivery failed', 'Completed', 'Cancelled', 'Refunded', '</nav>'], false);
 
         // Only the open tab's number is blue.
         foreach (['all', 'new', 'cancelled'] as $tab) {
@@ -253,9 +254,9 @@ class AdminOrdersTest extends TestCase
     public function test_every_status_renders_on_the_order_page(): void
     {
         foreach (array_values(OrderStatus::cases()) as $i => $status) {
-            $this->order(100001 + $i, ['order_status' => $status, 'order_fulfilment' => $status === OrderStatus::OutForDelivery ? 'delivery' : 'pickup']);
+            $this->order(100001 + $i, ['order_status' => $status, 'order_fulfilment' => in_array($status, [OrderStatus::OutForDelivery, OrderStatus::DeliveryFailed], true) ? 'delivery' : 'pickup']);
             $done = substr_count($this->get('/portal/orders/'.(100001 + $i))->assertOk()->getContent(), 'step is-done');
-            $this->assertSame(['received' => 0, 'being_packed' => 1, 'ready_for_pickup' => 2, 'out_for_delivery' => 3, 'completed' => 4, 'cancelled' => 0, 'refunded' => 0][$status->value], $done, $status->value);
+            $this->assertSame(['received' => 0, 'being_packed' => 1, 'ready_for_pickup' => 2, 'out_for_delivery' => 3, 'delivery_failed' => 3, 'completed' => 4, 'cancelled' => 0, 'refunded' => 0][$status->value], $done, $status->value);
         }
     }
 }

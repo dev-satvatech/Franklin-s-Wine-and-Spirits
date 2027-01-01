@@ -58,12 +58,14 @@ Choose DoorDash in the Delivery card while a delivery order is Ready for pickup.
 | Driver accepted, on the way, at the store | Driver assigned | - | - |
 | Picked up | Picked up | Out for delivery (D113) | customer |
 | Dropped off | Delivered | **Completed**. An unpaid order stays unpaid | customer |
-| Cancelled | Cancelled | stays as it is | customer |
+| Cancelled | Cancelled | **Delivery failed** (D119). Stays Ready for pickup when staff pressed "Cancel booking" themselves | customer |
 | Being brought back | Returning | stays as it is | customer and store |
-| Back at the store | Returned | stays as it is; staff press "Delivery failed" | customer and store |
+| Back at the store | Returned | **Delivery failed** | customer and store |
 
 - Only "delivered" completes an order. It is recorded as delivered by DoorDash, never as an ID check by the store (D111).
 - An order that staff completed, cancelled or refunded themselves is not changed any more.
+- From Delivery failed, staff press "Send again" (Ready for pickup, then get a new rate) or "Cancel order". Each has its own email to the customer.
+- An order only becomes Delivery failed while this delivery has it: not when it was sent another way, has a newer driver or was marked as failed since the booking.
 - The same event twice, or an older event after a newer one, changes and emails nothing.
 - Staff also get a notification when a delivery is cancelled or comes back.
 - All seven emails are in the DoorDash section of the Emails page, where the words can be changed and each can be switched off. Self delivery and

@@ -24,6 +24,8 @@
 
   @if ($o['cancelled'] || $o['refunded'])
     <p class="summary__alert" role="status">This order was {{ $o['refunded'] ? 'refunded' : 'cancelled' }}. Questions? Call {{ config('store.phone') }}.</p>
+  @elseif ($o['deliveryFailed'])
+    <p class="summary__alert" role="status">The delivery of this order did not work out. Our store will let you know what happens next. Questions? Call {{ config('store.phone') }}.</p>
   @else
     <ol class="progress" role="list" aria-label="Order status">
       @foreach ($o['steps'] as $step)

@@ -9,7 +9,7 @@ use App\Services\Emails\EmailContent;
 use App\Services\Emails\EmailValues;
 use App\Services\Orders\OrderPresenter;
 
-/** News about a DoorDash driver that doesn't change the order's status: cancelled, bringing the order back, or back. To the customer or the store. */
+/** News about a DoorDash delivery that did not work out: cancelled, bringing the order back, or back. To the customer or the store. */
 class CourierUpdate extends TemplateMail
 {
     public function __construct(public Delivery $delivery, public DeliveryStatus $status, public bool $forStore = false) {}

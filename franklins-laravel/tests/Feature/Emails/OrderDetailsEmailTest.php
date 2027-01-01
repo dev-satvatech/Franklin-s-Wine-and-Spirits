@@ -103,11 +103,11 @@ class OrderDetailsEmailTest extends TestCase
     {
         foreach ([
             [OrderStatus::BeingPacked, false, 'Being packed'], [OrderStatus::ReadyForPickup, false, 'Packed'],
-            [OrderStatus::OutForDelivery, false, 'Out for delivery'], [OrderStatus::ReadyForPickup, true, 'Delivery failed'], [OrderStatus::Completed, false, 'Delivered'],
+            [OrderStatus::OutForDelivery, false, 'Out for delivery'], [OrderStatus::DeliveryFailed, false, 'Delivery failed'], [OrderStatus::ReadyForPickup, true, 'Sending again'], [OrderStatus::Completed, false, 'Delivered'],
             [OrderStatus::Cancelled, false, 'Cancelled'], [OrderStatus::Refunded, false, 'Refunded'],
-        ] as [$status, $failed, $label]) {
+        ] as [$status, $again, $label]) {
             $order = $this->order(status: $status);
-            $mail = new OrderStatusChanged($order, $status, deliveryFailed: $failed);
+            $mail = new OrderStatusChanged($order, $status, sendingAgain: $again);
 
             $this->assertMatchesRegularExpression('/Order status<br><strong[^>]*>'.$label.'<\/strong>/', $mail->render());
             $this->assertHasTheWholeOrder($mail, $order);

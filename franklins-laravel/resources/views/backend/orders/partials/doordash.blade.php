@@ -26,7 +26,7 @@
       </div>
       @if ($trip['status'] === DeliveryStatus::Booking)
         <p class="partner__hint">DoorDash did not confirm the booking yet. The website keeps asking. Don’t book another driver until this changes.</p>
-      @elseif ($trip['status'] === DeliveryStatus::Returned && $o['canReturn'])
+      @elseif ($trip['status'] === DeliveryStatus::Returned && $o['canFail'])
         <p class="partner__hint">The order is back at the store. Press “Delivery failed” at the top to send it again or cancel it.</p>
       @endif
       @if ($trip['reason'])<p class="partner__hint">Reason: {{ $trip['reason'] }}</p>@endif

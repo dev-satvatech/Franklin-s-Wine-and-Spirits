@@ -1,9 +1,9 @@
 {{--
   Ticked by default; unticked and locked while the email about this status is switched off on the Emails page. $status: the new status, $delivery: not a pickup order. $method: who delivers it (DeliveryMethod), because DoorDash's deliveries have their own emails.
-  $failed: a delivery that comes back. $ticked: false to start unticked. $form: the id of the form it belongs to, when it stands outside that form. $number: only in a list of orders.
+  $again: a failed delivery that is sent again. $ticked: false to start unticked. $form: the id of the form it belongs to, when it stands outside that form. $number: only in a list of orders.
 --}}
 @php
-  $template = \App\Enums\EmailTemplate::forOrderStatus($status, $delivery ? \App\Enums\Fulfilment::Delivery : \App\Enums\Fulfilment::Pickup, $failed ?? false, $method ?? null);
+  $template = \App\Enums\EmailTemplate::forOrderStatus($status, $delivery ? \App\Enums\Fulfilment::Delivery : \App\Enums\Fulfilment::Pickup, $again ?? false, $method ?? null);
   $on = app(\App\Services\Emails\EmailTemplates::class)->enabled($template);
   $words = isset($number) ? 'Email customer' : 'Email the customer';
 @endphp

@@ -107,6 +107,7 @@ class AdminDashboardTest extends TestCase
             ['preparing', 'Preparing', '2'],
             ['ready', 'Ready for pickup', '0'],
             ['out_for_delivery', 'Out for delivery', '1'],
+            ['delivery_failed', 'Delivery failed', '0'],
             ['completed', 'Completed', '5'],
             ['cancelled', 'Cancelled', '4'],
             ['refunded', 'Refunded', '1'],

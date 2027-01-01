@@ -122,7 +122,7 @@ class OrderWorkflowTest extends TestCase
     {
         foreach (OrderStatus::cases() as $status) {
             $order = $this->order($status, 'delivery');
-            $allowed = in_array($status, [OrderStatus::Received, OrderStatus::BeingPacked, OrderStatus::ReadyForPickup], true);
+            $allowed = in_array($status, [OrderStatus::Received, OrderStatus::BeingPacked, OrderStatus::ReadyForPickup, OrderStatus::DeliveryFailed], true);
 
             // The page offers it only when it is allowed, and the server refuses it even without the button.
             $page = $this->get(route('admin.orders.show', $order))->assertOk()->getContent();
@@ -141,7 +141,7 @@ class OrderWorkflowTest extends TestCase
         $this->get(route('admin.orders.show', $order))->assertSee('Cancelled by Morgan Reed · Customer called');
     }
 
-    public function test_a_failed_delivery_goes_back_to_ready_for_pickup(): void
+    public function test_a_failed_delivery_is_sent_again_or_cancelled(): void
     {
         Mail::fake();
         foreach (OrderStatus::cases() as $status) {
@@ -152,7 +152,7 @@ class OrderWorkflowTest extends TestCase
             $response = $this->post(route('admin.orders.delivery-failed', $order), ['reason' => 'Nobody home']);
             $allowed ? $response->assertSessionHasNoErrors() : $response->assertSessionHasErrors('order');
             $this->app['session']->forget('errors');
-            $this->assertSame($allowed ? OrderStatus::ReadyForPickup : $status, $order->fresh()->order_status, $status->value);
+            $this->assertSame($allowed ? OrderStatus::DeliveryFailed : $status, $order->fresh()->order_status, $status->value);
             $this->assertSame(PaymentStatus::Pending, $this->payment($order), $status->value);
         }
         Mail::assertNothingOutgoing();
@@ -163,8 +163,9 @@ class OrderWorkflowTest extends TestCase
         $this->travel(37)->minutes();
         $this->post(route('admin.orders.delivery-failed', $order), ['reason' => 'No valid ID', 'email_customer' => '1'])->assertSessionHasNoErrors();
         $this->get(route('admin.orders.show', $order))
-            ->assertSee('Ready for pickup by Morgan Reed · Delivery failed: No valid ID')
-            ->assertSeeInOrder(['Ready for pickup', '3:07 PM', 'Out for delivery', '—', 'Delivered'])
+            ->assertSee('Delivery failed by Morgan Reed · No valid ID')->assertSee('Reason: No valid ID')
+            ->assertSeeInOrder(['Ready for pickup', 'Delivery failed', '3:07 PM', 'Delivered', '—'])
+            ->assertSee('data-dialog-open="send-again-dialog"', false)
             ->assertSee('data-dialog-open="cancel-dialog"', false);
         Mail::assertSent(OrderStatusChanged::class, function (OrderStatusChanged $mail) {
             $mail->assertHasSubject("Order #{$mail->order->order_number}: we could not deliver your order");
@@ -173,6 +174,19 @@ class OrderWorkflowTest extends TestCase
 
             return true;
         });
+
+        // It can't skip a step, and the list offers no next one.
+        $this->advance($order, OrderStatus::OutForDelivery)->assertSessionHasErrors('order');
+        $this->app['session']->forget('errors');
+        $this->get(route('admin.orders.index', ['status' => 'delivery_failed']))->assertSee("#{$order->order_number}")->assertDontSee(route('admin.orders.advance', $order), false);
+
+        $this->post(route('admin.orders.send-again', $order), ['email_customer' => '1'])->assertSessionHasNoErrors();
+        $this->assertSame(OrderStatus::ReadyForPickup, $order->fresh()->order_status);
+        Mail::assertSent(OrderStatusChanged::class, fn (OrderStatusChanged $mail) => $mail->hasSubject("Order #{$order->order_number}: we are sending your order again"));
+        Mail::assertSentCount(2);
+        $this->post(route('admin.orders.send-again', $order))->assertSessionHasErrors('order'); // a double click
+        $this->app['session']->forget('errors');
+        $this->get(route('admin.orders.show', $order))->assertDontSee('send-again-dialog');
 
         $this->advance($order, OrderStatus::OutForDelivery)->assertSessionHasNoErrors();
         $this->post(route('admin.orders.delivery-failed', $order))->assertSessionHasNoErrors();
@@ -235,7 +249,7 @@ class OrderWorkflowTest extends TestCase
         auth('admin')->logout();
         $this->actingAs(User::factory()->create(), 'web');
 
-        foreach (['advance', 'cancel', 'refund', 'delivery-failed'] as $action) {
+        foreach (['advance', 'cancel', 'refund', 'delivery-failed', 'send-again'] as $action) {
             $this->post(route('admin.orders.'.$action, $order), ['status' => 'being_packed', 'refund_given' => '1'])->assertRedirect('/portal/login');
         }
         $this->assertSame(OrderStatus::Received, $order->fresh()->order_status);

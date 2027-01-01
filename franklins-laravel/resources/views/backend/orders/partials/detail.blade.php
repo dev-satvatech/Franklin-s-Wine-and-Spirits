@@ -36,11 +36,11 @@
         @endcan
         <button type="button" role="menuitem" disabled title="Coming later">Resend confirmation email</button>
         @can('orders.cancel')
-          <button type="button" role="menuitem" class="is-danger" @if ($o['canCancel']) data-dialog-open="cancel-dialog" @else disabled title="{{ $o['driverBooked'] ? 'Cancel the DoorDash booking first' : 'Only New, Preparing and Ready for pickup orders can be cancelled' }}" @endif>Cancel order</button>
+          <button type="button" role="menuitem" class="is-danger" @if ($o['canCancel']) data-dialog-open="cancel-dialog" @else disabled title="{{ $o['driverBooked'] ? 'Cancel the DoorDash booking first' : 'Only New, Preparing, Ready for pickup and Delivery failed orders can be cancelled' }}" @endif>Cancel order</button>
         @endcan
       </div>
     </div>
-    @if ($o['canReturn'])
+    @if ($o['canFail'])
       <button type="button" class="btn btn--secondary" data-dialog-open="delivery-failed-dialog">Delivery failed</button>
     @endif
     @if ($o['next'])
@@ -56,6 +56,8 @@
     <input type="hidden" name="status" value="{{ $o['next']->value }}">
   </form>
 @endif
+
+@includeWhen($o['failed'], 'backend.orders.partials.failed')
 
 @if ($o['edit'])
   <form id="edit-order" hidden action="{{ route('admin.orders.edit.update', $o['number']) }}" data-preview="{{ route('admin.orders.edit.preview', $o['number']) }}" data-search="{{ route('admin.products.search') }}" novalidate>
@@ -101,7 +103,7 @@
   </div>
 </div>
 
-@includeWhen($o['canReturn'], 'backend.orders.partials.delivery-failed-dialog')
+@includeWhen($o['canFail'], 'backend.orders.partials.delivery-failed-dialog')
 @can('orders.cancel')
   @includeWhen($o['canCancel'], 'backend.orders.partials.cancel-dialog')
 @endcan

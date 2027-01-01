@@ -79,6 +79,7 @@ class OrderPresenter
                 : ($delivery ? 'Pay the driver when your order arrives (cash or card).' : 'Pay at pickup (cash or card).'),
             'cancelled' => $order->order_status === OrderStatus::Cancelled,
             'refunded' => $order->order_status === OrderStatus::Refunded,
+            'deliveryFailed' => $order->order_status === OrderStatus::DeliveryFailed,
             'steps' => array_map(fn (OrderStatus $s, int $i) => [
                 'label' => $s === OrderStatus::Completed ? ($delivery ? 'Delivered' : 'Picked up') : $s->label(),
                 'done' => $current !== false && $i < $current,

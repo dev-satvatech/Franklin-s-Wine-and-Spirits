@@ -109,6 +109,7 @@
 /* ---------- Orders ---------- */
 .order-status { display: inline-block; padding: 3px 10px; font-size: 0.875rem; font-weight: 700; color: var(--brand); background: var(--brand-tint); border-radius: var(--radius-pill); }
 .order-status--completed, .order-status--resolved { color: #14663a; background: #e7f4ec; }
+.order-status--delivery_failed { color: #9b1c1c; background: #fdecec; }
 .order-status--cancelled, .order-status--refunded, .order-status--rejected, .order-status--spam { color: var(--text); background: var(--line); }
 
 .order-table, .order-items { width: 100%; border-collapse: collapse; }

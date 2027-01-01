@@ -339,3 +339,10 @@
 .pay-note > svg { flex: none; width: 20px; height: 20px; }
 .pay-note__text { flex: 1 1 220px; display: flex; flex-direction: column; gap: 2px; }
 @media print { .doordash { display: none !important; } }
+
+/* A failed delivery: what happened, and the two ways on */
+.failed { display: flex; flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; padding: 18px 20px; border-color: var(--danger); background: var(--danger-soft); }
+.failed__text { flex: 1 1 320px; display: flex; flex-direction: column; gap: 4px; }
+.failed__text p { margin: 0; overflow-wrap: anywhere; }
+.failed__actions { display: flex; flex-wrap: wrap; gap: 10px; }
+@media (max-width: 480px) { .failed__actions { width: 100%; } .failed__actions .btn { flex: 1 1 auto; } }

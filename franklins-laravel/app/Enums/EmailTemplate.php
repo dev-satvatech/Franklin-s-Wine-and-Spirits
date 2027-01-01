@@ -17,6 +17,7 @@ enum EmailTemplate: string
     case OrderPickedUp = 'order_picked_up';
     case OrderDelivered = 'order_delivered';
     case OrderDeliveryFailed = 'order_delivery_failed';
+    case OrderSendingAgain = 'order_sending_again';
     case OrderCancelled = 'order_cancelled';
     case OrderRefunded = 'order_refunded';
 
@@ -48,18 +49,19 @@ enum EmailTemplate: string
     case StoreBookingCancelled = 'store_booking_cancelled';
 
     /** The email about an order's new status; null for a new order, which gets the confirmation. DoorDash's deliveries have their own. */
-    public static function forOrderStatus(OrderStatus $status, Fulfilment $fulfilment, bool $deliveryFailed = false, ?DeliveryMethod $method = null): ?self
+    public static function forOrderStatus(OrderStatus $status, Fulfilment $fulfilment, bool $sendingAgain = false, ?DeliveryMethod $method = null): ?self
     {
         $delivery = $fulfilment === Fulfilment::Delivery;
         $doorDash = $delivery && $method === DeliveryMethod::DoorDash;
 
         return match (true) {
-            $deliveryFailed => self::OrderDeliveryFailed,
+            $sendingAgain => self::OrderSendingAgain,
             $status === OrderStatus::Received => null,
             $status === OrderStatus::BeingPacked => self::OrderBeingPacked,
             $status === OrderStatus::ReadyForPickup => $delivery ? self::OrderPacked : self::OrderReadyForPickup,
             $status === OrderStatus::OutForDelivery => $doorDash ? self::OrderCourierPickedUp : self::OrderOutForDelivery,
             $status === OrderStatus::Completed => $doorDash ? self::OrderCourierDelivered : ($delivery ? self::OrderDelivered : self::OrderPickedUp),
+            $status === OrderStatus::DeliveryFailed => self::OrderDeliveryFailed,
             $status === OrderStatus::Cancelled => self::OrderCancelled,
             $status === OrderStatus::Refunded => self::OrderRefunded,
         };
@@ -86,6 +88,7 @@ enum EmailTemplate: string
             self::OrderPickedUp => 'Picked up',
             self::OrderDelivered => 'Delivered',
             self::OrderDeliveryFailed => 'Delivery failed',
+            self::OrderSendingAgain => 'Sending again',
             self::OrderCourierPickedUp => 'DoorDash: picked up',
             self::OrderCourierDelivered => 'DoorDash: delivered',
             self::OrderCourierCancelled => 'DoorDash: cancelled',
@@ -124,10 +127,11 @@ enum EmailTemplate: string
             self::OrderOutForDelivery => 'When the driver leaves with the order. DoorDash’s drivers have their own email',
             self::OrderPickedUp => 'When a pickup order is handed over',
             self::OrderDelivered => 'When a delivery order is handed over. DoorDash’s deliveries have their own email',
-            self::OrderDeliveryFailed => 'When a delivery comes back to the store',
+            self::OrderDeliveryFailed => 'When staff press “Delivery failed”. DoorDash’s failed deliveries have their own emails',
+            self::OrderSendingAgain => 'When staff press “Send again” after a failed delivery',
             self::OrderCourierPickedUp => 'When a DoorDash driver has the order, with the link to follow it',
             self::OrderCourierDelivered => 'When DoorDash has delivered the order',
-            self::OrderCourierCancelled => 'When a booked DoorDash driver is cancelled. The order itself goes on',
+            self::OrderCourierCancelled => 'When a booked DoorDash driver is cancelled. The order becomes Delivery failed, not cancelled',
             self::OrderCourierReturning => 'When a DoorDash driver can’t deliver and brings the order back',
             self::OrderCourierReturned => 'When a DoorDash driver has brought the order back to the store',
             self::OrderCancelled => 'When staff cancel an order',

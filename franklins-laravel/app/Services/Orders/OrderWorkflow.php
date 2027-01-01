@@ -18,8 +18,8 @@ use Illuminate\Support\Facades\DB;
  *
  * Delivery: received, being packed, ready for pickup, out for delivery, completed.
  * Pickup:   received, being packed, ready for pickup, completed.
- * One step at a time, never back, except that a delivery that failed at the door goes back to ready for pickup (D058).
- * An order can be cancelled until it goes out for delivery, and not while a DoorDash driver is booked for it. A completed or cancelled order
+ * One step at a time, never back, except that a delivery that did not work out becomes "delivery failed" (D119): staff send it again,
+ * which makes it ready for pickup, or cancel it. An order can be cancelled until it goes out for delivery and after a failed delivery, and not while a DoorDash driver is booked for it. A completed or cancelled order
  * whose payment is marked paid can be refunded.
  *
  * Nothing is written to BottlePOS and no money is moved: the shop only takes cash or card in person, so a refund
@@ -30,8 +30,8 @@ class OrderWorkflow
     /** order_status_change_source: what DoorDash reported, not staff. */
     public const DOORDASH = 'doordash';
 
-    /** The only statuses an order can be cancelled from: once it is out for delivery it can't be. */
-    public const CANCELLABLE = [OrderStatus::Received, OrderStatus::BeingPacked, OrderStatus::ReadyForPickup];
+    /** The only statuses an order can be cancelled from: while it is out for delivery it can't be. */
+    public const CANCELLABLE = [OrderStatus::Received, OrderStatus::BeingPacked, OrderStatus::ReadyForPickup, OrderStatus::DeliveryFailed];
 
     /** @return list<OrderStatus> the steps of a normal order, first to last */
     public static function steps(Fulfilment $fulfilment): array
@@ -94,7 +94,7 @@ class OrderWorkflow
     {
         return $this->change($order, OrderStatus::Cancelled, $staff, $reason, function (Order $order) {
             if (! self::canCancel($order)) {
-                throw new OrderWorkflowException("Order #{$order->order_number} can’t be cancelled. Only New, Preparing and Ready for pickup orders can be.");
+                throw new OrderWorkflowException("Order #{$order->order_number} can’t be cancelled. Only New, Preparing, Ready for pickup and Delivery failed orders can be.");
             }
             if ($order->deliveries()->holdingOrder()->exists()) {
                 throw new OrderWorkflowException('A DoorDash driver is booked for this order. Cancel the booking in the Delivery card first.');
@@ -129,38 +129,50 @@ class OrderWorkflow
         $order->refresh();
     }
 
-    /** Only an order that is with the driver can come back. */
-    public static function canReturn(Order $order): bool
+    /** Staff can only say that of an order that is with the driver. */
+    public static function canFail(Order $order): bool
     {
         return $order->order_status === OrderStatus::OutForDelivery;
     }
 
     /**
-     * The delivery failed at the door (no valid ID, nobody home): back to Ready for pickup, to send it again or cancel it.
-     * The payment stays as it was.
+     * The delivery failed at the door (no valid ID, nobody home). Next it is sent again or cancelled. The payment stays as it was.
      *
      * @throws OrderWorkflowException
      */
-    public function returnToStore(Order $order, User $staff, ?string $reason = null): OrderStatusChange
+    public function failDelivery(Order $order, User $staff, ?string $reason = null): OrderStatusChange
     {
-        return $this->change($order, OrderStatus::ReadyForPickup, $staff, 'Delivery failed'.($reason ? ': '.$reason : ''), fn (Order $order) => self::canReturn($order));
+        return $this->change($order, OrderStatus::DeliveryFailed, $staff, $reason, fn (Order $order) => self::canFail($order));
+    }
+
+    public static function canSendAgain(Order $order): bool
+    {
+        return $order->order_status === OrderStatus::DeliveryFailed;
+    }
+
+    /** "Send again": back to Ready for pickup, where the delivery method is chosen and a driver is booked. @throws OrderWorkflowException */
+    public function sendAgain(Order $order, User $staff): OrderStatusChange
+    {
+        return $this->change($order, OrderStatus::ReadyForPickup, $staff, null, fn (Order $order) => self::canSendAgain($order));
     }
 
     /**
-     * What a DoorDash driver did with the order: picked it up or delivered it. An order that is not one step before $to stays as it is.
+     * What DoorDash did with the order: picked it up, delivered it, or failed to. An order that is not right before $to stays as it is.
      * Nobody of the store checked an ID or took money, so neither is recorded: a payment that is due stays due.
      */
-    public function courierMoved(Order $order, OrderStatus $to): ?OrderStatusChange
+    public function courierMoved(Order $order, OrderStatus $to, ?string $note = null): ?OrderStatusChange
     {
         $from = match ($to) {
-            OrderStatus::OutForDelivery => OrderStatus::ReadyForPickup,
-            OrderStatus::Completed => OrderStatus::OutForDelivery,
+            OrderStatus::OutForDelivery => [OrderStatus::ReadyForPickup],
+            OrderStatus::Completed => [OrderStatus::OutForDelivery],
+            // A driver can be cancelled before the pickup.
+            OrderStatus::DeliveryFailed => [OrderStatus::ReadyForPickup, OrderStatus::OutForDelivery],
         };
-        if ($order->order_fulfilment !== Fulfilment::Delivery || $order->order_status !== $from) {
+        if ($order->order_fulfilment !== Fulfilment::Delivery || ! in_array($order->order_status, $from, true)) {
             return null;
         }
 
-        return $this->change($order, $to, null, null, fn (Order $order) => $order->order_status === $from, self::DOORDASH);
+        return $this->change($order, $to, null, $note, fn (Order $order) => in_array($order->order_status, $from, true), self::DOORDASH);
     }
 
     /** The customer paid an order that DoorDash delivers: at the store or by phone, because its drivers take no money. */
@@ -228,7 +240,10 @@ class OrderWorkflow
         $order->refresh();
 
         $change->setRelation('order', $order);
-        event(new OrderActivity(OrderNotificationType::forStatusChange($change->order_status_change_from, $to), $order, $staff, $change));
+        // DoorDash's own notification tells staff about it, with the reason (DeliveryUpdater).
+        if ($to !== OrderStatus::DeliveryFailed || $source !== self::DOORDASH) {
+            event(new OrderActivity(OrderNotificationType::forStatusChange($to), $order, $staff, $change));
+        }
 
         return $change;
     }

@@ -112,11 +112,12 @@ class OrderReport implements ReportSource
             ->join('order_status_changes', 'order_status_changes.order_id', '=', 'orders.order_id');
     }
 
-    /** The only step back there is: the driver returned with the order (OrderWorkflow::returnToStore). */
+    /** Until 2027-01-01 there was no status Delivery failed: the order went from Out for delivery back to Ready for pickup. */
     private function failed(Builder $changes): Builder
     {
-        return $changes->where('order_status_change_from', OrderStatus::OutForDelivery->value)
-            ->where('order_status_change_to', OrderStatus::ReadyForPickup->value);
+        return $changes->where(fn (Builder $q) => $q->where('order_status_change_to', OrderStatus::DeliveryFailed->value)
+            ->orWhere(fn (Builder $q) => $q->where('order_status_change_from', OrderStatus::OutForDelivery->value)
+                ->where('order_status_change_to', OrderStatus::ReadyForPickup->value)));
     }
 
     /**
