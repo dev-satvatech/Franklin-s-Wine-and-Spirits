@@ -551,6 +551,7 @@ Do not mark a task completed until it has been implemented and tested.
 - [x] P550 — DoorDash section on the Emails page (owner request 2027-01-01). Note: its seven emails together; picked up and delivered by DoorDash have their own words instead of the general "Out for delivery" and "Delivered" emails, chosen by the order's delivery method. Verified 2027-01-01: `DoorDashWebhookTest`, `EmailTemplatesTest`; all 1,381 tests on SQLite run in four separate copies pass; `pint --test` passed; Chromium 390 and 1280.
 - [x] P551 — A refused DoorDash webhook says why in the log: no secret, the other environment's, or a wrong one (found in the owner's Sandbox test 2027-01-01). Note: the secret is also accepted with "Basic" or encoded with a user name, as Basic Auth may send it. Verified 2027-01-01: `DoorDashWebhookTest`; all 1,391 tests on SQLite run in four separate copies pass; `pint --test` passed.
 - [x] P552 — Corrections from the owner's second Sandbox test (2027-01-01): a status found by the background check has the driver's own time in Activity instead of the booking time; a DoorDash order says "Pay the store" instead of "Pay at door" in its totals and the order list; an order without alcohol no longer says that DoorDash's driver checks the ID. Verified 2027-01-01: `DoorDashWebhookTest`; all 1,392 tests on SQLite run in four separate copies pass; `pint --test` passed.
+- [x] P553 — Copy buttons next to the DoorDash webhook address and secret, and the log says how long a refused secret was and whether it was the signing secret (the owner's third Sandbox test 2027-01-01: the portal seemed to hold 23 characters instead of 48). Verified 2027-01-01: `DoorDashWebhookTest`, both buttons in a browser; all 1,394 tests on SQLite run in four separate copies pass; `pint --test` passed.
 - [/] P548 — Run the whole flow against DoorDash's real Sandbox, then the production demo. Connection, rate and booking work (owner, 2027-01-01, order without alcohol). Open: webhooks were refused for a wrong secret, and DoorDash must enable alcohol for the account.
 - [?] P549 — Sentence at checkout about sharing the customer's details with DoorDash, for its ID check (DoorDash asks for consent). Needs wording approved by the owner. Needed before Production.
 - [ ] P308 — New-order check with sound. Export CSV is done (P487).
@@ -938,6 +939,7 @@ Add a new entry whenever a meaningful development task is completed.
 | 2027-01-01 | P550 | DoorDash section on the Emails page | All 1,381 tests on SQLite run in four separate copies pass; `pint --test` passed; Chromium 390 and 1280 |
 | 2027-01-01 | P551 | DoorDash log says why a webhook was refused | All 1,391 tests on SQLite run in four separate copies pass; `pint --test` passed |
 | 2027-01-01 | P552 | Right time, payment and ID words on DoorDash orders | All 1,392 tests on SQLite run in four separate copies pass; `pint --test` passed |
+| 2027-01-01 | P553 | Copy buttons for the DoorDash webhook; clearer refusals in the log | All 1,394 tests on SQLite run in four separate copies pass; `pint --test` passed |
 
 # Instructions for Maintaining This Tracker
 

@@ -69,9 +69,15 @@ class DoorDashWebhook
             }
         }
 
+        foreach (DoorDashEnvironment::cases() as $any) {
+            if (self::has($sent, $this->settings->credentials($any)['signing_secret'])) {
+                return "Refused a message with the signing secret. In the DoorDash portal, edit the {$name} webhook and paste the {$name} webhook secret of the Integrations page instead.";
+            }
+        }
+
         return $sent === []
             ? "Refused a message without a secret. In the DoorDash portal, edit the {$name} webhook, choose Basic Auth and paste the {$name} webhook secret of the Integrations page. If it is there already, the web server drops the Authorization header."
-            : "Refused a message with a wrong secret. In the DoorDash portal, edit the {$name} webhook and paste the {$name} webhook secret of the Integrations page again. It is not the signing secret, and an older webhook secret stops working when a new one is made.";
+            : 'Refused a message with a wrong secret: it has '.strlen($sent[0]).' characters, and the right one has '.strlen($this->settings->webhookSecret($environment)).". Copy the {$name} webhook secret with the Copy button of the Integrations page, and paste it in the {$name} webhook of the DoorDash portal. An older secret stops working when a new one is made.";
     }
 
     /** @param  array<string, mixed>  $payload @throws Throwable after logging it: with an error for an answer, DoorDash sends the event again */

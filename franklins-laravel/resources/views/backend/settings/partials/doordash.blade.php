@@ -94,11 +94,18 @@
     <div class="settings-fields">
       <div class="edit-field">
         <label for="doordash-{{ $environment->value }}-webhook">Webhook address</label>
-        <input id="doordash-{{ $environment->value }}-webhook" type="text" readonly value="{{ $doordash->webhookUrl($environment) }}">
+        <div class="settings-row">
+          <input id="doordash-{{ $environment->value }}-webhook" type="text" readonly value="{{ $doordash->webhookUrl($environment) }}">
+          <button type="button" class="btn btn--secondary" data-copy="doordash-{{ $environment->value }}-webhook"><span data-copy-label aria-live="polite">Copy</span><span class="sr-only"> {{ $environment->label() }} webhook address</span></button>
+        </div>
       </div>
       <div class="edit-field">
         <label for="doordash-{{ $environment->value }}-secret">Webhook secret</label>
-        <input id="doordash-{{ $environment->value }}-secret" type="text" readonly value="{{ $doordash->webhookSecret($environment) }}" autocomplete="off">
+        {{-- Longer than the field: selecting it with the mouse can miss the end. --}}
+        <div class="settings-row">
+          <input id="doordash-{{ $environment->value }}-secret" type="text" readonly value="{{ $doordash->webhookSecret($environment) }}" autocomplete="off">
+          <button type="button" class="btn btn--secondary" data-copy="doordash-{{ $environment->value }}-secret"><span data-copy-label aria-live="polite">Copy</span><span class="sr-only"> {{ $environment->label() }} webhook secret</span></button>
+        </div>
       </div>
     </div>
     <span class="settings-hint">In the DoorDash portal, open Webhooks for {{ $environment->label() }}, paste the address, choose Basic Auth and paste the secret as the Authorization header.
