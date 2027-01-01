@@ -67,6 +67,7 @@ class OrderDetails
             'fee' => $details['fee'],
             'tax' => $details['tax'],
             'taxRate' => $details['taxRate'],
+            'tip' => $details['tip'],
             'address' => $details['shipping'],
             'mapUrl' => $this->mapUrl($order),
             'billing' => $details['billing'],

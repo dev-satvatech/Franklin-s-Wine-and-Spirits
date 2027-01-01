@@ -16,7 +16,7 @@ use App\Support\Money;
  * Works out an order's discount, delivery fee, tax and total again after staff changed its items or switched it between
  * pickup and delivery. The rules are the cart's (CartService::summary). Promo codes keep the terms copied onto the order
  * when it was placed, so a code that has expired or been used up since still counts. Codes staff add now go last and
- * follow every rule of the cart, usage limits included.
+ * follow every rule of the cart, usage limits included. The customer's tip stays the amount it was.
  */
 class OrderPricer
 {
@@ -61,7 +61,9 @@ class OrderPricer
         }
         $discount = $subtotal - array_sum($remaining);
 
-        return new OrderPrice($lines, $promos, $subtotal, $discount, $fee, $tax, $subtotal - $discount + $fee + $tax, $added);
+        $tip = Money::toCents($order->order_tip_amount); // the amount the customer agreed to, whatever the items are now
+
+        return new OrderPrice($lines, $promos, $subtotal, $discount, $fee, $tax, $tip, $subtotal - $discount + $fee + $tax + $tip, $added);
     }
 
     /** @return array<int, Coupon> order_applied_coupon_id => the code as it was; 0 = a discount saved without a code */

@@ -19,6 +19,7 @@ final readonly class OrderPrice
         public int $discountCents,
         public int $feeCents,
         public int $taxCents,
+        public int $tipCents,
         public int $totalCents,
         /** @var array<int, Coupon> the codes staff are adding, by the negative ids in $promos */
         public array $added = [],

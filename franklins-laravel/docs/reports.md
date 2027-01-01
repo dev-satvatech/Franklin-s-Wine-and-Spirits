@@ -18,7 +18,7 @@ A new report needs a class that implements `ReportSource` and a line in each `ma
 
 ## What the figures mean
 
-- **Gross sales:** the items' prices. **Net sales:** gross minus promo codes. **Online sales:** net plus delivery fee and tax, the dashboard's figure.
+- **Gross sales:** the items' prices. **Net sales:** gross minus promo codes. **Online sales:** net plus delivery fee, tax and tip, the dashboard's figure.
 - Sales, Products and Coupons count an order on the day it was **placed**, without cancelled and refunded ones. An order that is cancelled
   or refunded later drops out of that day.
 - Orders counts every status. **Time to complete** leaves out orders for a chosen time, because those are meant to wait.

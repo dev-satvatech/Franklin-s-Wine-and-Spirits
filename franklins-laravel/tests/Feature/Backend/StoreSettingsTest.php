@@ -142,7 +142,7 @@ class StoreSettingsTest extends TestCase
         $old = $this->signature();
 
         $this->save(['store_tax_rate' => '5'])->assertOk();
-        $this->get(route('checkout'))->assertSee('$105.00');
+        $this->get(route('checkout'))->assertSee('$115.00'); // with the 10% tip chosen at first
 
         // A shopper who still sees the old tax has to look again first.
         $this->checkout($old)->assertRedirect(route('checkout'))->assertSessionHas('error');

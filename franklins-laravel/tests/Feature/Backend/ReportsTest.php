@@ -293,7 +293,7 @@ class ReportsTest extends TestCase
 
         $december = $this->report('payments', ['period' => 'month']);
         $this->assertSame(['Collected' => '$54.88', 'Refunded' => '$87.80', 'Tax in collected orders' => '$4.88', 'Still to collect' => '$43.90'], $this->cards($december));
-        $this->assertSame(['orders' => 1, 'net' => 5000, 'fees' => 0, 'tax' => 488, 'collected' => 5488, 'refunded' => 8780, 'refunded_tax' => 780, 'kept' => -3292], $december->tables[0]->totals);
+        $this->assertSame(['orders' => 1, 'net' => 5000, 'fees' => 0, 'tax' => 488, 'tips' => 0, 'collected' => 5488, 'refunded' => 8780, 'refunded_tax' => 780, 'kept' => -3292], $december->tables[0]->totals);
         $this->get('/portal/reports/payments?period=month')->assertSee('−$32.92');
 
         // The sale stays in the month it was paid in.
@@ -372,7 +372,7 @@ class ReportsTest extends TestCase
         $this->get('/portal/orders?status=new')->assertSee('/portal/orders/export?status=new');
         $csv = $this->csv('/portal/orders/export?status=new');
         $this->assertCount(2, $csv);
-        $this->assertSame(['100001', '2026-12-21 23:30', 'New', 'Pickup', '', '\'=HYPERLINK("x") Hill', 'a@example.com', '(615) 555-0104', 'Pay at pickup', '1', '30.00', '3.00', '0.00', '2.63', '29.63'], $csv[1]);
+        $this->assertSame(['100001', '2026-12-21 23:30', 'New', 'Pickup', '', '\'=HYPERLINK("x") Hill', 'a@example.com', '(615) 555-0104', 'Pay at pickup', '1', '30.00', '3.00', '0.00', '2.63', '0.00', '29.63'], $csv[1]);
         $this->assertCount(3, $this->csv('/portal/orders/export'));
     }
 

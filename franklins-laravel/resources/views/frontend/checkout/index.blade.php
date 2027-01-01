@@ -7,7 +7,8 @@
     After signing in on this page, order.js loads the page again in the background and takes over the contact details,
     date of birth, [data-address-block], [data-order-summary], the signature and the header's account and cart links, keeping what was already chosen.
 
-    $summary: CartSummary for $mode; $byMode: totals for pickup and delivery; $slots: days and times
+    $summary: CartSummary for $mode; $byMode: totals for pickup and delivery; $slots: days and times;
+    $tip: the Tip card, and each percentage's amount in cents for data-tips (CheckoutController::tip)
 --}}
 @extends('frontend.layouts.app')
 
@@ -34,7 +35,7 @@
       'address_id' => 'address-choice', 'street' => 'street', 'apt' => 'apt', 'city' => 'city', 'zip' => 'zip',
       'pickup_time' => 'pickup-time', 'delivery_time' => 'delivery-time', 'pickup_when' => 'pickup-time', 'delivery_when' => 'delivery-time',
       'dob_month' => 'dob-month', 'dob_day' => 'dob-month', 'dob_year' => 'dob-month', 'id_confirm' => 'id-confirm',
-      'payment' => 'step-pay', 'notes' => 'notes', 'signature' => 'co-summary-title', 'mode' => 'step-mode',
+      'payment' => 'step-pay', 'tip' => 'step-tip', 'tip_custom' => 'tip-custom', 'notes' => 'notes', 'signature' => 'co-summary-title', 'mode' => 'step-mode',
   ];
   $summaryErrors = collect($errors->getMessages())->map(fn ($messages, $key) => ['id' => $errorTargets[$key] ?? 'co-summary-title', 'message' => $messages[0]])->unique('message')->values();
   if (session('error')) {
@@ -50,7 +51,7 @@
 
 @section('content')
 <main id="main" class="container checkout-page" data-checkout
-      data-totals='@json($byMode)' data-slots='@json($slots)'
+      data-totals='@json($byMode)' data-tips='@json($tip['amounts'])' data-slots='@json($slots)'
       data-old-times='@json($oldTimes)'>
   <a class="link-icon checkout-back" href="{{ route('cart') }}"><svg class="icon" aria-hidden="true" focusable="false"><use href="#i-chevron-left"></use></svg><span>Back to cart</span></a>
   <h1 class="page-title">Checkout</h1>
@@ -179,8 +180,10 @@
         </fieldset>
       </section>
 
+      @includeWhen($tip['enabled'], 'frontend.checkout.partials.tip')
+
       <section class="step" aria-labelledby="step-notes">
-        <h2 class="step__title" id="step-notes"><span class="step__num" aria-hidden="true">5</span>Order notes <span class="field-wrap__opt">(optional)</span></h2>
+        <h2 class="step__title" id="step-notes"><span class="step__num" aria-hidden="true">{{ $tip['enabled'] ? 6 : 5 }}</span>Order notes <span class="field-wrap__opt">(optional)</span></h2>
         <label class="visually-hidden" for="notes">Order notes</label>
         <textarea class="field field--area" id="notes" name="notes" rows="3" maxlength="1000" placeholder="Anything we should know, like a gift note">{{ old('notes') }}</textarea>
       </section>
@@ -207,14 +210,17 @@
         @endforeach
         <div><dt>Delivery</dt><dd data-fee-cell>{{ $summary->deliveryFee() }}</dd></div>
         <div><dt>Tax ({{ $summary->taxRateLabel }})</dt><dd data-tax>{{ $summary->tax() }}</dd></div>
-        <div class="totals__total"><dt>Total</dt><dd data-total>{{ $summary->total() }}</dd></div>
+        @if ($tip['enabled'])
+          <div><dt>Tip</dt><dd data-tip-total>{{ $tip['amount'] }}</dd></div>
+        @endif
+        <div class="totals__total"><dt>Total</dt><dd data-total>{{ $tip['total'] }}</dd></div>
       </dl>
       <p class="summary__alert" role="alert" data-cart-alert @if (! $summary->blockers) hidden @endif>{{ $summary->blockers[0] ?? '' }}</p>
       <button class="btn btn--primary btn--lg btn--block" type="submit" data-place-order><svg class="icon" aria-hidden="true" focusable="false" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/></svg><span data-place-label>Place order</span></button>
       @guest
         <p class="summary__fine">We'll set up an account with your email so you can see this order later. If you already have one, the order goes there.</p>
       @endguest
-      <p class="summary__fine">By placing your order you agree to our <a href="{{ route('policy', 'terms-and-conditions') }}">terms</a> and <a href="{{ route('policy', 'fulfillment-policy') }}">fulfillment policy</a>. You pay when you collect your order or when it arrives. @if ($summary->hasMixedTax()) Each item is taxed at the rate shown next to it; @else Tax is {{ $summary->taxRateLabel }} on each item; @endif the delivery fee is not taxed.</p>
+      <p class="summary__fine">By placing your order you agree to our <a href="{{ route('policy', 'terms-and-conditions') }}">terms</a> and <a href="{{ route('policy', 'fulfillment-policy') }}">fulfillment policy</a>. You pay when you collect your order or when it arrives. @if ($summary->hasMixedTax()) Each item is taxed at the rate shown next to it; @else Tax is {{ $summary->taxRateLabel }} on each item; @endif {{ $tip['enabled'] ? 'the delivery fee and tip are not taxed.' : 'the delivery fee is not taxed.' }}</p>
     </aside>
   </form>
 

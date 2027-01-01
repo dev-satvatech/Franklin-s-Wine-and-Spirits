@@ -92,6 +92,9 @@
         @endforeach
         <div><dt>Delivery</dt><dd>{{ $o['fee'] }}</dd></div>
         <div><dt>Tax ({{ $o['taxRate'] }})</dt><dd>{{ $o['tax'] }}</dd></div>
+        @if ($o['tip'])
+          <div><dt>{{ $o['tip']['label'] }}</dt><dd>{{ $o['tip']['amount'] }}</dd></div>
+        @endif
         <div class="totals__total"><dt>Total</dt><dd>{{ $o['total'] }}</dd></div>
       </dl>
     </aside>

@@ -19,7 +19,7 @@ use Illuminate\Support\Facades\DB;
 
 /**
  * The dashboard's figures, from the orders and products in the database. "Online sales" is the total of website
- * orders placed, tax and delivery included, without cancelled and refunded ones; with cash on delivery that is not the same as
+ * orders placed, delivery, tax and tips included, without cancelled and refunded ones; with cash on delivery that is not the same as
  * money received. Days are the store's days.
  */
 class DashboardStats
