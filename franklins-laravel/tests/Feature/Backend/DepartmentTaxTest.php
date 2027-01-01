@@ -103,7 +103,7 @@ class DepartmentTaxTest extends TestCase
         $this->assertSame(0.0, $tax->rateFor($this->wine->fresh()));
 
         // A broken value in the database never becomes a wrong tax.
-        foreach ([0.07, 26, -1] as $broken) {
+        foreach ([0.07, 101, -1] as $broken) {
             DB::table('departments')->where('department_id', $this->wine->getKey())->update(['tax' => $broken]);
             $this->assertSame(0.0975, $tax->rateFor($this->wine->fresh()));
         }
@@ -197,7 +197,7 @@ class DepartmentTaxTest extends TestCase
     public function test_admins_set_change_and_clear_a_department_rate(): void
     {
         $url = "/portal/departments/{$this->wine->getKey()}";
-        $this->get($url)->assertOk()->assertSee('name="tax" type="text" value="7"', false)->assertSeeText('Department rate: 7%.');
+        $this->get($url)->assertOk()->assertSee('name="tax" type="number" value="7"', false)->assertSee('min="0" max="100" step="0.01"', false)->assertSeeText('Department rate: 7%.');
 
         $this->assertStringContainsString('Department rate: 5.5%.', $this->saveWine(['tax' => '5.5'])->assertOk()->json('parts.tax'));
         $this->assertSame('5.50', $this->wine->fresh()->tax);
@@ -205,9 +205,12 @@ class DepartmentTaxTest extends TestCase
         $this->assertStringContainsString('Using the store tax rate: 9.75%.', $this->saveWine(['tax' => ''])->assertOk()->json('parts.tax'));
         $this->assertNull($this->wine->fresh()->tax);
 
+        $this->saveWine(['tax' => '100'])->assertOk();
+        $this->assertSame('100.00', $this->wine->fresh()->tax);
+
         $this->saveWine(['tax' => '0'])->assertOk();
         $this->assertSame('0.00', $this->wine->fresh()->tax);
-        $this->get($url)->assertSee('name="tax" type="text" value="0"', false)->assertSeeText('Department rate: 0%.');
+        $this->get($url)->assertSee('name="tax" type="number" value="0"', false)->assertSeeText('Department rate: 0%.');
 
         $this->post('/portal/departments', ['department_name' => 'Cider', 'department_sort_order' => 5, 'department_is_active' => 1, 'tax' => '8.25'])->assertSessionHasNoErrors();
         $this->assertSame('8.25', Department::where('department_slug', 'cider')->sole()->tax);
@@ -216,11 +219,11 @@ class DepartmentTaxTest extends TestCase
     public function test_the_field_shows_the_store_rate_that_counts_when_it_is_empty(): void
     {
         $url = "/portal/departments/{$this->beer->getKey()}";
-        $this->get($url)->assertOk()->assertSee('placeholder="9.75 (store tax rate)"', false)->assertSeeText('If empty, the store tax rate (store_tax_rate) is used: 9.75%.');
+        $this->get($url)->assertOk()->assertSee('placeholder="9.75 (store tax rate)"', false)->assertSeeText('If left empty, the default store tax rate (9.75%) will be used. 0 means its products are not taxed.');
 
         app(OptionService::class)->set('store_tax_rate', 9);
         request()->attributes->remove('store_options');
-        $this->get($url)->assertSee('placeholder="9 (store tax rate)"', false)->assertSeeText('is used: 9%.');
+        $this->get($url)->assertSee('placeholder="9 (store tax rate)"', false)->assertSeeText('the default store tax rate (9%) will be used');
         $this->get('/portal/departments/create')->assertOk()->assertSee('placeholder="9 (store tax rate)"', false);
     }
 
@@ -236,7 +239,7 @@ class DepartmentTaxTest extends TestCase
     /** @return array<string, array{0: mixed}> */
     public static function wrongRates(): array
     {
-        return ['text' => ['abc'], 'fraction' => ['0.07'], 'too high' => ['26'], 'with sign' => ['7%'], 'negative' => ['-1'], 'three decimals' => ['9.755'], 'list' => [['5']]];
+        return ['text' => ['abc'], 'fraction' => ['0.07'], 'too high' => ['100.01'], 'with sign' => ['7%'], 'negative' => ['-1'], 'three decimals' => ['9.755'], 'list' => [['5']]];
     }
 
     #[DataProvider('wrongRates')]

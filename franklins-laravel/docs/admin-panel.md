@@ -184,7 +184,7 @@ stays in its place (`docs/home-page.md`).
 `.env` before; the migration `2026_12_23_140000_add_store_settings` takes over what is still there. The Order Email and the Events / Enquiry Email are on the Email settings tab (`docs/emails.md`).
 
 - The card explains which tax rate counts: the department's, otherwise this one (`docs/checkout.md`, Tax).
-- Store Tax Rate (`store_tax_rate`): in percent, 9.75 is 9.75%; 0 for no tax, or 1 to 25 with at most two decimals (so 0.0975 typed by habit is refused). It can't be saved empty, and an empty or broken
+- Store Tax Rate (`store_tax_rate`): in percent, 9.75 is 9.75%; 0 for no tax, or 1 to 100 with at most two decimals (so 0.0975 typed by habit is refused). It can't be saved empty, and an empty or broken
   value in the database counts as 9.75%, never as 0%. Placed orders keep their rate until their items are edited. A
   shopper who is checking out while it changes is asked to look at the order again.
 - Display Timezone (`store_timezone`, default `America/Chicago` in `config/store.php`): every date and time on the website, in emails

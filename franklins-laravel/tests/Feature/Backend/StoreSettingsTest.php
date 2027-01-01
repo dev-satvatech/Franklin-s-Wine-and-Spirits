@@ -84,7 +84,7 @@ class StoreSettingsTest extends TestCase
     public function test_the_emails_are_on_the_email_settings_tab_only(): void
     {
         $this->get('/portal/storeback/setting')->assertOk()
-            ->assertSeeInOrder(['Store Settings', 'Store Tax Rate', 'value="9.75"', 'Delivery rules'], false)
+            ->assertSeeInOrder(['Store Settings', 'Store Tax Rate', 'min="0" max="100" step="0.01"', 'value="9.75"', 'Delivery rules'], false)
             ->assertDontSeeText('Order Email')->assertDontSeeText('Enquiry Email');
         $this->get('/portal/settings')->assertOk()->assertDontSeeText('Order Email')->assertDontSeeText('Enquiry Email')->assertDontSeeText('events email');
 
@@ -161,7 +161,7 @@ class StoreSettingsTest extends TestCase
     public static function wrongRates(): array
     {
         return ['empty' => [''], 'spaces' => ['  '], 'null' => [null], 'text' => ['abc'], 'fraction' => ['0.0975'], 'with sign' => ['9.75%'],
-            'below one' => ['0.5'], 'too high' => ['26'], 'negative' => ['-1'], 'three decimals' => ['9.755'], 'list' => [['5']]];
+            'below one' => ['0.5'], 'too high' => ['100.01'], 'negative' => ['-1'], 'three decimals' => ['9.755'], 'list' => [['5']]];
     }
 
     #[DataProvider('wrongRates')]
@@ -174,7 +174,7 @@ class StoreSettingsTest extends TestCase
 
     public function test_a_broken_tax_rate_in_the_database_never_becomes_zero(): void
     {
-        foreach (['', null, 'abc', [], true, 0.0975, 26, -1] as $broken) {
+        foreach (['', null, 'abc', [], true, 0.0975, 101, -1] as $broken) {
             app(OptionService::class)->set('store_tax_rate', $broken);
             $this->assertSame(0.0975, $this->settings()->taxRate(), json_encode($broken));
             $this->assertSame('9.75%', app(TaxCalculator::class)->rateLabel());

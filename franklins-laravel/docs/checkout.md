@@ -25,7 +25,7 @@ Every store rule is in `config/store.php`. The server enforces them; the pages a
 - **Which rate** (`TaxCalculator::rateFor`, the only place that decides it; cart, checkout, order creation and order editing all use it):
   1. The product's department has a rate (`departments.tax`): that rate. `0` is a rate and means no tax.
   2. The department has none (`NULL`), or the product has no department: the store tax rate (`store_tax_rate`).
-  Both are saved in percent (`9.75`, `7`). A value that is not 0 or 1 to 25 counts as none. Calculations and order lines use the fraction (`0.0975`, `StoreSettings::taxFraction`). The exemption lists in `config/store.php` come before both.
+  Both are saved in percent (`9.75`, `7`). A value that is not 0 or 1 to 100 counts as none. Calculations and order lines use the fraction (`0.0975`, `StoreSettings::taxFraction`). The exemption lists in `config/store.php` come before both.
 - Totals show the rate, "Tax (9.75%)". When the lines have different rates they show "Tax (mixed rates)" and every line shows its own.
 - A shopper who is checking out while a rate in their cart changes is asked to look at the order again (`CartSummary::signature`).
 - An order whose items are edited gets today's rates. A deleted product counts in the department it was sold under.

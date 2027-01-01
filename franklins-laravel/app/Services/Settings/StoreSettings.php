@@ -37,7 +37,7 @@ class StoreSettings
     /** In percent. 0 is allowed too; anything else below 1 is a fraction typed by mistake, 0.07 for 7. */
     public const MIN_TAX_RATE = 1;
 
-    public const MAX_TAX_RATE = 25;
+    public const MAX_TAX_RATE = 100;
 
     public function __construct(private readonly StoreDetails $details, private readonly OptionService $options) {}
 
