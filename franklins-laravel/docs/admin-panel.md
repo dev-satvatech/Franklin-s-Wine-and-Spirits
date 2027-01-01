@@ -191,6 +191,7 @@ stays in its place (`docs/home-page.md`).
 - Display Timezone (`store_timezone`, default `America/Chicago` in `config/store.php`): every date and time on the website, in emails
   and in the Admin Panel. The store has one zone, so opening hours, pickup and delivery times, the day a coupon ends, a 21st birthday and
   the log cleanup follow it too. An unknown zone counts as the default.
+- Tips at Checkout (`store_tips_enabled`): shows or hides the Tip card on the checkout page (`docs/checkout.md`, Tip).
 - Database Storage Timezone is shown as UTC and can't be changed. See `docs/conventions.md`, Dates and times.
 
 **Options.** Every row of the `options` table is a field, without a list of fields in the code. A new option shows up by itself:
@@ -327,7 +328,7 @@ To switch a menu link on when its page is built, add its `route` in `backend/par
 
 - **Numbers on the order tabs** follow the search and filters, so each one matches the list its tab opens. The number next to
   Orders in the side menu always counts every open order.
-- **Online sales**: the total of website orders placed (tax and delivery included), without cancelled and refunded orders. With cash on
+- **Online sales**: the total of website orders placed (delivery, tax and tips included), without cancelled and refunded orders. With cash on
   delivery this is not money received.
 - **Today** is compared with the same day last week up to the same time; 7 and 30 days with the days before them.
 - Days and times are the store's (`config/store.php`, `timezone`).
@@ -343,6 +344,5 @@ These are in the design and show on the pages, switched off:
 - New-order check with sound. An automatic sync with BottlePOS; inventory comes from a CSV file (`docs/bottlepos-import.md`).
 - The menu pages other than Dashboard, Orders, Customers, Reports, Inquiries, Notifications, Hours & delivery, Settings and Login logs.
 
-Two parts of the design have nothing behind them in this shop: tips and store credit. Tips are left out and store
-credit shows a dash. "Paid online" is left out of the payment filter, because the shop only takes payment at the door
+Store credit in the design has nothing behind it in this shop and shows a dash. "Paid online" is left out of the payment filter, because the shop only takes payment at the door
 or at pickup.

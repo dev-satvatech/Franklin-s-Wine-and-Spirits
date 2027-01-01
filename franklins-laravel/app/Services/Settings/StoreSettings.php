@@ -6,7 +6,7 @@ use DateTimeZone;
 use Illuminate\Support\Facades\DB;
 
 /**
- * The sales tax rate and the time zone: the "Store Settings" card on the Admin Panel's Storeback Setting page. And who gets the store's emails: the
+ * The sales tax rate, the time zone and whether customers can tip: the "Store Settings" card on the Admin Panel's Storeback Setting page. And who gets the store's emails: the
  * "Emails to the store" card on the Email settings tab.
  * Read together with the other store details, so in the same single query per request (StoreDetails). Without a saved
  * value, config/store.php counts.
@@ -21,10 +21,12 @@ class StoreSettings
 
     public const TIMEZONE = 'store_timezone';
 
+    public const TIPS = 'store_tips_enabled';
+
     /** On the Email settings tab, so not among the options of the other settings pages (OptionForm). */
     public const EMAILS = [self::ORDER_EMAIL, self::EVENTS_EMAIL];
 
-    public const KEYS = [...self::EMAILS, self::TAX_RATE, self::TIMEZONE];
+    public const KEYS = [...self::EMAILS, self::TAX_RATE, self::TIMEZONE, self::TIPS];
 
     /** Label and hint of each field. */
     public const FIELDS = [
@@ -32,6 +34,7 @@ class StoreSettings
         self::EVENTS_EMAIL => ['label' => 'Events / Enquiry Email', 'hint' => 'Gets event inquiries and event bookings. Empty: they go to the store email.'],
         self::TAX_RATE => ['label' => 'Store Tax Rate (%)', 'hint' => 'In percent: 9.75 is 9.75%, 0 is no tax. For products without a department tax rate. Counts for new orders, and for old ones when their items are edited.'],
         self::TIMEZONE => ['label' => 'Display Timezone', 'hint' => 'For every date and time on the website, in emails and here. Opening hours, pickup and delivery times are in this zone too.'],
+        self::TIPS => ['label' => 'Tips at Checkout', 'hint' => 'Customers can add a tip before they place an order. Off: the Tip card is hidden. Placed orders keep their tip.'],
     ];
 
     /** In percent. 0 is allowed too; anything else below 1 is a fraction typed by mistake, 0.07 for 7. */
@@ -49,6 +52,7 @@ class StoreSettings
             self::EVENTS_EMAIL => (string) config('store.events_email'),
             self::TAX_RATE => (float) config('store.tax.rate'),
             self::TIMEZONE => (string) config('store.timezone'),
+            self::TIPS => (bool) config('store.tip.enabled'),
         ];
     }
 
@@ -102,6 +106,13 @@ class StoreSettings
     public static function isTaxRate(mixed $rate): bool
     {
         return is_numeric($rate) && ($rate == 0 || $rate >= self::MIN_TAX_RATE) && $rate <= self::MAX_TAX_RATE && abs(round((float) $rate, 2) - (float) $rate) < 1e-9;
+    }
+
+    public function tipsEnabled(): bool
+    {
+        $enabled = $this->details->raw()[self::TIPS] ?? null;
+
+        return is_bool($enabled) ? $enabled : (bool) config('store.tip.enabled');
     }
 
     /**

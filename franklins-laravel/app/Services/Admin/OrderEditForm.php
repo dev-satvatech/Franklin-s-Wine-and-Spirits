@@ -61,7 +61,7 @@ class OrderEditForm
     {
         $o = $this->presenter->present($order);
         if ($price === null) {
-            return array_intersect_key($o, array_flip(['subtotal', 'promos', 'fee', 'tax', 'taxRate', 'total', 'delivery']));
+            return array_intersect_key($o, array_flip(['subtotal', 'promos', 'fee', 'tax', 'taxRate', 'tip', 'total', 'delivery']));
         }
         $codes = $order->appliedCoupons->pluck('order_applied_coupon_code', 'order_applied_coupon_id')->all()
             + array_map(fn (Coupon $c) => $c->coupon_code, $price->added);
@@ -78,6 +78,7 @@ class OrderEditForm
             'fee' => $price->feeCents === 0 ? 'Free' : Money::format($price->feeCents),
             'tax' => Money::format($price->taxCents),
             'taxRate' => $this->tax->labelFor(array_map(fn (CartLine $l) => $l->taxRate, $price->lines)),
+            'tip' => OrderPresenter::tip($price->tipCents, $order->order_tip_percent, $price->subtotalCents),
             'total' => Money::format($price->totalCents),
             'delivery' => $delivery,
         ];

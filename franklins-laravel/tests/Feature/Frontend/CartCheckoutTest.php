@@ -322,7 +322,7 @@ class CartCheckoutTest extends TestCase
             ->assertSee('<meta name="robots" content="noindex, nofollow">', false)
             ->assertSee('Tax (9.75%)')
             ->assertSee('$2.92')
-            ->assertSee('$32.91')
+            ->assertSee('$35.91') // with the 10% tip chosen at first
             ->assertSee('value="cod"', false);
     }
 

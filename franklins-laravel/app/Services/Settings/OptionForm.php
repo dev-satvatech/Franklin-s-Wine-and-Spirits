@@ -36,7 +36,7 @@ class OptionForm
         'Delivery rules' => '/^delivery_/',
         'Links and map' => '/^store_.*_url$/',
         'Address' => '/^store_(address|city|state|postal|country)/',
-        self::STORE => '/^store_(tax_rate|timezone)$/',
+        self::STORE => '/^store_(tax_rate|timezone|tips_enabled)$/',
         self::DETAILS => '/^store_/',
         'Media Management' => '/^media_/',
         'Maintenance Mode' => '/^maintenance_/',

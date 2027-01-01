@@ -36,6 +36,12 @@ class OrderPresenter
         return "DoorDash delivers this order, and its drivers can’t take payments. Call us at {$phone} to pay.";
     }
 
+    /** The tip's line in the totals; null without a tip. @return array{label: string, amount: string}|null */
+    public static function tip(int $tipCents, ?int $percent, int $subtotalCents): ?array
+    {
+        return $tipCents > 0 ? ['label' => TipCalculator::label($tipCents, $percent, $subtotalCents), 'amount' => Money::format($tipCents)] : null;
+    }
+
     /** @return array<string, mixed> */
     public function present(Order $order): array
     {
@@ -94,6 +100,7 @@ class OrderPresenter
             'fee' => Money::toCents($order->order_delivery_fee) === 0 ? 'Free' : Money::format(Money::toCents($order->order_delivery_fee)),
             'tax' => Money::format(Money::toCents($order->order_tax_total)),
             'taxRate' => $taxRate,
+            'tip' => self::tip(Money::toCents($order->order_tip_amount), $order->order_tip_percent, Money::toCents($order->order_subtotal)),
             'total' => Money::format(Money::toCents($order->order_total)),
             'notes' => $order->order_notes,
         ];

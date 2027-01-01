@@ -88,4 +88,16 @@ return [
         'exempt_categories' => [],
         'delivery_fee_taxable' => false,
     ],
+
+    /*
+    | Tip at checkout (owner request 2027-01-01, D117; App\Services\Orders\TipCalculator). A percentage counts on the item
+    | subtotal. Tips are not taxed. 'enabled' is a starting value: the Store Settings card on the Admin Panel's Storeback
+    | Setting page switches tips on and off.
+    */
+    'tip' => [
+        'enabled' => true,
+        'percents' => [10, 15, 18, 20],
+        'default' => 10,         // one of the percents
+        'max' => 500.00,         // most a custom tip can be, against typing mistakes
+    ],
 ];

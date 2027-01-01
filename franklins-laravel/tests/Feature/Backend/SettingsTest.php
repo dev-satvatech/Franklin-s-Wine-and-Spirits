@@ -105,7 +105,7 @@ class SettingsTest extends TestCase
 
         foreach (Option::all() as $option) {
             $this->assertSame(in_array($option->option_key, $onHours, true), str_contains($hours, 'name="options['.$option->option_id.']'), $option->option_key);
-            $onStoreback = preg_match('/^(delivery_|media_|store_(tax_rate|timezone)$)/', $option->option_key) === 1;
+            $onStoreback = preg_match('/^(delivery_|media_|store_(tax_rate|timezone|tips_enabled)$)/', $option->option_key) === 1;
             $this->assertSame($onStoreback, str_contains($storeback, 'name="options['.$option->option_id.']'), $option->option_key);
             $shown = str_contains($page->getContent(), 'name="options['.$option->option_id.']');
             $this->assertSame(! in_array($option->option_key, [Option::SITE_IMAGES, ...CacheSettings::KEYS, ...LogCleanup::KEYS, ...StoreSettings::EMAILS, ...$onHours], true) && ! $onStoreback, $shown, $option->option_key);

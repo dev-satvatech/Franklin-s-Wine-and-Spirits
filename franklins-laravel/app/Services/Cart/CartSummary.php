@@ -8,7 +8,7 @@ use App\Support\Money;
 /**
  * The cart worked out for one way of getting the order (pickup or delivery): lines, item subtotal, delivery
  * fee, any promo code discount, tax per line and in total, the order total, and anything that stops checkout.
- * All amounts in cents. Total = subtotal − discount + delivery fee + tax.
+ * All amounts in cents. Total = subtotal − discount + delivery fee + tax. A tip is chosen at checkout and comes on top (TipCalculator).
  */
 final readonly class CartSummary
 {
@@ -31,6 +31,7 @@ final readonly class CartSummary
         public array $promos = [],                // list<AppliedPromo>, in the order they were applied
         public bool $freeDeliveryByCoupon = false, // the delivery fee was waived by a code
         public string $deliveryTerms = '',        // the fee and from when it is free, as they are now
+        public bool $tipsEnabled = false,
     ) {}
 
     /** The code just tried (the last one), or null: used when a code is applied. */
@@ -89,6 +90,7 @@ final readonly class CartSummary
 
         $parts[] = 'delivery:'.$this->deliveryTerms;
         $parts[] = 'tax:'.$this->taxRateLabel;
+        $parts[] = 'tips:'.($this->tipsEnabled ? 'on' : 'off');
 
         return hash('sha256', implode('|', $parts));
     }
@@ -120,7 +122,7 @@ final readonly class CartSummary
             'fee' => $this->deliveryFee(),
             'discount' => $this->hasDiscount() ? $this->discount() : '',
             'tax' => $this->tax(),
-            'total' => $this->total(),
+            'total_cents' => $this->totalCents, // without a tip; order.js adds it
             'alert' => $this->blockers[0] ?? '',
             'free' => $this->freeDeliveryRemainingCents,
         ];

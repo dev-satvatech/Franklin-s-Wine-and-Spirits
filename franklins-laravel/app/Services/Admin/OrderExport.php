@@ -7,7 +7,7 @@ use App\Support\Money;
 /** The orders list as rows of a CSV file: the same tab, search, filters and order, without pages. */
 class OrderExport
 {
-    public const HEADINGS = ['Order', 'Placed', 'Status', 'Type', 'Town', 'Customer', 'Email', 'Phone', 'Payment', 'Units', 'Subtotal', 'Discount', 'Delivery fee', 'Tax', 'Total'];
+    public const HEADINGS = ['Order', 'Placed', 'Status', 'Type', 'Town', 'Customer', 'Email', 'Phone', 'Payment', 'Units', 'Subtotal', 'Discount', 'Delivery fee', 'Tax', 'Tip', 'Total'];
 
     public function __construct(
         private readonly OrderListing $listing,
@@ -30,7 +30,7 @@ class OrderExport
                 $row['phone'],
                 $row['payment']['label'],
                 (int) $order->units,
-                ...array_map(fn ($amount) => Money::toDecimal(Money::toCents($amount)), [$order->order_subtotal, $order->order_discount_total, $order->order_delivery_fee, $order->order_tax_total, $order->order_total]),
+                ...array_map(fn ($amount) => Money::toDecimal(Money::toCents($amount)), [$order->order_subtotal, $order->order_discount_total, $order->order_delivery_fee, $order->order_tax_total, $order->order_tip_amount, $order->order_total]),
             ];
         }
     }

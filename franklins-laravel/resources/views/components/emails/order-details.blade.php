@@ -37,6 +37,9 @@
 <tr><td style="padding:6px 0;">Delivery</td><td align="right" style="padding:6px 0;text-align:right;">{{ $o['fee'] }}</td></tr>
 @endif
 <tr><td style="padding:6px 0;">Tax ({{ $o['taxRate'] }})</td><td align="right" style="padding:6px 0;text-align:right;">{{ $o['tax'] }}</td></tr>
+@if (! empty($o['tip']))
+<tr><td style="padding:6px 0;">{{ $o['tip']['label'] }}</td><td align="right" style="padding:6px 0;text-align:right;">{{ $o['tip']['amount'] }}</td></tr>
+@endif
 <tr><td style="padding:10px 0;border-top:2px solid #5a192c;font-size:17px;font-weight:700;color:#21161b;">Total</td><td align="right" style="padding:10px 0;border-top:2px solid #5a192c;text-align:right;font-size:17px;font-weight:700;color:#21161b;">{{ $o['total'] }}</td></tr>
 </table>
 

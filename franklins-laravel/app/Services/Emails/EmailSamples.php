@@ -80,6 +80,7 @@ class EmailSamples
             'fee' => 'Free',
             'taxRate' => '9.75%',
             'tax' => '$7.31',
+            'tip' => null,
             'total' => '$82.31',
             'shipping' => $delivery ? $home : [],
             'instructions' => $delivery ? 'Ring the bell' : null,

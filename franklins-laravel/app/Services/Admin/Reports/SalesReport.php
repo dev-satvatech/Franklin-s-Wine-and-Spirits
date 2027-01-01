@@ -4,10 +4,10 @@ namespace App\Services\Admin\Reports;
 
 use App\Enums\Fulfilment;
 
-/** How much was sold. "Online sales" is the dashboard's figure: tax and delivery included. */
+/** How much was sold. "Online sales" is the dashboard's figure: delivery, tax and tips included. */
 class SalesReport implements ReportSource
 {
-    private const FIGURES = ['orders', 'gross', 'discount', 'net', 'fees', 'tax', 'total'];
+    private const FIGURES = ['orders', 'gross', 'discount', 'net', 'fees', 'tax', 'tips', 'total'];
 
     public function __construct(private readonly OrderFigures $figures) {}
 
@@ -22,9 +22,9 @@ class SalesReport implements ReportSource
         return new Report(
             cards: [
                 ReportCards::money('Net sales', $now['net'], $before['net'], $period->versus),
-                ReportCards::money('Online sales', $now['total'], $before['total'], 'With delivery and tax'),
+                ReportCards::money('Online sales', $now['total'], $before['total'], 'With delivery, tax and tips'),
                 ReportCards::count('Orders', $now['orders'], $before['orders'], $period->versus),
-                ReportCards::money('Average order', $average($now), $average($before), 'With delivery and tax'),
+                ReportCards::money('Average order', $average($now), $average($before), 'With delivery, tax and tips'),
             ],
             charts: [$this->chart($filters)],
             tables: [$table],
@@ -51,11 +51,12 @@ class SalesReport implements ReportSource
                 'net' => ['label' => 'Net sales', 'type' => 'money'],
                 'fees' => ['label' => 'Delivery fees', 'type' => 'money'],
                 'tax' => ['label' => 'Tax', 'type' => 'money'],
+                'tips' => ['label' => 'Tips', 'type' => 'money'],
                 'total' => ['label' => 'Online sales', 'type' => 'money'],
             ],
             rows: $rows,
             totals: array_combine(self::FIGURES, array_map(fn ($figure) => array_sum(array_column($rows, $figure)), self::FIGURES)),
-            note: 'Net sales are gross sales minus promo codes. Online sales add delivery fees and tax, and are not money received: customers pay at pickup or at the door.',
+            note: 'Net sales are gross sales minus promo codes. Online sales add delivery fees, tax and tips, and are not money received: customers pay at pickup or at the door.',
         );
     }
 

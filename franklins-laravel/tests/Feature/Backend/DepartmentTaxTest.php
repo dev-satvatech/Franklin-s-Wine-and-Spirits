@@ -118,7 +118,7 @@ class DepartmentTaxTest extends TestCase
         $this->assertSame([700, 975], array_map(fn ($l) => $l->taxCents, $summary->lines));
         $this->assertSame([1675, 21675], [$summary->taxCents, $summary->totalCents]);
         $this->get(route('cart'))->assertOk()->assertSeeText('Tax (mixed rates)')->assertSeeText('Tax $7.00 (7%)')->assertSeeText('Tax $9.75 (9.75%)');
-        $this->get(route('checkout'))->assertOk()->assertSeeText('Tax (mixed rates)')->assertSeeText('Tax $7.00 (7%)')->assertSeeText('$216.75');
+        $this->get(route('checkout'))->assertOk()->assertSeeText('Tax (mixed rates)')->assertSeeText('Tax $7.00 (7%)')->assertSeeText('$236.75'); // with the 10% tip chosen at first
 
         $this->checkout()->assertSessionHasNoErrors();
         $order = Order::with('items')->sole();

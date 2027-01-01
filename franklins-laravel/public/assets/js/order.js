@@ -8,7 +8,7 @@
  *             answer replaces the cart body and updates the header count (no page reload).
  *   Checkout: shows the pickup or delivery panel, swaps the totals from data-totals, fills the day and time
  *             lists from data-slots (built on the server in store time), and checks the form with the same
- *             messages as the server before it is sent. Guests can sign in without leaving the page.
+ *             messages as the server before it is sent, and adds the chosen tip to the total. Guests can sign in without leaving the page.
  *             Without JavaScript every form still works.
  */
 (function () {
@@ -196,6 +196,7 @@
   function initCheckout() {
     var form = root.querySelector('[data-checkout-form]');
     var totals = JSON.parse(root.getAttribute('data-totals') || '{}');
+    var tips = JSON.parse(root.getAttribute('data-tips') || '{}'); // percentage => cents
     var slots = JSON.parse(root.getAttribute('data-slots') || '{}');
     var oldTimes = JSON.parse(root.getAttribute('data-old-times') || '{}');
     // Looked up each time: signing in on the page replaces the order summary they are in.
@@ -238,6 +239,62 @@
       sync();
     });
 
+    /* ---- tip: part of the total the page shows; the server works it out again (TipCalculator) ---- */
+    var tipCard = form.querySelector('[data-tip]'); // null while tips are switched off
+
+    function tipChoice() {
+      var chosen = tipCard && tipCard.querySelector('[data-tip-choice]:checked');
+      return chosen ? chosen.value : '';
+    }
+
+    // The custom amount in cents, or null when it can't be used.
+    function customTip() {
+      var typed = document.getElementById('tip-custom').value.replace(/[\s,$]/g, '');
+      var cents = /^(\d+(\.\d{1,2})?|\.\d{1,2})$/.test(typed) ? Math.round(parseFloat(typed) * 100) : null;
+      return cents !== null && cents <= Number(tipCard.getAttribute('data-tip-max')) ? cents : null;
+    }
+
+    function tipCents() {
+      var choice = tipChoice();
+      return choice === 'custom' ? customTip() || 0 : tips[choice] || 0;
+    }
+
+    function money(cents) {
+      return '$' + (cents / 100).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    }
+
+    if (tipCard) {
+      var customInput = document.getElementById('tip-custom');
+      tipCard.addEventListener('change', function (event) {
+        if (!event.target.matches('[data-tip-choice]')) return;
+        setError('tip-custom', '');
+        refreshTotal();
+      });
+      customInput.addEventListener('input', refreshTotal);
+      var applyTip = function () {
+        var cents = customTip();
+        setError('tip-custom', cents === null ? tipCard.getAttribute('data-tip-message') : '');
+        if (cents === null) customInput.focus();
+        else customInput.value = (cents / 100).toFixed(2);
+        refreshTotal();
+      };
+      tipCard.querySelector('[data-tip-apply]').addEventListener('click', applyTip);
+      // Enter applies the tip; it must not place the order.
+      customInput.addEventListener('keydown', function (event) {
+        if (event.key !== 'Enter') return;
+        event.preventDefault();
+        applyTip();
+      });
+    }
+
+    function refreshTotal() {
+      var t = totals[mode()];
+      if (!t) return;
+      var tip = tipCents();
+      root.querySelectorAll('[data-tip-amount], [data-tip-total]').forEach(function (el) { el.textContent = money(tip); });
+      root.querySelector('[data-total]').textContent = money(t.total_cents + tip);
+    }
+
     /* ---- pickup or delivery: panels, wording and totals ---- */
     var deliveryFields = ['street', 'city', 'zip'];
 
@@ -260,7 +317,7 @@
       if (t) {
         root.querySelector('[data-fee-cell]').textContent = t.fee;
         root.querySelector('[data-tax]').textContent = t.tax;
-        root.querySelector('[data-total]').textContent = t.total;
+        refreshTotal();
         alertBox().textContent = t.alert || '';
         alertBox().hidden = !t.alert;
       }
@@ -339,6 +396,7 @@
       check('dob-month', !dobMessage, dobMessage);
 
       check('id-confirm', document.getElementById('id-confirm').checked, 'Confirm that you are 21 or older and will show ID.');
+      if (tipChoice() === 'custom') check('tip-custom', customTip() !== null, tipCard.getAttribute('data-tip-message'));
       return errors;
     }
 
@@ -471,6 +529,8 @@
           var page = new DOMParser().parseFromString(html, 'text/html');
           var fresh = page.querySelector('[data-checkout]');
           if (!fresh || page.querySelector('[data-signin-dialog]')) throw new Error('checkout');
+          // Tips were switched on or off in the meantime: the page needs its Tip card, or has one too many.
+          if (!fresh.querySelector('[data-tip]') !== !tipCard) throw new Error('checkout');
 
           // Signing in changes the session, so every form needs the new token.
           var token = page.querySelector('meta[name="csrf-token"]').content;
@@ -502,6 +562,7 @@
           root.querySelector('[data-order-summary]').innerHTML = fresh.querySelector('[data-order-summary]').innerHTML;
           var cartGrew = root.querySelector('[data-item-count]').textContent !== countBefore;
           totals = JSON.parse(fresh.getAttribute('data-totals') || '{}');
+          tips = JSON.parse(fresh.getAttribute('data-tips') || '{}');
           refresh();
 
           // The header and phone menu: Account instead of Login/Register, and the account cart's count.

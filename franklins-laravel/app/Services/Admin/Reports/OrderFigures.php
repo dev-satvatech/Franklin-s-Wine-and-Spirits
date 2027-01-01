@@ -18,7 +18,7 @@ use Illuminate\Database\Query\Builder;
 class OrderFigures
 {
     /** Added up over orders. Net sales = subtotal − discount. */
-    private const SUMS = 'COUNT(*) AS orders, SUM(order_subtotal) AS gross, SUM(order_discount_total) AS discount, SUM(order_delivery_fee) AS fees, SUM(order_tax_total) AS tax, SUM(order_total) AS total';
+    private const SUMS = 'COUNT(*) AS orders, SUM(order_subtotal) AS gross, SUM(order_discount_total) AS discount, SUM(order_delivery_fee) AS fees, SUM(order_tax_total) AS tax, SUM(order_tip_amount) AS tips, SUM(order_total) AS total';
 
     /** Orders placed in the period, or in the one before it, whatever their status. */
     public function placed(ReportPeriod $period, string $type = '', bool $previous = false): Builder
@@ -35,7 +35,7 @@ class OrderFigures
             ->whereNotIn('orders.order_status', [OrderStatus::Cancelled->value, OrderStatus::Refunded->value]);
     }
 
-    /** @return array{orders: int, gross: int, discount: int, net: int, fees: int, tax: int, total: int} money in cents */
+    /** @return array{orders: int, gross: int, discount: int, net: int, fees: int, tax: int, tips: int, total: int} money in cents */
     public function totals(Builder $orders): array
     {
         return $this->inCents((array) $orders->selectRaw(self::SUMS)->first());
@@ -85,7 +85,7 @@ class OrderFigures
     /** @param  array<string, mixed>  $row  @return array<string, int> */
     private function inCents(array $row): array
     {
-        $cents = array_map(Money::toCents(...), array_intersect_key($row, array_flip(['gross', 'discount', 'fees', 'tax', 'total'])));
+        $cents = array_map(Money::toCents(...), array_intersect_key($row, array_flip(['gross', 'discount', 'fees', 'tax', 'tips', 'total'])));
 
         return ['orders' => (int) $row['orders'], 'net' => $cents['gross'] - $cents['discount']] + $cents;
     }

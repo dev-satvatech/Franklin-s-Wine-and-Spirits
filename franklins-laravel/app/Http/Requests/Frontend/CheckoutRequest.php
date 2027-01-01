@@ -6,17 +6,19 @@ use App\Enums\AddressType;
 use App\Models\UserAddress;
 use App\Services\Orders\DeliveryArea;
 use App\Services\Orders\FulfilmentSlots;
+use App\Services\Orders\TipCalculator;
 use App\Services\Settings\DeliveryRules;
 use App\Services\Settings\StoreSettings;
 use App\Support\UsPhone;
 use Carbon\CarbonImmutable;
+use Closure;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\Validator;
 
 /**
  * Checks the checkout form on the server: contact details, pickup or delivery (town, ZIP, a real time
- * slot), age 21+ and ID confirmation, and cash-on-delivery payment. order.js checks the same things in the
+ * slot), age 21+ and ID confirmation, the tip and cash-on-delivery payment. order.js checks the same things in the
  * browser first, with the same messages, but only this check counts.
  *
  * address_id: a signed-in customer's saved shipping address, or "new" (the default) for the typed one. The saved
@@ -65,6 +67,7 @@ class CheckoutRequest extends FormRequest
         $delivery = $this->input('mode') === 'delivery';
         $mode = $delivery ? 'delivery' : 'pickup';
         $typed = $delivery && ! $this->usesSavedAddress;
+        $tips = app(TipCalculator::class);
 
         return [
             'signature' => ['required', 'string', 'size:64'],
@@ -88,6 +91,11 @@ class CheckoutRequest extends FormRequest
             'id_confirm' => ['accepted'],
             // Cash on delivery only (D048): "pay at pickup" or "pay the driver".
             'payment' => ['required', Rule::in(['cod'])],
+            // While tips are off, OrderPlacer leaves these out. Without a choice there is no tip.
+            'tip' => $tips->enabled() ? ['nullable', 'string', Rule::in($tips->choices())] : ['exclude'],
+            'tip_custom' => $tips->enabled() && $this->input('tip') === TipCalculator::CUSTOM
+                ? ['bail', 'required', fn (string $attribute, mixed $value, Closure $fail) => $tips->customCents($value) === null ? $fail($tips->customMessage()) : null]
+                : ['exclude'],
             'notes' => ['nullable', 'string', 'max:1000'],
         ];
     }
@@ -107,6 +115,8 @@ class CheckoutRequest extends FormRequest
             'dob_year.*' => 'Enter your date of birth as MM, DD and YYYY.',
             'id_confirm.accepted' => 'Confirm that you are 21 or older and will show ID.',
             'payment.*' => 'Choose how you will pay.',
+            'tip.*' => 'Choose a tip.',
+            'tip_custom.required' => app(TipCalculator::class)->customMessage(),
             'signature.*' => 'Your cart changed. Please check your order again.',
         ];
     }
@@ -164,6 +174,8 @@ class CheckoutRequest extends FormRequest
             'dob' => $this->dateOfBirth,
             'save_address' => $delivery && ! $this->usesSavedAddress && $this->boolean('save_address'),
             'scheduled_for' => $this->scheduledFor?->utc(),
+            'tip' => $this->validated('tip'),
+            'tip_custom' => $this->validated('tip_custom'),
             'notes' => $this->filled('notes') ? (string) $this->input('notes') : null,
             'address' => $delivery ? $this->deliveryAddress() : null,
         ];

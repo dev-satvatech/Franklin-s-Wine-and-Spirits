@@ -15,7 +15,7 @@ use Illuminate\Database\Query\Builder;
  */
 class PaymentReport implements ReportSource
 {
-    private const FIGURES = ['orders', 'net', 'fees', 'tax', 'collected', 'refunded', 'refunded_tax', 'kept'];
+    private const FIGURES = ['orders', 'net', 'fees', 'tax', 'tips', 'collected', 'refunded', 'refunded_tax', 'kept'];
 
     public function __construct(private readonly OrderFigures $figures) {}
 
@@ -57,6 +57,7 @@ class PaymentReport implements ReportSource
                 'net' => ['label' => 'Net sales', 'type' => 'money'],
                 'fees' => ['label' => 'Delivery fees', 'type' => 'money'],
                 'tax' => ['label' => 'Tax', 'type' => 'money'],
+                'tips' => ['label' => 'Tips', 'type' => 'money'],
                 'collected' => ['label' => 'Collected', 'type' => 'money'],
                 'refunded' => ['label' => 'Refunded', 'type' => 'money'],
                 'refunded_tax' => ['label' => 'Tax in refunds', 'type' => 'money'],
@@ -70,7 +71,7 @@ class PaymentReport implements ReportSource
 
     private static function sums(): string
     {
-        return 'COUNT(*) AS orders, SUM(order_subtotal - order_discount_total) AS net, SUM(order_delivery_fee) AS fees, SUM(order_tax_total) AS tax, SUM(payment_amount) AS amount';
+        return 'COUNT(*) AS orders, SUM(order_subtotal - order_discount_total) AS net, SUM(order_delivery_fee) AS fees, SUM(order_tax_total) AS tax, SUM(order_tip_amount) AS tips, SUM(payment_amount) AS amount';
     }
 
     /** Payments made in the period, also ones refunded later. */
@@ -103,7 +104,7 @@ class PaymentReport implements ReportSource
     /** @param  array<string, mixed>  $row  @return array<string, int> */
     private function paidFigures(array $row): array
     {
-        return ['orders' => (int) $row['orders'], 'net' => Money::toCents($row['net']), 'fees' => Money::toCents($row['fees']), 'tax' => Money::toCents($row['tax']), 'collected' => Money::toCents($row['amount'])];
+        return ['orders' => (int) $row['orders'], 'net' => Money::toCents($row['net']), 'fees' => Money::toCents($row['fees']), 'tax' => Money::toCents($row['tax']), 'tips' => Money::toCents($row['tips']), 'collected' => Money::toCents($row['amount'])];
     }
 
     /** @param  array<string, mixed>  $row  @return array<string, int> */

@@ -11,6 +11,7 @@ use App\Models\ProductItem;
 use App\Models\User;
 use App\Services\Coupons\CouponCalculator;
 use App\Services\Orders\TaxCalculator;
+use App\Services\Orders\TipCalculator;
 use App\Services\Products\ProductImageResolver;
 use App\Services\Settings\DeliveryRules;
 use App\Support\Money;
@@ -37,6 +38,7 @@ class CartService
         private readonly ProductImageResolver $images,
         private readonly CouponCalculator $coupons,
         private readonly DeliveryRules $rules,
+        private readonly TipCalculator $tips,
     ) {}
 
     /** The current shopper's cart; with $create, one is made when there is none. */
@@ -357,6 +359,7 @@ class CartService
             promos: $promos,
             deliveryTerms: implode('/', [$this->rules->feeCents(), $this->rules->freeOverCents()]),
             freeDeliveryByCoupon: $couponFreeDelivery && $mode === 'delivery' && $subtotal < $this->rules->freeOverCents(),
+            tipsEnabled: $this->tips->enabled(),
         );
     }
 

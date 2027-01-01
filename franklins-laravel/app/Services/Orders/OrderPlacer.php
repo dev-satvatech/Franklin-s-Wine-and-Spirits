@@ -38,7 +38,7 @@ use Throwable;
  * In one database transaction it locks the BottlePOS records being bought, works the cart out again with
  * today's prices and stock, and stops if anything changed since the shopper saw the checkout page. Then it
  * saves the order, the delivery address, a snapshot of every line (name, size, GTIN, BottlePOS ID, price
- * paid, tax), each promo code used (copied, and counted towards its limits) and a COD payment that is pending: an order is never treated as paid just because it was
+ * paid, tax), the tip, each promo code used (copied, and counted towards its limits) and a COD payment that is pending: an order is never treated as paid just because it was
  * placed. A guest's order goes to the account behind their email, which is created here if there is none
  * (GuestAccounts). Nothing is written to BottlePOS. Emails go out after the transaction commits.
  */
@@ -52,11 +52,13 @@ class OrderPlacer
         private readonly DeliveryRules $rules,
         private readonly StoreSettings $settings,
         private readonly EmailSender $emails,
+        private readonly TipCalculator $tips,
     ) {}
 
     /**
      * @param  array{mode: string, signature: string, first_name: string, last_name: string, email: string, phone: string,
      *               dob: CarbonImmutable, save_address: bool,
+     *               tip?: string|null, tip_custom?: string|null,
      *               scheduled_for: CarbonImmutable|null, notes: string|null, address: array<string, string|null>|null}  $data
      *
      * @throws CheckoutException
@@ -95,6 +97,8 @@ class OrderPlacer
                 $this->addresses->saveFromCheckout($user, $data);
             }
 
+            $tip = $this->tips->cents($summary->subtotalCents, $data['tip'] ?? null, $data['tip_custom'] ?? null);
+            $total = Money::toDecimal($summary->totalCents + $tip);
             $now = now();
             $order = Order::create([
                 'user_id' => $user?->getKey(),
@@ -113,7 +117,9 @@ class OrderPlacer
                 'order_discount_total' => Money::toDecimal($summary->discountCents),
                 'order_delivery_fee' => Money::toDecimal($summary->deliveryFeeCents),
                 'order_tax_total' => Money::toDecimal($summary->taxCents),
-                'order_total' => Money::toDecimal($summary->totalCents),
+                'order_tip_amount' => Money::toDecimal($tip),
+                'order_tip_percent' => $tip > 0 && $data['tip'] !== TipCalculator::CUSTOM ? (int) $data['tip'] : null,
+                'order_total' => $total,
                 'order_age_confirmed_at' => $now,
                 'order_placed_at' => $now,
             ]);
@@ -145,7 +151,7 @@ class OrderPlacer
             $order->payments()->create([
                 'payment_method' => PaymentMethod::Cod,
                 'payment_status' => PaymentStatus::Pending,
-                'payment_amount' => Money::toDecimal($summary->totalCents),
+                'payment_amount' => $total,
             ]);
 
             $this->carts->clear($cart);

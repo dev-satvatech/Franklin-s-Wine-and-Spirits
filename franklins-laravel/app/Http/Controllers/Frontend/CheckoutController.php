@@ -8,10 +8,13 @@ use App\Http\Requests\Frontend\CheckoutRequest;
 use App\Models\User;
 use App\Models\UserAddress;
 use App\Services\Cart\CartService;
+use App\Services\Cart\CartSummary;
 use App\Services\Orders\CheckoutException;
 use App\Services\Orders\DeliveryArea;
 use App\Services\Orders\FulfilmentSlots;
 use App\Services\Orders\OrderPlacer;
+use App\Services\Orders\TipCalculator;
+use App\Support\Money;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -21,7 +24,7 @@ class CheckoutController extends Controller
     public function __construct(private readonly CartService $cart) {}
 
     /** Checkout page. An empty cart goes back to the cart page. */
-    public function index(Request $request, FulfilmentSlots $slots, DeliveryArea $area): Response|RedirectResponse
+    public function index(Request $request, FulfilmentSlots $slots, DeliveryArea $area, TipCalculator $tips): Response|RedirectResponse
     {
         $cart = $this->cart->current();
         $mode = old('mode', $this->cart->mode()) === 'delivery' ? 'delivery' : 'pickup';
@@ -39,6 +42,7 @@ class CheckoutController extends Controller
                 'pickup' => $this->cart->summary($cart, 'pickup')->toDisplay(),
                 'delivery' => $this->cart->summary($cart, 'delivery')->toDisplay(),
             ],
+            'tip' => $this->tip($summary, $tips),
             'slots' => ['pickup' => $slots->days('pickup'), 'delivery' => $slots->days('delivery')],
             'user' => $user,
             'addresses' => $user ? $this->savedAddresses($user, $area) : [],
@@ -46,6 +50,32 @@ class CheckoutController extends Controller
 
         // With a date of birth and saved addresses on it, the browser must not keep a copy to show after signing out.
         return $user ? $response->header('Cache-Control', 'no-store, private') : $response;
+    }
+
+    /**
+     * The Tip card and the order total with the tip. A percentage is the same for pickup and delivery.
+     *
+     * @return array<string, mixed>
+     */
+    private function tip(CartSummary $summary, TipCalculator $tips): array
+    {
+        $choice = old('tip', $tips->defaultChoice());
+        $choice = in_array($choice, $tips->choices(), true) ? $choice : $tips->defaultChoice();
+        $custom = is_string(old('tip_custom')) ? old('tip_custom') : '';
+        $cents = $tips->cents($summary->subtotalCents, $choice, $custom);
+        $percents = $tips->percents();
+
+        return [
+            'enabled' => $tips->enabled(),
+            'choices' => array_combine($percents, array_map(fn (int $p) => "{$p}%", $percents)) + [TipCalculator::CUSTOM => 'Custom'],
+            'choice' => $choice,
+            'custom' => $custom,
+            'amounts' => $tips->amounts($summary->subtotalCents),
+            'amount' => Money::format($cents),
+            'total' => Money::format($summary->totalCents + $cents),
+            'max' => $tips->maxCents(),
+            'message' => $tips->customMessage(),
+        ];
     }
 
     /**
