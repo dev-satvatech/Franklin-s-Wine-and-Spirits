@@ -106,9 +106,10 @@ abstract class DoorDashTestCase extends TestCase
         return $this->postJson(route('admin.orders.doordash.rate', $order));
     }
 
-    protected function book(Order $order): TestResponse
+    /** @param  array<string, mixed>  $more */
+    protected function book(Order $order, array $more = []): TestResponse
     {
-        return $this->postJson(route('admin.orders.doordash.book', $order), ['rate' => $this->trip($order)->getKey()]);
+        return $this->postJson(route('admin.orders.doordash.book', $order), $more + ['rate' => $this->trip($order)->getKey()]);
     }
 
     /** A booked driver. */

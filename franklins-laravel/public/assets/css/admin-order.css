@@ -326,6 +326,14 @@
 .rate__sums dd { margin: 0; font-weight: 500; font-variant-numeric: tabular-nums; }
 .rate__sums .rate__total { padding-top: 8px; border-top: 1px solid var(--border); font-size: 16px; }
 .rate__sums .rate__total dt, .rate__sums .rate__total dd { font-weight: 600; color: var(--text); }
+.rate__sums .rate__tip { align-items: center; }
+.rate__money { display: inline-flex; align-items: center; gap: 6px; }
+.rate__money input { width: 96px; min-height: 44px; padding: 0 12px; border: 1px solid var(--border-strong); border-radius: var(--radius-sm); background: var(--surface); color: var(--text); font: inherit; text-align: right; }
+.rate__money input:focus-visible { outline: none; box-shadow: var(--focus-ring); }
+.rate__money input[aria-invalid="true"] { border-color: var(--danger-dot); }
+.rate__warning { display: flex; align-items: center; gap: 10px; margin: 0; padding: 12px 14px; border: 1px solid #FEDF89; border-radius: var(--radius); background: var(--warning-soft); color: #93370D; font-size: 14px; }
+.rate__warning[hidden] { display: none; }
+.rate__warning svg { flex: none; width: 20px; height: 20px; }
 .rate [data-rate-left] { font-variant-numeric: tabular-nums; color: var(--text); }
 .pay-note { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 12px; padding: 12px 14px; border: 1px solid #FEDF89; border-radius: var(--radius); background: var(--warning-soft); color: #93370D; font-size: 14px; }
 .pay-note > svg { flex: none; width: 20px; height: 20px; }

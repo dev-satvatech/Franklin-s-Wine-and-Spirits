@@ -171,12 +171,29 @@ class DoorDashPagesTest extends DoorDashTestCase
         $this->assertSame(1, substr_count($page->getContent(), 'Maria Lopez'));
 
         $csv = $this->get(route('admin.reports.export', 'doordash'))->assertOk()->streamedContent();
-        $this->assertStringContainsString('"Customer charge","DoorDash cost",Difference', $csv);
-        $this->assertStringContainsString('5.00,25.85,-20.85', $csv);
-        $this->assertStringContainsString('12.00,25.85,-13.85', $csv);
+        $this->assertStringContainsString('"Customer charge","Customer tip","Driver tip","DoorDash cost",Difference', $csv);
+        $this->assertStringContainsString('5.00,0.00,0.00,25.85,-20.85', $csv);
+        $this->assertStringContainsString('12.00,0.00,0.00,25.85,-13.85', $csv);
         foreach (['charge', 'cost', 'difference', 'order', 'booked'] as $sort) {
             $this->get(route('admin.reports.show', ['report' => 'doordash', 'sort' => $sort, 'dir' => 'asc']))->assertOk();
         }
         $this->get(route('admin.reports.show', ['report' => 'doordash', 'period' => 'yesterday']))->assertSee('no DoorDash driver was booked');
+    }
+
+    public function test_the_report_has_the_customers_and_the_drivers_tip(): void
+    {
+        $tipped = $this->order(['order_first_name' => 'Tina', 'order_tip_amount' => 6]);
+        $this->rate($tipped);
+        $this->book($tipped, ['tip' => '8'])->assertOk();
+        $cancelled = $this->order(['order_first_name' => 'Nora', 'order_tip_amount' => 3]);
+        $this->rate($cancelled);
+        $this->book($cancelled, ['tip' => '3'])->assertOk();
+        $this->webhook($this->trip($cancelled), 'DELIVERY_CANCELLED'); // the driver gets nothing, the customer's tip stays until the order is cancelled
+
+        $csv = $this->get(route('admin.reports.export', 'doordash'))->assertOk()->streamedContent();
+        $this->assertStringContainsString('5.00,6.00,8.00,18.00,-7.00', $csv);
+        $this->assertStringContainsString('5.00,3.00,0.00,0.00,8.00', $csv);
+        $this->assertStringContainsString('10.00,9.00,8.00,18.00,1.00', $csv); // totals
+        $this->get(route('admin.reports.show', 'doordash'))->assertOk()->assertSee('Driver tip')->assertSee('$19.00');
     }
 }

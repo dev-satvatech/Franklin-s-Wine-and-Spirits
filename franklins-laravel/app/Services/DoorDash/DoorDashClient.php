@@ -28,9 +28,10 @@ class DoorDashClient
     }
 
     /** Books the driver for a rate. @return array<string, mixed> @throws DoorDashException */
-    public function accept(DoorDashEnvironment $environment, string $id, int $orderNumber): array
+    public function accept(DoorDashEnvironment $environment, string $id, int $orderNumber, int $tipCents): array
     {
-        return $this->send($environment, DoorDashAction::Booking, 'POST', "/quotes/{$id}/accept", $id, $orderNumber, [], fn () => 'DoorDash accepted the booking.');
+        return $this->send($environment, DoorDashAction::Booking, 'POST', "/quotes/{$id}/accept", $id, $orderNumber, ['tip' => $tipCents],
+            fn () => 'DoorDash accepted the booking'.($tipCents > 0 ? ', with a tip of '.Money::format($tipCents) : '').'.');
     }
 
     /** @return array<string, mixed> @throws DoorDashException */

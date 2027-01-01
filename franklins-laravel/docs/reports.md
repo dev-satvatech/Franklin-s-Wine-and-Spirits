@@ -22,6 +22,7 @@ A new report needs a class that implements `ReportSource` and a line in each `ma
 - Sales, Products and Coupons count an order on the day it was **placed**, without cancelled and refunded ones. An order that is cancelled
   or refunded later drops out of that day.
 - Orders counts every status. **Time to complete** leaves out orders for a chosen time, because those are meant to wait.
+  Its tips are what customers added, without cancelled and refunded orders; driver tips are in the DoorDash report.
 - Payments & tax counts a payment on the day staff **completed** the order, and a refund on the day they recorded it.
   "Still to collect" is right now, whatever the period.
 - DoorDash counts an order on the day its first driver was booked, and only Production deliveries (`docs/doordash.md`).

@@ -33,7 +33,7 @@
       <div class="partner__grid">
         <div class="info"><span class="info__label">{{ $trip['pickedUp'] ? 'Picked up' : 'Estimated pickup' }}</span><span class="info__strong">{{ $trip['pickedUp'] ?? $trip['pickupEta'] ?? '—' }}</span></div>
         <div class="info"><span class="info__label">{{ $trip['delivered'] ? 'Delivered' : 'Estimated drop-off' }}</span><span class="info__strong">{{ $trip['delivered'] ?? $trip['dropoffEta'] ?? '—' }}</span></div>
-        <div class="info"><span class="info__label">DoorDash cost</span><span class="info__strong">{{ $trip['cost'] }}</span>@if ($trip['returnFee'])<span class="info__muted">With {{ $trip['returnFee'] }} for the return (estimated)</span>@endif</div>
+        <div class="info"><span class="info__label">DoorDash cost</span><span class="info__strong">{{ $trip['cost'] }}</span>@if ($trip['tip'])<span class="info__muted">With a driver tip of {{ $trip['tip'] }}</span>@endif @if ($trip['returnFee'])<span class="info__muted">With {{ $trip['returnFee'] }} for the return (estimated)</span>@endif</div>
         <div class="info"><span class="info__label">Support number</span><span class="info__strong">{{ $trip['support'] ?? '—' }}</span></div>
         <div class="info"><span class="info__label">Booked</span><span class="info__strong">{{ $trip['booked'] ?? '—' }}</span>@if ($trip['bookedBy'])<span class="info__muted">By {{ $trip['bookedBy'] }}</span>@endif</div>
         @if ($trip['dasher'])<div class="info"><span class="info__label">Driver</span><span class="info__strong">{{ $trip['dasher'] }}</span></div>@endif
@@ -86,10 +86,20 @@
       <dl class="rate__sums">
         <div><dt>DoorDash fee</dt><dd>{{ $rate['fee'] }}</dd></div>
         @if ($rate['tax'])<div><dt>Tax</dt><dd>{{ $rate['tax'] }}</dd></div>@endif
-        <div class="rate__total"><dt>The store pays</dt><dd>{{ $rate['cost'] }}</dd></div>
+        <div class="rate__tip">
+          <dt><label for="driver-tip">Driver tip</label></dt>
+          <dd>
+            <span class="rate__money">$<input id="driver-tip" name="tip" type="text" inputmode="decimal" maxlength="12" autocomplete="off" form="doordash-book" value="{{ $rate['tipTyped'] }}" aria-describedby="driver-tip-note"
+              data-tip data-without-tip="{{ $rate['cents']['withoutTip'] }}" data-customer="{{ $rate['cents']['customer'] }}" data-customer-tip="{{ $rate['cents']['customerTip'] }}" data-max="{{ $d['maxTip'] }}" data-message="{{ $d['tipMessage'] }}"></span>
+          </dd>
+        </div>
+        <div class="rate__total"><dt>The store pays</dt><dd data-rate-cost>{{ $rate['cost'] }}</dd></div>
         <div><dt>The customer’s delivery charge</dt><dd>{{ $rate['customerFee'] }}</dd></div>
-        <div><dt>Difference</dt><dd>{{ $rate['difference'] }}</dd></div>
+        <div><dt>The customer’s tip</dt><dd>{{ $rate['customerTip'] }}</dd></div>
+        <div><dt>Difference</dt><dd data-rate-difference>{{ $rate['difference'] }}</dd></div>
       </dl>
+      {{-- A warning only: the driver can be booked with a higher tip. --}}
+      <div id="driver-tip-note" role="status"><p class="rate__warning" data-tip-warning hidden><x-backend.icon name="alert" /><span></span></p></div>
       <div class="partner__grid">
         <div class="info"><span class="info__label">Estimated pickup</span><span class="info__strong">{{ $rate['pickupEta'] ?? '—' }}</span></div>
         <div class="info"><span class="info__label">Estimated drop-off</span><span class="info__strong">{{ $rate['dropoffEta'] ?? '—' }}</span></div>
@@ -99,7 +109,7 @@
       @endif
       <p class="partner__hint" data-rate-valid>Nothing is booked yet. This rate can be booked for another <strong data-rate-left>{{ intdiv($rate['expiresIn'], 60) }}:{{ str_pad($rate['expiresIn'] % 60, 2, '0', STR_PAD_LEFT) }}</strong>.</p>
       <div class="doordash__actions">
-        <form method="post" action="{{ route('admin.orders.doordash.book', $o['number']) }}" data-once data-ajax="doordash" data-failed="The driver was not booked" data-rate-book>
+        <form method="post" action="{{ route('admin.orders.doordash.book', $o['number']) }}" id="doordash-book" data-once data-ajax="doordash" data-failed="The driver was not booked" data-rate-book>
           @csrf
           <input type="hidden" name="rate" value="{{ $rate['id'] }}">
           <button type="submit" class="btn btn--primary" data-busy="Booking…">Confirm booking</button>

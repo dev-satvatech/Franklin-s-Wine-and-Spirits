@@ -32,7 +32,7 @@
             </td>
             <td data-label="Booked"><span class="cell-stack"><span>{{ $row['bookedDate'] }} {{ $row['bookedTime'] }}</span><small>{{ $row['bookedBy'] ? 'By '.$row['bookedBy'] : '' }}</small></span></td>
             <td data-label="Delivery ID" class="col-id"><a href="{{ $row['url'] }}">{{ $row['externalId'] }}</a></td>
-            <td data-label="DoorDash cost">{{ $row['cost'] }}</td>
+            <td data-label="DoorDash cost"><span class="cell-stack"><span>{{ $row['cost'] }}</span>@if ($row['tip'])<small>Tip {{ $row['tip'] }}</small>@endif</span></td>
           </tr>
         @endforeach
       </tbody>

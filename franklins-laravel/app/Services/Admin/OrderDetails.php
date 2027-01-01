@@ -17,6 +17,7 @@ use App\Services\DoorDash\DoorDashWords;
 use App\Services\Orders\OrderEditor;
 use App\Services\Orders\OrderPresenter;
 use App\Services\Orders\OrderWorkflow;
+use App\Services\Orders\TipCalculator;
 use App\Services\Products\ProductImageResolver;
 use App\Services\Settings\DeliveryRules;
 use App\Support\Money;
@@ -38,6 +39,7 @@ class OrderDetails
         private readonly DoorDashText $doorDash,
         private readonly DoorDashBooking $booking,
         private readonly DoorDashSettings $doorDashSettings,
+        private readonly TipCalculator $tips,
     ) {}
 
     /** Also what the signed-in person may do with it now. @return array<string, mixed> */
@@ -179,6 +181,8 @@ class OrderDetails
             'trip' => $trip ? $this->doorDash->trip($trip->setRelation('order', $order)) : null,
             'sandbox' => $environment === DoorDashEnvironment::Sandbox,
             'unpaid' => OrderWorkflow::canRecordPayment($order),
+            'maxTip' => $this->tips->maxCents(),
+            'tipMessage' => $this->tips->customMessage(),
         ];
     }
 
@@ -243,7 +247,7 @@ class OrderDetails
             $test = $trip->isSandbox() ? ' (Sandbox)' : '';
             if ($trip->delivery_booked_at && ! in_array($trip->delivery_status, [DeliveryStatus::Booking, DeliveryStatus::Failed], true)) {
                 $by = $this->staffName($trip->bookedBy);
-                $events->push([$name.$test.': driver booked'.($by ? ' by '.$by : '').' · '.Money::format($trip->feeCents() + Money::toCents($trip->delivery_tax)), $trip->delivery_booked_at]);
+                $events->push([$name.$test.': driver booked'.($by ? ' by '.$by : '').' · '.Money::format($trip->feeCents() + Money::toCents($trip->delivery_tax) + Money::toCents($trip->delivery_tip)).(Money::toCents($trip->delivery_tip) > 0 ? ' with a tip of '.Money::format(Money::toCents($trip->delivery_tip)) : ''), $trip->delivery_booked_at]);
             }
             foreach ($trip->events as $event) {
                 $events->push([$name.$test.': '.($trip->delivery_environment ? DoorDashWords::status($event->delivery_event_partner_status) : $event->delivery_event_partner_status), $event->delivery_event_occurred_at]);

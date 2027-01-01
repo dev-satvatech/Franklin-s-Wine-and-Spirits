@@ -87,12 +87,12 @@ class DoorDashBooking
         $order->deliveries()->where('delivery_status', DeliveryStatus::Quoted)->whereNotNull('delivery_environment')->delete();
     }
 
-    /** @throws DoorDashException */
-    public function book(Order $order, int $deliveryId, User $staff): Delivery
+    /** $tipCents: what staff entered for the driver. It may be more than the customer's tip; the order page warns about that. @throws DoorDashException */
+    public function book(Order $order, int $deliveryId, User $staff, int $tipCents): Delivery
     {
         $environment = $this->settings->environment();
         $problem = null;
-        $delivery = DB::transaction(function () use ($order, $deliveryId, $staff, $environment, &$problem) {
+        $delivery = DB::transaction(function () use ($order, $deliveryId, $staff, $tipCents, $environment, &$problem) {
             $locked = Order::query()->lockForUpdate()->findOrFail($order->getKey());
             $delivery = $locked->deliveries()->lockForUpdate()->whereKey($deliveryId)->first();
             $problem = $this->problem($locked) ?? match (true) {
@@ -101,7 +101,7 @@ class DoorDashBooking
                 default => null,
             };
             if ($problem === null) {
-                $delivery->update(['delivery_status' => DeliveryStatus::Booking, 'delivery_booked_at' => now(), 'delivery_booked_by' => $staff->getKey()]);
+                $delivery->update(['delivery_status' => DeliveryStatus::Booking, 'delivery_booked_at' => now(), 'delivery_booked_by' => $staff->getKey(), 'delivery_tip' => Money::toDecimal($tipCents)]);
             }
 
             return $delivery;
@@ -111,7 +111,7 @@ class DoorDashBooking
         }
 
         try {
-            $data = $this->client->accept($environment, $delivery->delivery_external_delivery_id, $order->order_number);
+            $data = $this->client->accept($environment, $delivery->delivery_external_delivery_id, $order->order_number, $tipCents);
         } catch (DoorDashException $e) {
             // 409: DoorDash has it already, such as from a try whose answer got lost.
             if (! $e->uncertain && $e->httpStatus !== 409) {

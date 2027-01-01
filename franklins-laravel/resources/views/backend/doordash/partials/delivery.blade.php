@@ -50,9 +50,11 @@
     <dl class="kv">
       <div><dt>DoorDash fee</dt><dd>{{ $d['fee'] }}</dd></div>
       @if ($d['tax'])<div><dt>Tax</dt><dd>{{ $d['tax'] }}</dd></div>@endif
+      @if ($d['tip'])<div><dt>Driver tip</dt><dd>{{ $d['tip'] }}</dd></div>@endif
       @if ($d['returnFee'])<div><dt>Return fee (estimated)</dt><dd>{{ $d['returnFee'] }}</dd></div>@endif
       <div><dt>The store pays</dt><dd><strong>{{ $d['cost'] }}</strong></dd></div>
       <div><dt>The customer’s delivery charge</dt><dd>{{ $d['customerFee'] }}</dd></div>
+      <div><dt>The customer’s tip</dt><dd>{{ $d['customerTip'] }}</dd></div>
       <div><dt>Difference</dt><dd>{{ $d['difference'] }}</dd></div>
     </dl>
   </section>

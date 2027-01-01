@@ -66,6 +66,41 @@ class DoorDashBookingTest extends DoorDashTestCase
         $this->get(route('admin.orders.show', $order))->assertSee('Looking for a driver')->assertSee('86313')->assertSee('https://www.doordash.com/drive/portal/track/abc')->assertSee('By Morgan Reed')->assertDontSee('Get DoorDash rate');
     }
 
+    public function test_staff_enter_the_drivers_tip_starting_from_the_customers(): void
+    {
+        $order = $this->order(['order_tip_amount' => 6]);
+        $html = $this->rate($order)->assertOk()->json('html');
+        $this->assertStringContainsString('name="tip" type="text" inputmode="decimal" maxlength="12" autocomplete="off" form="doordash-book" value="6.00"', $html);
+        $this->assertStringContainsString('data-without-tip="1000" data-customer="1100" data-customer-tip="600"', $html);
+        $this->assertStringContainsString('<dd data-rate-cost>$16.00</dd>', $html);
+        $this->assertStringContainsString('<dd data-rate-difference>−$5.00</dd>', $html);
+
+        foreach (['abc', '-1', '1.234', '500.01'] as $wrong) {
+            $this->book($order, ['tip' => $wrong])->assertUnprocessable()->assertJsonPath('message', 'Enter a tip of up to $500.00, or 0 for no tip.');
+        }
+        $this->assertSame(DeliveryStatus::Quoted, $this->trip($order)->delivery_status);
+
+        // More than the customer left is allowed.
+        $html = $this->book($order, ['tip' => '$8.50'])->assertOk()->json('html');
+        $this->assertStringContainsString('With a driver tip of $8.50', $html);
+        $this->assertStringContainsString('driver booked by Morgan Reed · $18.50 with a tip of $8.50', $html);
+        $trip = $this->trip($order);
+        $this->assertSame(['8.50', 1850, '6.00'], [$trip->delivery_tip, $trip->costCents(), $order->refresh()->order_tip_amount]);
+        Http::assertSent(fn (Request $request) => str_ends_with($request->url(), '/accept') && $request->data() === ['tip' => 850]);
+        $this->assertStringContainsString('with a tip of $8.50', DoorDashLog::where('doordash_log_action', 'booking')->sole()->doordash_log_message);
+        $this->get(route('admin.doordash.show', $trip))->assertSeeInOrder(['Driver tip', '$8.50', 'The store pays', '$18.50', 'tip', '$6.00', 'Difference', '−$7.50']);
+        $this->get(route('admin.doordash.index'))->assertSee('Tip $8.50');
+    }
+
+    public function test_a_booking_without_a_tip_sends_none(): void
+    {
+        $order = $this->order();
+        $this->booked($order);
+        Http::assertSent(fn (Request $request) => str_ends_with($request->url(), '/accept') && $request->data() === ['tip' => 0]);
+        $this->assertSame('0.00', $this->trip($order)->delivery_tip);
+        $this->get(route('admin.orders.show', $order))->assertDontSee('With a driver tip');
+    }
+
     public function test_cancelling_the_rate_books_nothing(): void
     {
         $order = $this->order();

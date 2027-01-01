@@ -29,6 +29,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
     'delivery_fee_quoted',
     'delivery_fee_charged',
     'delivery_tax',
+    'delivery_tip',
     'delivery_return_fee',
     'delivery_currency',
     'delivery_quote_expires_at',
@@ -62,6 +63,7 @@ class Delivery extends Model
             'delivery_status' => DeliveryStatus::class,
             'delivery_environment' => DoorDashEnvironment::class,
             'delivery_tax' => 'decimal:2',
+            'delivery_tip' => 'decimal:2',
             'delivery_return_fee' => 'decimal:2',
             'delivery_quote_expires_at' => 'datetime',
             'delivery_booked_at' => 'datetime',
@@ -115,7 +117,7 @@ class Delivery extends Model
     public function costCents(): int
     {
         return in_array($this->delivery_status, [DeliveryStatus::Cancelled, DeliveryStatus::Failed], true) && $this->delivery_picked_up_at === null ? 0
-            : $this->feeCents() + Money::toCents($this->delivery_tax) + Money::toCents($this->delivery_return_fee);
+            : $this->feeCents() + Money::toCents($this->delivery_tax) + Money::toCents($this->delivery_tip) + Money::toCents($this->delivery_return_fee);
     }
 
     /** The partner's page where the trip can be followed; null when it is not a web address. */
