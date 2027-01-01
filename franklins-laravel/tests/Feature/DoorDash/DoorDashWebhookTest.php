@@ -336,17 +336,29 @@ class DoorDashWebhookTest extends DoorDashTestCase
         $this->assertFalse(app(DeliveryWatch::class)->hasWork());
         $this->use(DoorDashEnvironment::Sandbox, enabled: false); // also when it was switched off meanwhile
         $this->travel(11)->minutes();
-        $this->answers['GET'] = [['delivery_status' => 'delivered', 'fee' => 975, 'tax' => 25, 'dropoff_time_actual' => '2027-01-04T18:09:00Z']];
+        $this->answers['GET'] = [['delivery_status' => 'delivered', 'fee' => 975, 'tax' => 25, 'pickup_time_actual' => '2027-01-04T18:04:00Z', 'dropoff_time_actual' => '2027-01-04T18:09:00Z', 'created_at' => '2027-01-04T18:00:00Z', 'updated_at' => '2027-01-04T18:00:00Z']];
 
         $this->artisan('doordash:check')->assertSuccessful();
         $this->assertSame([DeliveryStatus::Delivered, OrderStatus::Completed], [$trip->refresh()->delivery_status, $order->refresh()->order_status]);
-        $this->assertSame('2027-01-04 18:09:00', $trip->delivery_delivered_at->toDateTimeString());
+        $this->assertSame(['2027-01-04 18:04:00', '2027-01-04 18:09:00'], [$trip->delivery_picked_up_at->toDateTimeString(), $trip->delivery_delivered_at->toDateTimeString()]);
+        // Not the time of the booking, which is the created_at of an answer.
+        $this->assertSame('2027-01-04 18:09:00', $trip->events()->where('delivery_event_partner_status', 'delivered')->sole()->delivery_event_occurred_at->toDateTimeString());
         Http::assertSent(fn ($request) => $request->method() === 'GET' && str_contains(base64_decode(explode('.', $request->header('Authorization')[0])[1]), 'dev-production-3333'));
         Mail::assertSentCount(1);
 
         $this->webhook($trip, 'DASHER_DROPPED_OFF')->assertOk(); // late after all
         Mail::assertSentCount(1);
         $this->assertFalse(app(DeliveryWatch::class)->hasWork());
+    }
+
+    public function test_an_order_without_alcohol_does_not_say_that_the_driver_checks_an_id(): void
+    {
+        $order = $this->order(department: 'extras');
+        $trip = $this->booked($order);
+        $this->get(route('admin.orders.show', $order))->assertSee('The order has no alcohol, so DoorDash was not asked to check an ID, and the order completes')->assertSee('Pay the store')->assertDontSee('Pay at door');
+
+        $this->webhook($trip, 'DASHER_DROPPED_OFF')->assertOk();
+        $this->get(route('admin.orders.show', $order))->assertSee('Delivered by DoorDash. The order has no alcohol')->assertDontSee('whose driver checks');
     }
 
     public function test_a_driver_who_gives_up_is_replaced(): void
