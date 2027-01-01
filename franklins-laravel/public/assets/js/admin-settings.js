@@ -80,6 +80,24 @@
     });
   });
 
+  // "Copy" next to a field that is only read. Browsers only offer the clipboard on https (or localhost); otherwise it is copied the old way.
+  document.addEventListener('click', function (e) {
+    var button = e.target.closest('[data-copy]');
+    if (!button) return;
+    var field = document.getElementById(button.dataset.copy);
+    var label = button.querySelector('[data-copy-label]');
+    var say = function (text) {
+      label.textContent = text;
+      setTimeout(function () { label.textContent = 'Copy'; }, 2500);
+    };
+    var old = function () {
+      field.focus();
+      field.select();
+      say(document.execCommand('copy') ? 'Copied' : 'Press Ctrl+C');
+    };
+    if (navigator.clipboard) navigator.clipboard.writeText(field.value).then(function () { say('Copied'); }, old); else old();
+  });
+
   // DoorDash: a switch to Production has to be confirmed.
   document.addEventListener('change', function (e) {
     if (!e.target.matches('[data-doordash-form] [name="environment"]')) return;

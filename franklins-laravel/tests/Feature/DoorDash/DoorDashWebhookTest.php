@@ -292,7 +292,9 @@ class DoorDashWebhookTest extends DoorDashTestCase
         return [
             'none' => [fn (self $test) => '', 'without a secret'],
             'of Sandbox' => [fn (self $test) => $test->secret(DoorDashEnvironment::Sandbox), 'with the Sandbox secret'],
-            'another' => [fn (self $test) => 'Basic '.base64_encode('me:guess-9182'), 'with a wrong secret'],
+            'another' => [fn (self $test) => 'Basic '.base64_encode('me:guess-9182'), 'with a wrong secret: it has '],
+            'cut off' => [fn (self $test) => substr($test->secret(DoorDashEnvironment::Production), 0, 23), 'it has 23 characters, and the right one has 48'],
+            'the signing secret' => [fn (self $test) => app(DoorDashSettings::class)->credentials(DoorDashEnvironment::Production)['signing_secret'], 'with the signing secret'],
         ];
     }
 

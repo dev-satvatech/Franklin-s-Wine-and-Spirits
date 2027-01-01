@@ -76,7 +76,7 @@ secret of that environment, compared in constant time, otherwise 401 and nothing
 rates nobody booked.
 
 **The simulator says delivered, but the order doesn't move?** Look at Logs, Sandbox. A refused webhook (HTTP 401) says what is wrong with the secret:
-paste the webhook secret of the same environment in the portal again. No webhook line at all means DoorDash doesn't reach the address. **Refresh
+paste the webhook secret of the same environment in the portal again, with the Copy button, because it has 48 characters and the field doesn't show them all. No webhook line at all means DoorDash doesn't reach the address. **Refresh
 status** on the order then catches up at once; the cron job does the same after about 10 minutes without news.
 
 ## Logs
