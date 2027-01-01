@@ -244,14 +244,14 @@
 
     function tipChoice() {
       var chosen = tipCard && tipCard.querySelector('[data-tip-choice]:checked');
-      return chosen ? chosen.value : 'none';
+      return chosen ? chosen.value : '';
     }
 
     // The custom amount in cents, or null when it can't be used.
     function customTip() {
       var typed = document.getElementById('tip-custom').value.replace(/[\s,$]/g, '');
-      var cents = /^(\d+(\.\d{1,2})?|\.\d{1,2})$/.test(typed) ? Math.round(parseFloat(typed) * 100) : 0;
-      return cents > 0 && cents <= Number(tipCard.getAttribute('data-tip-max')) ? cents : null;
+      var cents = /^(\d+(\.\d{1,2})?|\.\d{1,2})$/.test(typed) ? Math.round(parseFloat(typed) * 100) : null;
+      return cents !== null && cents <= Number(tipCard.getAttribute('data-tip-max')) ? cents : null;
     }
 
     function tipCents() {

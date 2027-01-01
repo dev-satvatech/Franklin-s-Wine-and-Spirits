@@ -12,8 +12,6 @@ use App\Support\Money;
  */
 class TipCalculator
 {
-    public const NONE = 'none';
-
     public const CUSTOM = 'custom';
 
     public function __construct(private readonly StoreSettings $settings) {}
@@ -38,7 +36,7 @@ class TipCalculator
     /** @return list<string> every value the form's "tip" can have */
     public function choices(): array
     {
-        return [self::NONE, ...array_map(strval(...), $this->percents()), self::CUSTOM];
+        return [...array_map(strval(...), $this->percents()), self::CUSTOM];
     }
 
     /** @return array<int, int> percentage => tip */
@@ -49,7 +47,7 @@ class TipCalculator
         return array_combine($percents, array_map(fn (int $percent) => self::share($subtotalCents, $percent), $percents));
     }
 
-    /** The tip for a choice; 0 for none, for an unknown choice, for a custom amount that can't be used and while tips are off. */
+    /** The tip for a choice; 0 without a choice, for an unknown one, for a custom amount that can't be used and while tips are off. */
     public function cents(int $subtotalCents, ?string $choice, mixed $custom = null): int
     {
         return match (true) {
@@ -59,7 +57,7 @@ class TipCalculator
         };
     }
 
-    /** "12.50", "$12.50" or "1,000" as typed => cents; null when it is not an amount from $0.01 to the limit. order.js reads it the same way. */
+    /** "12.50", "$12.50" or "1,000" as typed => cents; null when it is not an amount from $0 (no tip) to the limit. order.js reads it the same way. */
     public function customCents(mixed $typed): ?int
     {
         $amount = is_string($typed) || is_int($typed) || is_float($typed) ? preg_replace('/[\s,$]/', '', (string) $typed) : '';
@@ -68,7 +66,7 @@ class TipCalculator
         }
         $cents = Money::toCents($amount);
 
-        return $cents > 0 && $cents <= $this->maxCents() ? $cents : null;
+        return $cents <= $this->maxCents() ? $cents : null;
     }
 
     public function maxCents(): int
@@ -78,7 +76,7 @@ class TipCalculator
 
     public function customMessage(): string
     {
-        return 'Enter a tip from $0.01 to '.Money::format($this->maxCents()).', or choose No tip.';
+        return 'Enter a tip of up to '.Money::format($this->maxCents()).', or 0 for no tip.';
     }
 
     /** "Tip (10%)", or "Tip" for a custom amount and when staff changed the items, so that the tip is no longer that share of them. */

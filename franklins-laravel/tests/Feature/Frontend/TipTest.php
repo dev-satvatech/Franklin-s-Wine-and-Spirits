@@ -90,7 +90,8 @@ class TipTest extends TestCase
         $this->fillCart();
 
         $this->get(route('checkout'))->assertOk()
-            ->assertSeeInOrder(['id="step-pay-title"', 'id="step-tip"', 'value="none"', 'value="10" checked', 'value="15"', 'value="18"', 'value="20"', 'value="custom"', 'id="step-notes"', '>6</span>'], false)
+            ->assertSeeInOrder(['id="step-pay-title"', 'id="step-tip"', 'value="10" checked', 'value="15"', 'value="18"', 'value="20"', 'value="custom"', 'id="step-notes"', '>6</span>'], false)
+            ->assertDontSee('No tip')
             ->assertSeeInOrder(['Your order', 'Tax (9.75%)', '$4.88', 'Tip', '$5.00', 'Total', '$59.88']);
         $this->get(route('cart'))->assertOk()->assertSee('$54.88')->assertDontSee('$59.88');
     }
@@ -124,10 +125,10 @@ class TipTest extends TestCase
         $this->get(route('account.orders.show', $order->order_number))->assertOk()->assertSeeInOrder(['Tip', '$7.25', 'Total', '$62.13']);
     }
 
-    public function test_no_tip_and_a_form_without_a_choice_add_nothing(): void
+    public function test_a_custom_tip_of_zero_and_a_form_without_a_choice_add_nothing(): void
     {
         $this->fillCart();
-        $this->checkout(['tip' => 'none', 'tip_custom' => '99'])->assertSessionHasNoErrors();
+        $this->checkout(['tip' => 'custom', 'tip_custom' => '0'])->assertSessionHasNoErrors();
         $order = $this->assertOrder('0.00', null, '54.88');
         $this->get(route('order.confirmation', $order->order_number))->assertOk()->assertDontSee('<dt>Tip', false);
         $order->payments()->delete();
@@ -151,10 +152,10 @@ class TipTest extends TestCase
     public static function badTips(): array
     {
         return [
-            'negative' => ['custom', '-5', 'tip_custom'], 'zero' => ['custom', '0', 'tip_custom'], 'empty' => ['custom', '', 'tip_custom'],
+            'negative' => ['custom', '-5', 'tip_custom'], 'empty' => ['custom', '', 'tip_custom'],
             'text' => ['custom', 'ten', 'tip_custom'], 'three decimals' => ['custom', '1.005', 'tip_custom'], 'exponent' => ['custom', '1e2', 'tip_custom'],
             'above the limit' => ['custom', '500.01', 'tip_custom'], 'a list' => ['custom', ['5'], 'tip_custom'],
-            'unknown percentage' => ['99', null, 'tip'], 'negative percentage' => ['-10', null, 'tip'], 'list of choices' => [['10'], null, 'tip'],
+            'the removed choice' => ['none', null, 'tip'], 'unknown percentage' => ['99', null, 'tip'], 'negative percentage' => ['-10', null, 'tip'], 'list of choices' => [['10'], null, 'tip'],
         ];
     }
 

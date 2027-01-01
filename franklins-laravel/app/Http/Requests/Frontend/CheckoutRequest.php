@@ -115,7 +115,7 @@ class CheckoutRequest extends FormRequest
             'dob_year.*' => 'Enter your date of birth as MM, DD and YYYY.',
             'id_confirm.accepted' => 'Confirm that you are 21 or older and will show ID.',
             'payment.*' => 'Choose how you will pay.',
-            'tip.*' => 'Choose a tip, or No tip.',
+            'tip.*' => 'Choose a tip.',
             'tip_custom.required' => app(TipCalculator::class)->customMessage(),
             'signature.*' => 'Your cart changed. Please check your order again.',
         ];

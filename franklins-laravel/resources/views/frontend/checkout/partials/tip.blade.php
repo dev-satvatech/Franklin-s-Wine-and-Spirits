@@ -17,11 +17,11 @@
     <div class="tip__custom">
       <label class="visually-hidden" for="tip-custom">Custom tip in dollars</label>
       <div class="tip__row">
-        <span class="tip__field"><span class="tip__sign" aria-hidden="true">$</span><input class="field" id="tip-custom" name="tip_custom" type="text" inputmode="decimal" maxlength="12" placeholder="Custom tip" autocomplete="off" value="{{ $tip['custom'] }}" aria-describedby="tip-custom-error" @if ($err('tip_custom')) aria-invalid="true" @endif></span>
+        <span class="tip__field"><span class="tip__sign" aria-hidden="true">$</span><input class="field" id="tip-custom" name="tip_custom" type="text" inputmode="decimal" maxlength="12" placeholder="Custom tip" autocomplete="off" value="{{ $tip['custom'] }}" aria-describedby="tip-hint tip-custom-error" @if ($err('tip_custom')) aria-invalid="true" @endif></span>
         <button class="btn btn--primary tip__apply" type="button" data-tip-apply>Apply</button>
       </div>
       <p class="field-wrap__error" id="tip-custom-error" data-error-for="tip-custom" @if (! $err('tip_custom')) hidden @endif>{{ $err('tip_custom') }}</p>
     </div>
-    <p class="field-wrap__hint tip__hint" id="tip-hint">Percentages are of your item subtotal.</p>
+    <p class="field-wrap__hint tip__hint" id="tip-hint"><span class="tip__hint-percent">Percentages are of your item subtotal.</span><span class="tip__hint-custom">A flat dollar amount. Enter 0 for no tip.</span></p>
   </div>
 </section>

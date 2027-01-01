@@ -3515,7 +3515,7 @@ div.site-footer__contact .icon { margin-top: 3px; }
 /* ---------- Tip (checkout) ---------- */
 .tip { display: grid; gap: 12px 16px; align-items: center; }
 
-.tip__choices { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; min-width: 0; margin: 0; padding: 0; border: 0; }
+.tip__choices { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)) auto; gap: 6px; min-width: 0; margin: 0; padding: 0; border: 0; }
 
 .tip__choice { position: relative; cursor: pointer; }
 
@@ -3525,7 +3525,7 @@ div.site-footer__contact .icon { margin-top: 3px; }
   display: grid;
   place-items: center;
   min-height: 44px;
-  padding: 4px 8px;
+  padding: 4px;
   font-weight: 600;
   color: var(--ink);
   white-space: nowrap;
@@ -3545,10 +3545,21 @@ div.site-footer__contact .icon { margin-top: 3px; }
 
 .tip__amount { font-size: 1.125rem; font-weight: 700; color: var(--ink); text-align: right; }
 
+/* Very narrow phones: Custom on a row of its own. */
+@media (max-width: 374px) {
+  .tip__choices { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .tip__choice:last-child { grid-column: 1 / -1; }
+}
+
 /* Only while Custom is chosen, also without JavaScript. */
 .tip__custom { display: none; gap: 6px; }
 
 .tip:has(input[value="custom"]:checked) .tip__custom { display: grid; }
+
+.tip__hint-custom,
+.tip:has(input[value="custom"]:checked) .tip__hint-percent { display: none; }
+
+.tip:has(input[value="custom"]:checked) .tip__hint-custom { display: inline; }
 
 .tip__row { display: flex; gap: 8px; }
 
@@ -3564,7 +3575,7 @@ div.site-footer__contact .icon { margin-top: 3px; }
 
 @media (min-width: 640px) {
   .tip { grid-template-columns: minmax(0, 1fr) auto; }
-  .tip__choices { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+  .tip__choices { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
   .tip__amount { min-width: 72px; }
   .tip__custom,
   .tip__hint { grid-column: 1 / -1; }

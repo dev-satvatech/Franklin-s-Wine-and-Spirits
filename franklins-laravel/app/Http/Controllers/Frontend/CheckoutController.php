@@ -60,14 +60,14 @@ class CheckoutController extends Controller
     private function tip(CartSummary $summary, TipCalculator $tips): array
     {
         $choice = old('tip', $tips->defaultChoice());
-        $choice = in_array($choice, $tips->choices(), true) ? $choice : TipCalculator::NONE;
+        $choice = in_array($choice, $tips->choices(), true) ? $choice : $tips->defaultChoice();
         $custom = is_string(old('tip_custom')) ? old('tip_custom') : '';
         $cents = $tips->cents($summary->subtotalCents, $choice, $custom);
         $percents = $tips->percents();
 
         return [
             'enabled' => $tips->enabled(),
-            'choices' => [TipCalculator::NONE => 'No tip'] + array_combine($percents, array_map(fn (int $p) => "{$p}%", $percents)) + [TipCalculator::CUSTOM => 'Custom'],
+            'choices' => array_combine($percents, array_map(fn (int $p) => "{$p}%", $percents)) + [TipCalculator::CUSTOM => 'Custom'],
             'choice' => $choice,
             'custom' => $custom,
             'amounts' => $tips->amounts($summary->subtotalCents),

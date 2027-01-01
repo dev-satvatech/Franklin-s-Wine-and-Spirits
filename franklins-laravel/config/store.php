@@ -97,7 +97,7 @@ return [
     'tip' => [
         'enabled' => true,
         'percents' => [10, 15, 18, 20],
-        'default' => 10,         // one of the percents, or 'none'
+        'default' => 10,         // one of the percents
         'max' => 500.00,         // most a custom tip can be, against typing mistakes
     ],
 ];

@@ -18,7 +18,7 @@ Every store rule is in `config/store.php`. The server enforces them; the pages a
 | Tax | per line: the department's own rate, otherwise the store tax rate (9.75%) | The department's page (`departments.tax`); Storeback Setting page, Store Settings (starts as `store.tax.rate`) |
 | Tax exemptions | none yet; lists of department and category slugs | `store.tax.exempt_departments`, `exempt_categories` |
 | Delivery fee taxed | no | `store.tax.delivery_fee_taxable` |
-| Tip | none, 10% (chosen at first), 15%, 18%, 20% or a custom amount up to $500 | `store.tip`; switched on and off on the Storeback Setting page, Store Settings (`store_tips_enabled`) |
+| Tip | 10% (chosen at first), 15%, 18%, 20% or a custom amount up to $500 | `store.tip`; switched on and off on the Storeback Setting page, Store Settings (`store_tips_enabled`) |
 | New-order email to the store | empty = none sent | Emails, Email settings (starts as `store.order_email`) |
 
 ## Tax (D049, D107)
@@ -42,7 +42,7 @@ Every store rule is in `config/store.php`. The server enforces them; the pages a
 
 - The Tip card is above the order notes on the checkout page. `TipCalculator` works the tip out; `order.js` only shows it.
 - A percentage counts on the item subtotal, before promo codes, delivery and tax, rounded half up to the cent. A tip is not taxed.
-- A custom amount is $0.01 to $500.00 with at most two decimals. `CheckoutRequest` checks it, and `order.js` checks it first.
+- A custom amount is a flat amount in dollars, $0 (no tip) to $500.00, with at most two decimals. `CheckoutRequest` checks it, and `order.js` checks it first.
 - Saved as `orders.order_tip_amount` and `order_tip_percent` (null for a custom amount). `order_total` and the payment include it.
 - When staff edit an order's items the tip stays the same amount. The percentage is then no longer shown next to it.
 - With the switch off the card is hidden and a tip that is sent is ignored. A shopper who is checking out while it changes is asked to
