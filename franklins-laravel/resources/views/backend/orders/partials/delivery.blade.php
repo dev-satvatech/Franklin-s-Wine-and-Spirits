@@ -46,6 +46,8 @@
       </div>
     @elseif ($o['driverBooked'])
       <span class="info__muted">A DoorDash driver is booked. Cancel the booking to choose another method.</span>
+    @elseif ($o['canSendAgain'])
+      <span class="info__muted">Press “Send again” at the top to choose a method or book another driver.</span>
     @elseif (Gate::allows('orders.process') && in_array($o['status'], [\App\Enums\OrderStatus::Received, \App\Enums\OrderStatus::BeingPacked], true))
       <span class="info__muted">You can choose this once the order is Ready for pickup.</span>
     @endif

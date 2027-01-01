@@ -94,7 +94,9 @@ class OrderDetails
             'canChooseMethod' => Gate::allows('orders.process') && OrderWorkflow::canChooseMethod($order) && ! $driver,
             'activity' => $this->activity($order),
             'paidAt' => ($paid = $order->payments->sortByDesc('payment_id')->first()?->payment_paid_at) ? $this->text->local($paid)->format('M j, g:i A') : null,
-            'canReturn' => Gate::allows('orders.process') && OrderWorkflow::canReturn($order),
+            'canFail' => Gate::allows('orders.process') && OrderWorkflow::canFail($order),
+            'canSendAgain' => Gate::allows('orders.process') && OrderWorkflow::canSendAgain($order),
+            'failed' => $order->order_status === OrderStatus::DeliveryFailed ? $this->failure($order) : null,
             'canCancel' => OrderWorkflow::canCancel($order) && ! $driver,
             'canRefund' => OrderWorkflow::canRefund($order),
             'idChecked' => $order->order_id_checked_at ? implode(' · ', array_filter([$this->staffName($order->idCheckedBy), $this->text->local($order->order_id_checked_at)->format('M j, g:i A')])) : null,
@@ -125,7 +127,7 @@ class OrderDetails
 
     /**
      * A step's time is when the order reached it. Orders changed before the history existed show no time, and neither do
-     * steps still to come (a failed delivery was out for delivery once already).
+     * steps still to come (an order that is sent again was out for delivery once already). A failed delivery takes the place of Out for delivery.
      *
      * @return list<array{label: string, time: string, done: bool, current: bool}>
      */
@@ -133,6 +135,9 @@ class OrderDetails
     {
         $reached = $order->statusChanges->mapWithKeys(fn ($c) => [$c->order_status_change_to->value => $c->order_status_change_created_at]);
         $steps = OrderWorkflow::steps($order->order_fulfilment);
+        if ($order->order_status === OrderStatus::DeliveryFailed) {
+            $steps = array_map(fn (OrderStatus $step) => $step === OrderStatus::OutForDelivery ? OrderStatus::DeliveryFailed : $step, $steps);
+        }
         $at = array_search($order->order_status, $steps, true);
         $finished = $order->order_status === OrderStatus::Completed;
 
@@ -143,6 +148,18 @@ class OrderDetails
             'done' => $at !== false && ($i < $at || $finished),
             'current' => $i === $at && ! $finished,
         ], $steps, array_keys($steps));
+    }
+
+    /** @return array{reason: string|null, by: string|null, time: string|null} why and when the delivery failed */
+    private function failure(Order $order): array
+    {
+        $change = $order->statusChanges->where('order_status_change_to', OrderStatus::DeliveryFailed)->sortBy('order_status_change_id')->last();
+
+        return [
+            'reason' => $change?->order_status_change_note,
+            'by' => $change?->order_status_change_source === OrderWorkflow::DOORDASH ? 'DoorDash' : $this->staffName($change?->user),
+            'time' => $change ? $this->text->local($change->order_status_change_created_at)->format('M j, g:i A') : null,
+        ];
     }
 
     private function stepTime(CarbonInterface $at, CarbonImmutable $placed): string

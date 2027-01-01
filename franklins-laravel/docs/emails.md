@@ -59,7 +59,7 @@ server entered, emails are only written to `storage/logs/laravel.log`; the Email
 | Emails (`App\Enums\EmailTemplate`) | To | Class |
 |---|---|---|
 | Order confirmation | customer | `Mail\OrderPlaced` |
-| Being packed, Ready for pickup, Packed for delivery, Out for delivery, Picked up, Delivered, Delivery failed, Order cancelled, Order refunded | customer | `Mail\OrderStatusChanged` |
+| Being packed, Ready for pickup, Packed for delivery, Out for delivery, Picked up, Delivered, Delivery failed, Sending again, Order cancelled, Order refunded | customer | `Mail\OrderStatusChanged` |
 | DoorDash: picked up, delivered | customer | `Mail\OrderStatusChanged`, when the order's delivery method is DoorDash |
 | DoorDash: cancelled, returning, returned, see `docs/doordash.md` | customer | `Mail\CourierUpdate` |
 | Booking confirmed | guest | `Mail\EventRsvpConfirmed` |

@@ -231,6 +231,7 @@ h1, h2, p { margin: 0; }
 .status--preparing { background: var(--warning-soft); color: var(--warning); }
 .status--ready     { background: var(--success-soft); color: var(--success); }
 .status--delivery  { background: var(--violet-soft);  color: var(--violet); }
+.status--failed    { background: var(--danger);       color: #fff; }
 .status--completed { background: var(--surface-3);    color: var(--text-2); }
 
 /* ---------- Cards ---------- */
@@ -305,6 +306,7 @@ h1, h2, p { margin: 0; }
 .queue__dot--preparing { background: var(--warning-dot); }
 .queue__dot--ready { background: var(--success-dot); }
 .queue__dot--out_for_delivery { background: var(--violet-dot); }
+.queue__dot--delivery_failed { background: var(--danger); }
 .queue__dot--completed { background: var(--success); }
 .queue__dot--cancelled { background: var(--danger-dot); }
 .queue__label { flex: 1; font-size: 14px; font-weight: 500; }

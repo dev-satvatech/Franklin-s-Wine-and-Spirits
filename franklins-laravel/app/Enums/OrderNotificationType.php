@@ -20,12 +20,12 @@ enum OrderNotificationType: string implements StaffNotificationType
     case Refunded = 'order_refunded';
 
     /** The event behind a status change. */
-    public static function forStatusChange(OrderStatus $from, OrderStatus $to): self
+    public static function forStatusChange(OrderStatus $to): self
     {
         return match (true) {
             $to === OrderStatus::Cancelled => self::Cancelled,
             $to === OrderStatus::Refunded => self::Refunded,
-            $from === OrderStatus::OutForDelivery && $to === OrderStatus::ReadyForPickup => self::DeliveryFailed,
+            $to === OrderStatus::DeliveryFailed => self::DeliveryFailed,
             default => self::StatusChanged,
         };
     }
@@ -50,8 +50,8 @@ enum OrderNotificationType: string implements StaffNotificationType
             self::Created => 'A customer placed an order on the website.',
             self::Updated => 'Staff saved changes with Edit order: items, contact details, time or address.',
             self::StatusChanged => 'An order moved to its next step, such as Preparing or Completed.',
-            self::DeliveryFailed => 'A delivery came back to the store.',
-            self::CourierCancelled => 'DoorDash cancelled a booked driver. The order is not cancelled.',
+            self::DeliveryFailed => 'Staff marked a delivery as failed. DoorDash’s failed deliveries have their own notifications.',
+            self::CourierCancelled => 'DoorDash cancelled a booked driver. The order is then Delivery failed, not cancelled.',
             self::CourierReturning => 'A DoorDash driver could not deliver an order and brings it back, or is back.',
             self::Cancelled => 'Staff cancelled an order.',
             self::Refunded => 'An admin recorded a refund.',

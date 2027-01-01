@@ -17,13 +17,14 @@ final class OrderStatusView
         'preparing' => OrderStatus::BeingPacked,
         'ready' => OrderStatus::ReadyForPickup,
         'out_for_delivery' => OrderStatus::OutForDelivery,
+        'delivery_failed' => OrderStatus::DeliveryFailed,
         'completed' => OrderStatus::Completed,
         'cancelled' => OrderStatus::Cancelled,
         'refunded' => OrderStatus::Refunded,
     ];
 
     /** The tabs of orders that still need work. */
-    public const OPEN = ['new', 'preparing', 'ready', 'out_for_delivery'];
+    public const OPEN = ['new', 'preparing', 'ready', 'out_for_delivery', 'delivery_failed'];
 
     public static function label(OrderStatus $status): string
     {
@@ -42,6 +43,7 @@ final class OrderStatusView
             OrderStatus::BeingPacked => 'preparing',
             OrderStatus::ReadyForPickup => 'ready',
             OrderStatus::OutForDelivery => 'delivery',
+            OrderStatus::DeliveryFailed => 'failed',
             OrderStatus::Completed => 'completed',
             OrderStatus::Cancelled, OrderStatus::Refunded => 'cancelled',
         };

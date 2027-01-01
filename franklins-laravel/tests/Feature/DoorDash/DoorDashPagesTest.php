@@ -153,7 +153,8 @@ class DoorDashPagesTest extends DoorDashTestCase
         $first = $this->booked($order);
         $this->webhook($first, 'DASHER_PICKED_UP');
         $this->webhook($first, 'DELIVERY_RETURNED');
-        $this->post(route('admin.orders.delivery-failed', $order));
+        $this->travel(1)->minutes();
+        $this->post(route('admin.orders.send-again', $order));
         $this->webhook($this->booked($order), 'DASHER_DROPPED_OFF'); // 15.85 + 10.00
         $this->postJson(route('admin.orders.payment-received', $order));
 

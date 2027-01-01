@@ -13,7 +13,7 @@ The staff area at `/portal`, converted from `html templates/Admin-panel/`. The d
 | Users | `GET /portal/users`, `GET` and `PUT /portal/users/{user id}`, `PUT .../password`, `POST .../block`, `.../unblock` | `admin.users.index`, `.show`, `.update`, `.password`, `.block`, `.unblock` | `Backend\UserController` |
 | Dashboard | `GET /portal/dashboard` (`/portal` goes there) | `admin.dashboard` | `Backend\DashboardController` |
 | Orders | `GET /portal/orders` | `admin.orders.index` | `Backend\OrderController@index` |
-| Change an order | `POST /portal/orders/{order_number}/status`, `/cancel`, `/refund`, `/delivery-failed` | `admin.orders.advance`, `.cancel`, `.refund`, `.delivery-failed` | `Backend\OrderStatusController` |
+| Change an order | `POST /portal/orders/{order_number}/status`, `/cancel`, `/refund`, `/delivery-failed`, `/send-again` | `admin.orders.advance`, `.cancel`, `.refund`, `.delivery-failed`, `.send-again` | `Backend\OrderStatusController` |
 | Edit order | `PUT /portal/orders/{order_number}/edit`, `POST .../edit/preview`, `GET /portal/products/search` | `admin.orders.edit.update`, `.edit.preview`, `admin.products.search` | `Backend\OrderEditController`, `ProductSearchController` |
 | Delivery method, notes | `POST /portal/orders/{order_number}/delivery-method`, `/notes` | `admin.orders.delivery-method`, `.notes.store` | `Backend\OrderStatusController`, `OrderNoteController` |
 | DoorDash drivers | `POST /portal/orders/{order_number}/doordash/rate`, `/book`, `/forget-rate`, `/{delivery}/cancel`, `/{delivery}/refresh`; `GET /portal/doordash`, `/logs`, `/deliveries/{delivery}` | `admin.orders.doordash.*`, `admin.doordash.*` | `Backend\OrderDoorDashController`, `DoorDashController`, see `docs/doordash.md` |
@@ -66,14 +66,17 @@ page or a double click can't make a wrong change.
 | New | Preparing (Accept) | Yes | No |
 | Preparing | Ready for pickup (Mark ready) | Yes | No |
 | Ready for pickup | Pickup: Completed. Delivery: Out for delivery | Yes | No |
-| Out for delivery | Completed, or back to Ready for pickup (Delivery failed) | No | No |
+| Out for delivery | Completed, or Delivery failed | No | No |
+| Delivery failed | Ready for pickup (Send again) | Yes | No |
 | Completed | None | No | If paid, by an admin |
 | Cancelled | None | No | If paid, by an admin |
 | Refunded | None | No | No |
 
 - **Completed** needs the "Valid 21+ ID checked" box. It saves who checked and when, and marks the payment paid.
-- **Delivery failed** (no valid ID, nobody home) is the only step back. It takes an optional staff-only reason; the order can then
-  be sent out again or cancelled. The payment stays unpaid.
+- **Delivery failed** (D119) is set by staff for an order that is out for delivery (no valid ID, nobody home), with an optional staff-only reason, and
+  by DoorDash's reports (`docs/doordash.md`). The payment stays as it was. The order page then shows the reason and two buttons: **Send again**
+  makes the order Ready for pickup, to choose a delivery method or book another driver, and **Cancel order**. It has its own tab in the orders list and counts as open.
+  Before 2027-01-01 a failed delivery went straight back to Ready for pickup; the Orders report counts both.
 - **Cancelled** voids a payment that was not made yet. A paid one stays paid until it is refunded.
 - **Refunded** records money staff have already given back. It moves no money.
 - Every change is saved in `order_status_changes` with the staff member and time, and shows under Activity.

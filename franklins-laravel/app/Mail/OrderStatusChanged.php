@@ -14,11 +14,11 @@ use InvalidArgumentException;
 /** Tells the customer about their order's new status, with the full order details. Never contains the staff's own reason or admin notes. */
 class OrderStatusChanged extends TemplateMail
 {
-    public function __construct(public Order $order, public OrderStatus $status, public bool $deliveryFailed = false) {}
+    public function __construct(public Order $order, public OrderStatus $status, public bool $sendingAgain = false) {}
 
     public function template(): EmailTemplate
     {
-        return EmailTemplate::forOrderStatus($this->status, $this->order->order_fulfilment, $this->deliveryFailed, $this->order->order_delivery_method)
+        return EmailTemplate::forOrderStatus($this->status, $this->order->order_fulfilment, $this->sendingAgain, $this->order->order_delivery_method)
             ?? throw new InvalidArgumentException('There is no email about the status '.$this->status->value);
     }
 
@@ -40,7 +40,7 @@ class OrderStatusChanged extends TemplateMail
         $delivery = $this->order->order_fulfilment === Fulfilment::Delivery;
 
         return match (true) {
-            $this->deliveryFailed => 'Delivery failed',
+            $this->sendingAgain => 'Sending again',
             $this->status === OrderStatus::ReadyForPickup && $delivery => 'Packed',
             $this->status === OrderStatus::Completed => $delivery ? 'Delivered' : 'Picked up',
             default => $this->status->label(),

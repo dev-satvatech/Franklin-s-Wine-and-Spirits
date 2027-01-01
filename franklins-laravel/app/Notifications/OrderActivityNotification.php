@@ -5,6 +5,7 @@ namespace App\Notifications;
 use App\Enums\DeliveryStatus;
 use App\Enums\Fulfilment;
 use App\Enums\OrderNotificationType;
+use App\Enums\OrderStatus;
 use App\Events\OrderActivity;
 use App\Services\Admin\OrderStatusView;
 use App\Services\Orders\OrderWorkflow;
@@ -28,6 +29,9 @@ class OrderActivityNotification extends Notification
         $change = $event->change;
         $reason = ($why = $event->delivery?->delivery_cancel_reason) ? ' Reason: '.$why.'.' : '';
 
+        $choose = 'Press “Send again” or “Cancel order” on the order.';
+        $failed = $order->order_status === OrderStatus::DeliveryFailed;
+
         [$title, $body] = match ($event->type) {
             OrderNotificationType::Created => ["New order #{$order->order_number}", implode(' · ', [
                 trim($order->order_first_name.' '.$order->order_last_name),
@@ -39,10 +43,10 @@ class OrderActivityNotification extends Notification
                 "Order #{$order->order_number} is now ".OrderStatusView::label($order->order_status),
                 trim(($change ? 'Was '.OrderStatusView::label($change->order_status_change_from).'. ' : '').$by),
             ],
-            OrderNotificationType::DeliveryFailed => ["Delivery of order #{$order->order_number} failed", 'It is back to Ready for pickup. '.$by],
-            OrderNotificationType::CourierCancelled => ["DoorDash cancelled the delivery of order #{$order->order_number}", 'The order itself is not cancelled. Book another driver or deliver it yourself.'.$reason],
+            OrderNotificationType::DeliveryFailed => ["Delivery of order #{$order->order_number} failed", $choose.' '.$by],
+            OrderNotificationType::CourierCancelled => ["DoorDash cancelled the delivery of order #{$order->order_number}", ($failed ? 'The order is now Delivery failed. '.$choose : 'The order itself is not cancelled. Book another driver or deliver it yourself.').$reason],
             OrderNotificationType::CourierReturning => $event->delivery?->delivery_status === DeliveryStatus::Returned
-                ? ["DoorDash brought order #{$order->order_number} back", 'Press “Delivery failed” on the order to send it again or cancel it.'.$reason]
+                ? ["DoorDash brought order #{$order->order_number} back", ($failed ? 'The order is now Delivery failed. '.$choose : 'Check what happens next with the order.').$reason]
                 : ["DoorDash is bringing order #{$order->order_number} back", 'The driver could not deliver it.'.$reason],
             OrderNotificationType::Cancelled => ["Order #{$order->order_number} was cancelled", $by],
             OrderNotificationType::Refunded => ["Order #{$order->order_number} was refunded", Money::format(Money::toCents($order->order_total)).'. '.$by],

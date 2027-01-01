@@ -48,7 +48,12 @@ class OrderStatusController extends Controller
 
     public function deliveryFailed(DeliveryFailedRequest $request, Order $order): RedirectResponse|JsonResponse
     {
-        return $this->run($request, $order, fn () => $this->workflow->returnToStore($order, $request->user(), $request->validated('reason')));
+        return $this->run($request, $order, fn () => $this->workflow->failDelivery($order, $request->user(), $request->validated('reason')));
+    }
+
+    public function sendAgain(Request $request, Order $order): RedirectResponse|JsonResponse
+    {
+        return $this->run($request, $order, fn () => $this->workflow->sendAgain($order, $request->user()));
     }
 
     public function refund(RefundOrderRequest $request, Order $order): RedirectResponse|JsonResponse

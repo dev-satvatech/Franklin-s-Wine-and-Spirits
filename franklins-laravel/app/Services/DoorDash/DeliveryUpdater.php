@@ -2,6 +2,7 @@
 
 namespace App\Services\DoorDash;
 
+use App\Enums\DeliveryMethod;
 use App\Enums\DeliveryStatus;
 use App\Enums\DoorDashAction;
 use App\Enums\DoorDashLogStatus;
@@ -76,7 +77,7 @@ class DeliveryUpdater
             $trip->save();
 
             if ($moves && $trip->delivery_environment->changesOrders()) {
-                $orderChanges = $this->moveOrder($order, $to);
+                $orderChanges = $this->moveOrder($order, $trip, $to);
             }
 
             return new DeliveryUpdate($from, $trip->delivery_status, match (true) {
@@ -94,9 +95,32 @@ class DeliveryUpdater
         return $result;
     }
 
-    /** @return list<OrderStatusChange> */
-    private function moveOrder(Order $order, DeliveryStatus $to): array
+    /** Staff pressed "Cancel booking": the order stays Ready for pickup, and they know what comes next. */
+    private static function cancelledByStaff(Delivery $delivery, DeliveryStatus $to): bool
     {
+        return $to === DeliveryStatus::Cancelled && $delivery->delivery_cancel_emails_customer !== null;
+    }
+
+    /** Whether the order is still in the hands of this delivery: not sent another way, with a newer driver, or already marked as failed since. */
+    private static function decides(Order $order, Delivery $trip): bool
+    {
+        return $order->order_delivery_method === DeliveryMethod::DoorDash
+            && ! $order->deliveries()->holdingOrder()->whereKeyNot($trip->getKey())->exists()
+            && ! $order->statusChanges()->where('order_status_change_to', OrderStatus::DeliveryFailed)
+                ->where('order_status_change_created_at', '>=', $trip->delivery_booked_at ?? $trip->delivery_created_at)->exists();
+    }
+
+    /** @return list<OrderStatusChange> */
+    private function moveOrder(Order $order, Delivery $trip, DeliveryStatus $to): array
+    {
+        if (in_array($to, [DeliveryStatus::Cancelled, DeliveryStatus::Returned], true)) {
+            if (self::cancelledByStaff($trip, $to) || ! self::decides($order, $trip)) {
+                return [];
+            }
+            $note = $trip->delivery_cancel_reason ?? ($to === DeliveryStatus::Cancelled ? 'DoorDash cancelled the delivery' : 'DoorDash brought the order back');
+
+            return array_values(array_filter([$this->workflow->courierMoved($order, OrderStatus::DeliveryFailed, $note)]));
+        }
         $steps = match ($to) {
             DeliveryStatus::PickedUp => [OrderStatus::OutForDelivery],
             // The pickup was never reported: the order goes through both steps.
@@ -111,9 +135,12 @@ class DeliveryUpdater
     private function follow(Delivery $delivery, DeliveryStatus $to, array $changes): void
     {
         $order = $delivery->order;
+        $byStaff = self::cancelledByStaff($delivery, $to);
         $wanted = match ($to) {
             DeliveryStatus::PickedUp => OrderStatus::OutForDelivery,
             DeliveryStatus::Delivered => OrderStatus::Completed,
+            DeliveryStatus::Cancelled => $byStaff ? null : OrderStatus::DeliveryFailed,
+            DeliveryStatus::Returned => OrderStatus::DeliveryFailed,
             default => null,
         };
 
@@ -121,8 +148,10 @@ class DeliveryUpdater
             $would = match ($to) {
                 DeliveryStatus::PickedUp => "Would move order #{$order->order_number} to Out for delivery and email the customer.",
                 DeliveryStatus::Delivered => "Would complete order #{$order->order_number} and email the customer.",
-                DeliveryStatus::Cancelled => 'Would tell staff and email the customer that the delivery was cancelled.',
-                DeliveryStatus::Returning, DeliveryStatus::Returned => 'Would tell staff and email the customer and the store about the return.',
+                DeliveryStatus::Cancelled => $byStaff ? 'Would email the customer that the delivery was cancelled.'
+                    : "Would move order #{$order->order_number} to Delivery failed, tell staff and email the customer that the delivery was cancelled.",
+                DeliveryStatus::Returning => 'Would tell staff and email the customer and the store about the return.',
+                DeliveryStatus::Returned => "Would move order #{$order->order_number} to Delivery failed, tell staff and email the customer and the store about the return.",
                 default => null,
             };
             if ($would !== null) {
@@ -140,7 +169,6 @@ class DeliveryUpdater
         }
 
         try {
-            $byStaff = $to === DeliveryStatus::Cancelled && $delivery->delivery_cancel_emails_customer !== null;
             $type = match ($to) {
                 DeliveryStatus::Cancelled => $byStaff ? null : OrderNotificationType::CourierCancelled,
                 DeliveryStatus::Returning, DeliveryStatus::Returned => OrderNotificationType::CourierReturning,

@@ -12,6 +12,8 @@ enum OrderStatus: string
     case BeingPacked = 'being_packed';
     case ReadyForPickup = 'ready_for_pickup';
     case OutForDelivery = 'out_for_delivery';
+    /** The delivery did not work out: staff send it again or cancel the order (D119). */
+    case DeliveryFailed = 'delivery_failed';
     case Completed = 'completed';
     case Cancelled = 'cancelled';
     case Refunded = 'refunded';
@@ -29,6 +31,7 @@ enum OrderStatus: string
             self::BeingPacked => 'Being packed',
             self::ReadyForPickup => 'Ready for pickup',
             self::OutForDelivery => 'Out for delivery',
+            self::DeliveryFailed => 'Delivery failed',
             self::Completed => 'Completed',
             self::Cancelled => 'Cancelled',
             self::Refunded => 'Refunded',
