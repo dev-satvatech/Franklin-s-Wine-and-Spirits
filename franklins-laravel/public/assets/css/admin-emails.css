@@ -3,7 +3,7 @@
 .table--emails[hidden], .table--emails [hidden] { display: none !important; }
 .table--emails td { vertical-align: middle; }
 .table--emails .cell-strong:hover { color: var(--accent); text-decoration: underline; }
-.table--emails .email-group th { padding: 14px 20px 8px; background: var(--surface-2); font-size: 13px; font-weight: 600; text-align: left; color: var(--text-2); }
+.table--emails .email-group th { padding: 14px 20px; background: #f4f6fd; font-size: 13px; font-weight: 600; text-align: left; color: var(--accent); }
 .email-toggle { width: 104px; }
 .email-always { font-size: 14px; color: var(--muted); }
 .email-head { align-items: center; }
