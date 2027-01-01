@@ -86,8 +86,8 @@ class OrderStatusController extends Controller
     }
 
     /**
-     * Back to the list or the order page the button was on, with the result. The customer is emailed only when the
-     * "Email the customer" box was ticked: browsers leave an unticked box out.
+     * Back to the list or the order page the button was on, with the result. The customer is emailed
+     * unless the email about the new status is switched off on the Emails page.
      *
      * @param  Closure(): OrderStatusChange  $change
      */
@@ -101,7 +101,7 @@ class OrderStatusController extends Controller
             return $this->failed($request, $back, $e->getMessage());
         }
 
-        $email = ! $request->boolean('email_customer') ? null : match ($this->notifier->send($saved)) {
+        $email = match ($this->notifier->send($saved)) {
             EmailResult::Sent => "The customer was emailed at {$order->order_email}.",
             EmailResult::Failed => 'The email to the customer could not be sent.',
             EmailResult::Off => 'The customer was not emailed, because this email is switched off.',

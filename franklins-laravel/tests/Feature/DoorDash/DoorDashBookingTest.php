@@ -5,6 +5,7 @@ namespace Tests\Feature\DoorDash;
 use App\Enums\DeliveryMethod;
 use App\Enums\DeliveryStatus;
 use App\Enums\DoorDashEnvironment;
+use App\Enums\EmailTemplate;
 use App\Enums\OrderStatus;
 use App\Enums\PaymentStatus;
 use App\Mail\CourierUpdate;
@@ -12,6 +13,7 @@ use App\Models\Delivery;
 use App\Models\DoorDashLog;
 use App\Models\User;
 use App\Services\DoorDash\DeliveryWatch;
+use App\Services\Emails\EmailTemplates;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Http;
@@ -227,12 +229,13 @@ class DoorDashBookingTest extends DoorDashTestCase
         Http::assertSent(fn (Request $request) => $request['dropoff_time'] === '2027-01-04T23:30:00Z');
     }
 
-    public function test_cancelling_a_booking_emails_the_customer_only_when_the_box_was_ticked(): void
+    public function test_cancelling_a_booking_emails_the_customer_unless_that_email_is_switched_off(): void
     {
-        foreach ([true, false] as $email) {
+        foreach ([true, false] as $on) {
+            app(EmailTemplates::class)->setEnabled(EmailTemplate::OrderCourierCancelled, $on, $this->staff);
             $order = $this->order();
             $trip = $this->booked($order);
-            $this->postJson(route('admin.orders.doordash.cancel', [$order, $trip]), $email ? ['email_customer' => '1'] : [])->assertOk();
+            $this->postJson(route('admin.orders.doordash.cancel', [$order, $trip]))->assertOk();
 
             $this->assertSame(DeliveryStatus::Cancelled, $trip->refresh()->delivery_status);
             $this->assertSame(0, $trip->costCents());
@@ -252,7 +255,7 @@ class DoorDashBookingTest extends DoorDashTestCase
         $trip = $this->booked($order);
         $this->answers['PUT cancel'] = [['code' => 'duplicate', 'message' => 'Delivery cannot be cancelled'], 409];
 
-        $this->postJson(route('admin.orders.doordash.cancel', [$order, $trip]), ['email_customer' => '1'])->assertUnprocessable()
+        $this->postJson(route('admin.orders.doordash.cancel', [$order, $trip]))->assertUnprocessable()
             ->assertJsonPath('message', 'A driver has already accepted this delivery, so it can’t be cancelled here. Call DoorDash support.');
         $this->assertSame(DeliveryStatus::Requested, $trip->refresh()->delivery_status);
         $this->assertNull($trip->delivery_cancel_emails_customer);

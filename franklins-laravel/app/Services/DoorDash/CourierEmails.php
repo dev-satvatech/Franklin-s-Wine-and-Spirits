@@ -45,8 +45,7 @@ class CourierEmails
         }
 
         $about = ['order' => $order->order_number, 'delivery' => $delivery->delivery_external_delivery_id];
-        // null: DoorDash cancelled, not staff.
-        if (CourierUpdate::templateFor($status) && ! ($status === DeliveryStatus::Cancelled && $delivery->delivery_cancel_emails_customer === false)) {
+        if (CourierUpdate::templateFor($status)) {
             $this->note($delivery, 'the customer', $this->emails->send($order->order_email, new CourierUpdate($delivery, $status), $about));
         }
         if (CourierUpdate::templateFor($status, forStore: true)) {

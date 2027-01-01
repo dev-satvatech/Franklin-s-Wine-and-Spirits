@@ -139,7 +139,7 @@ class DoorDashWebhookTest extends DoorDashTestCase
         $this->get(route('admin.orders.show', $order))->assertSee('Delivery failed by DoorDash · No available dashers')->assertDontSee('Get DoorDash rate');
 
         $this->travel(1)->minutes();
-        $this->post(route('admin.orders.send-again', $order), ['email_customer' => '1'])->assertSessionHasNoErrors();
+        $this->post(route('admin.orders.send-again', $order))->assertSessionHasNoErrors();
         Mail::assertSentCount(2);
         $this->get(route('admin.orders.show', $order))->assertSee('Get DoorDash rate');
 
@@ -231,12 +231,6 @@ class DoorDashWebhookTest extends DoorDashTestCase
         $this->assertSame(EmailTemplate::OrderCourierPickedUp, (new OrderStatusChanged($order, OrderStatus::OutForDelivery))->template());
         $this->assertSame(EmailTemplate::OrderCourierDelivered, (new OrderStatusChanged($order, OrderStatus::Completed))->template());
         $this->assertSame(EmailTemplate::OrderCancelled, (new OrderStatusChanged($order, OrderStatus::Cancelled))->template());
-
-        // The box on the order page follows the switch of the email that would really be sent.
-        app(EmailTemplates::class)->setEnabled(EmailTemplate::OrderOutForDelivery, false, $this->staff);
-        $this->get(route('admin.orders.show', $order))->assertDontSee('Email is switched off');
-        app(EmailTemplates::class)->setEnabled(EmailTemplate::OrderCourierPickedUp, false, $this->staff);
-        $this->get(route('admin.orders.show', $order))->assertSee('Email is switched off');
     }
 
     public function test_the_emails_say_what_happened(): void
@@ -432,7 +426,7 @@ class DoorDashWebhookTest extends DoorDashTestCase
             $this->webhook($again, $event)->assertOk();
         }
         $cancelled = $this->booked($order);
-        $this->postJson(route('admin.orders.doordash.cancel', [$order, $cancelled]), ['email_customer' => '1'])->assertOk();
+        $this->postJson(route('admin.orders.doordash.cancel', [$order, $cancelled]))->assertOk();
 
         $this->assertSame($before, $order->refresh()->getAttributes());
         $this->assertSame(0, $order->statusChanges()->count());

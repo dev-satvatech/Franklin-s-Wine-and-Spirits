@@ -3,12 +3,15 @@
 namespace Tests\Feature\Backend;
 
 use App\Enums\DeliveryMethod;
+use App\Enums\EmailTemplate;
+use App\Enums\Fulfilment;
 use App\Enums\OrderStatus;
 use App\Enums\PaymentMethod;
 use App\Enums\PaymentStatus;
 use App\Mail\OrderStatusChanged;
 use App\Models\Order;
 use App\Models\User;
+use App\Services\Emails\EmailTemplates;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Mail;
 use Tests\TestCase;
@@ -17,8 +20,6 @@ use Tests\TestCase;
 class OrderEmailsAndNotesTest extends TestCase
 {
     use RefreshDatabase;
-
-    private const BOX = 'name="email_customer" value="1" checked';
 
     protected function setUp(): void
     {
@@ -35,7 +36,7 @@ class OrderEmailsAndNotesTest extends TestCase
         return $order;
     }
 
-    public function test_every_status_change_emails_the_customer_when_the_box_is_ticked(): void
+    public function test_every_status_change_emails_the_customer_unless_that_email_is_switched_off(): void
     {
         $cases = [
             ['advance', OrderStatus::Received, 'pickup', OrderStatus::BeingPacked, 'we’re packing your order'],
@@ -48,16 +49,20 @@ class OrderEmailsAndNotesTest extends TestCase
             ['refund', OrderStatus::Completed, 'pickup', OrderStatus::Refunded, 'your order was refunded'],
         ];
 
+        $templates = app(EmailTemplates::class);
         foreach ($cases as [$action, $from, $fulfilment, $to, $subject]) {
-            foreach ([true, false] as $ticked) {
+            $template = EmailTemplate::forOrderStatus($to, Fulfilment::from($fulfilment));
+            foreach ([true, false] as $on) {
+                $templates->setEnabled($template, $on, auth('admin')->user());
                 Mail::fake();
                 $order = $this->order($from, $fulfilment, $action === 'refund' ? PaymentStatus::Paid : PaymentStatus::Pending);
-                $data = ['status' => $to->value, 'id_checked' => '1', 'refund_given' => '1', 'reason' => 'Secret staff reason'] + ($ticked ? ['email_customer' => '1'] : []);
+                $data = ['status' => $to->value, 'id_checked' => '1', 'refund_given' => '1', 'reason' => 'Secret staff reason'];
 
                 $this->post(route('admin.orders.'.$action, $order), $data)->assertSessionHasNoErrors();
 
                 $this->assertSame($to, $order->fresh()->order_status, $subject);
-                if (! $ticked) {
+                if (! $on) {
+                    $this->assertStringEndsWith('The customer was not emailed, because this email is switched off.', session('status'));
                     Mail::assertNothingOutgoing();
                     $this->assertNull($order->statusChanges()->sole()->order_status_change_emailed_at);
 
@@ -79,8 +84,8 @@ class OrderEmailsAndNotesTest extends TestCase
         Mail::fake();
         $order = $this->order(OrderStatus::OutForDelivery, 'delivery');
 
-        $this->post(route('admin.orders.cancel', $order), ['email_customer' => '1'])->assertSessionHasErrors('order');
-        $this->post(route('admin.orders.advance', $order), ['status' => 'completed', 'email_customer' => '1'])->assertSessionHasErrors('order');
+        $this->post(route('admin.orders.cancel', $order))->assertSessionHasErrors('order');
+        $this->post(route('admin.orders.advance', $order), ['status' => 'completed'])->assertSessionHasErrors('order');
 
         Mail::assertNothingOutgoing();
     }
@@ -90,22 +95,19 @@ class OrderEmailsAndNotesTest extends TestCase
         $order = $this->order();
         Mail::shouldReceive('to')->andThrow(new \RuntimeException('no mail server'));
 
-        $this->post(route('admin.orders.advance', $order), ['status' => 'being_packed', 'email_customer' => '1'])
+        $this->post(route('admin.orders.advance', $order), ['status' => 'being_packed'])
             ->assertSessionHas('status', "Order #{$order->order_number} is now: Preparing. The email to the customer could not be sent.");
 
         $this->assertSame(OrderStatus::BeingPacked, $order->fresh()->order_status);
         $this->assertNull($order->statusChanges()->sole()->order_status_change_emailed_at);
     }
 
-    public function test_the_box_is_ticked_by_default_next_to_every_status_button(): void
+    public function test_no_page_asks_whether_to_email_the_customer(): void
     {
-        $new = $this->order();
-        // Next step and cancel dialog on the order page; the row's button and "Next Status" on the list.
-        $this->assertSame(2, substr_count($this->get(route('admin.orders.show', $new))->getContent(), self::BOX));
-        $this->assertSame(2, substr_count($this->get('/portal/orders')->getContent(), self::BOX));
-
-        $done = $this->order(OrderStatus::Completed, payment: PaymentStatus::Paid);
-        $this->assertSame(1, substr_count($this->get(route('admin.orders.show', $done))->getContent(), self::BOX));
+        $orders = [$this->order(), $this->order(OrderStatus::OutForDelivery, 'delivery'), $this->order(OrderStatus::DeliveryFailed, 'delivery'), $this->order(OrderStatus::Completed, payment: PaymentStatus::Paid)];
+        foreach (['/portal/orders', ...array_map(fn (Order $order) => route('admin.orders.show', $order), $orders)] as $url) {
+            $this->get($url)->assertOk()->assertDontSee('email_customer')->assertDontSee('Email customer')->assertDontSee('Email the customer');
+        }
     }
 
     public function test_the_email_says_what_to_pay_and_bring_only_at_handover(): void

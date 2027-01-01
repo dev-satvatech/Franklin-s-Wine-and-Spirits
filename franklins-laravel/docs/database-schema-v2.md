@@ -279,7 +279,7 @@ All columns have their table's singular name in front. There is no payment or or
 
 | Table | New columns |
 |---|---|
-| `deliveries` | environment (`sandbox`, `production`; empty: not booked from the Admin Panel), support_reference, dasher_name, tax, return_fee (estimated), quote_expires_at, booked_at, booked_by (FK to users, nullable), checked_at (last news), cancel_emails_customer; index (environment, booked_at). A row starts as a rate and becomes the delivery when it is booked |
+| `deliveries` | environment (`sandbox`, `production`; empty: not booked from the Admin Panel), support_reference, dasher_name, tax, return_fee (estimated), quote_expires_at, booked_at, booked_by (FK to users, nullable), checked_at (last news), cancel_emails_customer (set when staff cancelled the booking; always true since D120); index (environment, booked_at). A row starts as a rate and becomes the delivery when it is booked |
 | `delivery_events` | key: unique with delivery_id, so the same webhook is saved once |
 | `order_status_changes` | source: `doordash` when no staff member changed the order |
 | `payments` | recorded_by (FK to users, nullable): who pressed Payment Received |

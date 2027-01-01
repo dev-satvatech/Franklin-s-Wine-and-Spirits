@@ -60,8 +60,8 @@ class OrderDoorDashController extends Controller
     {
         $this->ofOrder($order, $delivery);
 
-        return $this->run($request, $order, function () use ($request, $delivery) {
-            $this->booking->cancel($delivery, $request->boolean('email_customer'));
+        return $this->run($request, $order, function () use ($delivery) {
+            $this->booking->cancel($delivery);
 
             return 'The DoorDash booking is cancelled.';
         });

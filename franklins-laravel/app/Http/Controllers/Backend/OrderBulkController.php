@@ -23,7 +23,7 @@ class OrderBulkController extends Controller
 
         $count = count($changed);
         $details = [];
-        if ($count > 0 && $request->boolean('email_customer')) {
+        if ($count > 0) {
             ['sent' => $sent, 'off' => $off] = $bulk->email($changed);
             $due = $count - $off;
             if ($due > 0) {

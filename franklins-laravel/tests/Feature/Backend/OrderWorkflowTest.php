@@ -58,7 +58,7 @@ class OrderWorkflowTest extends TestCase
             $this->assertSame(PaymentStatus::Pending, $this->payment($order));
         }
         $this->travel(5)->minutes();
-        $this->advance($order, OrderStatus::Completed, ['id_checked' => '1'])->assertSessionHas('status', "Order #{$order->order_number} is now: Completed.");
+        $this->advance($order, OrderStatus::Completed, ['id_checked' => '1'])->assertSessionHas('status', "Order #{$order->order_number} is now: Completed. The customer was emailed at {$order->order_email}.");
 
         $order->refresh();
         $this->assertSame(OrderStatus::Completed, $order->order_status);
@@ -67,7 +67,7 @@ class OrderWorkflowTest extends TestCase
         $this->assertSame(PaymentStatus::Paid, $this->payment($order));
         $this->assertNotNull($order->payments()->sole()->payment_paid_at);
         $this->assertSame(4, $order->statusChanges()->where('user_id', $this->staff->id)->count());
-        Mail::assertNothingOutgoing();
+        Mail::assertSentCount(4);
 
         $this->get(route('admin.orders.show', $order))->assertOk()
             ->assertSeeInOrder(['New', '2:30 PM', 'Preparing', '2:35 PM', 'Ready for pickup', '2:40 PM', 'Out for delivery', '2:45 PM', 'Delivered', '2:50 PM'])
@@ -155,13 +155,14 @@ class OrderWorkflowTest extends TestCase
             $this->assertSame($allowed ? OrderStatus::DeliveryFailed : $status, $order->fresh()->order_status, $status->value);
             $this->assertSame(PaymentStatus::Pending, $this->payment($order), $status->value);
         }
-        Mail::assertNothingOutgoing();
+        Mail::assertSentCount(1);
 
         // Out, back, and then either out again or cancelled.
         $order = $this->order(OrderStatus::ReadyForPickup, 'delivery');
         $this->advance($order, OrderStatus::OutForDelivery);
+        Mail::fake();
         $this->travel(37)->minutes();
-        $this->post(route('admin.orders.delivery-failed', $order), ['reason' => 'No valid ID', 'email_customer' => '1'])->assertSessionHasNoErrors();
+        $this->post(route('admin.orders.delivery-failed', $order), ['reason' => 'No valid ID'])->assertSessionHasNoErrors();
         $this->get(route('admin.orders.show', $order))
             ->assertSee('Delivery failed by Morgan Reed · No valid ID')->assertSee('Reason: No valid ID')
             ->assertSeeInOrder(['Ready for pickup', 'Delivery failed', '3:07 PM', 'Delivered', '—'])
@@ -180,7 +181,7 @@ class OrderWorkflowTest extends TestCase
         $this->app['session']->forget('errors');
         $this->get(route('admin.orders.index', ['status' => 'delivery_failed']))->assertSee("#{$order->order_number}")->assertDontSee(route('admin.orders.advance', $order), false);
 
-        $this->post(route('admin.orders.send-again', $order), ['email_customer' => '1'])->assertSessionHasNoErrors();
+        $this->post(route('admin.orders.send-again', $order))->assertSessionHasNoErrors();
         $this->assertSame(OrderStatus::ReadyForPickup, $order->fresh()->order_status);
         Mail::assertSent(OrderStatusChanged::class, fn (OrderStatusChanged $mail) => $mail->hasSubject("Order #{$order->order_number}: we are sending your order again"));
         Mail::assertSentCount(2);

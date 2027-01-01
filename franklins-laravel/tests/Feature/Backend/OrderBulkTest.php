@@ -31,11 +31,11 @@ class OrderBulkTest extends TestCase
     }
 
     /** @param  list<Order>  $orders */
-    private function send(array $orders, array $also = [], string $query = '')
+    private function send(array $orders, string $query = '')
     {
         $shown = collect($orders)->mapWithKeys(fn (Order $order) => [$order->order_number => $order->order_status->value])->all();
 
-        return $this->postJson('/portal/orders/bulk/next-status'.$query, ['orders' => $shown] + $also);
+        return $this->postJson('/portal/orders/bulk/next-status'.$query, ['orders' => $shown]);
     }
 
     public function test_each_order_moves_its_own_next_step(): void
@@ -46,7 +46,7 @@ class OrderBulkTest extends TestCase
         $ready = $this->order(OrderStatus::ReadyForPickup, Fulfilment::Delivery);
         $untouched = $this->order(OrderStatus::Received);
 
-        $response = $this->send([$new, $preparing, $ready], ['email_customer' => '1'], '?status=new&q=&sort=created_asc')->assertOk()
+        $response = $this->send([$new, $preparing, $ready], '?status=new&q=&sort=created_asc')->assertOk()
             ->assertJsonPath('changed', 3)->assertJsonPath('complete', true)
             ->assertJsonPath('message', '3 orders moved to the next status')
             ->assertJsonPath('details', ['3 customer emails sent'])
@@ -77,13 +77,14 @@ class OrderBulkTest extends TestCase
             ->assertJsonPath('changed', 1)->assertJsonPath('complete', false)
             ->assertJsonPath('message', '1 order moved to the next status')
             ->assertJsonPath('details', [
+                '1 customer email sent',
                 "Not changed: #{$pickup->order_number}, #{$driving->order_number} (check the 21+ ID on the order page to complete)",
                 "Not changed: #{$cancelled->order_number} (no next status)",
                 "Not changed: #{$moved->order_number} (the status was already changed by someone else)",
             ]);
         $this->assertSame([OrderStatus::ReadyForPickup, OrderStatus::OutForDelivery, OrderStatus::Cancelled, OrderStatus::BeingPacked, OrderStatus::BeingPacked],
             array_map(fn (Order $order) => $order->fresh()->order_status, [$pickup, $driving, $cancelled, $new, $moved]));
-        Mail::assertNothingSent(); // the box was not ticked
+        Mail::assertSentCount(1);
 
         $this->send([$pickup])->assertOk()->assertJsonPath('changed', 0)->assertJsonPath('message', 'No orders were changed');
     }
@@ -93,7 +94,7 @@ class OrderBulkTest extends TestCase
         $orders = [$this->order(OrderStatus::Received), $this->order(OrderStatus::Received), $this->order(OrderStatus::Received)];
         Mail::shouldReceive('to')->twice()->andThrow(new RuntimeException('Connection refused')); // and not a third time
 
-        $this->send($orders, ['email_customer' => '1'])->assertOk()->assertJsonPath('changed', 3)
+        $this->send($orders)->assertOk()->assertJsonPath('changed', 3)
             ->assertJsonPath('details', ['0 of 3 customer emails sent, the rest could not be sent']);
         $this->assertSame(3, Order::where('order_status', OrderStatus::BeingPacked)->count());
     }

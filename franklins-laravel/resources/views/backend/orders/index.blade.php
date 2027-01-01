@@ -36,7 +36,6 @@
     @csrf
     <span class="bulk__count"><strong data-selected-count>0</strong> selected</span>
     <button type="submit" class="btn btn--sm btn--primary">Next Status</button>
-    <label class="email-check"><input type="checkbox" name="email_customer" value="1" checked> Email customers</label>
     <button type="button" class="btn btn--sm btn--link" data-clear-selection>Clear</button>
   </form>
   @endcan

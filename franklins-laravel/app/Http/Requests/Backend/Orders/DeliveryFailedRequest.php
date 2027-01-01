@@ -11,7 +11,6 @@ class DeliveryFailedRequest extends FormRequest
     {
         return [
             'reason' => ['nullable', 'string', 'max:450'],
-            'email_customer' => ['sometimes', 'boolean'],
         ];
     }
 }
