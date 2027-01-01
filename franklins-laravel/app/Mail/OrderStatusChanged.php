@@ -18,7 +18,7 @@ class OrderStatusChanged extends TemplateMail
 
     public function template(): EmailTemplate
     {
-        return EmailTemplate::forOrderStatus($this->status, $this->order->order_fulfilment, $this->deliveryFailed)
+        return EmailTemplate::forOrderStatus($this->status, $this->order->order_fulfilment, $this->deliveryFailed, $this->order->order_delivery_method)
             ?? throw new InvalidArgumentException('There is no email about the status '.$this->status->value);
     }
 

@@ -6,6 +6,7 @@ namespace App\Enums;
 enum EmailTemplateGroup: string
 {
     case Orders = 'orders';
+    case DoorDash = 'doordash';
     case Events = 'events';
     case Inquiries = 'inquiries';
     case Account = 'account';
@@ -15,6 +16,7 @@ enum EmailTemplateGroup: string
     {
         return match ($this) {
             self::Orders => 'Orders',
+            self::DoorDash => 'DoorDash',
             self::Events => 'Event bookings',
             self::Inquiries => 'Inquiries and claims',
             self::Account => 'Account',

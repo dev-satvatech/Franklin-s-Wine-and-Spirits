@@ -60,7 +60,8 @@ server entered, emails are only written to `storage/logs/laravel.log`; the Email
 |---|---|---|
 | Order confirmation | customer | `Mail\OrderPlaced` |
 | Being packed, Ready for pickup, Packed for delivery, Out for delivery, Picked up, Delivered, Delivery failed, Order cancelled, Order refunded | customer | `Mail\OrderStatusChanged` |
-| DoorDash: driver cancelled, order being returned, order back at the store | customer | `Mail\CourierUpdate`, see `docs/doordash.md` |
+| DoorDash: picked up, delivered | customer | `Mail\OrderStatusChanged`, when the order's delivery method is DoorDash |
+| DoorDash: cancelled, returning, returned, see `docs/doordash.md` | customer | `Mail\CourierUpdate` |
 | Booking confirmed | guest | `Mail\EventRsvpConfirmed` |
 | Event changed, Event cancelled | guest | `Mail\EventRsvpUpdated` |
 | Note on an event inquiry, Note on a claim, Claim resolved, Claim rejected, see `docs/inquiries.md` | customer | `Mail\InquiryNoteMail` |
@@ -69,7 +70,7 @@ server entered, emails are only written to `storage/logs/laravel.log`; the Email
 | Finish your account (after a guest order) | customer | `Notifications\FinishYourAccount` with `AccountEmails` |
 | New web order | store | `Mail\OrderPlaced` (`forStore`) |
 | New claim | store | `Mail\DeliveryClaimReceived` |
-| DoorDash: order being returned, order back at the store | store | `Mail\CourierUpdate` |
+| DoorDash: returning, returned | store | `Mail\CourierUpdate` |
 | New event inquiry | store | `Mail\EventEnquiryReceived` |
 | New booking, Booking cancelled | store | `Mail\EventRsvpReceived` |
 

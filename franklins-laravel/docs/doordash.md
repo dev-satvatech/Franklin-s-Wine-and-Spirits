@@ -63,8 +63,8 @@ Choose DoorDash in the Delivery card while a delivery order is Ready for pickup.
 - An order that staff completed, cancelled or refunded themselves is not changed any more.
 - The same event twice, or an older event after a newer one, changes and emails nothing.
 - Staff also get a notification when a delivery is cancelled or comes back.
-- The words are on the Emails page. `{{tracking_button}}` is a part of "Out for delivery"; if you changed that email's words before, add it
-  yourself, on a line of its own.
+- All seven emails are in the DoorDash section of the Emails page, where the words can be changed and each can be switched off. Self delivery and
+  Uber keep the general "Out for delivery" and "Delivered" emails.
 
 ## Webhooks and the background check
 

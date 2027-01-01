@@ -14,8 +14,8 @@ use App\Services\Orders\OrderStatusNotifier;
 use App\Services\Settings\StoreSettings;
 
 /**
- * The emails about a DoorDash delivery. Picked up and delivered are the order's own "Out for delivery" and "Delivered" emails, so the
- * customer never gets two about the same thing; the others have templates of their own. Each result is in the DoorDash log.
+ * The emails about a DoorDash delivery. All are in the DoorDash section of the Emails page. Picked up and delivered are sent as the
+ * email about the order's new status, so the customer never gets two about the same thing. Each result is in the DoorDash log.
  */
 class CourierEmails
 {

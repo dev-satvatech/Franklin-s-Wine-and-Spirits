@@ -4,7 +4,6 @@ namespace App\Mail;
 
 use App\Enums\DeliveryStatus;
 use App\Enums\EmailTemplate;
-use App\Enums\EmailTemplateGroup;
 use App\Models\Delivery;
 use App\Services\Emails\EmailContent;
 use App\Services\Emails\EmailValues;
@@ -34,7 +33,7 @@ class CourierUpdate extends TemplateMail
     protected function values(): EmailValues
     {
         $order = app(OrderPresenter::class)->forEmail($this->delivery->order);
-        if ($this->template()->group() === EmailTemplateGroup::Store) {
+        if ($this->forStore) {
             return EmailContent::order($order, reason: $this->delivery->delivery_cancel_reason, deliveryId: $this->delivery->delivery_external_delivery_id,
                 adminUrl: route('admin.orders.show', $this->delivery->order));
         }

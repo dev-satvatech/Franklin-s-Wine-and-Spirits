@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\DoorDash;
 
+use App\Enums\DeliveryMethod;
 use App\Enums\DeliveryStatus;
 use App\Enums\DoorDashEnvironment;
 use App\Enums\EmailTemplate;
@@ -15,6 +16,7 @@ use App\Models\User;
 use App\Services\DoorDash\DeliveryUpdater;
 use App\Services\DoorDash\DeliveryWatch;
 use App\Services\DoorDash\DoorDashSettings;
+use App\Services\Emails\EmailSamples;
 use App\Services\Emails\EmailTemplates;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Mail;
@@ -160,6 +162,42 @@ class DoorDashWebhookTest extends DoorDashTestCase
         $this->rate($order)->assertOk();
     }
 
+    public function test_all_doordash_emails_are_one_section_of_the_emails_page(): void
+    {
+        $page = $this->get(route('admin.emails.index'))->assertOk()->getContent();
+        $this->assertSame(1, preg_match('#<tbody data-group="doordash">.*?</tbody>#s', $page, $section));
+        $names = ['DoorDash: picked up', 'DoorDash: delivered', 'DoorDash: cancelled', 'DoorDash: returning', 'DoorDash: returned', 'DoorDash: returning, to the store', 'DoorDash: returned, to the store'];
+        foreach ($names as $name) {
+            $this->assertStringContainsString(">{$name}</a>", $section[0]);
+        }
+        $this->assertSame(count($names), substr_count($section[0], '<tr data-email-row'));
+        $this->assertSame(2, substr_count($section[0], '<td data-label="Goes to">Store</td>'));
+
+        $templates = app(EmailTemplates::class);
+        $preview = $templates->compose($templates->words(EmailTemplate::OrderCourierPickedUp), app(EmailSamples::class)->for(EmailTemplate::OrderCourierPickedUp))->html;
+        $this->assertStringContainsString('can’t take payments', $preview);
+        $this->assertStringNotContainsString('pay the driver', strtolower($preview));
+    }
+
+    public function test_only_doordash_orders_get_the_doordash_emails(): void
+    {
+        $order = $this->order(['order_delivery_method' => DeliveryMethod::Self]);
+        $this->assertSame(EmailTemplate::OrderOutForDelivery, (new OrderStatusChanged($order, OrderStatus::OutForDelivery))->template());
+        $this->assertSame(EmailTemplate::OrderDelivered, (new OrderStatusChanged($order, OrderStatus::Completed))->template());
+
+        $this->booked($order);
+        $order->refresh();
+        $this->assertSame(EmailTemplate::OrderCourierPickedUp, (new OrderStatusChanged($order, OrderStatus::OutForDelivery))->template());
+        $this->assertSame(EmailTemplate::OrderCourierDelivered, (new OrderStatusChanged($order, OrderStatus::Completed))->template());
+        $this->assertSame(EmailTemplate::OrderCancelled, (new OrderStatusChanged($order, OrderStatus::Cancelled))->template());
+
+        // The box on the order page follows the switch of the email that would really be sent.
+        app(EmailTemplates::class)->setEnabled(EmailTemplate::OrderOutForDelivery, false, $this->staff);
+        $this->get(route('admin.orders.show', $order))->assertDontSee('Email is switched off');
+        app(EmailTemplates::class)->setEnabled(EmailTemplate::OrderCourierPickedUp, false, $this->staff);
+        $this->get(route('admin.orders.show', $order))->assertSee('Email is switched off');
+    }
+
     public function test_the_emails_say_what_happened(): void
     {
         $order = $this->order();
@@ -168,7 +206,7 @@ class DoorDashWebhookTest extends DoorDashTestCase
         $trip->update(['delivery_cancel_reason' => 'Customer not available']);
 
         $pickedUp = new OrderStatusChanged($order->refresh(), OrderStatus::OutForDelivery);
-        $pickedUp->assertSeeInHtml('https://www.doordash.com/drive/portal/track/abc')->assertSeeInHtml('can’t take payments')->assertDontSeeInHtml('To pay the driver');
+        $pickedUp->assertSeeInHtml('A DoorDash driver has your order')->assertSeeInHtml('https://www.doordash.com/drive/portal/track/abc')->assertSeeInHtml('can’t take payments')->assertDontSeeInHtml('To pay the driver');
         (new CourierUpdate($trip, DeliveryStatus::Cancelled))->assertHasSubject("Order #{$order->order_number}: your DoorDash delivery was cancelled")->assertSeeInHtml('not your order');
         (new CourierUpdate($trip, DeliveryStatus::Returning))->assertSeeInHtml('bringing it back to our store')->assertDontSeeInHtml('Customer not available');
         foreach ([DeliveryStatus::Returning, DeliveryStatus::Returned] as $status) {
@@ -178,7 +216,7 @@ class DoorDashWebhookTest extends DoorDashTestCase
 
     public function test_an_email_that_is_off_or_fails_does_not_stop_the_update(): void
     {
-        app(EmailTemplates::class)->setEnabled(EmailTemplate::OrderDelivered, false, $this->staff);
+        app(EmailTemplates::class)->setEnabled(EmailTemplate::OrderCourierDelivered, false, $this->staff);
         $order = $this->order();
         $this->webhook($this->booked($order), 'DASHER_DROPPED_OFF')->assertOk();
         Mail::assertNothingSent();

@@ -17,11 +17,16 @@ enum EmailTemplate: string
     case OrderPickedUp = 'order_picked_up';
     case OrderDelivered = 'order_delivered';
     case OrderDeliveryFailed = 'order_delivery_failed';
+    case OrderCancelled = 'order_cancelled';
+    case OrderRefunded = 'order_refunded';
+
+    case OrderCourierPickedUp = 'order_courier_picked_up';
+    case OrderCourierDelivered = 'order_courier_delivered';
     case OrderCourierCancelled = 'order_courier_cancelled';
     case OrderCourierReturning = 'order_courier_returning';
     case OrderCourierReturned = 'order_courier_returned';
-    case OrderCancelled = 'order_cancelled';
-    case OrderRefunded = 'order_refunded';
+    case StoreCourierReturning = 'store_courier_returning';
+    case StoreCourierReturned = 'store_courier_returned';
 
     case BookingConfirmed = 'booking_confirmed';
     case EventChanged = 'event_changed';
@@ -37,25 +42,24 @@ enum EmailTemplate: string
     case FinishAccount = 'finish_account';
 
     case StoreNewOrder = 'store_new_order';
-    case StoreCourierReturning = 'store_courier_returning';
-    case StoreCourierReturned = 'store_courier_returned';
     case StoreNewClaim = 'store_new_claim';
     case StoreNewInquiry = 'store_new_inquiry';
     case StoreNewBooking = 'store_new_booking';
     case StoreBookingCancelled = 'store_booking_cancelled';
 
-    /** The email about an order's new status; null for a new order, which gets the confirmation. */
-    public static function forOrderStatus(OrderStatus $status, Fulfilment $fulfilment, bool $deliveryFailed = false): ?self
+    /** The email about an order's new status; null for a new order, which gets the confirmation. DoorDash's deliveries have their own. */
+    public static function forOrderStatus(OrderStatus $status, Fulfilment $fulfilment, bool $deliveryFailed = false, ?DeliveryMethod $method = null): ?self
     {
         $delivery = $fulfilment === Fulfilment::Delivery;
+        $doorDash = $delivery && $method === DeliveryMethod::DoorDash;
 
         return match (true) {
             $deliveryFailed => self::OrderDeliveryFailed,
             $status === OrderStatus::Received => null,
             $status === OrderStatus::BeingPacked => self::OrderBeingPacked,
             $status === OrderStatus::ReadyForPickup => $delivery ? self::OrderPacked : self::OrderReadyForPickup,
-            $status === OrderStatus::OutForDelivery => self::OrderOutForDelivery,
-            $status === OrderStatus::Completed => $delivery ? self::OrderDelivered : self::OrderPickedUp,
+            $status === OrderStatus::OutForDelivery => $doorDash ? self::OrderCourierPickedUp : self::OrderOutForDelivery,
+            $status === OrderStatus::Completed => $doorDash ? self::OrderCourierDelivered : ($delivery ? self::OrderDelivered : self::OrderPickedUp),
             $status === OrderStatus::Cancelled => self::OrderCancelled,
             $status === OrderStatus::Refunded => self::OrderRefunded,
         };
@@ -82,9 +86,11 @@ enum EmailTemplate: string
             self::OrderPickedUp => 'Picked up',
             self::OrderDelivered => 'Delivered',
             self::OrderDeliveryFailed => 'Delivery failed',
-            self::OrderCourierCancelled => 'DoorDash delivery cancelled',
-            self::OrderCourierReturning => 'DoorDash return started',
-            self::OrderCourierReturned => 'DoorDash return finished',
+            self::OrderCourierPickedUp => 'DoorDash: picked up',
+            self::OrderCourierDelivered => 'DoorDash: delivered',
+            self::OrderCourierCancelled => 'DoorDash: cancelled',
+            self::OrderCourierReturning => 'DoorDash: returning',
+            self::OrderCourierReturned => 'DoorDash: returned',
             self::OrderCancelled => 'Order cancelled',
             self::OrderRefunded => 'Order refunded',
             self::BookingConfirmed => 'Booking confirmed',
@@ -98,8 +104,8 @@ enum EmailTemplate: string
             self::ResetPassword => 'Reset your password',
             self::FinishAccount => 'Finish your account',
             self::StoreNewOrder => 'New web order',
-            self::StoreCourierReturning => 'DoorDash is bringing an order back',
-            self::StoreCourierReturned => 'DoorDash brought an order back',
+            self::StoreCourierReturning => 'DoorDash: returning, to the store',
+            self::StoreCourierReturned => 'DoorDash: returned, to the store',
             self::StoreNewClaim => 'New claim',
             self::StoreNewInquiry => 'New event inquiry',
             self::StoreNewBooking => 'New booking',
@@ -115,10 +121,12 @@ enum EmailTemplate: string
             self::OrderBeingPacked => 'When staff accept an order',
             self::OrderReadyForPickup => 'When a pickup order is ready',
             self::OrderPacked => 'When a delivery order is ready for its driver',
-            self::OrderOutForDelivery => 'When the driver leaves with the order, also a DoorDash driver',
+            self::OrderOutForDelivery => 'When the driver leaves with the order. DoorDash’s drivers have their own email',
             self::OrderPickedUp => 'When a pickup order is handed over',
-            self::OrderDelivered => 'When a delivery order is handed over, also by DoorDash',
+            self::OrderDelivered => 'When a delivery order is handed over. DoorDash’s deliveries have their own email',
             self::OrderDeliveryFailed => 'When a delivery comes back to the store',
+            self::OrderCourierPickedUp => 'When a DoorDash driver has the order, with the link to follow it',
+            self::OrderCourierDelivered => 'When DoorDash has delivered the order',
             self::OrderCourierCancelled => 'When a booked DoorDash driver is cancelled. The order itself goes on',
             self::OrderCourierReturning => 'When a DoorDash driver can’t deliver and brings the order back',
             self::OrderCourierReturned => 'When a DoorDash driver has brought the order back to the store',
@@ -147,10 +155,12 @@ enum EmailTemplate: string
     public function group(): EmailTemplateGroup
     {
         return match ($this) {
+            self::OrderCourierPickedUp, self::OrderCourierDelivered, self::OrderCourierCancelled, self::OrderCourierReturning, self::OrderCourierReturned,
+            self::StoreCourierReturning, self::StoreCourierReturned => EmailTemplateGroup::DoorDash,
             self::BookingConfirmed, self::EventChanged, self::EventCancelled => EmailTemplateGroup::Events,
             self::InquiryNote, self::ClaimNote, self::ClaimResolved, self::ClaimRejected => EmailTemplateGroup::Inquiries,
             self::VerifyEmail, self::ResetPassword, self::FinishAccount => EmailTemplateGroup::Account,
-            self::StoreNewOrder, self::StoreCourierReturning, self::StoreCourierReturned, self::StoreNewClaim, self::StoreNewInquiry, self::StoreNewBooking, self::StoreBookingCancelled => EmailTemplateGroup::Store,
+            self::StoreNewOrder, self::StoreNewClaim, self::StoreNewInquiry, self::StoreNewBooking, self::StoreBookingCancelled => EmailTemplateGroup::Store,
             default => EmailTemplateGroup::Orders,
         };
     }
@@ -158,7 +168,7 @@ enum EmailTemplate: string
     public function recipient(): string
     {
         return match (true) {
-            $this->group() === EmailTemplateGroup::Store => 'Store',
+            $this->group() === EmailTemplateGroup::Store, $this === self::StoreCourierReturning, $this === self::StoreCourierReturned => 'Store',
             $this === self::ResetPassword => 'Customer or staff',
             default => 'Customer',
         };
@@ -251,7 +261,7 @@ enum EmailTemplate: string
             self::OrderConfirmation => $order + ['account_note' => 'Says that the order is in their account, when it was added to one'],
             self::StoreNewOrder => $order,
             self::StoreCourierReturning, self::StoreCourierReturned => $order + ['order_button' => 'Button to the order in the Admin Panel'],
-            self::OrderOutForDelivery => ['status_box' => 'The new status in a colored box', 'tracking_button' => 'Button to follow the driver; nothing when DoorDash doesn’t deliver it'] + $order,
+            self::OrderCourierPickedUp => ['status_box' => 'The new status in a colored box', 'tracking_button' => 'Button to follow the driver; nothing when DoorDash gave no link'] + $order,
             self::BookingConfirmed, self::EventChanged => $event + ['event_button' => 'Button to the event’s page', 'cancel_booking' => 'Link and deadline to cancel, and the phone number'],
             self::EventCancelled => $event,
             self::InquiryNote => ['note' => 'The note'] + array_diff_key($inquiry, ['outcome' => 1]),

@@ -30,6 +30,12 @@ class OrderPresenter
         private readonly StoreDetails $store,
     ) {}
 
+    /** How to pay for an order that DoorDash delivers. */
+    public static function payTheStore(string $phone): string
+    {
+        return "DoorDash delivers this order, and its drivers can’t take payments. Call us at {$phone} to pay.";
+    }
+
     /** @return array<string, mixed> */
     public function present(Order $order): array
     {
@@ -63,7 +69,7 @@ class OrderPresenter
             'idWhere' => $delivery ? 'at the door' : 'at pickup',
             // DoorDash's drivers take no money.
             'courierTakesMoney' => $takesMoney = $order->order_delivery_method !== DeliveryMethod::DoorDash,
-            'payment' => $delivery && ! $takesMoney ? 'DoorDash delivers this order, and its drivers can’t take payments. Call us at '.$this->store->all()['phone'].' to pay.'
+            'payment' => $delivery && ! $takesMoney ? self::payTheStore($this->store->all()['phone'])
                 : ($delivery ? 'Pay the driver when your order arrives (cash or card).' : 'Pay at pickup (cash or card).'),
             'cancelled' => $order->order_status === OrderStatus::Cancelled,
             'refunded' => $order->order_status === OrderStatus::Refunded,
